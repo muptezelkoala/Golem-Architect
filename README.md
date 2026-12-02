@@ -3,13 +3,15 @@
 İzometrik hack & slash / RPG. Oyuncu, 6 uzuv slotuna (Kafa, Göğüs, Sol/Sağ Kol,
 Sol/Sağ Bacak) parça takılan bir golemi yönetir.
 
+Hedef platform: **sadece Android** (Google Play), tamamen dokunmatik.
+
 **Teknoloji:** TypeScript · Vite · Three.js (ortografik izometrik kamera) · Capacitor (Android)
 
 ## Mimari
 
 ```
-Input (dokunma / mouse / klavye)
-   │  Command nesneleri (MoveTo, Attack, UseSkill, Dodge)  ← ağ üzerinden gönderilebilir
+Input (dokunmatik: solda joystick, sağda aksiyon butonları)
+   │  Command nesneleri (MoveDir, MoveTo, Attack, UseSkill, Dodge)  ← ağ üzerinden gönderilebilir
    ▼
 Simulation (src/sim)  — sabit 30 Hz tick, seed'li RNG, ID'li entity'ler, serialize edilebilir state
    │  World state (salt okunur)
@@ -26,7 +28,7 @@ Renderer (src/render) — Three.js, tick'ler arası interpolasyon, object poolin
 
 ```bash
 npm ci
-npm run dev        # yerel geliştirme
+npm run dev        # yerel geliştirme (tarayıcıda dokunmatik emülasyonu ile)
 npm run build      # tip kontrolü + üretim derlemesi (dist/)
 npx cap sync android
 ```
@@ -35,7 +37,6 @@ npx cap sync android
 
 | Workflow | Tetik | Çıktı |
 |---|---|---|
-| `web.yml` | main'e push | GitHub Pages web sürümü |
 | `android.yml` | her push | İmzalı APK (artifact + `dev-latest` release) |
 | `android.yml` | `v*` tag veya manuel | Play Store AAB |
 | `keystore.yml` | manuel, tek sefer | Şifreli upload key |

@@ -1,7 +1,7 @@
 import type { Command } from './commands';
 import type { Entity, EntityId, EntityKind } from './entity';
-import { ARENA_HALF_SIZE } from './constants';
-import { clamp } from './math';
+import { ARENA_HALF_SIZE, DODGE } from './constants';
+import { clamp, quantize } from './math';
 import { Rng } from './rng';
 import { movementSystem } from './systems/movement';
 
@@ -47,7 +47,8 @@ export class World {
       radius: p.radius ?? 0.5,
       moveSpeed: p.moveSpeed ?? 5,
       turnSpeed: Math.PI * 4,
-      move: { active: false, target: { x: p.x, z: p.z } },
+      move: { active: false, target: { x: p.x, z: p.z }, dir: { x: 0, z: 0 } },
+      dodge: { activeTicks: 0, cooldownTicks: 0, cooldownTotal: DODGE.cooldownTicks, dir: { x: 0, z: 1 } },
       ownerId: p.ownerId,
     };
     this.entities.set(e.id, e);
@@ -80,13 +81,43 @@ export class World {
         e.move.active = true;
         break;
       }
+      case 'MoveDir': {
+        // Clamp to unit length so a modified client can't move faster.
+        const len = Math.sqrt(c.x * c.x + c.z * c.z);
+        const k = len > 1 ? 1 / len : 1;
+        e.move.dir.x = quantize(c.x * k);
+        e.move.dir.z = quantize(c.z * k);
+        break;
+      }
       case 'Stop':
         e.move.active = false;
+        e.move.dir.x = e.move.dir.z = 0;
         break;
-      // Implemented in later stages (combat, skills, dodge).
+      case 'Dodge': {
+        const d = e.dodge;
+        if (d.cooldownTicks > 0 || d.activeTicks > 0) break;
+        // Dash toward the joystick direction, or forward if standing still.
+        let dx = e.move.dir.x;
+        let dz = e.move.dir.z;
+        const len = Math.sqrt(dx * dx + dz * dz);
+        if (len < 0.1) {
+          dx = Math.sin(e.facing);
+          dz = Math.cos(e.facing);
+        } else {
+          dx /= len;
+          dz /= len;
+        }
+        d.dir.x = quantize(dx);
+        d.dir.z = quantize(dz);
+        d.activeTicks = DODGE.durationTicks;
+        d.cooldownTicks = d.cooldownTotal;
+        e.facing = quantize(Math.atan2(dx, dz));
+        e.move.active = false;
+        break;
+      }
+      // Implemented in stage 2 (combat & skills).
       case 'Attack':
       case 'UseSkill':
-      case 'Dodge':
         break;
     }
   }

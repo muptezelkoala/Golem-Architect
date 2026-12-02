@@ -4,8 +4,21 @@ export type EntityId = number;
 export type EntityKind = 'player' | 'enemy' | 'projectile';
 
 export interface MoveState {
+  /** Point-to-point movement (used later for attack-move / AI). */
   active: boolean;
   target: Vec2;
+  /** Analog direction from the joystick, length 0..1. Overrides target movement. */
+  dir: Vec2;
+}
+
+export interface DodgeState {
+  /** Ticks left in the current dash (0 = not dashing). */
+  activeTicks: number;
+  /** Ticks until dodge can be used again. */
+  cooldownTicks: number;
+  /** Total cooldown length (for UI fill). */
+  cooldownTotal: number;
+  dir: Vec2;
 }
 
 /**
@@ -26,6 +39,7 @@ export interface Entity {
   /** Radians per second. */
   turnSpeed: number;
   move: MoveState;
+  dodge: DodgeState;
   /** Optional owner (e.g. which player controls it). Useful for multiplayer later. */
   ownerId?: number;
 }

@@ -34,14 +34,13 @@ html, body {
   touch-action: none;
 }
 
-/* UI respects notches / rounded corners. */
-.safe {
+/* ---------- HUD (respects notches / rounded corners) ---------- */
+#hud {
   position: absolute;
   inset: 0;
-  padding: calc(var(--sa-top) + var(--ui-pad)) calc(var(--sa-right) + var(--ui-pad))
-    calc(var(--sa-bottom) + var(--ui-pad)) calc(var(--sa-left) + var(--ui-pad));
   pointer-events: none;
 }
+#hud.hidden { display: none; }
 
 #stats {
   position: absolute;
@@ -53,7 +52,7 @@ html, body {
   border-radius: 8px;
 }
 
-.hud-btn {
+#btn-pause {
   pointer-events: auto;
   position: absolute;
   top: calc(var(--sa-top) + var(--ui-pad));
@@ -67,8 +66,98 @@ html, body {
   font-size: 18px;
   font-weight: 700;
 }
-.hud-btn:active { transform: scale(0.94); }
+#stats:empty { display: none; }
+#btn-pause:active { transform: scale(0.94); }
 
+/* ---------- Joystick (left) ---------- */
+#joy-zone {
+  pointer-events: auto;
+  touch-action: none;
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 45%;
+  top: calc(var(--sa-top) + 90px);
+  padding-left: var(--sa-left);
+}
+.joy-base {
+  position: absolute;
+  width: 144px;
+  height: 144px;
+  margin: -72px 0 0 -72px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  border: 2px solid rgba(255, 255, 255, 0.28);
+}
+/* Resting position hint (bottom-left) when no thumb is down. */
+.joy-base.idle {
+  left: calc(var(--sa-left) + 130px);
+  top: calc(100% - var(--sa-bottom) - 130px);
+  opacity: 0.45;
+}
+.joy-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+}
+
+/* ---------- Action cluster (right) ---------- */
+#actions {
+  position: absolute;
+  right: calc(var(--sa-right) + 16px);
+  bottom: calc(var(--sa-bottom) + 16px);
+  width: 360px;
+  height: 290px;
+}
+.act {
+  pointer-events: auto;
+  touch-action: none;
+  position: absolute;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: rgba(20, 24, 34, 0.6);
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  color: var(--text);
+  font-weight: 800;
+  font-size: 24px;
+  transition: transform 60ms;
+}
+.act-attack { font-size: 44px; border-color: rgba(255, 170, 90, 0.7); }
+.act-dodge { font-size: 36px; border-color: rgba(94, 230, 255, 0.7); }
+.act.pressed { transform: scale(0.9); background: rgba(255, 255, 255, 0.2); }
+.act.locked { opacity: 0.35; }
+.act .icon { position: relative; z-index: 1; }
+.act .sweep {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  /* Dark wedge shrinking clockwise as the cooldown runs out. */
+  background: conic-gradient(rgba(0, 0, 0, 0.65) calc(var(--cd, 0) * 360deg), transparent 0);
+}
+.act .cd {
+  position: absolute;
+  z-index: 2;
+  font-size: 20px;
+  text-shadow: 0 1px 3px #000;
+}
+.act.cooling .icon { opacity: 0.4; }
+
+/* Small phones: shrink the cluster a bit. */
+@media (max-height: 420px) {
+  #actions { transform: scale(0.8); transform-origin: bottom right; }
+  .joy-base { transform: scale(0.85); }
+}
+
+/* ---------- Menus ---------- */
 .overlay {
   position: absolute;
   inset: 0;
@@ -85,15 +174,18 @@ html, body {
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 18px;
   padding: 24px 28px;
-  min-width: min(420px, 90vw);
+  width: min(420px, 90vw);
   max-height: 90vh;
   overflow: auto;
   text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
-.panel h1 { margin: 0; font-size: 26px; letter-spacing: 0.5px; }
-.panel h2 { font-size: 15px; margin: 22px 0 8px; opacity: 0.8; }
-.panel .sub { margin: 4px 0 18px; opacity: 0.7; }
-.panel .ver { margin: 18px 0 0; font-size: 12px; opacity: 0.45; }
+.panel h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: 0.5px; }
+.panel h2 { font-size: 15px; margin: 8px 0 0; opacity: 0.8; }
+.panel .sub { margin: 0 0 8px; opacity: 0.7; }
+.panel .ver { margin: 6px 0 0; font-size: 12px; opacity: 0.45; }
 
 button.big {
   width: 100%;
@@ -105,6 +197,12 @@ button.big {
   font-size: 18px;
   font-weight: 700;
 }
+button.big.alt {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+button.big:active { transform: scale(0.98); }
 
 .seg { display: flex; gap: 8px; }
 .seg button {
@@ -118,8 +216,5 @@ button.big {
 }
 .seg button.on { background: rgba(94, 230, 255, 0.18); border-color: var(--accent); }
 
-.row { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 16px; min-height: 44px; }
+.row { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; }
 .row input { width: 22px; height: 22px; }
-
-#rotate { display: none; z-index: 20; }
-body.portrait #rotate { display: flex; }

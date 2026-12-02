@@ -6,11 +6,12 @@ import type { EntityId } from './entity';
  * thing that changes game state, and only by consuming commands.
  */
 export type Command =
+  | { type: 'MoveDir'; entityId: EntityId; x: number; z: number }
   | { type: 'MoveTo'; entityId: EntityId; x: number; z: number }
   | { type: 'Stop'; entityId: EntityId }
   | { type: 'Attack'; entityId: EntityId; targetId: EntityId }
   | { type: 'UseSkill'; entityId: EntityId; slot: number; x?: number; z?: number }
-  | { type: 'Dodge'; entityId: EntityId; dirX: number; dirZ: number };
+  | { type: 'Dodge'; entityId: EntityId };
 
 export type CommandType = Command['type'];
 

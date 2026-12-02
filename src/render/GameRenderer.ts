@@ -6,7 +6,6 @@ import type { World } from '../sim/World';
 import { EntityViews } from './EntityViews';
 import { Environment } from './Environment';
 import { IsoCamera } from './IsoCamera';
-import { MoveMarker } from './MoveMarker';
 
 /**
  * Read-only view of the simulation. It never mutates game state; it only turns
@@ -17,7 +16,6 @@ export class GameRenderer {
   readonly scene = new THREE.Scene();
   readonly iso = new IsoCamera();
   readonly views: EntityViews;
-  readonly marker = new MoveMarker();
   private env?: Environment;
   private sun: THREE.DirectionalLight;
   private quality: Quality = 'medium';
@@ -53,7 +51,6 @@ export class GameRenderer {
     this.scene.add(this.sun, this.sun.target);
 
     this.views = new EntityViews(this.scene);
-    this.scene.add(this.marker.mesh);
 
     this.setQuality(quality);
     this.resize();
@@ -109,7 +106,6 @@ export class GameRenderer {
 
   render(alpha: number, dt: number, focusId: EntityId | null): void {
     this.views.update(alpha, dt);
-    this.marker.update(dt);
     if (focusId !== null && this.views.positionOf(focusId, alpha, this.focus)) {
       this.iso.follow(this.focus.x, 0, this.focus.z);
       // Shadow camera follows the player so shadow resolution stays focused.
