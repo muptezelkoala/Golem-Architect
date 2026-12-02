@@ -2,9 +2,10 @@ import type { Vec2 } from './math';
 
 export type EntityId = number;
 export type EntityKind = 'player' | 'enemy' | 'projectile';
+export type Team = 0 | 1; // 0 = players, 1 = monsters
 
 export interface MoveState {
-  /** Point-to-point movement (used later for attack-move / AI). */
+  /** Point-to-point movement (attack-move / AI). */
   active: boolean;
   target: Vec2;
   /** Analog direction from the joystick, length 0..1. Overrides target movement. */
@@ -12,13 +13,48 @@ export interface MoveState {
 }
 
 export interface DodgeState {
-  /** Ticks left in the current dash (0 = not dashing). */
+  /** Ticks left in the current dash (0 = not dashing). Dashing = invulnerable. */
   activeTicks: number;
-  /** Ticks until dodge can be used again. */
   cooldownTicks: number;
-  /** Total cooldown length (for UI fill). */
   cooldownTotal: number;
   dir: Vec2;
+}
+
+export type TelegraphShape =
+  | { shape: 'circle'; radius: number }
+  | { shape: 'cone'; radius: number; angle: number }
+  | { shape: 'line'; length: number; width: number };
+
+export interface AttackState {
+  kind: 'melee' | 'ranged';
+  damage: number;
+  /** Reach in world units (measured edge to edge). */
+  range: number;
+  /** Total hit arc in degrees. */
+  arc: number;
+  windupTotal: number;
+  /** >0 while winding up; the hit lands when it reaches 0. */
+  windupTicks: number;
+  cooldownTotal: number;
+  cooldownTicks: number;
+  critChance: number;
+  critMult: number;
+  telegraph?: TelegraphShape;
+  projectile?: { speed: number; radius: number; life: number };
+}
+
+export interface SkillState {
+  id: string;
+  cooldownTotal: number;
+  cooldownTicks: number;
+}
+
+export interface ProjectileState {
+  vx: number;
+  vz: number;
+  damage: number;
+  ttl: number;
+  sourceId: EntityId;
 }
 
 /**
@@ -28,18 +64,28 @@ export interface DodgeState {
 export interface Entity {
   id: EntityId;
   kind: EntityKind;
-  /** Asset id used by the renderer to pick a visual. Simulation never reads it. */
+  team: Team;
+  /** Asset id used by the renderer. The simulation never reads it. */
   visual: string;
+  /** Enemy definition id (enemies.json) or '' for players/projectiles. */
+  defId: string;
   pos: Vec2;
   /** Facing angle in radians, 0 = +Z. */
   facing: number;
   radius: number;
-  /** Units per second. */
   moveSpeed: number;
-  /** Radians per second. */
   turnSpeed: number;
   move: MoveState;
   dodge: DodgeState;
-  /** Optional owner (e.g. which player controls it). Useful for multiplayer later. */
+  hp: number;
+  maxHp: number;
+  armor: number;
+  attack: AttackState;
+  skills: SkillState[];
+  /** 0 while alive; counts ticks since death (entity is removed later). */
+  deadTicks: number;
+  /** Ticks left of a spawn animation during which the entity is passive. */
+  spawnTicks: number;
+  projectile?: ProjectileState;
   ownerId?: number;
 }

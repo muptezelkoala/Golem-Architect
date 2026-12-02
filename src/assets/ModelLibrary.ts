@@ -1,0 +1,143 @@
+import * as THREE from 'three';
+import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+
+/**
+ * Loads the optimized GLB files from public/models (built by tools/assets) and
+ * hands out clones / instancing-ready geometry. Swapping art later means
+ * changing the files + manifest, not game code.
+ */
+const FILES = {
+  enemies: ['enemy_minion', 'enemy_warrior', 'enemy_rogue', 'enemy_mage'],
+  anims: 'skeleton_anims',
+  decor: ['decor_graveyard', 'decor_dungeon'],
+};
+
+export interface DecorModel {
+  geometry: THREE.BufferGeometry;
+  material: THREE.Material;
+  /** Height of the model's bounding box (for placing glows on top). */
+  height: number;
+}
+
+/**
+ * meshopt/quantized attributes are normalized integers. Transforming those into
+ * world space would clamp them to [-1, 1], so unpack to plain floats first
+ * (also drops the index: static batches are built from triangle soup).
+ */
+function toFloatGeometry(src: THREE.BufferGeometry, keep: string[]): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry();
+  const index = src.index;
+  const count = index ? index.count : src.getAttribute('position').count;
+  for (const k of keep) {
+    const a = src.getAttribute(k) as THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined;
+    if (!a) continue;
+    const out = new Float32Array(count * a.itemSize);
+    const get = [a.getX, a.getY, a.getZ, a.getW];
+    for (let i = 0; i < count; i++) {
+      const v = index ? index.getX(i) : i;
+      for (let c = 0; c < a.itemSize; c++) out[i * a.itemSize + c] = get[c].call(a, v);
+    }
+    g.setAttribute(k, new THREE.BufferAttribute(out, a.itemSize));
+  }
+  return g;
+}
+
+class Library {
+  private characters = new Map<string, THREE.Object3D>();
+  private decor = new Map<string, DecorModel>();
+  clips = new Map<string, THREE.AnimationClip>();
+  ready = false;
+
+  async load(onProgress?: (k: number) => void, base = './models/'): Promise<void> {
+    const loader = new GLTFLoader();
+    loader.setMeshoptDecoder(MeshoptDecoder);
+    const all = [...FILES.enemies, FILES.anims, ...FILES.decor];
+    let done = 0;
+    const get = async (name: string): Promise<[string, GLTF | null]> => {
+      try {
+        const g = await loader.loadAsync(`${base}${name}.glb`);
+        return [name, g];
+      } catch (e) {
+        console.warn(`[models] failed to load ${name}`, e);
+        return [name, null];
+      } finally {
+        onProgress?.(++done / all.length);
+      }
+    };
+    const results = await Promise.all(all.map(get));
+    for (const [name, gltf] of results) {
+      if (!gltf) continue;
+      if (name === FILES.anims) {
+        for (const c of gltf.animations) this.clips.set(c.name, c);
+      } else if (name.startsWith('enemy_')) {
+        this.prepareCharacter(gltf.scene);
+        this.characters.set(name, gltf.scene);
+      } else {
+        this.prepareDecor(gltf.scene);
+      }
+    }
+    this.ready = true;
+  }
+
+  /** Lambert is much cheaper than Standard on mobile GPUs and fits the style. */
+  private toLambert(m: THREE.Material): THREE.MeshLambertMaterial {
+    const src = m as THREE.MeshStandardMaterial;
+    const l = new THREE.MeshLambertMaterial({ map: src.map ?? null, color: src.color ?? 0xffffff });
+    if (l.map) l.map.colorSpace = THREE.SRGBColorSpace;
+    return l;
+  }
+
+  private prepareCharacter(scene: THREE.Object3D): void {
+    const cache = new Map<THREE.Material, THREE.Material>();
+    scene.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const m = mesh.material as THREE.Material;
+      if (!cache.has(m)) cache.set(m, this.toLambert(m));
+      mesh.material = cache.get(m)!;
+      mesh.castShadow = true;
+      mesh.frustumCulled = false; // skinned bounds are unreliable; there are few
+    });
+  }
+
+  private prepareDecor(scene: THREE.Object3D): void {
+    scene.updateMatrixWorld(true);
+    let shared: THREE.Material | null = null;
+    for (const holder of scene.children) {
+      const geos: THREE.BufferGeometry[] = [];
+      const inv = new THREE.Matrix4().copy(holder.matrixWorld).invert();
+      holder.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        shared ??= this.toLambert(mesh.material as THREE.Material);
+        const g = toFloatGeometry(mesh.geometry, ['position', 'normal', 'uv']);
+        g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, mesh.matrixWorld));
+        geos.push(g);
+      });
+      if (!geos.length || !shared) continue;
+      const geometry = mergeGeometries(geos)!;
+      geometry.computeBoundingBox();
+      const height = geometry.boundingBox!.max.y;
+      this.decor.set(holder.name, { geometry, material: shared, height });
+    }
+  }
+
+  hasCharacter(id: string): boolean {
+    return this.characters.has(id);
+  }
+
+  /** Independent clone with its own skeleton (for animation). */
+  cloneCharacter(id: string): THREE.Object3D | null {
+    const src = this.characters.get(id);
+    return src ? cloneSkinned(src) : null;
+  }
+
+  getDecor(id: string): DecorModel | undefined {
+    return this.decor.get(id);
+  }
+}
+
+export const models = new Library();

@@ -1,67 +1,98 @@
 import * as THREE from 'three';
 import { QUALITY_PROFILES, type Quality } from '../settings/Settings';
+import type { Loadout } from '../sim/data';
 import type { EntityId } from '../sim/entity';
-import type { Vec2 } from '../sim/math';
+import type { SimEvent } from '../sim/events';
 import type { World } from '../sim/World';
 import { EntityViews } from './EntityViews';
-import { Environment } from './Environment';
+import { Environment, THEMES } from './Environment';
+import { DamageNumbers } from './fx/DamageNumbers';
+import { ParticlePool } from './fx/Particles';
+import { Shockwaves, Telegraphs } from './fx/Telegraphs';
+import { shaderTime } from './golem/materials';
 import { IsoCamera } from './IsoCamera';
+import { Showroom } from './Showroom';
+import type { FxContext } from './views';
 
 /**
- * Read-only view of the simulation. It never mutates game state; it only turns
- * World snapshots into pixels and answers "where on the ground did I tap?".
+ * Read-only view of the simulation. It never mutates game state; it turns
+ * World state + events into pixels, particles, shakes and numbers.
  */
 export class GameRenderer {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
   readonly iso = new IsoCamera();
   readonly views: EntityViews;
+  readonly telegraphs = new Telegraphs();
+  readonly shockwaves = new Shockwaves();
+  readonly numbers: DamageNumbers;
+  readonly fx: FxContext;
+  showroom: Showroom | null = null;
   private env?: Environment;
+  private themeId = '';
+  private hemi: THREE.HemisphereLight;
   private sun: THREE.DirectionalLight;
   private quality: Quality = 'medium';
   private focus = new THREE.Vector3();
-  private raycaster = new THREE.Raycaster();
-  private ndc = new THREE.Vector2();
-  private groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-  private hit = new THREE.Vector3();
+  private tmp = new THREE.Vector3();
 
   constructor(private readonly container: HTMLElement, quality: Quality) {
-    this.renderer = new THREE.WebGLRenderer({
-      antialias: false,
-      powerPreference: 'high-performance',
-      stencil: false,
-    });
+    this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.15;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    container.appendChild(this.renderer.domElement);
     this.renderer.domElement.id = 'game-canvas';
+    container.appendChild(this.renderer.domElement);
 
-    this.scene.background = new THREE.Color(0x1a1d26);
-    this.scene.fog = new THREE.Fog(0x1a1d26, 55, 95);
-
-    this.scene.add(new THREE.HemisphereLight(0xcfd8ff, 0x3a3326, 1.6));
-    this.sun = new THREE.DirectionalLight(0xfff1dd, 2.2);
-    this.sun.shadow.camera.left = -18;
-    this.sun.shadow.camera.right = 18;
-    this.sun.shadow.camera.top = 18;
-    this.sun.shadow.camera.bottom = -18;
-    this.sun.shadow.camera.near = 1;
-    this.sun.shadow.camera.far = 80;
+    this.hemi = new THREE.HemisphereLight();
+    this.sun = new THREE.DirectionalLight();
+    const sc = this.sun.shadow.camera;
+    sc.left = sc.bottom = -16;
+    sc.right = sc.top = 16;
+    sc.near = 1;
+    sc.far = 80;
     this.sun.shadow.bias = -0.0015;
-    this.scene.add(this.sun, this.sun.target);
+    this.scene.add(this.hemi, this.sun, this.sun.target);
 
-    this.views = new EntityViews(this.scene);
+    this.fx = { add: new ParticlePool(1200, true), norm: new ParticlePool(900, false), level: 1 };
+    this.scene.add(this.fx.add.points, this.fx.norm.points, this.telegraphs.group, this.shockwaves.group);
+    this.views = new EntityViews(this.scene, this.fx);
+    this.numbers = new DamageNumbers(container);
 
     this.setQuality(quality);
+    this.setTheme('graveyard');
+  }
+
+  setTheme(themeId: string): void {
+    if (themeId === this.themeId) return;
+    this.themeId = themeId;
+    this.rebuildEnvironment();
+  }
+
+  private rebuildEnvironment(): void {
+    if (this.env) {
+      this.scene.remove(this.env.group);
+      this.env.dispose();
+    }
+    this.env = new Environment(this.themeId, QUALITY_PROFILES[this.quality].propDensity);
+    this.scene.add(this.env.group);
+    const t = this.env.theme;
+    this.scene.background = new THREE.Color(t.background);
+    // Theme fog distances are measured from the player, the camera sits further back.
+    this.scene.fog = new THREE.Fog(t.fog.color, this.iso.distance + t.fog.near, this.iso.distance + t.fog.far);
+    this.hemi.color.set(t.hemi.sky);
+    this.hemi.groundColor.set(t.hemi.ground);
+    this.hemi.intensity = t.hemi.intensity;
+    this.sun.color.set(t.sun.color);
+    this.sun.intensity = t.sun.intensity;
     this.resize();
   }
 
   setQuality(q: Quality): void {
-    const first = !this.env;
-    const prevDensity = this.env ? QUALITY_PROFILES[this.quality].propDensity : -1;
+    const densityChanged = this.env && QUALITY_PROFILES[this.quality].propDensity !== QUALITY_PROFILES[q].propDensity;
     this.quality = q;
     const prof = QUALITY_PROFILES[q];
-
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, prof.maxPixelRatio));
     this.renderer.shadowMap.enabled = prof.shadows;
     this.sun.castShadow = prof.shadows;
@@ -71,23 +102,13 @@ export class GameRenderer {
       this.sun.shadow.map = null;
     }
     this.views.setBlobShadows(!prof.shadows);
-
-    if (first || prevDensity !== prof.propDensity) {
-      if (this.env) {
-        this.scene.remove(this.env.group);
-        this.env.group.traverse((o) => {
-          if (o instanceof THREE.Mesh) {
-            o.geometry.dispose();
-            (o.material as THREE.Material).dispose();
-          }
-        });
-      }
-      this.env = new Environment(prof.propDensity);
-      this.scene.add(this.env.group);
-    }
-    // Materials must recompile when shadow settings change.
+    this.fx.level = prof.fxLevel;
+    this.fx.add.density = this.fx.norm.density = prof.particleDensity;
+    this.iso.shakeScale = prof.shake;
+    if (densityChanged) this.rebuildEnvironment();
     this.scene.traverse((o) => {
-      if (o instanceof THREE.Mesh) (o.material as THREE.Material).needsUpdate = true;
+      const m = (o as THREE.Mesh).material as THREE.Material | undefined;
+      if (m && 'needsUpdate' in m) m.needsUpdate = true;
     });
     this.resize();
   }
@@ -97,6 +118,17 @@ export class GameRenderer {
     const h = this.container.clientHeight;
     this.renderer.setSize(w, h, false);
     this.iso.resize(w, h);
+    this.showroom?.resize(w, h);
+    const pxPerUnit = this.renderer.domElement.height / this.iso.viewHeight;
+    this.fx.add.setScale(pxPerUnit);
+    this.fx.norm.setScale(pxPerUnit);
+    if (this.env) this.env.glowUniforms.uScale.value = pxPerUnit;
+  }
+
+  /** Fresh run: drop old views; the player golem is built from this loadout. */
+  startRun(loadout: Loadout): void {
+    this.views.clear();
+    this.views.loadout = loadout;
   }
 
   /** Call after each simulation tick. */
@@ -104,25 +136,110 @@ export class GameRenderer {
     this.views.sync(world);
   }
 
-  render(alpha: number, dt: number, focusId: EntityId | null): void {
-    this.views.update(alpha, dt);
-    if (focusId !== null && this.views.positionOf(focusId, alpha, this.focus)) {
-      this.iso.follow(this.focus.x, 0, this.focus.z);
-      // Shadow camera follows the player so shadow resolution stays focused.
-      this.sun.position.set(this.focus.x + 12, 25, this.focus.z + 6);
-      this.sun.target.position.copy(this.focus);
-      this.sun.target.updateMatrixWorld();
+  /** Turn simulation events into feedback. */
+  handleEvents(events: readonly SimEvent[], world: World, playerId: EntityId | null): void {
+    const fx = this.fx;
+    for (const ev of events) {
+      this.views.dispatch(ev);
+      switch (ev.type) {
+        case 'damage': {
+          const hurtPlayer = ev.target === playerId;
+          const y = hurtPlayer ? 2.6 : 2.0;
+          this.numbers.show(ev.x, y, ev.z, String(ev.amount), hurtPlayer ? 'hurt' : ev.crit ? 'crit' : 'normal');
+          fx.add.burst(ev.crit ? 16 : 8, {
+            x: ev.x, y: 1.1, z: ev.z, speed: ev.crit ? 6 : 4, up: 2.5, life: 0.35, size: ev.crit ? 0.32 : 0.22,
+            color: hurtPlayer ? 0xff4a3a : ev.crit ? 0xffd24a : 0xfff0d0, gravity: -14,
+          });
+          if (hurtPlayer) this.iso.shake(0.35);
+          else if (ev.crit) this.iso.shake(0.12);
+          break;
+        }
+        case 'death': {
+          const isPlayer = ev.id === playerId;
+          // Skeletons burst into bone chips and grave dust.
+          fx.norm.burst(isPlayer ? 26 : 14, { x: ev.x, y: 1, z: ev.z, speed: 3.5, up: 4, life: 0.9, size: 0.22, color: isPlayer ? 0x8c8a86 : 0xd9d0b8, gravity: -14, endSize: 0.8 });
+          fx.norm.burst(isPlayer ? 16 : 10, { x: ev.x, y: 0.4, z: ev.z, speed: 1.6, up: 0.6, life: 1.1, size: 0.8, color: 0x6b6257, gravity: 0.4, endSize: 2.2, spread: 0.8 });
+          this.iso.shake(isPlayer ? 0.7 : 0.08);
+          break;
+        }
+        case 'windup': {
+          if (ev.telegraph) this.telegraphs.show(ev.id, ev.telegraph, ev.x, ev.z, ev.facing, ev.ticks / 30);
+          break;
+        }
+        case 'strike': {
+          const e = world.get(ev.id);
+          if (e?.attack.telegraph && fx.level > 0) {
+            const r = e.attack.telegraph.shape === 'line' ? 1 : e.attack.telegraph.radius * 0.6;
+            fx.norm.burst(10, { x: e.pos.x + Math.sin(e.facing) * r, y: 0.2, z: e.pos.z + Math.cos(e.facing) * r, speed: 2.5, up: 1.5, life: 0.6, size: 0.6, color: 0x6b6257, gravity: -2, endSize: 1.8, spread: 1 });
+          }
+          break;
+        }
+        case 'skill': {
+          this.shockwaves.spawn(ev.x, ev.z, ev.radius, 0xffd9a0, 0.45);
+          this.shockwaves.spawn(ev.x, ev.z, ev.radius * 0.6, 0xff9a40, 0.3);
+          fx.norm.burst(30, { x: ev.x, y: 0.2, z: ev.z, speed: 7, up: 1.2, life: 0.8, size: 0.7, color: 0x7a6e60, gravity: -1, endSize: 2, spread: 1.5 });
+          fx.norm.burst(16, { x: ev.x, y: 0.3, z: ev.z, speed: 4, up: 6, life: 0.9, size: 0.25, color: 0x8c8a86, gravity: -16, spread: 2 });
+          this.iso.shake(0.45);
+          break;
+        }
+        case 'projectileHit':
+          fx.add.burst(12, { x: ev.x, y: 1.1, z: ev.z, speed: 4, up: 2, life: 0.4, size: 0.3, color: 0xc070ff, gravity: -6 });
+          break;
+        case 'dodge': {
+          const e = world.get(ev.id);
+          if (e) fx.norm.burst(8, { x: e.pos.x, y: 0.15, z: e.pos.z, speed: 2, up: 0.6, life: 0.5, size: 0.6, color: 0x7a7060, gravity: 0, endSize: 1.8 });
+          break;
+        }
+      }
     }
-    this.renderer.render(this.scene, this.iso.camera);
+    // Remove warnings of attackers that got interrupted or died.
+    for (const e of world.entities.values()) {
+      if (e.attack.telegraph && e.attack.windupTicks === 0 && this.telegraphs.isActive(e.id)) this.telegraphs.cancel(e.id);
+    }
   }
 
-  /** Converts a screen point (client px) into a ground position. */
-  screenToGround(clientX: number, clientY: number): Vec2 | null {
-    const rect = this.renderer.domElement.getBoundingClientRect();
-    this.ndc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
-    this.raycaster.setFromCamera(this.ndc, this.iso.camera);
-    const p = this.raycaster.ray.intersectPlane(this.groundPlane, this.hit);
-    return p ? { x: p.x, z: p.z } : null;
+  render(alpha: number, dt: number, focusId: EntityId | null): void {
+    shaderTime.value += dt;
+    this.views.update(alpha, dt);
+    this.fx.add.update(dt);
+    this.fx.norm.update(dt);
+    this.telegraphs.update(dt);
+    this.shockwaves.update(dt);
+    this.env?.update(dt);
+    if (focusId !== null && this.views.positionOf(focusId, alpha, this.focus)) {
+      this.iso.follow(this.focus.x, 0, this.focus.z, dt);
+      // Shadow camera follows the player so shadow resolution stays focused.
+      const d = this.env?.theme.sun.dir ?? [12, 25, 6];
+      this.sun.position.set(this.focus.x + d[0], d[1], this.focus.z + d[2]);
+      this.sun.target.position.copy(this.focus);
+      this.sun.target.updateMatrixWorld();
+    } else {
+      this.iso.follow(this.focus.x, 0, this.focus.z, dt);
+    }
+    this.renderer.render(this.scene, this.iso.camera);
+    this.numbers.update(dt, this.iso.camera, this.container.clientWidth, this.container.clientHeight);
+  }
+
+  /** Menu background: the character showroom. */
+  renderShowroom(dt: number): void {
+    if (!this.showroom) return;
+    shaderTime.value += dt;
+    this.showroom.update(dt);
+    this.renderer.render(this.showroom.scene, this.showroom.camera);
+  }
+
+  /** World position of an entity this frame (for HUD anchoring). */
+  screenPos(id: EntityId, out: { x: number; y: number }): boolean {
+    if (!this.views.positionOf(id, 1, this.tmp)) return false;
+    this.tmp.y = 2.8;
+    this.tmp.project(this.iso.camera);
+    out.x = (this.tmp.x * 0.5 + 0.5) * this.container.clientWidth;
+    out.y = (-this.tmp.y * 0.5 + 0.5) * this.container.clientHeight;
+    return true;
+  }
+
+  get themes(): string[] {
+    return Object.keys(THEMES);
   }
 
   get drawCalls(): number {

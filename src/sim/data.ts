@@ -1,0 +1,98 @@
+import enemiesJson from '../data/enemies.json';
+import limbsJson from '../data/limbs.json';
+import stagesJson from '../data/stages.json';
+import type { TelegraphShape } from './entity';
+
+/** Game content lives in src/data/*.json. These are their types. */
+
+export type Rarity = 'common' | 'rare' | 'epic' | 'legendary';
+export type SlotId = 'head' | 'chest' | 'arm_l' | 'arm_r' | 'leg_l' | 'leg_r';
+export const SLOTS: SlotId[] = ['head', 'chest', 'arm_l', 'arm_r', 'leg_l', 'leg_r'];
+
+export interface GolemStats {
+  maxHp: number;
+  armor: number;
+  damage: number;
+  attackSpeed: number;
+  moveSpeed: number;
+  critChance: number;
+  critMult: number;
+  range: number;
+  dodgeCooldown: number;
+}
+
+export interface LimbDef {
+  id: string;
+  name: string;
+  slot: SlotId;
+  rarity: Rarity;
+  level: number;
+  stats: Partial<GolemStats>;
+  visual: { shape: string; seed: number };
+}
+
+export interface EnemyDef {
+  name: string;
+  visual: string;
+  hp: number;
+  speed: number;
+  radius: number;
+  armor: number;
+  scale: number;
+  attack: {
+    kind: 'melee' | 'ranged';
+    damage: number;
+    range: number;
+    arc: number;
+    windup: number;
+    cooldown: number;
+    telegraph?: TelegraphShape;
+    projectile?: { speed: number; radius: number; life: number };
+    keepDistance?: number;
+  };
+}
+
+export interface WaveDef {
+  delay: number;
+  spawns: { enemy: string; count: number }[];
+}
+
+export interface StageDef {
+  id: string;
+  name: string;
+  description: string;
+  theme: string;
+  locked?: boolean;
+  waves: WaveDef[];
+}
+
+export const ENEMIES = enemiesJson as unknown as Record<string, EnemyDef>;
+export const LIMB_BASE = limbsJson.base as GolemStats;
+export const LIMBS = limbsJson.items as unknown as LimbDef[];
+export const LIMBS_BY_ID = new Map(LIMBS.map((l) => [l.id, l]));
+export const STAGES = stagesJson as unknown as StageDef[];
+
+/** Equipped limb id per slot. */
+export type Loadout = Record<SlotId, string>;
+
+export const DEFAULT_LOADOUT: Loadout = {
+  head: 'head_common',
+  chest: 'chest_common',
+  arm_l: 'arm_l_common',
+  arm_r: 'arm_r_common',
+  leg_l: 'leg_l_common',
+  leg_r: 'leg_r_common',
+};
+
+/** Sum base stats with every equipped limb. */
+export function computeStats(loadout: Loadout): GolemStats {
+  const s: GolemStats = { ...LIMB_BASE };
+  for (const slot of SLOTS) {
+    const limb = LIMBS_BY_ID.get(loadout[slot]);
+    if (!limb) continue;
+    for (const [k, v] of Object.entries(limb.stats)) s[k as keyof GolemStats] += v as number;
+  }
+  s.dodgeCooldown = Math.max(0.4, s.dodgeCooldown);
+  s.critChance = Math.min(0.75, s.critChance);
+  return s;
+}

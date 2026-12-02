@@ -24,12 +24,31 @@ Renderer (src/render) — Three.js, tick'ler arası interpolasyon, object poolin
   geometriler; sonradan GLTF modellerle değiştirilebilir.
 - Grafik kalitesi (Düşük/Orta/Yüksek): piksel oranı, gölgeler, dekor yoğunluğu.
 
+## İçerik (data-driven)
+
+| Dosya | İçerik |
+|---|---|
+| `src/data/limbs.json` | Uzuv item'ları: slot, nadirlik, seviye, statlar, prosedürel görünüm |
+| `src/data/enemies.json` | Düşman tipleri: can, hız, saldırı, telegraph, animasyonlar |
+| `src/data/stages.json` | Stage'ler ve dalgaları |
+| `src/data/themes.json` | Stage görsel temaları: zemin, ışık, sis, dekor |
+
+## Görseller
+
+- **Golem:** `src/render/golem/` içinde tamamen prosedürel taş parçaları; nadirliğe göre
+  shader deseni (rün / çatlak / altın damar), parlayan eklemler.
+- **Düşman ve dekor:** CC0 KayKit paketleri (bkz. [CREDITS.md](CREDITS.md)).
+  `npm run assets` paketleri indirir, sadece kullanılanları alır, birleştirir ve
+  meshopt ile sıkıştırır → `public/models/` (~1,2 MB).
+
 ## Komutlar
 
 ```bash
 npm ci
 npm run dev        # yerel geliştirme (tarayıcıda dokunmatik emülasyonu ile)
 npm run build      # tip kontrolü + üretim derlemesi (dist/)
+npm test           # headless simülasyon testi (stage + determinizm)
+npm run assets     # 3D asset'leri yeniden üret (internet gerekir)
 npx cap sync android
 ```
 

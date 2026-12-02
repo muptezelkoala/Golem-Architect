@@ -1,0 +1,352 @@
+{
+  "graveyard": {
+    "background": "#14161c",
+    "fog": {
+      "color": "#14161c",
+      "near": 10,
+      "far": 34
+    },
+    "hemi": {
+      "sky": "#8fa2c8",
+      "ground": "#2a2620",
+      "intensity": 1.4
+    },
+    "sun": {
+      "color": "#ffd2a0",
+      "intensity": 2.3,
+      "dir": [
+        12,
+        25,
+        6
+      ]
+    },
+    "ground": {
+      "style": "dirt",
+      "base": "#3a4232",
+      "alt": "#4a4a38",
+      "detail": "#5d6844",
+      "dark": "#2a2f24"
+    },
+    "border": "fence",
+    "decor": [
+      {
+        "id": "tree_dead_large",
+        "count": 10,
+        "zone": "edge",
+        "scale": [
+          1.2,
+          1.6
+        ]
+      },
+      {
+        "id": "tree_dead_medium",
+        "count": 14,
+        "zone": "outer",
+        "scale": [
+          1.1,
+          1.5
+        ]
+      },
+      {
+        "id": "crypt",
+        "count": 3,
+        "zone": "edge",
+        "scale": [
+          1.4,
+          1.6
+        ]
+      },
+      {
+        "id": "grave_A",
+        "count": 12,
+        "zone": "outer",
+        "scale": [
+          1.2,
+          1.4
+        ]
+      },
+      {
+        "id": "grave_B",
+        "count": 10,
+        "zone": "outer",
+        "scale": [
+          1.2,
+          1.4
+        ]
+      },
+      {
+        "id": "gravestone",
+        "count": 14,
+        "zone": "mid",
+        "scale": [
+          1.1,
+          1.4
+        ]
+      },
+      {
+        "id": "gravemarker_A",
+        "count": 10,
+        "zone": "mid",
+        "scale": [
+          1.1,
+          1.3
+        ]
+      },
+      {
+        "id": "lantern_standing",
+        "count": 8,
+        "zone": "mid",
+        "scale": [
+          1.2,
+          1.3
+        ],
+        "glow": {
+          "color": "#ffb04a",
+          "size": 2.2,
+          "y": 0.9
+        }
+      },
+      {
+        "id": "post_skull",
+        "count": 6,
+        "zone": "outer",
+        "scale": [
+          1.2,
+          1.4
+        ]
+      },
+      {
+        "id": "shrine_candles",
+        "count": 3,
+        "zone": "mid",
+        "scale": [
+          1.2,
+          1.3
+        ],
+        "glow": {
+          "color": "#ffcf6a",
+          "size": 1.6,
+          "y": 0.6
+        }
+      },
+      {
+        "id": "pumpkin_orange_jackolantern",
+        "count": 6,
+        "zone": "mid",
+        "scale": [
+          1,
+          1.3
+        ],
+        "glow": {
+          "color": "#ff8a2a",
+          "size": 1.4,
+          "y": 0.3
+        }
+      },
+      {
+        "id": "skull",
+        "count": 12,
+        "zone": "any",
+        "scale": [
+          0.7,
+          0.9
+        ]
+      },
+      {
+        "id": "ribcage",
+        "count": 5,
+        "zone": "any",
+        "scale": [
+          1,
+          1.3
+        ]
+      },
+      {
+        "id": "bone_A",
+        "count": 18,
+        "zone": "any",
+        "scale": [
+          1,
+          1.4
+        ]
+      }
+    ]
+  },
+  "dungeon": {
+    "background": "#0f0d12",
+    "fog": {
+      "color": "#0f0d12",
+      "near": 8,
+      "far": 30
+    },
+    "hemi": {
+      "sky": "#a08a7a",
+      "ground": "#231c18",
+      "intensity": 1.2
+    },
+    "sun": {
+      "color": "#ffb878",
+      "intensity": 2.0,
+      "dir": [
+        10,
+        25,
+        8
+      ]
+    },
+    "ground": {
+      "style": "tiles",
+      "base": "#4a4643",
+      "alt": "#55504a",
+      "detail": "#34302d",
+      "dark": "#2b2827"
+    },
+    "border": "wall",
+    "decor": [
+      {
+        "id": "pillar_decorated",
+        "count": 12,
+        "zone": "outer",
+        "scale": [
+          1.3,
+          1.5
+        ]
+      },
+      {
+        "id": "pillar",
+        "count": 10,
+        "zone": "outer",
+        "scale": [
+          1.3,
+          1.5
+        ]
+      },
+      {
+        "id": "column",
+        "count": 8,
+        "zone": "edge",
+        "scale": [
+          1.3,
+          1.5
+        ]
+      },
+      {
+        "id": "wall_broken",
+        "count": 10,
+        "zone": "edge",
+        "scale": [
+          1.2,
+          1.3
+        ]
+      },
+      {
+        "id": "torch_lit",
+        "count": 14,
+        "zone": "outer",
+        "scale": [
+          1.3,
+          1.4
+        ],
+        "glow": {
+          "color": "#ff9a3a",
+          "size": 2.6,
+          "y": 1.6
+        }
+      },
+      {
+        "id": "candle_triple",
+        "count": 8,
+        "zone": "mid",
+        "scale": [
+          1.2,
+          1.4
+        ],
+        "glow": {
+          "color": "#ffcf6a",
+          "size": 1.3,
+          "y": 0.5
+        }
+      },
+      {
+        "id": "barrel_large",
+        "count": 8,
+        "zone": "outer",
+        "scale": [
+          1.2,
+          1.4
+        ]
+      },
+      {
+        "id": "barrel_small_stack",
+        "count": 4,
+        "zone": "outer",
+        "scale": [
+          1.2,
+          1.3
+        ]
+      },
+      {
+        "id": "box_stacked",
+        "count": 3,
+        "zone": "outer",
+        "scale": [
+          1.2,
+          1.3
+        ]
+      },
+      {
+        "id": "chest",
+        "count": 3,
+        "zone": "mid",
+        "scale": [
+          1.2,
+          1.2
+        ]
+      },
+      {
+        "id": "rubble_large",
+        "count": 8,
+        "zone": "any",
+        "scale": [
+          1,
+          1.5
+        ]
+      },
+      {
+        "id": "rubble_half",
+        "count": 14,
+        "zone": "any",
+        "scale": [
+          1,
+          1.4
+        ]
+      },
+      {
+        "id": "sword_shield_broken",
+        "count": 6,
+        "zone": "any",
+        "scale": [
+          1.1,
+          1.3
+        ]
+      },
+      {
+        "id": "banner_red",
+        "count": 6,
+        "zone": "edge",
+        "scale": [
+          1.4,
+          1.5
+        ]
+      },
+      {
+        "id": "coin_stack_large",
+        "count": 2,
+        "zone": "mid",
+        "scale": [
+          1.1,
+          1.2
+        ]
+      }
+    ]
+  }
+}

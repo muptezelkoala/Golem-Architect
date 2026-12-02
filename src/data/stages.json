@@ -1,0 +1,34 @@
+[
+  {
+    "id": "graveyard",
+    "name": "Unutulmuş Mezarlık",
+    "description": "Huzursuz ölüler mezarlarından kalkıyor.",
+    "theme": "graveyard",
+    "waves": [
+      { "delay": 1.5, "spawns": [{ "enemy": "minion", "count": 6 }] },
+      { "delay": 2, "spawns": [{ "enemy": "minion", "count": 6 }, { "enemy": "rogue", "count": 3 }] },
+      { "delay": 2, "spawns": [{ "enemy": "minion", "count": 5 }, { "enemy": "warrior", "count": 2 }] },
+      { "delay": 2, "spawns": [{ "enemy": "rogue", "count": 4 }, { "enemy": "mage", "count": 2 }, { "enemy": "warrior", "count": 2 }] }
+    ]
+  },
+  {
+    "id": "crypt",
+    "name": "Batık Mahzen",
+    "description": "Meşalelerin titrediği taş koridorlar.",
+    "theme": "dungeon",
+    "waves": [
+      { "delay": 1.5, "spawns": [{ "enemy": "rogue", "count": 6 }] },
+      { "delay": 2, "spawns": [{ "enemy": "minion", "count": 6 }, { "enemy": "mage", "count": 3 }] },
+      { "delay": 2, "spawns": [{ "enemy": "warrior", "count": 4 }, { "enemy": "mage", "count": 2 }] },
+      { "delay": 2, "spawns": [{ "enemy": "minion", "count": 8 }, { "enemy": "rogue", "count": 4 }, { "enemy": "warrior", "count": 3 }] }
+    ]
+  },
+  {
+    "id": "foundry",
+    "name": "Kül Dökümhanesi",
+    "description": "Yakında.",
+    "theme": "dungeon",
+    "locked": true,
+    "waves": []
+  }
+]

@@ -1,27 +1,28 @@
 import type { Command } from './commands';
-import type { Entity, EntityId, EntityKind } from './entity';
-import { ARENA_HALF_SIZE, DODGE } from './constants';
+import { ARENA_HALF_SIZE, DODGE, TICK_RATE } from './constants';
+import { computeStats, ENEMIES, type Loadout } from './data';
+import type { Entity, EntityId, Team } from './entity';
+import type { SimEvent } from './events';
 import { clamp, quantize } from './math';
 import { Rng } from './rng';
-import { movementSystem } from './systems/movement';
+import { aiSystem } from './systems/ai';
+import { applyAttackCommand, applySkillCommand, attackSystem, projectileSystem } from './systems/combat';
+import { movementSystem, separationSystem } from './systems/movement';
+import { createStageState, stageSystem, type StageState } from './systems/stage';
 
 export interface WorldSnapshot {
-  version: 1;
+  version: 2;
   tick: number;
   nextId: number;
   rngState: number;
   entities: Entity[];
+  stage: StageState | null;
 }
 
-export interface SpawnParams {
-  kind: EntityKind;
-  visual: string;
-  x: number;
-  z: number;
-  radius?: number;
-  moveSpeed?: number;
-  ownerId?: number;
-}
+/** Ticks a dead enemy stays in the world (death animation), then it is removed. */
+const CORPSE_TICKS = TICK_RATE * 2;
+
+const secondsToTicks = (s: number) => Math.max(1, Math.round(s * TICK_RATE));
 
 /**
  * Authoritative game state. Knows nothing about rendering, input devices or DOM.
@@ -32,27 +33,126 @@ export class World {
   private nextId = 1;
   readonly entities = new Map<EntityId, Entity>();
   readonly rng: Rng;
+  stage: StageState | null = null;
+  /** Events produced by the most recent step(). */
+  events: SimEvent[] = [];
 
   constructor(seed = 1) {
     this.rng = new Rng(seed);
   }
 
-  spawn(p: SpawnParams): Entity {
-    const e: Entity = {
+  private base(kind: Entity['kind'], team: Team, visual: string, x: number, z: number): Entity {
+    return {
       id: this.nextId++,
-      kind: p.kind,
-      visual: p.visual,
-      pos: { x: p.x, z: p.z },
+      kind,
+      team,
+      visual,
+      defId: '',
+      pos: { x, z },
       facing: 0,
-      radius: p.radius ?? 0.5,
-      moveSpeed: p.moveSpeed ?? 5,
+      radius: 0.5,
+      moveSpeed: 5,
       turnSpeed: Math.PI * 4,
-      move: { active: false, target: { x: p.x, z: p.z }, dir: { x: 0, z: 0 } },
+      move: { active: false, target: { x, z }, dir: { x: 0, z: 0 } },
       dodge: { activeTicks: 0, cooldownTicks: 0, cooldownTotal: DODGE.cooldownTicks, dir: { x: 0, z: 1 } },
-      ownerId: p.ownerId,
+      hp: 1,
+      maxHp: 1,
+      armor: 0,
+      attack: {
+        kind: 'melee',
+        damage: 1,
+        range: 1,
+        arc: 90,
+        windupTotal: 1,
+        windupTicks: 0,
+        cooldownTotal: 1,
+        cooldownTicks: 0,
+        critChance: 0,
+        critMult: 1,
+      },
+      skills: [],
+      deadTicks: 0,
+      spawnTicks: 0,
+    };
+  }
+
+  spawnPlayer(loadout: Loadout, x = 0, z = 0, ownerId = 0): Entity {
+    const s = computeStats(loadout);
+    const e = this.base('player', 0, 'golem', x, z);
+    e.ownerId = ownerId;
+    e.radius = 0.6;
+    e.moveSpeed = s.moveSpeed;
+    e.maxHp = e.hp = Math.round(s.maxHp);
+    e.armor = s.armor;
+    e.dodge.cooldownTotal = secondsToTicks(s.dodgeCooldown);
+    e.attack = {
+      kind: 'melee',
+      damage: s.damage,
+      range: s.range,
+      arc: 140,
+      windupTotal: 4,
+      windupTicks: 0,
+      cooldownTotal: secondsToTicks(0.55 / s.attackSpeed),
+      cooldownTicks: 0,
+      critChance: s.critChance,
+      critMult: s.critMult,
+    };
+    e.skills = [{ id: 'slam', cooldownTotal: secondsToTicks(6), cooldownTicks: 0 }];
+    this.entities.set(e.id, e);
+    return e;
+  }
+
+  spawnEnemy(defId: string, x: number, z: number): Entity {
+    const d = ENEMIES[defId];
+    if (!d) throw new Error(`unknown enemy ${defId}`);
+    const e = this.base('enemy', 1, d.visual, x, z);
+    e.defId = defId;
+    e.radius = d.radius;
+    e.moveSpeed = d.speed;
+    e.turnSpeed = Math.PI * 3;
+    e.maxHp = e.hp = d.hp;
+    e.armor = d.armor;
+    const a = d.attack;
+    e.attack = {
+      kind: a.kind,
+      damage: a.damage,
+      range: a.range,
+      arc: a.arc,
+      windupTotal: secondsToTicks(a.windup),
+      windupTicks: 0,
+      cooldownTotal: secondsToTicks(a.cooldown),
+      // Stagger first attacks so a fresh pack doesn't strike in unison.
+      cooldownTicks: Math.floor(this.rng.range(0, secondsToTicks(a.cooldown))),
+      critChance: 0,
+      critMult: 1,
+      telegraph: a.telegraph,
+      projectile: a.projectile,
+    };
+    e.spawnTicks = TICK_RATE;
+    e.facing = quantize(this.rng.range(-Math.PI, Math.PI));
+    this.entities.set(e.id, e);
+    this.events.push({ type: 'spawn', id: e.id });
+    return e;
+  }
+
+  spawnProjectile(source: Entity, dirX: number, dirZ: number): Entity {
+    const p = source.attack.projectile!;
+    const e = this.base('projectile', source.team, 'projectile.orb', source.pos.x + dirX * 0.6, source.pos.z + dirZ * 0.6);
+    e.radius = p.radius;
+    e.facing = Math.atan2(dirX, dirZ);
+    e.projectile = {
+      vx: quantize(dirX * p.speed),
+      vz: quantize(dirZ * p.speed),
+      damage: source.attack.damage,
+      ttl: secondsToTicks(p.life),
+      sourceId: source.id,
     };
     this.entities.set(e.id, e);
     return e;
+  }
+
+  startStage(stageId: string): void {
+    this.stage = createStageState(stageId);
   }
 
   despawn(id: EntityId): void {
@@ -63,16 +163,37 @@ export class World {
     return this.entities.get(id);
   }
 
+  isAlive(e: Entity | undefined): e is Entity {
+    return !!e && e.deadTicks === 0 && e.kind !== 'projectile';
+  }
+
   /** Advance exactly one fixed tick. */
   step(commands: readonly Command[]): void {
+    this.events = [];
     for (const c of commands) this.apply(c);
+    stageSystem(this);
+    aiSystem(this);
+    attackSystem(this);
+    projectileSystem(this);
     movementSystem(this.entities.values());
+    separationSystem(this);
+    this.cleanup();
     this.tick++;
+  }
+
+  private cleanup(): void {
+    for (const e of this.entities.values()) {
+      if (e.spawnTicks > 0) e.spawnTicks--;
+      if (e.deadTicks > 0) {
+        e.deadTicks++;
+        if (e.kind === 'enemy' && e.deadTicks > CORPSE_TICKS) this.entities.delete(e.id);
+      }
+    }
   }
 
   private apply(c: Command): void {
     const e = this.entities.get(c.entityId);
-    if (!e) return;
+    if (!e || e.deadTicks > 0) return;
     switch (c.type) {
       case 'MoveTo': {
         const lim = ARENA_HALF_SIZE - e.radius;
@@ -113,22 +234,27 @@ export class World {
         d.cooldownTicks = d.cooldownTotal;
         e.facing = quantize(Math.atan2(dx, dz));
         e.move.active = false;
+        e.attack.windupTicks = 0; // dodge cancels a swing
+        this.events.push({ type: 'dodge', id: e.id });
         break;
       }
-      // Implemented in stage 2 (combat & skills).
       case 'Attack':
+        applyAttackCommand(this, e);
+        break;
       case 'UseSkill':
+        applySkillCommand(this, e, c.slot);
         break;
     }
   }
 
   serialize(): WorldSnapshot {
     return {
-      version: 1,
+      version: 2,
       tick: this.tick,
       nextId: this.nextId,
       rngState: this.rng.state,
       entities: structuredClone([...this.entities.values()]),
+      stage: structuredClone(this.stage),
     };
   }
 
@@ -137,6 +263,7 @@ export class World {
     w.tick = s.tick;
     w.nextId = s.nextId;
     w.rng.state = s.rngState;
+    w.stage = structuredClone(s.stage);
     for (const e of structuredClone(s.entities)) w.entities.set(e.id, e);
     return w;
   }

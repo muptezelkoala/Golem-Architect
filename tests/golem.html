@@ -1,0 +1,21 @@
+<!doctype html><html><body style="margin:0;background:#111"><script type="module">
+import * as THREE from 'three';
+import { GolemModel } from '../src/render/golem/GolemModel';
+import { shaderTime } from '../src/render/golem/materials';
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(innerWidth, innerHeight); document.body.appendChild(r.domElement);
+r.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1b1a22);
+scene.add(new THREE.HemisphereLight(0xb8c4ff, 0x3a2e24, 1.3));
+const sun = new THREE.DirectionalLight(0xffe2c0, 2.4); sun.position.set(5, 8, 6); scene.add(sun);
+const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 100); cam.position.set(0, 3.2, 13); cam.lookAt(0, 1.2, 0);
+const rar = ['common', 'rare', 'epic', 'legendary'];
+const golems = rar.map((rr, i) => {
+  const lo = Object.fromEntries(['head','chest','arm_l','arm_r','leg_l','leg_r'].map(s => [s, `${s}_${rr}`]));
+  const g = new GolemModel(lo); g.root.position.x = (i - 1.5) * 2.6; g.root.rotation.y = 0.5; scene.add(g.root); return g;
+});
+window.golems = golems;
+let last = performance.now();
+function loop(now) { const dt = (now - last) / 1000; last = now; shaderTime.value += dt;
+  golems.forEach((g, i) => g.update(dt, { moving: !!window.walk, dashing: false })); r.render(scene, cam); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+</script></body></html>

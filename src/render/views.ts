@@ -1,0 +1,316 @@
+import * as THREE from 'three';
+import { models } from '../assets/ModelLibrary';
+import { ENEMIES, type Loadout } from '../sim/data';
+import type { Entity } from '../sim/entity';
+import type { SimEvent } from '../sim/events';
+import { TICK_RATE } from '../sim/constants';
+import type { ParticlePool } from './fx/Particles';
+import { GolemModel } from './golem/GolemModel';
+import { glowTexture } from './golem/materials';
+
+/** Shared services views can use for effects. */
+export interface FxContext {
+  add: ParticlePool; // additive (sparks, embers, magic)
+  norm: ParticlePool; // normal blending (dust, debris)
+  /** 0 = low, 1 = medium, 2 = high */
+  level: number;
+}
+
+export interface View {
+  readonly root: THREE.Object3D;
+  /** Called after every simulation tick with the entity's fresh state. */
+  sync(e: Entity): void;
+  /** Called every frame after the root got its interpolated pose. */
+  update(dt: number): void;
+  onEvent(ev: SimEvent): void;
+  /** Prepare for reuse from the pool. */
+  reset(): void;
+}
+
+// ---------------------------------------------------------------------------
+
+export class PlayerView implements View {
+  readonly root = new THREE.Group();
+  readonly golem: GolemModel;
+  private moving = false;
+  private dashing = false;
+  private emitAcc = 0;
+  private emitPts: THREE.Vector3[] = [];
+
+  constructor(loadout: Loadout, private fx: FxContext) {
+    this.golem = new GolemModel(loadout);
+    this.root.add(this.golem.root);
+  }
+
+  sync(e: Entity): void {
+    this.moving = e.move.dir.x !== 0 || e.move.dir.z !== 0;
+    this.dashing = e.dodge.activeTicks > 0;
+  }
+
+  update(dt: number): void {
+    this.golem.update(dt, { moving: this.moving, dashing: this.dashing });
+    // Legendary limbs shed golden embers.
+    if (this.golem.hasLegendary && this.fx.level > 0) {
+      this.emitAcc += dt * (this.fx.level === 2 ? 14 : 7);
+      if (this.emitAcc >= 1) {
+        this.root.updateMatrixWorld(true);
+        const n = this.golem.legendaryEmitters(this.emitPts);
+        while (this.emitAcc >= 1 && n > 0) {
+          this.emitAcc -= 1;
+          const p = this.emitPts[Math.floor(Math.random() * n)];
+          this.fx.add.emit({
+            x: p.x + (Math.random() - 0.5) * 0.3,
+            y: p.y,
+            z: p.z + (Math.random() - 0.5) * 0.3,
+            vx: (Math.random() - 0.5) * 0.3,
+            vy: 0.8 + Math.random() * 0.8,
+            vz: (Math.random() - 0.5) * 0.3,
+            life: 0.9 + Math.random() * 0.6,
+            size: 0.12,
+            color: 0xffc23d,
+            drag: 0.5,
+          });
+        }
+      }
+    }
+    if (this.dashing && this.fx.level > 0) {
+      const p = this.root.position;
+      this.fx.norm.emit({ x: p.x, y: 0.15, z: p.z, vx: 0, vy: 0.4, vz: 0, life: 0.45, size: 0.5, color: 0x8a8070, endSize: 1.6 });
+    }
+  }
+
+  onEvent(ev: SimEvent): void {
+    switch (ev.type) {
+      case 'windup':
+        this.golem.playAttack();
+        break;
+      case 'skill':
+        this.golem.playSlam();
+        break;
+      case 'damage':
+        this.golem.flash();
+        break;
+      case 'death':
+        this.golem.die();
+        break;
+    }
+  }
+
+  reset(): void {
+    this.golem.revive();
+  }
+}
+
+// ---------------------------------------------------------------------------
+
+const ANIM_FALLBACK = { idle: 'Idle', walk: 'Walking_D_Skeletons', attack: '1H_Melee_Attack_Chop', hit: 'Hit_A', death: 'Death_C_Skeletons', spawn: 'Spawn_Ground_Skeletons' };
+
+/** Animated skeleton enemy (KayKit GLB) with hit flash, death and spawn. */
+export class EnemyView implements View {
+  readonly root = new THREE.Group();
+  private readonly model: THREE.Object3D;
+  private readonly mixer: THREE.AnimationMixer;
+  private readonly actions = new Map<string, THREE.AnimationAction>();
+  private readonly mats: THREE.MeshLambertMaterial[] = [];
+  /** Desired looping animation (idle / walk). */
+  private baseKey: 'idle' | 'walk' = 'idle';
+  /** The action currently shown at full weight. */
+  private current: THREE.AnimationAction | null = null;
+  private oneShot: THREE.AnimationAction | null = null;
+  private walkSpeed = 1;
+  private flashT = 0;
+  private deadT = -1;
+  private names: typeof ANIM_FALLBACK;
+  /** Low quality: animate at half rate. */
+  private skip = false;
+  private acc = 0;
+
+  constructor(private defId: string, private fx: FxContext) {
+    const def = ENEMIES[defId];
+    this.names = { ...ANIM_FALLBACK, ...(def as unknown as { anims?: Partial<typeof ANIM_FALLBACK> }).anims };
+    this.model = models.cloneCharacter(def.visual) ?? new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.6, 0.6), new THREE.MeshLambertMaterial({ color: 0xaa4444 }));
+    this.model.scale.setScalar(def.scale * 0.72);
+    this.root.add(this.model);
+    this.model.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      const mat = (m.material as THREE.MeshLambertMaterial).clone();
+      m.material = mat;
+      this.mats.push(mat);
+    });
+    this.mixer = new THREE.AnimationMixer(this.model);
+    for (const [key, clipName] of Object.entries(this.names)) {
+      const clip = models.clips.get(clipName);
+      if (!clip) continue;
+      const a = this.mixer.clipAction(clip);
+      if (key !== 'idle' && key !== 'walk') {
+        a.setLoop(THREE.LoopOnce, 1);
+        a.clampWhenFinished = true; // hold the last pose until we cross-fade away
+      }
+      this.actions.set(key, a);
+    }
+    // Walk cycle speed follows the enemy's movement speed (less foot sliding).
+    this.walkSpeed = def.speed / 3;
+    this.mixer.addEventListener('finished', (e) => {
+      if (e.action === this.oneShot && this.deadT < 0) this.endOneShot(0.15);
+    });
+    this.reset();
+  }
+
+  /**
+   * Cross-fade so the weights always sum to 1. (If they dip below 1 the rig
+   * blends toward its rest pose, which for these models is lying down.)
+   */
+  private go(a: THREE.AnimationAction, fade: number, speed = 1): void {
+    if (a === this.current) return;
+    a.reset();
+    a.setEffectiveTimeScale(speed);
+    a.setEffectiveWeight(1);
+    a.play();
+    if (this.current && fade > 0) this.current.crossFadeTo(a, fade, false);
+    else this.current?.stop();
+    this.current = a;
+  }
+
+  private goBase(fade: number): void {
+    const a = this.actions.get(this.baseKey);
+    if (a) this.go(a, fade, this.baseKey === 'walk' ? this.walkSpeed : 1);
+  }
+
+  private endOneShot(fade: number): void {
+    this.oneShot = null;
+    this.goBase(fade);
+  }
+
+  private play(key: string, speed = 1, fade = 0.08): void {
+    const a = this.actions.get(key);
+    if (!a) return;
+    if (a === this.current) this.current = null; // restart the same clip
+    this.go(a, fade, speed);
+    this.oneShot = a;
+  }
+
+  sync(e: Entity): void {
+    if (e.deadTicks > 0) return;
+    // The sim decides when the spawn is over; cut the clip there.
+    if (e.spawnTicks === 0 && this.oneShot === this.actions.get('spawn')) this.endOneShot(0.2);
+    if (e.spawnTicks > 0) return;
+    const moving = e.move.dir.x !== 0 || e.move.dir.z !== 0;
+    const key = moving && e.attack.windupTicks === 0 ? 'walk' : 'idle';
+    if (key !== this.baseKey) {
+      this.baseKey = key;
+      if (!this.oneShot) this.goBase(0.2);
+    }
+  }
+
+  onEvent(ev: SimEvent): void {
+    switch (ev.type) {
+      case 'spawn': {
+        // Squeeze the rise-from-the-grave clip into the sim's spawn time.
+        const a = this.actions.get('spawn');
+        if (a) this.play('spawn', a.getClip().duration / 1.0, 0);
+        if (this.fx.level > 0) {
+          const p = this.root.position;
+          this.fx.norm.burst(8, { x: p.x, y: 0.1, z: p.z, speed: 1.5, up: 1, life: 0.6, size: 0.5, color: 0x5a5040, gravity: -2, endSize: 1.5 });
+        }
+        break;
+      }
+      case 'windup': {
+        // Time the swing so its impact (~45% into the clip) matches the hit tick.
+        const a = this.actions.get('attack');
+        const secs = ev.ticks / TICK_RATE;
+        const speed = a ? THREE.MathUtils.clamp((a.getClip().duration * 0.45) / secs, 0.5, 2.5) : 1;
+        this.play('attack', speed);
+        break;
+      }
+      case 'damage':
+        this.flashT = 0.12;
+        if (!this.oneShot || this.oneShot === this.actions.get('hit')) this.play('hit', 1.6, 0.05);
+        break;
+      case 'death':
+        this.deadT = 0;
+        this.play('death', 1.2, 0.1);
+        break;
+    }
+  }
+
+  update(dt: number): void {
+    if (this.fx.level === 0) {
+      // Half-rate skeletal animation on low quality.
+      this.acc += dt;
+      this.skip = !this.skip;
+      if (!this.skip) {
+        this.mixer.update(this.acc);
+        this.acc = 0;
+      }
+    } else {
+      this.mixer.update(dt);
+    }
+    if (this.flashT > 0 || this.mats[0]?.emissive.r > 0) {
+      this.flashT = Math.max(0, this.flashT - dt);
+      const k = this.flashT > 0 ? 1 : 0;
+      for (const m of this.mats) m.emissive.setScalar(k);
+    }
+    if (this.deadT >= 0) {
+      this.deadT += dt;
+      // After the fall, sink into the ground.
+      if (this.deadT > 1.3) this.model.position.y = -(this.deadT - 1.3) * 0.8;
+    }
+  }
+
+  reset(): void {
+    this.mixer.stopAllAction();
+    this.oneShot = null;
+    this.current = null;
+    this.baseKey = 'idle';
+    this.deadT = -1;
+    this.flashT = 0;
+    this.model.position.y = 0;
+    for (const m of this.mats) m.emissive.setScalar(0);
+    this.goBase(0);
+  }
+
+  get kind(): string {
+    return this.defId;
+  }
+}
+
+// ---------------------------------------------------------------------------
+
+const orbGeo = new THREE.IcosahedronGeometry(0.22, 0);
+const orbMat = new THREE.MeshBasicMaterial({ color: 0xe2a6ff });
+
+export class ProjectileView implements View {
+  readonly root = new THREE.Group();
+  private glow: THREE.Sprite;
+  private t = 0;
+
+  constructor(private fx: FxContext) {
+    const core = new THREE.Mesh(orbGeo, orbMat);
+    core.position.y = 1.1;
+    this.root.add(core);
+    this.glow = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: glowTexture(), color: 0xb54dff, blending: THREE.AdditiveBlending, depthWrite: false }),
+    );
+    this.glow.position.y = 1.1;
+    this.glow.scale.setScalar(1.3);
+    this.root.add(this.glow);
+  }
+
+  sync(): void {}
+
+  update(dt: number): void {
+    this.t += dt;
+    this.glow.scale.setScalar(1.2 + Math.sin(this.t * 20) * 0.15);
+    this.root.children[0].rotation.y += dt * 8;
+    if (this.fx.level > 0) {
+      const p = this.root.position;
+      this.fx.add.emit({ x: p.x, y: 1.1, z: p.z, vx: 0, vy: 0.2, vz: 0, life: 0.35, size: 0.35, color: 0xa040ff });
+    }
+  }
+
+  onEvent(): void {}
+  reset(): void {
+    this.t = 0;
+  }
+}

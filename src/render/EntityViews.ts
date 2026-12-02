@@ -1,8 +1,10 @@
 import * as THREE from 'three';
-import { assets } from '../assets/AssetRegistry';
-import type { EntityId } from '../sim/entity';
+import type { Loadout } from '../sim/data';
+import type { Entity, EntityId } from '../sim/entity';
+import type { SimEvent } from '../sim/events';
 import { angleDelta } from '../sim/math';
 import type { World } from '../sim/World';
+import { EnemyView, PlayerView, ProjectileView, type FxContext, type View } from './views';
 
 interface Pose {
   x: number;
@@ -10,15 +12,12 @@ interface Pose {
   facing: number;
 }
 
-interface View {
+interface Slot {
   id: EntityId;
-  visual: string;
-  root: THREE.Object3D;
+  poolKey: string;
+  view: View;
   prev: Pose;
   curr: Pose;
-  moving: boolean;
-  walkPhase: number;
-  parts: Record<string, THREE.Object3D | undefined>;
 }
 
 let shadowTex: THREE.Texture | undefined;
@@ -28,7 +27,7 @@ function blobShadowTexture(): THREE.Texture {
   c.width = c.height = 64;
   const g = c.getContext('2d')!;
   const grad = g.createRadialGradient(32, 32, 4, 32, 32, 32);
-  grad.addColorStop(0, 'rgba(0,0,0,0.55)');
+  grad.addColorStop(0, 'rgba(0,0,0,0.6)');
   grad.addColorStop(1, 'rgba(0,0,0,0)');
   g.fillStyle = grad;
   g.fillRect(0, 0, 64, 64);
@@ -37,117 +36,116 @@ function blobShadowTexture(): THREE.Texture {
 }
 
 /**
- * Mirrors simulation entities as scene objects. Keeps the previous and current
- * tick pose so rendering can interpolate smoothly at any frame rate.
- * Objects of despawned entities go back to a per-visual pool for reuse.
+ * Mirrors simulation entities as views. Keeps previous/current tick pose so
+ * rendering interpolates smoothly at any frame rate; views of removed entities
+ * go back to a pool (no allocations during waves).
  */
 export class EntityViews {
-  private views = new Map<EntityId, View>();
-  private pool = new Map<string, THREE.Object3D[]>();
-  private shadowGeo = new THREE.PlaneGeometry(1.6, 1.6);
-  private shadowMat = new THREE.MeshBasicMaterial({
-    map: blobShadowTexture(),
-    transparent: true,
-    depthWrite: false,
-  });
+  private slots = new Map<EntityId, Slot>();
+  private pool = new Map<string, View[]>();
   private seen = new Set<EntityId>();
+  private shadowGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  private shadowMat = new THREE.MeshBasicMaterial({ map: blobShadowTexture(), transparent: true, depthWrite: false });
+  loadout: Loadout | null = null;
 
-  constructor(private readonly scene: THREE.Scene) {}
+  constructor(
+    private readonly scene: THREE.Scene,
+    private readonly fx: FxContext,
+  ) {}
+
+  setBlobShadows(on: boolean): void {
+    this.shadowMat.visible = on;
+  }
+
+  get player(): PlayerView | null {
+    for (const s of this.slots.values()) if (s.view instanceof PlayerView) return s.view;
+    return null;
+  }
+
+  private key(e: Entity): string {
+    return e.kind === 'enemy' ? `enemy:${e.defId}` : e.kind;
+  }
+
+  private create(e: Entity): View {
+    let v: View;
+    if (e.kind === 'player') v = new PlayerView(this.loadout!, this.fx);
+    else if (e.kind === 'enemy') v = new EnemyView(e.defId, this.fx);
+    else v = new ProjectileView(this.fx);
+    if (e.kind !== 'projectile') {
+      const sh = new THREE.Mesh(this.shadowGeo, this.shadowMat);
+      sh.position.y = 0.02;
+      sh.scale.setScalar(e.radius * 3.2);
+      sh.renderOrder = 1;
+      v.root.add(sh);
+    }
+    return v;
+  }
 
   /** Call after every simulation tick. */
   sync(world: World): void {
     this.seen.clear();
     for (const e of world.entities.values()) {
       this.seen.add(e.id);
-      let v = this.views.get(e.id);
-      if (!v) {
-        const root = this.acquire(e.visual);
+      let s = this.slots.get(e.id);
+      if (!s) {
+        const k = this.key(e);
+        const view = this.pool.get(k)?.pop() ?? this.create(e);
+        view.reset();
         const pose = { x: e.pos.x, z: e.pos.z, facing: e.facing };
-        v = {
-          id: e.id,
-          visual: e.visual,
-          root,
-          prev: { ...pose },
-          curr: { ...pose },
-          moving: false,
-          walkPhase: 0,
-          parts: {
-            body: root.getObjectByName('body'),
-            leg_l: root.getObjectByName('leg_l'),
-            leg_r: root.getObjectByName('leg_r'),
-            arm_l: root.getObjectByName('arm_l'),
-            arm_r: root.getObjectByName('arm_r'),
-          },
-        };
-        this.views.set(e.id, v);
-        this.scene.add(root);
+        s = { id: e.id, poolKey: k, view, prev: { ...pose }, curr: { ...pose } };
+        view.root.position.set(pose.x, 0, pose.z);
+        this.slots.set(e.id, s);
+        this.scene.add(view.root);
       }
-      v.prev.x = v.curr.x;
-      v.prev.z = v.curr.z;
-      v.prev.facing = v.curr.facing;
-      v.curr.x = e.pos.x;
-      v.curr.z = e.pos.z;
-      v.curr.facing = e.facing;
-      v.moving = e.move.active;
+      s.prev.x = s.curr.x;
+      s.prev.z = s.curr.z;
+      s.prev.facing = s.curr.facing;
+      s.curr.x = e.pos.x;
+      s.curr.z = e.pos.z;
+      s.curr.facing = e.facing;
+      s.view.sync(e);
     }
-    for (const [id, v] of this.views) {
-      if (!this.seen.has(id)) {
-        this.scene.remove(v.root);
-        this.release(v.visual, v.root);
-        this.views.delete(id);
+    for (const [id, s] of this.slots) {
+      if (this.seen.has(id)) continue;
+      this.scene.remove(s.view.root);
+      if (s.view instanceof PlayerView) {
+        this.slots.delete(id);
+        continue; // player views are rebuilt per run (loadout may change)
       }
+      let list = this.pool.get(s.poolKey);
+      if (!list) this.pool.set(s.poolKey, (list = []));
+      list.push(s.view);
+      this.slots.delete(id);
     }
   }
 
-  /** Blob shadows are used when real shadow maps are off (cheaper). */
-  setBlobShadows(on: boolean): void {
-    this.shadowMat.visible = on;
+  /** Route simulation events to the views they concern. */
+  dispatch(ev: SimEvent): void {
+    const id = 'id' in ev ? ev.id : ev.type === 'damage' ? ev.target : -1;
+    this.slots.get(id)?.view.onEvent(ev);
   }
 
-  /** Interpolated world position for an entity (used by the camera). */
+  /** Interpolated world position for an entity (camera, effects). */
   positionOf(id: EntityId, alpha: number, out: THREE.Vector3): boolean {
-    const v = this.views.get(id);
-    if (!v) return false;
-    out.set(v.prev.x + (v.curr.x - v.prev.x) * alpha, 0, v.prev.z + (v.curr.z - v.prev.z) * alpha);
+    const s = this.slots.get(id);
+    if (!s) return false;
+    out.set(s.prev.x + (s.curr.x - s.prev.x) * alpha, 0, s.prev.z + (s.curr.z - s.prev.z) * alpha);
     return true;
   }
 
   update(alpha: number, dt: number): void {
-    for (const v of this.views.values()) {
-      const x = v.prev.x + (v.curr.x - v.prev.x) * alpha;
-      const z = v.prev.z + (v.curr.z - v.prev.z) * alpha;
-      const f = v.prev.facing + angleDelta(v.prev.facing, v.curr.facing) * alpha;
-      v.root.position.set(x, 0, z);
-      v.root.rotation.y = f;
-
-      // Simple procedural walk cycle on the limb parts.
-      const target = v.moving ? 1 : 0;
-      v.walkPhase += dt * 9 * target;
-      const swing = Math.sin(v.walkPhase) * 0.6 * target;
-      const p = v.parts;
-      if (p.leg_l) p.leg_l.rotation.x = swing;
-      if (p.leg_r) p.leg_r.rotation.x = -swing;
-      if (p.arm_l) p.arm_l.rotation.x = -swing * 0.7;
-      if (p.arm_r) p.arm_r.rotation.x = swing * 0.7;
-      if (p.body) p.body.position.y = Math.abs(Math.cos(v.walkPhase)) * 0.06 * target;
+    for (const s of this.slots.values()) {
+      const r = s.view.root;
+      r.position.x = s.prev.x + (s.curr.x - s.prev.x) * alpha;
+      r.position.z = s.prev.z + (s.curr.z - s.prev.z) * alpha;
+      r.rotation.y = s.prev.facing + angleDelta(s.prev.facing, s.curr.facing) * alpha;
+      s.view.update(dt);
     }
   }
 
-  private acquire(visual: string): THREE.Object3D {
-    const pooled = this.pool.get(visual)?.pop();
-    if (pooled) return pooled;
-    const obj = assets.create(visual);
-    const shadow = new THREE.Mesh(this.shadowGeo, this.shadowMat);
-    shadow.rotation.x = -Math.PI / 2;
-    shadow.position.y = 0.02;
-    shadow.name = 'blobShadow';
-    obj.add(shadow);
-    return obj;
-  }
-
-  private release(visual: string, obj: THREE.Object3D): void {
-    let list = this.pool.get(visual);
-    if (!list) this.pool.set(visual, (list = []));
-    list.push(obj);
+  /** Remove everything (new run). */
+  clear(): void {
+    for (const s of this.slots.values()) this.scene.remove(s.view.root);
+    this.slots.clear();
   }
 }

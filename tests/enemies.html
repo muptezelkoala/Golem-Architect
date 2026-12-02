@@ -1,0 +1,23 @@
+<!doctype html><html><body style="margin:0;background:#111"><script type="module">
+import * as THREE from 'three';
+import { models } from '../src/assets/ModelLibrary';
+await models.load(undefined, '/models/');
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(innerWidth, innerHeight); document.body.appendChild(r.domElement);
+r.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x30303a);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 2));
+const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 100); cam.position.set(0, 3, 12); cam.lookAt(0, 1, 0);
+const names = ['enemy_minion','enemy_warrior','enemy_rogue','enemy_mage'];
+const mixers = []; const info = [];
+names.forEach((n, i) => {
+  const m = models.cloneCharacter(n); m.position.x = (i - 1.5) * 2.2; scene.add(m);
+  let meshes = 0, skinned = 0; m.traverse(o => { if (o.isMesh) meshes++; if (o.isSkinnedMesh) skinned++; });
+  const box = new THREE.Box3().setFromObject(m);
+  info.push({ n, meshes, skinned, h: +(box.max.y - box.min.y).toFixed(2) });
+  const mx = new THREE.AnimationMixer(m); const clip = models.clips.get(new URLSearchParams(location.search).get('clip') || 'Idle'); if (clip) mx.clipAction(clip).play(); mixers.push(mx);
+});
+window.info = info; window.clips = [...models.clips.keys()];
+const clock = new THREE.Clock();
+function loop() { const dt = clock.getDelta(); mixers.forEach(m => m.update(dt)); r.render(scene, cam); requestAnimationFrame(loop); }
+loop();
+</script></body></html>

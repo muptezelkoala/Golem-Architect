@@ -21,13 +21,23 @@ export class TouchInput {
     private readonly controlled: () => EntityId | null,
   ) {
     this.joystick = new Joystick(parent);
-    this.buttons = new ActionButtons(parent, (id) => this.onAction(id));
+    this.buttons = new ActionButtons(parent, (id) => this.onAction(id), {
+      attack: 'attack',
+      skill1: 'slam',
+      skill2: 'rune',
+      skill3: 'shield',
+      skill4: 'core',
+      dodge: 'dodge',
+    });
   }
 
   set enabled(on: boolean) {
     this.joystick.enabled = on;
     this.buttons.enabled = on;
-    if (!on) this.joystick.release();
+    if (!on) {
+      this.joystick.release();
+      this.buttons.releaseAll();
+    }
   }
 
   /**
@@ -43,10 +53,18 @@ export class TouchInput {
     // Quantize so tiny finger jitter doesn't spam commands (matters for netcode).
     const x = Math.round((jx - jy) * INV_SQRT2 * 20) / 20;
     const z = Math.round((-jx - jy) * INV_SQRT2 * 20) / 20;
-    if (x === this.lastX && z === this.lastZ) return;
-    this.lastX = x;
-    this.lastZ = z;
-    this.emit({ type: 'MoveDir', entityId: id, x, z });
+    if (x !== this.lastX || z !== this.lastZ) {
+      this.lastX = x;
+      this.lastZ = z;
+      this.emit({ type: 'MoveDir', entityId: id, x, z });
+    }
+    // Holding the attack button keeps swinging (the sim enforces the cooldown).
+    if (this.buttons.isHeld('attack')) this.emit({ type: 'Attack', entityId: id, targetId: 0 });
+  }
+
+  /** Forget the last sent direction (new run). */
+  resetState(): void {
+    this.lastX = this.lastZ = 0;
   }
 
   private onAction(a: ActionId): void {

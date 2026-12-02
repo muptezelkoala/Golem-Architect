@@ -1,0 +1,34 @@
+{
+  "base": { "maxHp": 100, "armor": 0, "damage": 10, "attackSpeed": 1, "moveSpeed": 5, "critChance": 0.05, "critMult": 1.6, "range": 2.2, "dodgeCooldown": 1.2 },
+  "items": [
+    { "id": "head_common", "name": "Kaba Taş Kafa", "slot": "head", "rarity": "common", "level": 1, "stats": { "critChance": 0.02 }, "visual": { "shape": "block", "seed": 11 } },
+    { "id": "head_rare", "name": "Rünlü Gözcü", "slot": "head", "rarity": "rare", "level": 3, "stats": { "critChance": 0.06, "range": 0.2 }, "visual": { "shape": "horned", "seed": 12 } },
+    { "id": "head_epic", "name": "Yarık Kâhin", "slot": "head", "rarity": "epic", "level": 6, "stats": { "critChance": 0.1, "critMult": 0.3 }, "visual": { "shape": "crest", "seed": 13 } },
+    { "id": "head_legendary", "name": "Altın Taçlı Bilge", "slot": "head", "rarity": "legendary", "level": 10, "stats": { "critChance": 0.15, "critMult": 0.5, "range": 0.4 }, "visual": { "shape": "crown", "seed": 14 } },
+
+    { "id": "chest_common", "name": "Moloz Gövde", "slot": "chest", "rarity": "common", "level": 1, "stats": { "maxHp": 20 }, "visual": { "shape": "barrel", "seed": 21 } },
+    { "id": "chest_rare", "name": "Rünlü Kalkan Gövde", "slot": "chest", "rarity": "rare", "level": 3, "stats": { "maxHp": 50, "armor": 2 }, "visual": { "shape": "broad", "seed": 22 } },
+    { "id": "chest_epic", "name": "Çatlak Çekirdek", "slot": "chest", "rarity": "epic", "level": 6, "stats": { "maxHp": 80, "armor": 3 }, "visual": { "shape": "broad", "seed": 23 } },
+    { "id": "chest_legendary", "name": "Kadim Kale", "slot": "chest", "rarity": "legendary", "level": 10, "stats": { "maxHp": 140, "armor": 6 }, "visual": { "shape": "fortress", "seed": 24 } },
+
+    { "id": "arm_l_common", "name": "Taş Kol (Sol)", "slot": "arm_l", "rarity": "common", "level": 1, "stats": { "damage": 2 }, "visual": { "shape": "club", "seed": 31 } },
+    { "id": "arm_l_rare", "name": "Rünlü Kalkan Kol", "slot": "arm_l", "rarity": "rare", "level": 3, "stats": { "damage": 3, "armor": 2 }, "visual": { "shape": "shield", "seed": 32 } },
+    { "id": "arm_l_epic", "name": "Yarık Pençe (Sol)", "slot": "arm_l", "rarity": "epic", "level": 6, "stats": { "damage": 6, "attackSpeed": 0.1 }, "visual": { "shape": "claw", "seed": 33 } },
+    { "id": "arm_l_legendary", "name": "Altın Siper", "slot": "arm_l", "rarity": "legendary", "level": 10, "stats": { "damage": 8, "armor": 5 }, "visual": { "shape": "shield", "seed": 34 } },
+
+    { "id": "arm_r_common", "name": "Taş Kol (Sağ)", "slot": "arm_r", "rarity": "common", "level": 1, "stats": { "damage": 3 }, "visual": { "shape": "club", "seed": 41 } },
+    { "id": "arm_r_rare", "name": "Rünlü Tokmak", "slot": "arm_r", "rarity": "rare", "level": 3, "stats": { "damage": 7 }, "visual": { "shape": "hammer", "seed": 42 } },
+    { "id": "arm_r_epic", "name": "Yarık Pençe (Sağ)", "slot": "arm_r", "rarity": "epic", "level": 6, "stats": { "damage": 11, "attackSpeed": 0.15 }, "visual": { "shape": "claw", "seed": 43 } },
+    { "id": "arm_r_legendary", "name": "Kıyamet Balyozu", "slot": "arm_r", "rarity": "legendary", "level": 10, "stats": { "damage": 18, "critChance": 0.05 }, "visual": { "shape": "hammer", "seed": 44 } },
+
+    { "id": "leg_l_common", "name": "Taş Bacak (Sol)", "slot": "leg_l", "rarity": "common", "level": 1, "stats": { "moveSpeed": 0.1 }, "visual": { "shape": "pillar", "seed": 51 } },
+    { "id": "leg_l_rare", "name": "Rünlü Adım (Sol)", "slot": "leg_l", "rarity": "rare", "level": 3, "stats": { "moveSpeed": 0.3, "dodgeCooldown": -0.1 }, "visual": { "shape": "strider", "seed": 52 } },
+    { "id": "leg_l_epic", "name": "Yarık Sıçrayış (Sol)", "slot": "leg_l", "rarity": "epic", "level": 6, "stats": { "moveSpeed": 0.5, "dodgeCooldown": -0.2 }, "visual": { "shape": "strider", "seed": 53 } },
+    { "id": "leg_l_legendary", "name": "Altın Rüzgâr (Sol)", "slot": "leg_l", "rarity": "legendary", "level": 10, "stats": { "moveSpeed": 0.8, "dodgeCooldown": -0.35 }, "visual": { "shape": "strider", "seed": 54 } },
+
+    { "id": "leg_r_common", "name": "Taş Bacak (Sağ)", "slot": "leg_r", "rarity": "common", "level": 1, "stats": { "moveSpeed": 0.1 }, "visual": { "shape": "pillar", "seed": 61 } },
+    { "id": "leg_r_rare", "name": "Rünlü Adım (Sağ)", "slot": "leg_r", "rarity": "rare", "level": 3, "stats": { "moveSpeed": 0.3, "dodgeCooldown": -0.1 }, "visual": { "shape": "strider", "seed": 62 } },
+    { "id": "leg_r_epic", "name": "Yarık Sıçrayış (Sağ)", "slot": "leg_r", "rarity": "epic", "level": 6, "stats": { "moveSpeed": 0.5, "dodgeCooldown": -0.2 }, "visual": { "shape": "strider", "seed": 63 } },
+    { "id": "leg_r_legendary", "name": "Altın Rüzgâr (Sağ)", "slot": "leg_r", "rarity": "legendary", "level": 10, "stats": { "moveSpeed": 0.8, "dodgeCooldown": -0.35 }, "visual": { "shape": "strider", "seed": 64 } }
+  ]
+}

@@ -1,8 +1,12 @@
+import '@fontsource/cinzel/latin-600.css';
+import '@fontsource/cinzel/latin-800.css';
+import '@fontsource/cinzel/latin-ext-600.css';
+import '@fontsource/cinzel/latin-ext-800.css';
 import './style.css';
-import { registerPlaceholderAssets } from './assets/placeholders';
 import { Game } from './game/Game';
 
-registerPlaceholderAssets();
-
 const game = new Game(document.getElementById('app')!);
-game.start();
+game.init().catch((e) => {
+  console.error(e);
+  document.body.insertAdjacentHTML('beforeend', `<pre style="color:#f88;padding:16px">${String(e)}</pre>`);
+});

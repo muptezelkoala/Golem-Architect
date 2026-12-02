@@ -1,0 +1,13 @@
+<!doctype html><html><body><script type="module">
+import { models } from '../src/assets/ModelLibrary';
+import themes from '../src/data/themes.json';
+await models.load(undefined, '/models/');
+const out = {};
+for (const [tid, t] of Object.entries(themes)) {
+  let total = 0; const rows = [];
+  for (const d of t.decor) { const m = models.getDecor(d.id); const tri = m ? (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3 : -1; rows.push([d.id, tri, d.count, tri * d.count]); total += tri * d.count; }
+  for (const id of ['fence','fence_broken','wall_broken']) { const m = models.getDecor(id); if (m) rows.push(['border:'+id, (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3]); }
+  out[tid] = { total, rows: rows.sort((a,b)=>(b[3]||0)-(a[3]||0)) };
+}
+window.out = out;
+</script></body></html>

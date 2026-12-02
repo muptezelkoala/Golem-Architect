@@ -1,0 +1,60 @@
+/**
+ * Inline SVG icons (no image files, crisp at any DPI, recolor via CSS).
+ * Stroke/fill use currentColor.
+ */
+const svg = (body: string) =>
+  `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+
+export const ICONS = {
+  /** Big stone fist smashing (basic attack). */
+  attack: svg(
+    `<path d="M14 30 L10 38 M34 30 L38 38" opacity=".55"/>
+     <path d="M12 12 h18 l6 6 v10 l-6 6 h-14 l-4 -4 z" fill="currentColor" fill-opacity=".25"/>
+     <path d="M18 12 v8 M24 12 v8 M30 13 v7"/>`,
+  ),
+  /** Ground slam: impact + shock rings. */
+  slam: svg(
+    `<path d="M17 6 h14 v12 l-3 4 h-8 l-3 -4 z" fill="currentColor" fill-opacity=".25"/>
+     <path d="M24 22 v6"/>
+     <ellipse cx="24" cy="36" rx="8" ry="3"/>
+     <ellipse cx="24" cy="36" rx="17" ry="7" opacity=".55"/>
+     <path d="M8 26 l4 4 M40 26 l-4 4" opacity=".7"/>`,
+  ),
+  /** Dash: motion streaks + chevrons. */
+  dodge: svg(
+    `<path d="M20 14 l10 10 -10 10" />
+     <path d="M30 14 l10 10 -10 10" />
+     <path d="M6 18 h9 M4 24 h12 M6 30 h9" opacity=".6"/>`,
+  ),
+  /** Rune burst (future skill). */
+  rune: svg(
+    `<path d="M24 6 L38 24 L24 42 L10 24 Z" fill="currentColor" fill-opacity=".2"/>
+     <path d="M24 14 v20 M18 20 l12 8 M30 20 l-12 8"/>`,
+  ),
+  /** Stone shield (future skill). */
+  shield: svg(
+    `<path d="M24 6 l14 5 v11 c0 10 -6 16 -14 20 c-8 -4 -14 -10 -14 -20 v-11 z" fill="currentColor" fill-opacity=".2"/>
+     <path d="M17 22 l5 5 9 -10"/>`,
+  ),
+  /** Fire/core overload (future skill). */
+  core: svg(
+    `<path d="M24 6 c6 8 12 12 12 21 a12 12 0 0 1 -24 0 c0 -6 4 -9 6 -13 c1 4 3 6 5 6 c0 -5 -1 -9 1 -14 z" fill="currentColor" fill-opacity=".25"/>
+     <circle cx="24" cy="30" r="4"/>`,
+  ),
+  lock: svg(`<rect x="13" y="22" width="22" height="16" rx="3"/><path d="M17 22 v-5 a7 7 0 0 1 14 0 v5"/>`),
+  pause: svg(`<path d="M17 12 v24 M31 12 v24" stroke-width="5"/>`),
+  heart: svg(`<path d="M24 40 C10 30 6 22 10 15 a8 8 0 0 1 14 0 a8 8 0 0 1 14 0 c4 7 0 15 -14 25 z" fill="currentColor"/>`),
+  skull: svg(`<path d="M12 22 a12 12 0 0 1 24 0 v6 l-4 3 v5 h-16 v-5 l-4 -3 z" fill="currentColor" fill-opacity=".25"/><circle cx="19" cy="24" r="3"/><circle cx="29" cy="24" r="3"/>`),
+};
+
+export type IconId = keyof typeof ICONS;
+
+/** Slot glyphs for the character screen. */
+export const SLOT_ICONS: Record<string, string> = {
+  head: svg(`<path d="M14 30 v-10 a10 10 0 0 1 20 0 v10 l-4 4 h-12 z" fill="currentColor" fill-opacity=".2"/><path d="M18 24 h12"/>`),
+  chest: svg(`<path d="M10 14 l8 -4 h12 l8 4 v14 l-6 10 h-16 l-6 -10 z" fill="currentColor" fill-opacity=".2"/><path d="M24 20 l4 4 -4 4 -4 -4 z"/>`),
+  arm_l: svg(`<path d="M30 8 l-6 14 l2 12 l-6 6" /><rect x="14" y="34" width="12" height="9" rx="2" fill="currentColor" fill-opacity=".25"/>`),
+  arm_r: svg(`<path d="M18 8 l6 14 l-2 12 l6 6" /><rect x="22" y="34" width="12" height="9" rx="2" fill="currentColor" fill-opacity=".25"/>`),
+  leg_l: svg(`<path d="M28 6 v18 l-4 12 h-10" /><path d="M14 40 h14" />`),
+  leg_r: svg(`<path d="M20 6 v18 l4 12 h10" /><path d="M20 40 h14" />`),
+};
