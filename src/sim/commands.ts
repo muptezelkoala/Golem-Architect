@@ -1,0 +1,21 @@
+import type { EntityId } from './entity';
+
+/**
+ * Every player intent becomes a Command. Commands are plain data so they can be
+ * recorded, replayed or sent over the network later. The simulation is the only
+ * thing that changes game state, and only by consuming commands.
+ */
+export type Command =
+  | { type: 'MoveTo'; entityId: EntityId; x: number; z: number }
+  | { type: 'Stop'; entityId: EntityId }
+  | { type: 'Attack'; entityId: EntityId; targetId: EntityId }
+  | { type: 'UseSkill'; entityId: EntityId; slot: number; x?: number; z?: number }
+  | { type: 'Dodge'; entityId: EntityId; dirX: number; dirZ: number };
+
+export type CommandType = Command['type'];
+
+/** A command scheduled for a specific simulation tick. */
+export interface TickCommand {
+  tick: number;
+  cmd: Command;
+}

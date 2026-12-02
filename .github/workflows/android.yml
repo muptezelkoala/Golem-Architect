@@ -1,0 +1,125 @@
+name: Android
+
+# - Every push: signed test APK (artifact + "dev-latest" pre-release for easy tablet download)
+# - Tag v* (e.g. v0.2.0) or manual run with "aab": Play Store AAB signed with the upload key
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      aab:
+        description: 'Play Store AAB de üret'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      VERSION_CODE: ${{ github.run_number }}
+      WANT_AAB: ${{ startsWith(github.ref, 'refs/tags/v') || inputs.aab == true }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Web build + Capacitor sync
+        run: |
+          npm ci
+          npm run build
+          npx cap sync android
+          echo "VERSION_NAME=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
+
+      - name: Release keystore (from secrets)
+        env:
+          KEYSTORE_ENC: ${{ secrets.ANDROID_KEYSTORE_ENC }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_ENC" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            printf '%s' "$KEYSTORE_ENC" | tr -d ' \r\n' > ks.enc
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -A -a -in ks.enc \
+              -out "$RUNNER_TEMP/upload.jks" -pass env:KEYSTORE_PASSWORD
+            rm ks.enc
+            echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+            echo "ANDROID_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_ALIAS=upload" >> "$GITHUB_ENV"
+            echo "SIGNED_WITH=upload" >> "$GITHUB_ENV"
+            echo "Release key found - signing with upload key."
+          else
+            echo "SIGNED_WITH=test" >> "$GITHUB_ENV"
+            echo "::warning::Release key secrets not set - APK signed with public TEST key (see docs/ANDROID_SIGNING.md)."
+          fi
+
+      - name: Build APK
+        working-directory: android
+        run: ./gradlew --no-daemon assembleRelease
+
+      - name: Build AAB
+        if: env.WANT_AAB == 'true'
+        working-directory: android
+        run: |
+          if [ "$SIGNED_WITH" != "upload" ]; then
+            echo "::error::AAB requires the release (upload) key secrets."; exit 1
+          fi
+          ./gradlew --no-daemon bundleRelease
+
+      - name: Collect outputs
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/release/app-release.apk out/golem-architect.apk
+          if [ -f android/app/build/outputs/bundle/release/app-release.aab ]; then
+            cp android/app/build/outputs/bundle/release/app-release.aab out/golem-architect.aab
+          fi
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: golem-architect-apk-${{ github.run_number }}
+          path: out/golem-architect.apk
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        if: env.WANT_AAB == 'true'
+        with:
+          name: golem-architect-aab-${{ github.run_number }}
+          path: out/golem-architect.aab
+          retention-days: 30
+
+      # Direct download link for the tablet (no zip):
+      # https://github.com/<owner>/<repo>/releases/download/dev-latest/golem-architect.apk
+      - name: Update dev-latest pre-release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete dev-latest --yes --cleanup-tag || true
+          gh release create dev-latest out/golem-architect.apk \
+            --prerelease --target "$GITHUB_SHA" \
+            --title "Dev build #${{ github.run_number }}" \
+            --notes "Otomatik test derlemesi. Commit: ${GITHUB_SHA::7}. İmza: ${SIGNED_WITH} key."
+
+      - name: Tagged release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" out/golem-architect.apk out/golem-architect.aab \
+            --title "$GITHUB_REF_NAME" --generate-notes
