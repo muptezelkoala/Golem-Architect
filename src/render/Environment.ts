@@ -26,6 +26,10 @@ export interface ThemeDef {
     glow?: { color: string; size: number; y: number };
     /** Radius of the soft contact shadow under the object (0/absent = none). */
     shadow?: number;
+    /** Place in groups (groves, flower patches) instead of evenly. */
+    cluster?: { size: [number, number]; radius: number };
+    /** Allowed inside clearings (grass, flowers in the village). */
+    inClearings?: boolean;
   }[];
   /** Hand-placed objects (village corners, landmarks). rot in degrees. */
   placements?: { id: string; x: number; z: number; rot?: number; scale?: number; shadow?: number }[];
@@ -318,25 +322,51 @@ export class Environment {
       place(pl.id, [{ x: pl.x, z: pl.z, rot: ((pl.rot ?? 0) * Math.PI) / 180, scale: pl.scale ?? 1 }], undefined, pl.shadow);
     }
 
+    const inZone = (x: number, z: number, r0: number, r1: number) => {
+      const cheb = Math.max(Math.abs(x), Math.abs(z));
+      return cheb >= r0 && cheb <= r1;
+    };
+    const pickInZone = (r0: number, r1: number): [number, number] | null => {
+      for (let tries = 0; tries < 30; tries++) {
+        const x = rng.range(-r1, r1);
+        const z = rng.range(-r1, r1);
+        if (inZone(x, z, r0, r1)) return [x, z];
+      }
+      return null;
+    };
     for (const d of this.theme.decor) {
       const n = Math.max(1, Math.round(d.count * density));
       const [r0, r1] = ZONES[d.zone];
-      const list = [];
-      for (let i = 0; i < n; i++) {
-        // Uniform in a square ring (arena is square).
-        let x = 0;
-        let z = 0;
-        let ok = false;
-        for (let tries = 0; tries < 30 && !ok; tries++) {
-          x = rng.range(-r1, r1);
-          z = rng.range(-r1, r1);
-          const cheb = Math.max(Math.abs(x), Math.abs(z));
-          ok = cheb >= r0 && cheb <= r1;
+      const ok = (x: number, z: number) => inZone(x, z, r0, r1) && (d.inClearings || clear(x, z));
+      const list: { x: number; z: number; rot: number; scale: number }[] = [];
+      const push = (x: number, z: number) =>
+        list.push({ x, z, rot: rng.range(0, Math.PI * 2), scale: rng.range(d.scale[0], d.scale[1]) });
+      if (d.cluster) {
+        // Natural look: groves / flower patches / rock groups instead of an
+        // even sprinkle. Items fall off toward the group's edge.
+        const [smin, smax] = d.cluster.size;
+        while (list.length < n) {
+          const c = pickInZone(r0, r1);
+          if (!c) break;
+          const size = Math.round(rng.range(smin, smax));
+          for (let k = 0; k < size && list.length < n; k++) {
+            const a = rng.range(0, Math.PI * 2);
+            const r = d.cluster.radius * Math.sqrt(rng.next()) * (0.4 + 0.6 * rng.next());
+            const x = c[0] + Math.cos(a) * r;
+            const z = c[1] + Math.sin(a) * r;
+            if (ok(x, z)) push(x, z);
+          }
+          if (list.length === 0 && size > 0) break; // zone fully blocked
         }
-        if (ok && clear(x, z)) list.push({ x, z, rot: rng.range(0, Math.PI * 2), scale: rng.range(d.scale[0], d.scale[1]) });
+      } else {
+        for (let i = 0; i < n; i++) {
+          const c = pickInZone(r0, r1);
+          if (c && ok(c[0], c[1])) push(c[0], c[1]);
+        }
       }
       place(d.id, list, d.glow, d.shadow);
     }
+
 
     // Arena border: dense forest ring from the theme's "edge" / "outside" decor.
 

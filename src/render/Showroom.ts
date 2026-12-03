@@ -44,10 +44,11 @@ export class Showroom {
 
     // A few props around the pedestal (same procedural decor as the meadow).
     const props: [string, number, number, number][] = [
-      ['p_tree_round', -5.5, -6, 1.4], ['p_tree_pine', 6, -8, 1.6], ['p_tree_round_b', 9, -3, 1.2],
-      ['p_tree_pine', -10, -9, 1.8], ['p_bush', 2.6, -1.8, 1.0], ['p_bush', -2.8, 1.2, 0.9],
-      ['p_rock', 3.2, 1.5, 0.8], ['p_flowers_yellow', -1.9, 2.2, 1.2], ['p_flowers_pink', 2.2, 2.4, 1.2],
-      ['p_flowers_white', -2.6, -1.2, 1.2], ['p_grass', 1.8, 0.6, 1.4], ['p_grass', -1.6, 0.4, 1.3],
+      ['k_tree_oak', -5.5, -6, 4.6], ['k_tree_pineRoundA', 6, -8, 5.2], ['k_tree_simple', 9, -3, 4.2],
+      ['k_tree_pineTallA_detailed', -10, -9, 5.6], ['k_plant_bushLarge', 2.6, -1.8, 3.4], ['k_plant_bush', -2.8, 1.2, 3.2],
+      ['k_stone_largeA', 3.2, 1.5, 2.8], ['k_flower_yellowC', -1.9, 2.2, 3.6], ['k_flower_redB', 2.2, 2.4, 3.6],
+      ['k_flower_purpleC', -2.6, -1.2, 3.6], ['k_grass', 1.8, 0.6, 3.6], ['k_grass', -1.6, 0.4, 3.4],
+      ['k_mushroom_tanGroup', -3.4, -2.4, 3.2],
     ];
     for (const [id, x, z, sc] of props) {
       const d = models.getDecor(id);

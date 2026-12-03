@@ -39,6 +39,8 @@ export function pastel(r, g, b, opts = {}) {
     // Near-neutral (stones, metal, plaster): soft warm-grey, never chalk white
     // and never pushed into the foliage hue rule below.
     const ls = l > 0.6 ? 0.08 + l * 0.66 : 0.13 + l * 0.76;
+    // Optional: paint neutral parts as another material (e.g. metal -> wood).
+    if (opts.greyTo) return hslToRgb(opts.greyTo.h, opts.greyTo.s, Math.min(1, opts.greyTo.l + (l - 0.5) * 0.3));
     return hslToRgb(35, s * 0.35, Math.min(1, ls));
   }
   if (h >= 130 && h <= 192) {
@@ -52,9 +54,9 @@ export function pastel(r, g, b, opts = {}) {
     s *= 0.45;
   } else if (h >= 12 && h < 45 && s > 0.35) {
     // Orange (Kenney bark / dirt) -> natural muted brown.
-    h = Math.max(18, h - 4);
-    s *= 0.34;
-    l *= 0.8;
+    h = 26;
+    s *= 0.3;
+    l *= 0.78;
   } else {
     // Other warm hues (petals, roof tiles): gentle.
     s *= 0.55;

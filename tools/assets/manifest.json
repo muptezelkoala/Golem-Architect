@@ -71,19 +71,13 @@
           "smooth": true
         },
         {
-          "id": "k_tree_fat",
-          "file": "tree_fat.glb",
-          "smooth": true
-        },
-        {
-          "id": "k_tree_oak_b",
-          "file": "tree_oak.glb",
-          "smooth": true
-        },
-        {
           "id": "k_tree_simple",
           "file": "tree_simple.glb",
           "smooth": true
+        },
+        {
+          "id": "k_tree_small",
+          "file": "tree_small.glb"
         },
         {
           "id": "k_tree_pineRoundA",
@@ -106,6 +100,11 @@
           "smooth": true
         },
         {
+          "id": "k_tree_pineDefaultA",
+          "file": "tree_pineDefaultA.glb",
+          "smooth": true
+        },
+        {
           "id": "k_plant_bush",
           "file": "plant_bush.glb",
           "smooth": true
@@ -120,36 +119,121 @@
           "file": "flower_redA.glb"
         },
         {
+          "id": "k_flower_redB",
+          "file": "flower_redB.glb"
+        },
+        {
+          "id": "k_flower_redC",
+          "file": "flower_redC.glb"
+        },
+        {
           "id": "k_flower_purpleA",
           "file": "flower_purpleA.glb"
+        },
+        {
+          "id": "k_flower_purpleB",
+          "file": "flower_purpleB.glb"
+        },
+        {
+          "id": "k_flower_purpleC",
+          "file": "flower_purpleC.glb"
+        },
+        {
+          "id": "k_flower_yellowC",
+          "file": "flower_yellowC.glb"
+        },
+        {
+          "id": "k_grass",
+          "file": "grass.glb"
         },
         {
           "id": "k_grass_large",
           "file": "grass_large.glb"
         },
         {
+          "id": "k_grass_leafs",
+          "file": "grass_leafs.glb"
+        },
+        {
+          "id": "k_grass_leafsLarge",
+          "file": "grass_leafsLarge.glb"
+        },
+        {
           "id": "k_stone_largeA",
           "file": "stone_largeA.glb"
+        },
+        {
+          "id": "k_stone_largeB",
+          "file": "stone_largeB.glb"
         },
         {
           "id": "k_stone_largeC",
           "file": "stone_largeC.glb"
         },
         {
+          "id": "k_stone_largeD",
+          "file": "stone_largeD.glb"
+        },
+        {
+          "id": "k_stone_largeE",
+          "file": "stone_largeE.glb"
+        },
+        {
           "id": "k_stone_smallA",
           "file": "stone_smallA.glb"
         },
         {
+          "id": "k_stone_smallB",
+          "file": "stone_smallB.glb"
+        },
+        {
+          "id": "k_stone_smallC",
+          "file": "stone_smallC.glb"
+        },
+        {
+          "id": "k_stone_smallFlatA",
+          "file": "stone_smallFlatA.glb"
+        },
+        {
           "id": "k_log",
-          "file": "log.glb"
+          "file": "log.glb",
+          "weather": 0.5
+        },
+        {
+          "id": "k_log_large",
+          "file": "log_large.glb",
+          "weather": 0.5
         },
         {
           "id": "k_stump_round",
-          "file": "stump_round.glb"
+          "file": "stump_round.glb",
+          "weather": 0.5
         },
         {
           "id": "k_mushroom_redGroup",
           "file": "mushroom_redGroup.glb"
+        },
+        {
+          "id": "k_mushroom_tanGroup",
+          "file": "mushroom_tanGroup.glb"
+        },
+        {
+          "id": "k_mushroom_redTall",
+          "file": "mushroom_redTall.glb"
+        },
+        {
+          "id": "k_lily_large",
+          "file": "lily_large.glb"
+        },
+        {
+          "id": "k_path_stone",
+          "file": "path_stone.glb",
+          "weather": 0.4
+        },
+        {
+          "id": "k_path_stoneCircle",
+          "file": "path_stoneCircle.glb",
+          "weather": 0.4
         }
       ]
     },
@@ -165,29 +249,67 @@
       "models": [
         {
           "id": "k_fence",
-          "file": "fence.glb"
+          "file": "fence.glb",
+          "weather": 0.7
+        },
+        {
+          "id": "k_fence_broken",
+          "file": "fence-broken.glb",
+          "weather": 0.8
         },
         {
           "id": "k_fence_gate",
-          "file": "fence-gate.glb"
+          "file": "fence-gate.glb",
+          "weather": 0.7
         },
         {
           "id": "k_lantern",
-          "file": "lantern.glb"
+          "file": "lantern.glb",
+          "weather": 0.6,
+          "greyTo": {
+            "h": 28,
+            "s": 0.3,
+            "l": 0.4
+          }
         },
         {
           "id": "k_cart",
-          "file": "cart.glb"
+          "file": "cart.glb",
+          "weather": 0.8,
+          "greyTo": {
+            "h": 28,
+            "s": 0.3,
+            "l": 0.4
+          }
         },
         {
           "id": "k_stall_green",
-          "file": "stall-green.glb"
+          "file": "stall-green.glb",
+          "weather": 0.5,
+          "tealTo": 95
+        },
+        {
+          "id": "k_stall_red",
+          "file": "stall-red.glb",
+          "weather": 0.5
+        },
+        {
+          "id": "k_stall_bench",
+          "file": "stall-bench.glb",
+          "weather": 0.6
+        },
+        {
+          "id": "k_hedge",
+          "file": "hedge.glb"
         }
       ],
       "prefabs": [
         {
-          "id": "k_house_small",
+          "id": "k_house_wood",
           "tealTo": 12,
+          "weather": 1,
+          "moss": true,
+          "height": 1.6,
           "parts": [
             {
               "file": "wall-wood.glb",
@@ -199,6 +321,15 @@
               "rotY": 0
             },
             {
+              "file": "wall-wood.glb",
+              "pos": [
+                0,
+                0,
+                -0.5
+              ],
+              "rotY": 180
+            },
+            {
               "file": "wall-wood-window-shutters.glb",
               "pos": [
                 0,
@@ -208,16 +339,7 @@
               "rotY": 0
             },
             {
-              "file": "wall-wood-window-small.glb",
-              "pos": [
-                0,
-                0,
-                -0.5
-              ],
-              "rotY": 180
-            },
-            {
-              "file": "wall-wood.glb",
+              "file": "wall-wood-window-shutters.glb",
               "pos": [
                 0,
                 0,
@@ -226,7 +348,7 @@
               "rotY": 180
             },
             {
-              "file": "wall-wood-window-shutters.glb",
+              "file": "wall-wood-window-small.glb",
               "pos": [
                 0,
                 0,
@@ -272,8 +394,397 @@
           ]
         },
         {
+          "id": "k_house_stone",
+          "tealTo": 22,
+          "weather": 1,
+          "moss": true,
+          "height": 2.6,
+          "parts": [
+            {
+              "file": "wall.glb",
+              "pos": [
+                0,
+                0,
+                -0.5
+              ],
+              "rotY": 0
+            },
+            {
+              "file": "wall.glb",
+              "pos": [
+                0,
+                0,
+                -0.5
+              ],
+              "rotY": 180
+            },
+            {
+              "file": "wall-window-shutters.glb",
+              "pos": [
+                0,
+                0,
+                0.5
+              ],
+              "rotY": 0
+            },
+            {
+              "file": "wall-window-shutters.glb",
+              "pos": [
+                0,
+                0,
+                0.5
+              ],
+              "rotY": 180
+            },
+            {
+              "file": "wall.glb",
+              "pos": [
+                0,
+                0,
+                -0.5
+              ],
+              "rotY": 90
+            },
+            {
+              "file": "wall-door.glb",
+              "pos": [
+                0,
+                0,
+                0.5
+              ],
+              "rotY": -90
+            },
+            {
+              "file": "wall-wood-window-shutters.glb",
+              "pos": [
+                0,
+                1,
+                -0.5
+              ],
+              "rotY": 0
+            },
+            {
+              "file": "wall-wood-window-small.glb",
+              "pos": [
+                0,
+                1,
+                -0.5
+              ],
+              "rotY": 180
+            },
+            {
+              "file": "wall-wood.glb",
+              "pos": [
+                0,
+                1,
+                0.5
+              ],
+              "rotY": 0
+            },
+            {
+              "file": "wall-wood.glb",
+              "pos": [
+                0,
+                1,
+                0.5
+              ],
+              "rotY": 180
+            },
+            {
+              "file": "wall-wood.glb",
+              "pos": [
+                0,
+                1,
+                -0.5
+              ],
+              "rotY": 90
+            },
+            {
+              "file": "wall-wood-window-shutters.glb",
+              "pos": [
+                0,
+                1,
+                0.5
+              ],
+              "rotY": -90
+            },
+            {
+              "file": "roof-gable.glb",
+              "pos": [
+                0,
+                2,
+                -0.5
+              ],
+              "rotY": 90
+            },
+            {
+              "file": "roof-gable.glb",
+              "pos": [
+                0,
+                2,
+                0.5
+              ],
+              "rotY": 90
+            },
+            {
+              "file": "chimney.glb",
+              "pos": [
+                -0.05,
+                2.05,
+                0.5
+              ]
+            }
+          ]
+        },
+        {
+          "id": "k_house_long",
+          "tealTo": 205,
+          "weather": 1,
+          "moss": true,
+          "height": 1.6,
+          "parts": [
+            {
+              "file": "wall-window-small.glb",
+              "pos": [
+                0,
+                0,
+                -1.0
+              ],
+              "rotY": 0
+            },
+            {
+              "file": "wall-window-shutters.glb",
+              "pos": [
+                0,
+                0,
+                -1.0
+              ],
+              "rotY": 180
+            },
+            {
+              "file": "wall.glb",
+              "pos": [
+                0,
+                0,
+                0.0
+              ],
+              "rotY": 0
+            },
+            {
+              "file": "wall-window-small.glb",
+              "pos": [
+                0,
+                0,
+                0.0
+              ],
+              "rotY": 180
+            },
+            {
+              "file": "wall-window-shutters.glb",
+              "pos": [
+                0,
+                0,
+                1.0
+              ],
+              "rotY": 0
+            },
+            {
+              "file": "wall.glb",
+              "pos": [
+                0,
+                0,
+                1.0
+              ],
+              "rotY": 180
+            },
+            {
+              "file": "wall.glb",
+              "pos": [
+                0,
+                0,
+                -1.0
+              ],
+              "rotY": 90
+            },
+            {
+              "file": "wall-door.glb",
+              "pos": [
+                0,
+                0,
+                1.0
+              ],
+              "rotY": -90
+            },
+            {
+              "file": "roof-gable.glb",
+              "pos": [
+                0,
+                1,
+                -1.0
+              ],
+              "rotY": 90
+            },
+            {
+              "file": "roof-gable.glb",
+              "pos": [
+                0,
+                1,
+                0.0
+              ],
+              "rotY": 90
+            },
+            {
+              "file": "roof-gable.glb",
+              "pos": [
+                0,
+                1,
+                1.0
+              ],
+              "rotY": 90
+            },
+            {
+              "file": "chimney.glb",
+              "pos": [
+                -0.05,
+                1.05,
+                -1.0
+              ]
+            }
+          ]
+        },
+        {
+          "id": "k_house_porch",
+          "tealTo": 8,
+          "weather": 1,
+          "moss": true,
+          "height": 1.6,
+          "parts": [
+            {
+              "file": "wall-wood-window-small.glb",
+              "pos": [
+                0,
+                0,
+                -0.5
+              ],
+              "rotY": 0
+            },
+            {
+              "file": "wall-wood-window-shutters.glb",
+              "pos": [
+                0,
+                0,
+                -0.5
+              ],
+              "rotY": 180
+            },
+            {
+              "file": "wall-wood.glb",
+              "pos": [
+                0,
+                0,
+                0.5
+              ],
+              "rotY": 0
+            },
+            {
+              "file": "wall-wood.glb",
+              "pos": [
+                0,
+                0,
+                0.5
+              ],
+              "rotY": 180
+            },
+            {
+              "file": "wall-wood.glb",
+              "pos": [
+                0,
+                0,
+                -0.5
+              ],
+              "rotY": 90
+            },
+            {
+              "file": "wall-wood-door.glb",
+              "pos": [
+                0,
+                0,
+                0.5
+              ],
+              "rotY": -90
+            },
+            {
+              "file": "roof-gable.glb",
+              "pos": [
+                0,
+                1,
+                -0.5
+              ],
+              "rotY": 90
+            },
+            {
+              "file": "roof-gable.glb",
+              "pos": [
+                0,
+                1,
+                0.5
+              ],
+              "rotY": 90
+            },
+            {
+              "file": "planks.glb",
+              "pos": [
+                0,
+                0,
+                1.5
+              ]
+            },
+            {
+              "file": "pillar-wood.glb",
+              "pos": [
+                -0.42,
+                0,
+                1.92
+              ]
+            },
+            {
+              "file": "pillar-wood.glb",
+              "pos": [
+                0.42,
+                0,
+                1.92
+              ]
+            },
+            {
+              "file": "roof-flat.glb",
+              "pos": [
+                0,
+                1,
+                1.5
+              ],
+              "scale": [
+                1,
+                0.6,
+                1
+              ]
+            },
+            {
+              "file": "stall-bench.glb",
+              "pos": [
+                0.25,
+                0.05,
+                1.45
+              ],
+              "rotY": 90,
+              "scale": 0.7
+            }
+          ]
+        },
+        {
           "id": "k_well",
           "tealTo": 12,
+          "weather": 0.8,
+          "height": 1.3,
           "parts": [
             {
               "file": "fountain-round.glb",

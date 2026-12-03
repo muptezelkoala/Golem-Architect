@@ -7,7 +7,7 @@ required, but we credit the authors anyway.
 |---|---|---|---|---|
 | KayKit Character Pack: Skeletons 1.0 | Kay Lousberg | CC0 | Enemies + animations | https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0 |
 | Nature Kit 2.1 | Kenney (kenney.nl) | CC0 | Trees, bushes, flowers, rocks, logs, mushrooms | https://opengameart.org/content/nature-kit |
-| Fantasy Town Kit 2.0 | Kenney (kenney.nl) | CC0 | House, well, fences, lantern, cart (village) | https://opengameart.org/content/fantasy-town-kit |
+| Fantasy Town Kit 2.0 | Kenney (kenney.nl) | CC0 | Houses (4 variants), well, fences, lantern, cart, stalls | https://opengameart.org/content/fantasy-town-kit |
 
 Font: **Cinzel** by Natanael Gama, SIL Open Font License 1.1 (bundled via `@fontsource/cinzel`).
 
