@@ -1,6 +1,7 @@
 name: Android
 
-# - Every push: signed test APK (artifact + "dev-latest" pre-release for easy tablet download)
+# - Push whose commit message contains [apk]: signed test APK (artifact + "dev-latest" pre-release)
+# - Manual run (Actions -> Android -> Run workflow): same, on demand
 # - Tag v* (e.g. v0.2.0) or manual run with "aab": Play Store AAB signed with the upload key
 on:
   push:
@@ -22,6 +23,11 @@ concurrency:
 
 jobs:
   build:
+    # Plain pushes are skipped to save CI minutes; tags and manual runs always build.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      startsWith(github.ref, 'refs/tags/v') ||
+      contains(github.event.head_commit.message, '[apk]')
     runs-on: ubuntu-latest
     env:
       VERSION_CODE: ${{ github.run_number }}

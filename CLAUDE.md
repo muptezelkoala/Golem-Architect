@@ -1,0 +1,49 @@
+# Golem Architect – çalışma kılavuzu
+
+İzometrik, açık dünya hack & slash / RPG. Android (Google Play) hedefli, tamamen dokunmatik.
+TypeScript + Vite + Three.js (ortografik izometrik kamera) + Capacitor. PC yok: geliştirme ve test
+Samsung Galaxy Tab S10 FE (ana) ve Realme 8 (zayıf cihaz) üzerinden, derleme GitHub Actions'ta.
+
+## Önce oku
+- `docs/PROGRESS.md`: biten adımlar, sıradaki adım, bilinen hatalar, bekleyen kararlar.
+- `docs/GDD.md`: ana tasarım referansı. **Tamamını okuma**; `grep -n "^## " docs/GDD.md` ile
+  başlıkları bul, sadece çalıştığın adımın bölümünü oku. Tasarım değişirse GDD'yi güncelle.
+
+## Klasörler
+- `src/sim/` simülasyon (sabit 30 Hz, komutlar, ID'li entity'ler, seed'li RNG). DOM/three.js YOK.
+- `src/render/` Three.js görüntüleme: `golem/` (prosedürel golem), `fx/`, `chunks/` (chunk akışı + worker),
+  `Environment.ts`, `views.ts`, `wind.ts`, `Water.ts`.
+- `src/world/layout.ts` dünya yerleşimi (saf mantık, derlemede ve testte çalışır).
+- `src/game/` Game (akış), GameLoop, StressTest (geçici). `src/ui/` DOM arayüz. `src/input/` dokunmatik girdi.
+- `src/data/*.json` içerik: `enemies`, `limbs`, `themes`, `world`.
+- `tools/assets/` model hattı (`npm run assets`), `tools/world/` dünya bake. `public/models/` işlenmiş GLB.
+- `tests/` headless sim testi + tarayıcı test sayfaları/scriptleri. `android/` Capacitor projesi.
+
+## Komutlar
+- `npm ci` · `npm run dev` · `npm run build` (tip kontrolü + derleme) · `npm test` (sim testi)
+- `npm run world` (dünya yerleşimi → `public/world/`, dev/build öncesi otomatik)
+- `npm run assets` (model hattı, internet gerekir; çıktı repoda)
+- `npx tsc --noEmit` hızlı tip kontrolü. Node 24 gerekir (`/opt/node24/bin`).
+- Tarayıcı testi: `npx vite --port 5173` + Playwright (yazılımsal GPU, FPS ölçülmez: 4–10 FPS normal).
+
+## Temel kurallar
+1. **Data-driven:** içerik JSON'da (düşman, uzuv, dünya, tema); koda gömme. Asset id'leri koddan ayrı.
+2. **Simülasyon/render ayrımı:** sim yalnızca komut tüketir, olay üretir; render sim durumunu salt okur.
+   Girdi → `Command` (MoveDir, Attack, UseSkill, Dodge, Respawn…) → `Simulation`. `Math.random()` sim'de yasak.
+3. **Mobil performans önce:** hedef 60 FPS; draw call az (chunk başına birleştirme, ortak materyal),
+   object pooling, GC üretme, ana thread'de ağır iş yok (chunk işi worker'da), GPU yükleme kare bütçeli,
+   dispose et, shader'ları önceden derle. Her özellikte Düşük/Orta/Yüksek davranışı düşün.
+4. **Görsel tarz:** aydınlık, pastel, yumuşak, doğala yakın; karanlık/doygun tonlar yok. Asset'ler CC0
+   (Kenney, KayKit), `CREDITS.md`'ye yaz. Renkler asset hattında ortak palete çekilir.
+5. Android için tek dokunmatik arayüz; mouse/klavye yok. Safe-area ve yatay ekran korunur.
+6. Çalışma: oturumda tek adım, küçük commit'ler, her adım sonunda `docs/PROGRESS.md` güncelle.
+   APK sadece commit mesajında `[apk]` varsa veya kullanıcı isterse derlenir; web her push'ta.
+7. Gizli bilgi (imza anahtarı, şifre) repoya girmez; test anahtarı yalnızca `android/keystores/test.jks`.
+
+## Rapor formatı (kullanıcıya, en fazla 15 satır)
+- **Yapılanlar:** madde madde, kısa
+- **Linkler:** web (`https://muptezelkoala.github.io/Golem-Architect/`), APK varsa
+  (`https://github.com/muptezelkoala/Golem-Architect/releases/download/dev-latest/golem-architect.apk`)
+- **Test listesi:** en fazla 5 madde
+- **Bilinen sorunlar**
+Ekran görüntüsü, uzun açıklama, ölçüm tablosu verme (istenirse ayrıca). Kullanıcıya Türkçe yaz.
