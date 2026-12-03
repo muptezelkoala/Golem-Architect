@@ -74,6 +74,14 @@ export class Menus {
               ${(['low', 'medium', 'high'] as Quality[]).map((q) => `<button data-q="${q}">${QUALITY_LABELS[q]}</button>`).join('')}
             </div>
             <p class="sub small">Düşük: daha az efekt ve dekor, yarı çözünürlük. Yüksek: gerçek gölgeler.</p>
+            <h3>Joystick konumu</h3>
+            <div class="seg" id="joy-side">
+              <button data-v="left">Sol</button><button data-v="right">Sağ</button>
+            </div>
+            <h3>Joystick boyutu</h3>
+            <div class="seg" id="joy-size">
+              <button data-v="small">Küçük</button><button data-v="medium">Orta</button><button data-v="large">Büyük</button>
+            </div>
             <label class="row"><input type="checkbox" id="chk-stats"> FPS / performans göstergesi</label>
             <label class="row"><input type="checkbox" id="chk-fps30"> 30 FPS sınırı (zayıf cihazlar, daha az ısınma)</label>
           </div>
@@ -134,6 +142,15 @@ export class Menus {
         cb.onSettingsChanged();
       }),
     );
+    for (const [id, key] of [['joy-side', 'joystickSide'], ['joy-size', 'joystickSize']] as const) {
+      this.root.querySelectorAll<HTMLButtonElement>(`#${id} button`).forEach((b) =>
+        b.addEventListener('click', () => {
+          (this.settings as unknown as Record<string, string>)[key] = b.dataset.v!;
+          this.refreshSettings();
+          cb.onSettingsChanged();
+        }),
+      );
+    }
     const fps30 = this.root.querySelector<HTMLInputElement>('#chk-fps30')!;
     fps30.addEventListener('change', () => {
       this.settings.fps30 = fps30.checked;
@@ -228,6 +245,11 @@ export class Menus {
     this.root.querySelectorAll<HTMLButtonElement>('#quality button').forEach((b) => {
       b.classList.toggle('on', b.dataset.q === this.settings.quality);
     });
+    for (const [id, key] of [['joy-side', 'joystickSide'], ['joy-size', 'joystickSize']] as const) {
+      this.root.querySelectorAll<HTMLButtonElement>(`#${id} button`).forEach((b) =>
+        b.classList.toggle('on', b.dataset.v === this.settings[key]),
+      );
+    }
     this.root.querySelector<HTMLInputElement>('#chk-stats')!.checked = this.settings.showStats;
     this.root.querySelector<HTMLInputElement>('#chk-fps30')!.checked = this.settings.fps30;
   }

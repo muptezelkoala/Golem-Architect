@@ -74,6 +74,7 @@ export class Game {
       },
       onSettingsChanged: () => {
         saveSettings(this.settings);
+        this.input?.joystick.layout();
         if (this.loop) this.loop.cap30 = this.settings.fps30;
         if (this.hud) this.hud.stats.style.display = this.settings.showStats ? '' : 'none';
       },
@@ -97,7 +98,7 @@ export class Game {
     this.hud = new Hud(this.root, () => this.pause());
     this.root.appendChild(document.getElementById('menus')!); // keep menus above canvas + HUD
     this.hud.stats.style.display = this.settings.showStats ? '' : 'none';
-    this.input = new TouchInput(this.hud.root, (cmd) => this.dispatch(cmd), () => this.playerId);
+    this.input = new TouchInput(this.hud.root, (cmd) => this.dispatch(cmd), () => this.playerId, this.settings);
     this.input.enabled = false;
 
     this.loop = new GameLoop(

@@ -16,12 +16,15 @@ Her adım sonunda güncelle. Tasarım: `docs/GDD.md` (adım numaraları oradaki 
 - Performans: kare temposu (30 FPS), shader ön derleme, ortak düşman materyali, animasyon LOD
 - 2a: stage sistemi kaldırıldı, "Oyna" açık dünyaya girer; chunk sistemi (bake + worker havuzu + bütçeli ekleme)
 - 2b: arazi. 300×300 çayır, alçak tepe/çukur, köyden 4 kıvrımlı toprak yol (uçları devrilmiş ağaç / kaya / kütükle kapalı), göletle birleşen dere, ahşap köprü. Sim `entity.y`'yi araziden türetir. Zemin chunk başına worker'da üretilir. Stres testi yeni araziye uyarlandı (bot rotası köprü + tepe + yol).
+- Joystick: sabit taban (sol/sağ, küçük/orta/büyük ayarı), yalnız halka içi dokunuşla aktif, parmak dışarı çıksa da aktif; dinamik/takip davranışı kaldırıldı. `tests/joystick-8dir.cjs` güncellendi
+- 2b cihaz testi: köprü/dere/kapalı yol uçları OK, tepeler görülemedi, Realme 8 kenar pürüzü var. Stres: Tab S10 FE Orta 60,1 FPS GEÇTİ; Realme 8 Düşük 53,2 ort / 35,7 min GEÇTİ (takılma %3,8)
 - Proje düzeni: CLAUDE.md, PROGRESS.md, APK yalnızca `[apk]` ile
 
 ## Sıradaki adım
 - 2c: simülasyonda statik çarpışma (ağaç, kaya, ev, su, kapalı yol uçları). Önce 2b'yi cihazda gör (Tab S10 FE + Realme 8) ve stres testini yeni arazide tekrar ölç.
 
 ## Bilinen hatalar / sınırlar
+- Realme 8'de arazi kenarlarında pürüz (aliasing, Düşük kalite 0,6 çözünürlük) var; tepeler belirsiz görünüyor (kontrast artırılabilir)
 - Golem ağaç, ev, kaya içinden geçiyor, gölette/derede yürüyebiliyor ve kapalı yol uçlarını (devrilmiş ağaç vb.) geçebiliyor (çarpışma 2c)
 - Düşman grupları ve spawn noktaları arazi/yol bilmiyor; stres botu düşmanları rastgele yere (suya da) doğurabilir
 - Fener cam başlığı dışında evlerin renk uyumu kullanıcı tarafından tekrar kontrol edilecek

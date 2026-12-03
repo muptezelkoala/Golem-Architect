@@ -1,6 +1,7 @@
 import type { Command } from '../sim/commands';
 import type { EntityId } from '../sim/entity';
 import { ActionButtons, type ActionId } from '../ui/ActionButtons';
+import type { Settings } from '../settings/Settings';
 import { Joystick } from '../ui/Joystick';
 
 const INV_SQRT2 = Math.SQRT1_2;
@@ -8,7 +9,7 @@ const INV_SQRT2 = Math.SQRT1_2;
 const ISO_PITCH_SIN = Math.sin(Math.atan(Math.SQRT1_2));
 
 /**
- * Touch controls -> Commands. Left: floating joystick. Right: action cluster.
+ * Touch controls -> Commands. Left: fixed joystick. Right: action cluster.
  * The input layer never touches the World; it only emits commands.
  */
 export class TouchInput {
@@ -21,8 +22,9 @@ export class TouchInput {
     parent: HTMLElement,
     private readonly emit: (cmd: Command) => void,
     private readonly controlled: () => EntityId | null,
+    settings: Settings,
   ) {
-    this.joystick = new Joystick(parent);
+    this.joystick = new Joystick(parent, settings);
     this.buttons = new ActionButtons(parent, (id) => this.onAction(id), {
       attack: 'attack',
       skill1: 'slam',

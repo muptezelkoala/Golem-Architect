@@ -1,6 +1,11 @@
 export type Quality = 'low' | 'medium' | 'high';
 
+export type JoystickSide = 'left' | 'right';
+export type JoystickSize = 'small' | 'medium' | 'large';
+
 export interface Settings {
+  joystickSide: JoystickSide;
+  joystickSize: JoystickSize;
   quality: Quality;
   showStats: boolean;
   /** Render at most 30 FPS (cooler device, steadier on weak phones). */
@@ -8,7 +13,7 @@ export interface Settings {
 }
 
 const KEY = 'golem.settings.v1';
-const DEFAULTS: Settings = { quality: 'medium', showStats: true, fps30: false };
+const DEFAULTS: Settings = { quality: 'medium', showStats: true, fps30: false, joystickSide: 'left', joystickSize: 'medium' };
 
 export function loadSettings(): Settings {
   try {

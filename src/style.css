@@ -144,30 +144,17 @@ button { font: inherit; color: inherit; }
 .dmg.crit::after { content: '!'; }
 .dmg.hurt { color: #ff5a4a; font-size: 22px; }
 
-/* ================= Joystick (left) ================= */
-#joy-zone {
+/* ================= Joystick (fixed; side + size from settings) ================= */
+.joy-base {
   pointer-events: auto;
   touch-action: none;
   position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 45%;
-  top: calc(var(--sa-top) + 90px);
-}
-.joy-base {
-  position: absolute;
-  width: 144px;
-  height: 144px;
-  margin: -72px 0 0 -72px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 215, 160, 0.06), rgba(255, 215, 160, 0.12));
-  border: 2px solid rgba(255, 215, 160, 0.3);
+  background: radial-gradient(circle, rgba(255, 215, 160, 0.08), rgba(255, 215, 160, 0.16));
+  border: 2px solid rgba(255, 215, 160, 0.35);
+  opacity: 0.55;
 }
-.joy-base.idle {
-  left: calc(var(--sa-left) + 130px);
-  top: calc(100% - var(--sa-bottom) - 130px);
-  opacity: 0.4;
-}
+.joy-base.active { opacity: 0.9; }
 .joy-knob {
   position: absolute;
   left: 50%;
@@ -225,7 +212,6 @@ button { font: inherit; color: inherit; }
 
 @media (max-height: 420px) {
   #actions { transform: scale(0.8); transform-origin: bottom right; }
-  .joy-base { transform: scale(0.85); }
   .hp-bar { width: 200px; }
 }
 
