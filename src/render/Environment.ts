@@ -24,6 +24,8 @@ export interface ThemeDef {
     zone: keyof typeof ZONES;
     scale: [number, number];
     glow?: { color: string; size: number; y: number };
+    /** Radius of the soft contact shadow under the object (0/absent = none). */
+    shadow?: number;
   }[];
 }
 
@@ -32,16 +34,85 @@ export const THEMES = themesJson as unknown as Record<string, ThemeDef>;
 /** Placement rings (Chebyshev distance from the arena center). "outside" is scenery beyond the walkable area. */
 const ZONES = { any: [5, 37], mid: [7, 26], outer: [16, 36], edge: [33, 39], outside: [41, 58] } as const;
 
+/** Smooth 2D value noise in [0,1] (deterministic per seed). */
+function valueNoise2D(seed: number): (x: number, y: number) => number {
+  const rng = new Rng(seed);
+  const N = 256;
+  const table = Float32Array.from({ length: N * N }, () => rng.next());
+  const at = (i: number, j: number) => table[(((j % N) + N) % N) * N + (((i % N) + N) % N)];
+  return (x, y) => {
+    const ix = Math.floor(x);
+    const iy = Math.floor(y);
+    const fx = x - ix;
+    const fy = y - iy;
+    const ux = fx * fx * (3 - 2 * fx);
+    const uy = fy * fy * (3 - 2 * fy);
+    const a = at(ix, iy) + (at(ix + 1, iy) - at(ix, iy)) * ux;
+    const b = at(ix, iy + 1) + (at(ix + 1, iy + 1) - at(ix, iy + 1)) * ux;
+    return a + (b - a) * uy;
+  };
+}
+
+function contactShadowTexture(): THREE.Texture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d')!;
+  const grad = g.createRadialGradient(32, 32, 2, 32, 32, 32);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.5, 'rgba(255,255,255,0.55)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/**
+ * Tileable grass texture: per-pixel multi-scale noise (no flat fills), many
+ * thin blades in several greens, a few clover/soil specks and sparse flowers.
+ */
 function groundTexture(g: ThemeDef['ground'], seed: number): THREE.CanvasTexture {
   const S = 512;
   const c = document.createElement('canvas');
   c.width = c.height = S;
   const x = c.getContext('2d')!;
   const rng = new Rng(seed);
-  x.fillStyle = g.base;
-  x.fillRect(0, 0, S, S);
+  const base = new THREE.Color(g.base);
+  const alt = new THREE.Color(g.alt);
+  const dark = new THREE.Color(g.dark);
 
-  /** Draw something at (px, py) and at its wrapped copies so the texture tiles. */
+  // 1) Noise base. Periodic noise (period = S) keeps the tile seamless.
+  const img = x.createImageData(S, S);
+  const n = valueNoise2D(seed + 1);
+  const per = (u: number, v: number, f: number) => {
+    // Sample noise on a torus so it wraps: blend 4 shifted samples.
+    const a = u / S;
+    const b = v / S;
+    const P = f;
+    return (
+      n(a * P, b * P) * (1 - a) * (1 - b) +
+      n((a - 1) * P, b * P) * a * (1 - b) +
+      n(a * P, (b - 1) * P) * (1 - a) * b +
+      n((a - 1) * P, (b - 1) * P) * a * b
+    );
+  };
+  const col = new THREE.Color();
+  for (let v = 0; v < S; v++)
+    for (let u = 0; u < S; u++) {
+      const k1 = per(u, v, 6);
+      const k2 = per(u, v, 24);
+      const k3 = rng.next();
+      col.copy(base).lerp(alt, THREE.MathUtils.smoothstep(k1, 0.35, 0.75)).lerp(dark, THREE.MathUtils.smoothstep(k2, 0.55, 0.9) * 0.6);
+      col.multiplyScalar(0.94 + k3 * 0.1);
+      const i = (v * S + u) * 4;
+      img.data[i] = Math.min(255, col.r * 255);
+      img.data[i + 1] = Math.min(255, col.g * 255);
+      img.data[i + 2] = Math.min(255, col.b * 255);
+      img.data[i + 3] = 255;
+    }
+  x.putImageData(img, 0, 0);
+
   const wrap = (px: number, py: number, r: number, draw: (x: number, y: number) => void) => {
     for (const ox of [-S, 0, S])
       for (const oy of [-S, 0, S]) {
@@ -51,48 +122,41 @@ function groundTexture(g: ThemeDef['ground'], seed: number): THREE.CanvasTexture
         draw(qx, qy);
       }
   };
-  const blot = (color: string, n: number, rMin: number, rMax: number, alpha: number) => {
-    x.globalAlpha = alpha;
-    x.fillStyle = color;
-    for (let i = 0; i < n; i++) {
-      const r = rng.range(rMin, rMax);
-      const sy = rng.range(0.5, 1);
-      const rot = rng.range(0, 3);
-      wrap(rng.range(0, S), rng.range(0, S), r, (qx, qy) => {
-        x.beginPath();
-        x.ellipse(qx, qy, r, r * sy, rot, 0, Math.PI * 2);
-        x.fill();
-      });
-    }
-    x.globalAlpha = 1;
-  };
 
-  // Soft light/dark patches of lush grass.
-  blot(g.alt, 45, 25, 70, 0.4);
-  blot(g.dark, 30, 15, 45, 0.25);
-  // Grass blades: short bright strokes.
-  x.lineWidth = 2;
+  // 2) Thin grass blades in a few natural greens.
+  const blades = [g.detail, g.detail, g.alt, g.dark, '#a7c46e'];
+  x.lineWidth = 1.2;
   x.lineCap = 'round';
-  for (let i = 0; i < 900; i++) {
-    const light = rng.next() < 0.55;
-    x.strokeStyle = light ? g.detail : g.dark;
-    x.globalAlpha = rng.range(0.35, 0.8);
-    const lx = rng.range(-4, 4);
-    const ly = rng.range(5, 11);
-    wrap(rng.range(0, S), rng.range(0, S), 12, (qx, qy) => {
+  for (let i = 0; i < 2600; i++) {
+    x.strokeStyle = blades[Math.floor(rng.next() * blades.length)];
+    x.globalAlpha = rng.range(0.2, 0.5);
+    const lx = rng.range(-3, 3);
+    const ly = rng.range(3, 8);
+    wrap(rng.range(0, S), rng.range(0, S), 10, (qx, qy) => {
       x.beginPath();
       x.moveTo(qx, qy);
-      x.lineTo(qx + lx, qy - ly);
+      x.quadraticCurveTo(qx + lx * 0.3, qy - ly * 0.6, qx + lx, qy - ly);
       x.stroke();
     });
   }
-  // Tiny flower specks.
-  const petals = ['#ffffff', '#fff2a8', '#ffd23a', '#ff9cc2', '#c7a6ff'];
-  for (let i = 0; i < 140; i++) {
-    x.globalAlpha = 0.9;
-    x.fillStyle = petals[Math.floor(rng.next() * petals.length)];
-    const r = rng.range(1.5, 2.8);
+  // 3) Soil specks and tiny clover patches.
+  for (let i = 0; i < 90; i++) {
+    x.globalAlpha = rng.range(0.25, 0.5);
+    x.fillStyle = rng.next() < 0.6 ? '#7d6a45' : '#5f7d3a';
+    const r = rng.range(1, 2.4);
     wrap(rng.range(0, S), rng.range(0, S), 4, (qx, qy) => {
+      x.beginPath();
+      x.arc(qx, qy, r, 0, Math.PI * 2);
+      x.fill();
+    });
+  }
+  // 4) Very sparse, soft-colored flower dots (most flowers are 3D props).
+  const petals = ['#f4f1e8', '#f1d46a', '#e9a7c0'];
+  for (let i = 0; i < 26; i++) {
+    x.globalAlpha = 0.75;
+    x.fillStyle = petals[Math.floor(rng.next() * petals.length)];
+    const r = rng.range(1, 1.8);
+    wrap(rng.range(0, S), rng.range(0, S), 3, (qx, qy) => {
       x.beginPath();
       x.arc(qx, qy, r, 0, Math.PI * 2);
       x.fill();
@@ -139,6 +203,15 @@ export class Environment {
   readonly group = new THREE.Group();
   readonly glowUniforms = { uScale: { value: 1 }, uTime: { value: 0 } };
   readonly theme: ThemeDef;
+  /** Soft dark disc under trees/rocks so they sit on the ground (no shadow maps needed). */
+  private readonly contactShadowGeo = new THREE.CircleGeometry(1, 12).rotateX(-Math.PI / 2);
+  private readonly contactShadowMat = new THREE.MeshBasicMaterial({
+    map: contactShadowTexture(),
+    color: 0x1c2a12,
+    transparent: true,
+    depthWrite: false,
+    opacity: 0.55,
+  });
 
   constructor(themeId: string, density: number, seed = 1337) {
     this.theme = THEMES[themeId] ?? THEMES.meadow;
@@ -150,22 +223,27 @@ export class Environment {
     const size = ARENA_HALF_SIZE * 2 + 50; // walkable arena + scenery margin
     const tex = groundTexture(this.theme.ground, seed);
     tex.repeat.set(size / 8, size / 8);
-    const geo = new THREE.PlaneGeometry(size, size, 48, 48);
+    const geo = new THREE.PlaneGeometry(size, size, 96, 96);
     geo.rotateX(-Math.PI / 2);
-    // Macro variation via vertex colors hides texture tiling.
+    // Large-scale hue variation via vertex colors: lush, sun-dried and mossy
+    // areas blend into each other. This is what breaks the flat "cartoon" look
+    // and hides texture tiling.
     const pos = geo.getAttribute('position');
     const colors = new Float32Array(pos.count * 3);
-    const rng = new Rng(seed + 9);
-    const spots = Array.from({ length: 40 }, () => [rng.range(-size / 2, size / 2), rng.range(-size / 2, size / 2), rng.range(5, 14), rng.range(-0.12, 0.1)]);
+    const noise = valueNoise2D(seed + 9);
+    const dry = new THREE.Color(1.16, 1.06, 0.72);
+    const moss = new THREE.Color(0.78, 0.9, 0.8);
+    const c = new THREE.Color();
     for (let i = 0; i < pos.count; i++) {
       const px = pos.getX(i);
       const pz = pos.getZ(i);
-      let v = 1;
-      for (const [sx, sz, r, k] of spots) {
-        const d = Math.hypot(px - sx, pz - sz);
-        if (d < r) v += k * (1 - d / r);
-      }
-      colors.set([v, v, v], i * 3);
+      const n1 = noise(px * 0.035, pz * 0.035) * 0.65 + noise(px * 0.09, pz * 0.09) * 0.35;
+      const n2 = noise(px * 0.05 + 40, pz * 0.05 - 17);
+      c.setRGB(1, 1, 1);
+      c.lerp(dry, THREE.MathUtils.smoothstep(n1, 0.55, 0.8) * 0.85);
+      c.lerp(moss, THREE.MathUtils.smoothstep(n2, 0.6, 0.85) * 0.8);
+      c.multiplyScalar(0.92 + noise(px * 0.2, pz * 0.2) * 0.14);
+      colors.set([c.r, c.g, c.b], i * 3);
     }
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     const ground = new THREE.Mesh(geo, withCloudShadows(new THREE.MeshLambertMaterial({ map: tex, vertexColors: true }), 'ground'));
@@ -180,7 +258,6 @@ export class Environment {
     const q = new THREE.Quaternion();
     const s = new THREE.Vector3();
     const p = new THREE.Vector3();
-    const up = new THREE.Vector3(0, 1, 0);
     const glows: { x: number; y: number; z: number; c: THREE.Color; size: number }[] = [];
 
     // Static batching: every placed model is baked into the geometry of the
@@ -188,18 +265,45 @@ export class Environment {
     // screen are frustum-culled as a whole.
     const CELL = 20;
     const cells = new Map<string, { geos: THREE.BufferGeometry[]; material: THREE.Material }>();
-    const place = (id: string, positions: { x: number; z: number; rot: number; scale: number }[], glow?: ThemeDef['decor'][0]['glow']) => {
+    const euler = new THREE.Euler();
+    const addToCell = (x: number, z: number, material: THREE.Material, g: THREE.BufferGeometry) => {
+      const key = `${Math.floor(x / CELL)},${Math.floor(z / CELL)},${material.uuid}`;
+      let cell = cells.get(key);
+      if (!cell) cells.set(key, (cell = { geos: [], material }));
+      cell.geos.push(g);
+    };
+    const place = (
+      id: string,
+      positions: { x: number; z: number; rot: number; scale: number }[],
+      glow?: ThemeDef['decor'][0]['glow'],
+      shadow?: number,
+    ) => {
       const model = models.getDecor(id);
       if (!model || !positions.length) return;
       for (const t of positions) {
-        q.setFromAxisAngle(up, t.rot);
+        // A slight lean + per-instance color shift: no two trees look stamped.
+        euler.set(rng.range(-0.05, 0.05), t.rot, rng.range(-0.05, 0.05));
+        q.setFromEuler(euler);
         s.setScalar(t.scale);
         p.set(t.x, 0, t.z);
         m.compose(p, q, s);
-        const key = `${Math.floor(t.x / CELL)},${Math.floor(t.z / CELL)},${model.material.uuid}`;
-        let cell = cells.get(key);
-        if (!cell) cells.set(key, (cell = { geos: [], material: model.material }));
-        cell.geos.push(model.geometry.clone().applyMatrix4(m));
+        const g = model.geometry.clone().applyMatrix4(m);
+        const col = g.getAttribute('color') as THREE.BufferAttribute | undefined;
+        if (col) {
+          const bright = rng.range(0.86, 1.08);
+          const warm = rng.range(-0.04, 0.08);
+          for (let i = 0; i < col.count; i++) {
+            col.setXYZ(i, col.getX(i) * bright * (1 + warm), col.getY(i) * bright, col.getZ(i) * bright * (1 - warm));
+          }
+        }
+        addToCell(t.x, t.z, model.material, g);
+        if (shadow) {
+          const r = shadow * t.scale;
+          const d = this.contactShadowGeo.clone();
+          d.scale(r, 1, r);
+          d.translate(t.x + r * 0.15, 0.025, t.z + r * 0.1);
+          addToCell(t.x, t.z, this.contactShadowMat, d);
+        }
         if (glow) glows.push({ x: t.x, y: glow.y * t.scale, z: t.z, c: new THREE.Color(glow.color), size: glow.size * t.scale });
       }
     };
@@ -221,7 +325,7 @@ export class Environment {
         }
         if (ok) list.push({ x, z, rot: rng.range(0, Math.PI * 2), scale: rng.range(d.scale[0], d.scale[1]) });
       }
-      place(d.id, list, d.glow);
+      place(d.id, list, d.glow, d.shadow);
     }
 
     // Arena border: dense forest ring from the theme's "edge" / "outside" decor.
@@ -232,7 +336,8 @@ export class Environment {
       if (!geo) continue;
       geo.computeBoundingSphere();
       const mesh = new THREE.Mesh(geo, cell.material);
-      mesh.castShadow = true;
+      if (cell.material === this.contactShadowMat) mesh.renderOrder = 1;
+      mesh.castShadow = cell.material !== this.contactShadowMat;
       mesh.receiveShadow = true;
       mesh.name = 'decor-cell';
       this.group.add(mesh);
@@ -269,6 +374,7 @@ export class Environment {
     this.group.traverse((o) => {
       const mesh = o as THREE.Mesh;
       if (mesh.name === 'decor-cell') mesh.geometry.dispose();
+      this.contactShadowMat.dispose();
       if (mesh.name === 'ground') {
         mesh.geometry.dispose();
         const mat = mesh.material as THREE.MeshLambertMaterial;

@@ -17,7 +17,7 @@ function trunk(seed: number, h: number, r: number): THREE.BufferGeometry {
   g.translate(0, h / 2, 0);
   const pos = g.getAttribute('position');
   const colors = new Float32Array(pos.count * 3);
-  const base = C(0x8a5a36);
+  const base = C(0x6e4e36);
   for (let i = 0; i < pos.count; i += 3) {
     const k = 0.85 + ((i * 7 + seed) % 5) * 0.05;
     for (let j = 0; j < 3; j++) colors.set([base.r * k, base.g * k, base.b * k], (i + j) * 3);
@@ -29,7 +29,7 @@ function trunk(seed: number, h: number, r: number): THREE.BufferGeometry {
 }
 
 function roundTree(seed: number): THREE.BufferGeometry {
-  const greens = [0x5fb548, 0x6cc24a, 0x4fa63e];
+  const greens = [0x5f9a3e, 0x6ea648, 0x4f8a36];
   return mergeGeometries([
     trunk(seed, 1.5, 0.22),
     rock(seed, { size: [1.9, 1.5, 1.9], at: [0, 2.0, 0], color: C(greens[seed % 3]), rough: 0.5 }),
@@ -40,7 +40,7 @@ function roundTree(seed: number): THREE.BufferGeometry {
 
 function pineTree(seed: number): THREE.BufferGeometry {
   const g = [trunk(seed, 0.9, 0.2)];
-  const col = [0x3f9a52, 0x46a85a, 0x378c4a];
+  const col = [0x356f45, 0x3e7d4c, 0x2f633e];
   for (let i = 0; i < 3; i++) {
     g.push(spike(seed + i, { length: 1.5 - i * 0.3, radius: 0.95 - i * 0.22, at: [0, 0.7 + i * 0.7, 0], color: C(col[i]), sides: 7 }));
   }
@@ -49,38 +49,53 @@ function pineTree(seed: number): THREE.BufferGeometry {
 
 function bush(seed: number): THREE.BufferGeometry {
   return mergeGeometries([
-    rock(seed, { size: [1.0, 0.75, 1.0], at: [0, 0.35, 0], color: C(0x5aae45), rough: 0.6, detail: 0 }),
-    rock(seed + 1, { size: [0.7, 0.6, 0.7], at: [0.45, 0.3, 0.15], color: C(0x67bd4e), rough: 0.6, detail: 0 }),
-    rock(seed + 2, { size: [0.6, 0.5, 0.6], at: [-0.4, 0.25, -0.1], color: C(0x4c9f3c), rough: 0.6, detail: 0 }),
+    rock(seed, { size: [1.0, 0.75, 1.0], at: [0, 0.35, 0], color: C(0x5c9440), rough: 0.6, detail: 0 }),
+    rock(seed + 1, { size: [0.7, 0.6, 0.7], at: [0.45, 0.3, 0.15], color: C(0x6aa34a), rough: 0.6, detail: 0 }),
+    rock(seed + 2, { size: [0.6, 0.5, 0.6], at: [-0.4, 0.25, -0.1], color: C(0x4c8236), rough: 0.6, detail: 0 }),
   ])!;
 }
 
 function boulder(seed: number): THREE.BufferGeometry {
   return mergeGeometries([
-    rock(seed, { size: [1.2, 0.8, 1.0], at: [0, 0.3, 0], color: C(0xb3aa9a), rough: 0.4 }),
-    rock(seed + 3, { size: [0.5, 0.35, 0.45], at: [0.6, 0.12, 0.3], color: C(0xa59c8c), rough: 0.4, detail: 0 }),
+    rock(seed, { size: [1.2, 0.8, 1.0], at: [0, 0.3, 0], color: C(0xa8a092), rough: 0.4 }),
+    rock(seed + 3, { size: [0.5, 0.35, 0.45], at: [0.6, 0.12, 0.3], color: C(0x8f9a7a), rough: 0.4, detail: 0 }),
   ])!;
 }
 
 function flowers(seed: number, petal: number): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2 + seed;
-    const r = 0.15 + ((seed * 13 + i * 7) % 10) * 0.03;
+  const paint = (g: THREE.BufferGeometry, hex: number) => {
+    const n = g.getAttribute('position').count;
+    const col = new Float32Array(n * 3);
+    const pc = C(hex);
+    for (let k = 0; k < n; k++) col.set([pc.r, pc.g, pc.b], k * 3);
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.deleteAttribute('uv');
+    return g;
+  };
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2 + seed;
+    const r = 0.12 + ((seed * 13 + i * 7) % 10) * 0.035;
     const x = Math.cos(a) * r;
     const z = Math.sin(a) * r;
-    parts.push(spike(seed + i, { length: 0.25, radius: 0.025, at: [x, 0, z], color: C(0x4f9a3a), sides: 3 }));
-    const head = new THREE.OctahedronGeometry(0.075, 0);
-    head.translate(x, 0.27, z);
-    const n = head.getAttribute('position').count;
-    const col = new Float32Array(n * 3);
-    const pc = C(petal);
-    for (let k = 0; k < n; k++) col.set([pc.r, pc.g, pc.b], k * 3);
-    head.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    head.deleteAttribute('uv');
-    parts.push(head);
+    const h = 0.16 + ((seed + i * 3) % 4) * 0.035;
+    parts.push(spike(seed + i, { length: h, radius: 0.018, at: [x, 0, z], color: C(0x4f7d35), sides: 3 }));
+    // Five-petal blossom, slightly tilted toward the sun.
+    const disc = new THREE.CircleGeometry(0.055 + (i % 3) * 0.01, 5).toNonIndexed();
+    disc.rotateX(-Math.PI / 2 + 0.35);
+    disc.rotateY(a);
+    disc.translate(x, h + 0.01, z);
+    parts.push(paint(disc, petal));
+    const eye = new THREE.CircleGeometry(0.02, 4).toNonIndexed();
+    eye.rotateX(-Math.PI / 2 + 0.35);
+    eye.translate(x, h + 0.015, z);
+    parts.push(paint(eye, 0xe8b830));
   }
-  return mergeGeometries(parts)!;
+  // A couple of leaves at the base.
+  for (let i = 0; i < 2; i++) {
+    parts.push(spike(seed + 20 + i, { length: 0.14, radius: 0.04, at: [0, 0, 0], rot: [0.9, i * 2.4, 0], color: C(0x5a8a3c), sides: 3 }));
+  }
+  return mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)))!;
 }
 
 function grassTuft(seed: number): THREE.BufferGeometry {
@@ -93,7 +108,7 @@ function grassTuft(seed: number): THREE.BufferGeometry {
         radius: 0.05,
         at: [Math.cos(a) * 0.08, 0, Math.sin(a) * 0.08],
         rot: [Math.cos(a) * 0.35, 0, Math.sin(a) * 0.35],
-        color: C(i % 2 ? 0x7cc957 : 0x69b84a),
+        color: C(i % 2 ? 0x7aa452 : 0x5f8f40),
         sides: 3,
       }),
     );
@@ -116,9 +131,9 @@ export function registerProceduralDecor(): void {
   add('p_tree_pine', pineTree(5));
   add('p_bush', bush(11));
   add('p_rock', boulder(17));
-  add('p_flowers_white', flowers(1, 0xffffff));
-  add('p_flowers_yellow', flowers(2, 0xffd23a));
-  add('p_flowers_pink', flowers(3, 0xff86b4));
-  add('p_flowers_purple', flowers(4, 0xb48cff));
+  add('p_flowers_white', flowers(1, 0xf2efe6));
+  add('p_flowers_yellow', flowers(2, 0xe9c74e));
+  add('p_flowers_pink', flowers(3, 0xdc8fae));
+  add('p_flowers_purple', flowers(4, 0x9d86c9));
   add('p_grass', grassTuft(6));
 }

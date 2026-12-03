@@ -38,7 +38,7 @@ export class Showroom {
       new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
     );
     this.scene.add(ped);
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 40).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x74b552 }));
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 40).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x8cb15c }));
     floor.position.y = -0.4;
     this.scene.add(floor);
 

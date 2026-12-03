@@ -158,7 +158,7 @@ export class GameRenderer {
           this.numbers.show(ev.x, y, ev.z, String(ev.amount), hurtPlayer ? 'hurt' : ev.crit ? 'crit' : 'normal');
           fx.add.burst(ev.crit ? 16 : 8, {
             x: ev.x, y: 1.1, z: ev.z, speed: ev.crit ? 6 : 4, up: 2.5, life: 0.35, size: ev.crit ? 0.32 : 0.22,
-            color: hurtPlayer ? 0xff4a3a : ev.crit ? 0xffd24a : 0xfff0d0, gravity: -14,
+            color: hurtPlayer ? 0xff3b2b : ev.crit ? 0xffa21a : 0xffd27a, gravity: -14,
           });
           if (hurtPlayer) this.iso.shake(0.35);
           else if (ev.crit) this.iso.shake(0.12);
@@ -185,8 +185,8 @@ export class GameRenderer {
           break;
         }
         case 'skill': {
-          this.shockwaves.spawn(ev.x, ev.z, ev.radius, 0xffd9a0, 0.45);
-          this.shockwaves.spawn(ev.x, ev.z, ev.radius * 0.6, 0xff9a40, 0.3);
+          this.shockwaves.spawn(ev.x, ev.z, ev.radius, 0xfff3d6, 0.45);
+          this.shockwaves.spawn(ev.x, ev.z, ev.radius * 0.6, 0xffb24a, 0.3);
           fx.norm.burst(30, { x: ev.x, y: 0.2, z: ev.z, speed: 7, up: 1.2, life: 0.8, size: 0.7, color: 0x7a6e60, gravity: -1, endSize: 2, spread: 1.5 });
           fx.norm.burst(16, { x: ev.x, y: 0.3, z: ev.z, speed: 4, up: 6, life: 0.9, size: 0.25, color: 0x8c8a86, gravity: -16, spread: 2 });
           this.iso.shake(0.45);

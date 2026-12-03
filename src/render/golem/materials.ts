@@ -5,8 +5,8 @@ import type { Rarity } from '../../sim/data';
 export const shaderTime = { value: 0 };
 
 export const RARITY_COLORS: Record<Rarity, number> = {
-  common: 0x9fb4c8,
-  rare: 0x3d9bff,
+  common: 0x48c8ff,
+  rare: 0x1f74ff,
   epic: 0xb54dff,
   legendary: 0xffc23d,
 };
@@ -83,7 +83,7 @@ export function createMaterials(rarity: Rarity): GolemMaterialSet {
     sh.uniforms.uTime = shaderTime;
     sh.uniforms.uFlash = flash;
     sh.uniforms.uGlow = { value: glowColor };
-    sh.uniforms.uGlowAmt = { value: rarity === 'legendary' ? 1.6 : 1.4 };
+    sh.uniforms.uGlowAmt = { value: rarity === 'legendary' ? 2.0 : rarity === 'rare' ? 1.6 : 2.2 }; // daylight needs punchier glow
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vObj;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position;');
@@ -93,7 +93,8 @@ export function createMaterials(rarity: Rarity): GolemMaterialSet {
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
          ${PATTERNS[rarity]}
-         ${rarity === 'legendary' ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.85, 0.63, 0.23), pat);' : ''}
+         // Carved look: darken the groove so the glow reads even in bright sunlight.
+         ${rarity === 'legendary' ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.85, 0.63, 0.23), pat);' : 'diffuseColor.rgb *= 1.0 - pat * 0.6;'}
          totalEmissiveRadiance += uGlow * pat * uGlowAmt + vec3(uFlash, uFlash * 0.3, uFlash * 0.25);`,
       );
   };

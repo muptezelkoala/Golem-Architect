@@ -53,7 +53,8 @@ export class GolemModel {
       pivot.position.copy(PIVOTS[slot]);
       this.body.add(pivot);
       const joint = new THREE.Sprite(
-        new THREE.SpriteMaterial({ map: glowTexture(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }),
+        // Normal blending: additive glows wash out to white over sunlit grass.
+        new THREE.SpriteMaterial({ map: glowTexture(), blending: THREE.NormalBlending, depthWrite: false, transparent: true, opacity: 0.9 }),
       );
       joint.scale.setScalar(0.45);
       // Chest "joint" is the core glow; the others sit in the gaps.
