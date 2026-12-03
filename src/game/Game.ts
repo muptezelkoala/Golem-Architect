@@ -14,6 +14,7 @@ import { World } from '../sim/World';
 import { Hud } from '../ui/Hud';
 import { Menus, type Screen } from '../ui/Menus';
 import { GameLoop } from './GameLoop';
+import { loadLayout } from '../render/chunks/ChunkManager';
 import { deviceInfo, STRESS, StressDriver, StressMetrics } from './StressTest';
 
 const LOADOUT_KEY = 'golem.loadout.v1';
@@ -139,49 +140,64 @@ export class Game {
 
   // ------------------------------------------------------------------ flow
 
-  /** "Oyna": enter the open world (no stages). */
-  private startWorld(): void {
-    const world = new World((Date.now() & 0x7fffffff) | 1);
-    const p = world.spawnPlayer(this.loadout, WORLD.spawn.x, WORLD.spawn.z);
-    this.playerId = p.id;
-    world.spawnEncounters(WORLD.encounters);
-    this.sim = new Simulation(world);
-    this.renderer.setTheme(WORLD.theme, null);
-    this.stress = null;
-    this.hud.setStress(null);
-    this.renderer.startRun(this.loadout);
-    this.renderer.sync(world);
-    this.renderer.warmup(); // compile shaders + upload meshes before the first frame
-    this.runTicks = 0;
-    this.respawnTimer = -1;
-    this.input.resetState();
-    this.hud.showBanner('Başlangıç Çayırı', '');
-    this.stopMenuLoop();
-    this.menus.show('none');
-    this.mode = 'paused';
-    this.resume();
+  private starting = false;
+
+  /**
+   * Load a world: pre-baked layout -> environment, simulation, warm-up and
+   * the chunks around the spawn point, all before the first visible frame.
+   */
+  private async enterWorld(layoutName: string, makeWorld: () => World, stress: boolean): Promise<void> {
+    if (this.starting) return;
+    this.starting = true;
+    try {
+      const layout = await loadLayout(layoutName);
+      const world = makeWorld();
+      const p = [...world.entities.values()].find((e) => e.kind === 'player')!;
+      this.playerId = p.id;
+      this.sim = new Simulation(world);
+      this.renderer.setTheme(WORLD.theme, layout);
+      this.stress = stress
+        ? { driver: new StressDriver(p.id), metrics: new StressMetrics(this.settings.fps30 ? STRESS.hitchMsCapped : STRESS.hitchMs), uiAcc: 0 }
+        : null;
+      if (!stress) this.hud.setStress(null);
+      this.renderer.startRun(this.loadout);
+      this.renderer.sync(world);
+      await this.renderer.primeChunks(p.pos.x, p.pos.z);
+      this.renderer.warmup(); // compile shaders + upload meshes before the first frame
+      this.runTicks = 0;
+      this.respawnTimer = -1;
+      this.input.resetState();
+      if (stress) this.hud.showBanner('Stres Testi', '2 dakika · dokunmana gerek yok');
+      else this.hud.showBanner('Başlangıç Çayırı', '');
+      this.stopMenuLoop();
+      this.menus.show('none');
+      this.mode = 'paused';
+      this.resume();
+      if (stress) this.input.enabled = false; // the bot drives; the pause button still works
+    } finally {
+      this.starting = false;
+    }
   }
 
-  /** Worst-case benchmark: dense streamed decor, 32 enemies, auto-run, 2 minutes. */
+  /** "Oyna": enter the open world (no stages). */
+  private startWorld(): void {
+    void this.enterWorld('meadow', () => {
+      const world = new World((Date.now() & 0x7fffffff) | 1);
+      world.halfSize = WORLD.halfSize;
+      world.spawnPlayer(this.loadout, WORLD.spawn.x, WORLD.spawn.z);
+      world.spawnEncounters(WORLD.encounters);
+      return world;
+    }, false);
+  }
+
+  /** Worst-case benchmark: 3x denser streamed decor, 32 enemies, auto-run, 2 minutes. */
   private startStress(): void {
-    const world = new World(424242);
-    const p = world.spawnPlayer(this.loadout);
-    this.playerId = p.id;
-    this.sim = new Simulation(world);
-    this.renderer.setTheme('meadow', STRESS.stream);
-    this.renderer.startRun(this.loadout);
-    this.renderer.sync(world);
-    this.renderer.warmup(); // compile shaders + upload meshes before the first frame
-    this.runTicks = 0;
-    this.respawnTimer = -1;
-    this.input.resetState();
-    this.hud.showBanner('Stres Testi', '2 dakika · dokunmana gerek yok');
-    this.stress = { driver: new StressDriver(p.id), metrics: new StressMetrics(this.settings.fps30 ? STRESS.hitchMsCapped : STRESS.hitchMs), uiAcc: 0 };
-    this.stopMenuLoop();
-    this.menus.show('none');
-    this.mode = 'paused';
-    this.resume();
-    this.input.enabled = false; // the bot drives; the pause button still works
+    void this.enterWorld('meadow_stress', () => {
+      const world = new World(424242);
+      world.halfSize = STRESS.halfSize;
+      world.spawnPlayer(this.loadout);
+      return world;
+    }, true);
   }
 
   private finishStress(): void {
@@ -198,7 +214,7 @@ export class Game {
         Sürüm: `v${__APP_VERSION__} · ${__BUILD_ID__}`,
         ...deviceInfo(r.renderer.domElement, r.renderer.getContext()),
       },
-      r.streamStats,
+      r.chunkStats,
     );
     this.menus.showReport(report.text, report.pass);
     this.renderOnce();
@@ -233,7 +249,6 @@ export class Game {
     if (this.stress) {
       this.stress = null;
       this.hud?.setStress(null);
-      this.renderer.setTheme('meadow', null); // drop the streamed stress world
     }
     this.mode = 'menu';
     this.renderer.showroom?.setLoadout(this.loadout);
@@ -302,7 +317,8 @@ export class Game {
           min: m.minFps,
           hitches: m.hitches,
           quality: { low: 'Düşük', medium: 'Orta', high: 'Yüksek' }[this.settings.quality] + (this.settings.fps30 ? ' · 30 FPS sınırı' : ''),
-          chunkMs: r.streamStats?.lastMs ?? 0,
+          chunkMs: r.chunkStats?.attachMsMax ?? 0,
+          chunkPending: r.chunkStats?.pending ?? 0,
         });
       }
       if (st.metrics.seconds >= STRESS.durationSec) this.finishStress();

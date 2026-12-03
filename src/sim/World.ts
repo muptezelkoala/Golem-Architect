@@ -11,6 +11,7 @@ import { movementSystem, separationSystem } from './systems/movement';
 
 export interface WorldSnapshot {
   version: 3;
+  halfSize: number;
   tick: number;
   nextId: number;
   rngState: number;
@@ -31,6 +32,8 @@ export class World {
   private nextId = 1;
   readonly entities = new Map<EntityId, Entity>();
   readonly rng: Rng;
+  /** Walkable square: |x|, |z| <= halfSize (from world data). */
+  halfSize = ARENA_HALF_SIZE;
   /** Events produced by the most recent step(). */
   events: SimEvent[] = [];
 
@@ -177,7 +180,7 @@ export class World {
     aiSystem(this);
     attackSystem(this);
     projectileSystem(this);
-    movementSystem(this.entities.values());
+    movementSystem(this.entities.values(), this.halfSize);
     separationSystem(this);
     this.cleanup();
     this.tick++;
@@ -212,7 +215,7 @@ export class World {
     if (!e || e.deadTicks > 0) return;
     switch (c.type) {
       case 'MoveTo': {
-        const lim = ARENA_HALF_SIZE - e.radius;
+        const lim = this.halfSize - e.radius;
         e.move.target.x = clamp(c.x, -lim, lim);
         e.move.target.z = clamp(c.z, -lim, lim);
         e.move.active = true;
@@ -266,6 +269,7 @@ export class World {
   serialize(): WorldSnapshot {
     return {
       version: 3,
+      halfSize: this.halfSize,
       tick: this.tick,
       nextId: this.nextId,
       rngState: this.rng.state,
@@ -278,6 +282,7 @@ export class World {
     w.tick = s.tick;
     w.nextId = s.nextId;
     w.rng.state = s.rngState;
+    w.halfSize = s.halfSize;
     for (const e of structuredClone(s.entities)) w.entities.set(e.id, e);
     return w;
   }

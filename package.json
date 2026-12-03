@@ -10,7 +10,10 @@
     "typecheck": "tsc --noEmit",
     "cap:sync": "npm run build && cap sync android",
     "assets": "node tools/assets/build.mjs",
-    "test": "tsx tests/sim.test.ts"
+    "test": "tsx tests/sim.test.ts",
+    "world": "tsx tools/world/bake.ts",
+    "predev": "npm run world",
+    "prebuild": "npm run world"
   },
   "dependencies": {
     "@capacitor/app": "^9.0.2",

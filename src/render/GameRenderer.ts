@@ -5,7 +5,9 @@ import type { EntityId } from '../sim/entity';
 import type { SimEvent } from '../sim/events';
 import type { World } from '../sim/World';
 import { EntityViews } from './EntityViews';
-import { Environment, THEMES, type StreamOptions } from './Environment';
+import { Environment, THEMES } from './Environment';
+import type { WorldLayout } from '../world/layout';
+import { WORLD } from '../sim/data';
 import { DamageNumbers } from './fx/DamageNumbers';
 import { ParticlePool } from './fx/Particles';
 import { Shockwaves, Telegraphs } from './fx/Telegraphs';
@@ -34,7 +36,7 @@ export class GameRenderer {
   readonly fx: FxContext;
   showroom: Showroom | null = null;
   private env?: Environment;
-  private stream: StreamOptions | null = null;
+  private layout: WorldLayout | null = null;
   private themeId = '';
   private hemi: THREE.HemisphereLight;
   private sun: THREE.DirectionalLight;
@@ -67,14 +69,13 @@ export class GameRenderer {
     this.numbers = new DamageNumbers(container);
 
     this.setQuality(quality);
-    this.setTheme('meadow');
   }
 
-  /** stream != null: stress-test mode (decor streamed in cells around the player). */
-  setTheme(themeId: string, stream: StreamOptions | null = null): void {
-    if (themeId === this.themeId && stream === this.stream) return;
+  /** World to show: theme (lights, ground) + pre-baked chunk layout. */
+  setTheme(themeId: string, layout: WorldLayout): void {
+    if (themeId === this.themeId && layout === this.layout) return;
     this.themeId = themeId;
-    this.stream = stream;
+    this.layout = layout;
     this.rebuildEnvironment();
   }
 
@@ -83,7 +84,8 @@ export class GameRenderer {
       this.scene.remove(this.env.group);
       this.env.dispose();
     }
-    this.env = new Environment(this.themeId, QUALITY_PROFILES[this.quality].propDensity, 1337, this.stream);
+    if (!this.layout) return;
+    this.env = new Environment(this.themeId, this.layout, QUALITY_PROFILES[this.quality].propDensity, WORLD.loadRadius);
     this.scene.add(this.env.group);
     const t = this.env.theme;
     this.scene.background = new THREE.Color(t.background);
@@ -228,7 +230,7 @@ export class GameRenderer {
     this.telegraphs.update(dt);
     this.shockwaves.update(dt);
     this.env?.update(dt);
-    if (focusId !== null && this.views.positionOf(focusId, alpha, this.tmp)) this.env?.updateStream(this.tmp.x, this.tmp.z);
+    if (focusId !== null && this.views.positionOf(focusId, alpha, this.tmp)) this.env?.chunks.update(this.tmp.x, this.tmp.z);
     cloudUniforms.uCloudTime.value += dt;
     windUniforms.uWindTime.value += dt;
     waterUniforms.uWaterTime.value += dt;
@@ -300,8 +302,13 @@ export class GameRenderer {
     return Object.keys(THEMES);
   }
 
-  get streamStats() {
-    return this.env?.streamStats ?? null;
+  /** Load all chunks around a point before the first frame (hidden). */
+  async primeChunks(x: number, z: number): Promise<void> {
+    await this.env?.chunks.prime(x, z);
+  }
+
+  get chunkStats() {
+    return this.env?.chunkStats ?? null;
   }
 
   get drawCalls(): number {

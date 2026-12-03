@@ -1,0 +1,292 @@
+import * as THREE from 'three';
+import { models } from '../../assets/ModelLibrary';
+import type { WorldLayout } from '../../world/layout';
+import type { BuiltChunk, WorkerIn } from './chunk.worker';
+
+/**
+ * Runtime chunk streaming (GDD "Teknik kararlar / Chunk ve performans"):
+ *  - layouts are pre-baked at build time (tools/world/bake.ts),
+ *  - geometry for a chunk is merged in a pool of 2-4 Web Workers and comes
+ *    back as transferable ArrayBuffers,
+ *  - finished chunks are attached on the main thread with a per-frame time
+ *    budget (GPU upload happens on their first draw, so one frame never
+ *    receives a burst of new meshes),
+ *  - chunks that fall out of range are removed and their geometry disposed.
+ */
+
+// ------------------------------------------------------------------ worker pool
+
+class WorkerPool {
+  readonly size: number;
+  private workers: Worker[] = [];
+  private busy: boolean[] = [];
+  private ready = false;
+  private handlers = new Set<(r: BuiltChunk) => void>();
+
+  constructor() {
+    const hc = navigator.hardwareConcurrency || 4;
+    this.size = Math.max(2, Math.min(4, hc - 1));
+  }
+
+  /** Lazily start the workers and give them the decor model geometry once. */
+  init(): void {
+    if (this.ready) return;
+    this.ready = true;
+    const payload = models.decorArrays();
+    const disc = new THREE.CircleGeometry(1, 12).rotateX(-Math.PI / 2).toNonIndexed();
+    const msg: WorkerIn = {
+      type: 'init',
+      models: payload,
+      disc: {
+        position: (disc.getAttribute('position').array as Float32Array).slice(),
+        uv: (disc.getAttribute('uv').array as Float32Array).slice(),
+      },
+    };
+    disc.dispose();
+    for (let i = 0; i < this.size; i++) {
+      const w = new Worker(new URL('./chunk.worker.ts', import.meta.url), { type: 'module' });
+      w.onmessage = (ev: MessageEvent<BuiltChunk>) => {
+        this.busy[i] = false;
+        for (const h of this.handlers) h(ev.data);
+      };
+      w.postMessage(msg); // structured clone: each worker keeps its own copy
+      this.workers.push(w);
+      this.busy.push(false);
+    }
+  }
+
+  onResult(h: (r: BuiltChunk) => void): () => void {
+    this.handlers.add(h);
+    return () => this.handlers.delete(h);
+  }
+
+  /** Index of an idle worker, or -1. */
+  idle(): number {
+    return this.busy.indexOf(false);
+  }
+
+  run(i: number, msg: WorkerIn, transfer: Transferable[]): void {
+    this.busy[i] = true;
+    this.workers[i].postMessage(msg, transfer);
+  }
+}
+
+let pool: WorkerPool | null = null;
+let jobSeq = 0;
+function getPool(): WorkerPool {
+  if (!pool) pool = new WorkerPool();
+  pool.init();
+  return pool;
+}
+
+// ------------------------------------------------------------------ layouts
+
+const layoutCache = new Map<string, Promise<WorldLayout>>();
+/** Fetch (once) a pre-baked world layout from public/world/. */
+export function loadLayout(name: string, base = './world/'): Promise<WorldLayout> {
+  let p = layoutCache.get(name);
+  if (!p) {
+    p = fetch(`${base}${name}.json`).then((r) => {
+      if (!r.ok) throw new Error(`world layout ${name}: HTTP ${r.status}`);
+      return r.json() as Promise<WorldLayout>;
+    });
+    layoutCache.set(name, p);
+  }
+  return p;
+}
+
+const sphere = (s: [number, number, number, number]) => new THREE.Sphere(new THREE.Vector3(s[0], s[1], s[2]), s[3]);
+
+// ------------------------------------------------------------------ manager
+
+export interface ChunkStats {
+  loads: number;
+  unloads: number;
+  /** Worker time per chunk (off the main thread). */
+  workerMsTotal: number;
+  workerMsMax: number;
+  /** Main-thread time to attach a chunk (geometry objects + scene). */
+  attachMsTotal: number;
+  attachMsMax: number;
+  /** Largest main-thread chunk time spent in a single frame. */
+  frameMsMax: number;
+  pending: number;
+  loaded: number;
+}
+
+interface Loaded {
+  meshes: THREE.Mesh[];
+}
+
+export class ChunkManager {
+  readonly group = new THREE.Group();
+  readonly stats: ChunkStats = { loads: 0, unloads: 0, workerMsTotal: 0, workerMsMax: 0, attachMsTotal: 0, attachMsMax: 0, frameMsMax: 0, pending: 0, loaded: 0 };
+  /** Main-thread time budget per frame for attaching finished chunks (ms). */
+  budgetMs = 2;
+  private readonly pool = getPool();
+  private readonly loaded = new Map<string, Loaded>();
+  /** Keys queued or in a worker; value = job id. */
+  private readonly inflight = new Map<string, number>();
+  private queue: string[] = [];
+  private ready: BuiltChunk[] = [];
+  private wanted = new Set<string>();
+  private readonly off: () => void;
+  private lastCx = NaN;
+  private lastCz = NaN;
+  private disposed = false;
+
+  constructor(
+    private readonly layout: WorldLayout,
+    private readonly radius: number,
+    private readonly density: number,
+    private readonly decorMaterial: THREE.Material,
+    private readonly shadowMaterial: THREE.Material,
+  ) {
+    this.off = this.pool.onResult((r) => {
+      if (this.disposed || this.inflight.get(r.key) !== r.job) return; // stale / other manager
+      this.inflight.delete(r.key);
+      this.stats.workerMsTotal += r.ms;
+      this.stats.workerMsMax = Math.max(this.stats.workerMsMax, r.ms);
+      if (this.wanted.has(r.key)) this.ready.push(r);
+      this.pump();
+    });
+  }
+
+  /** Call every frame with the player position. */
+  update(px: number, pz: number): void {
+    const cs = this.layout.chunkSize;
+    const cx = Math.floor(px / cs);
+    const cz = Math.floor(pz / cs);
+    if (cx !== this.lastCx || cz !== this.lastCz) {
+      this.lastCx = cx;
+      this.lastCz = cz;
+      this.retarget(cx, cz);
+    }
+    this.pump();
+    this.attach(this.budgetMs);
+    this.stats.pending = this.inflight.size + this.ready.length;
+    this.stats.loaded = this.loaded.size;
+  }
+
+  /** Load everything around a point right away (loading screen). */
+  async prime(px: number, pz: number): Promise<void> {
+    this.update(px, pz);
+    while (this.inflight.size > 0 || this.ready.length > 0) {
+      await new Promise((r) => setTimeout(r, 8));
+      this.pump();
+      this.attach(Infinity);
+    }
+    // Stats should describe streaming during play, not the loading screen.
+    const s = this.stats;
+    s.loads = s.unloads = 0;
+    s.workerMsTotal = s.workerMsMax = s.attachMsTotal = s.attachMsMax = s.frameMsMax = 0;
+  }
+
+  private retarget(cx: number, cz: number): void {
+    const R = this.radius;
+    const want = new Set<string>();
+    const order: [string, number][] = [];
+    for (let dz = -R; dz <= R; dz++)
+      for (let dx = -R; dx <= R; dx++) {
+        const key = `${cx + dx},${cz + dz}`;
+        if (!this.layout.chunks[key]) continue; // empty chunk
+        want.add(key);
+        if (!this.loaded.has(key) && !this.inflight.has(key)) order.push([key, dx * dx + dz * dz]);
+      }
+    this.wanted = want;
+    // Nearest first.
+    order.sort((a, b) => a[1] - b[1]);
+    this.queue = this.queue.filter((k) => want.has(k));
+    for (const [k] of order) {
+      this.queue.push(k);
+      this.inflight.set(k, -1);
+    }
+    for (const k of [...this.inflight.keys()]) if (!want.has(k) && this.inflight.get(k) === -1) this.inflight.delete(k);
+    this.ready = this.ready.filter((r) => want.has(r.key));
+    // Unload with one chunk of hysteresis so walking along a border doesn't thrash.
+    for (const [key, l] of this.loaded) {
+      const [kx, kz] = key.split(',').map(Number);
+      if (Math.max(Math.abs(kx - cx), Math.abs(kz - cz)) <= R + 1) continue;
+      this.unload(key, l);
+    }
+  }
+
+  /** Hand queued chunks to idle workers. */
+  private pump(): void {
+    while (this.queue.length) {
+      const w = this.pool.idle();
+      if (w < 0) return;
+      const key = this.queue.shift()!;
+      if (!this.wanted.has(key)) {
+        this.inflight.delete(key);
+        continue;
+      }
+      const job = ++jobSeq; // global: results of other managers never match
+      this.inflight.set(key, job);
+      const instances = new Float32Array(this.layout.chunks[key]);
+      this.pool.run(w, { type: 'build', job, key, models: this.layout.models, instances, density: this.density }, [instances.buffer]);
+    }
+  }
+
+  /** Turn finished worker results into meshes, within a time budget. */
+  private attach(budgetMs: number): void {
+    const t0 = performance.now();
+    let spent = 0;
+    while (this.ready.length && (spent === 0 || performance.now() - t0 < budgetMs)) {
+      const r = this.ready.shift()!;
+      const ta = performance.now();
+      const meshes: THREE.Mesh[] = [];
+      if (r.decor) {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.BufferAttribute(r.decor.position, 3));
+        g.setAttribute('normal', new THREE.BufferAttribute(r.decor.normal, 3));
+        g.setAttribute('color', new THREE.BufferAttribute(r.decor.color, 3));
+        g.setAttribute('aWind', new THREE.BufferAttribute(r.decor.wind, 1));
+        g.boundingSphere = sphere(r.decor.sphere);
+        const m = new THREE.Mesh(g, this.decorMaterial);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        meshes.push(m);
+      }
+      if (r.shadow) {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.BufferAttribute(r.shadow.position, 3));
+        g.setAttribute('uv', new THREE.BufferAttribute(r.shadow.uv, 2));
+        g.boundingSphere = sphere(r.shadow.sphere);
+        const m = new THREE.Mesh(g, this.shadowMaterial);
+        m.renderOrder = 1;
+        meshes.push(m);
+      }
+      for (const m of meshes) {
+        m.name = 'chunk';
+        m.matrixAutoUpdate = false; // geometry is already in world space
+        this.group.add(m);
+      }
+      this.loaded.set(r.key, { meshes });
+      const ms = performance.now() - ta;
+      this.stats.loads++;
+      this.stats.attachMsTotal += ms;
+      this.stats.attachMsMax = Math.max(this.stats.attachMsMax, ms);
+      spent += ms;
+    }
+    this.stats.frameMsMax = Math.max(this.stats.frameMsMax, spent);
+  }
+
+  private unload(key: string, l: Loaded): void {
+    for (const m of l.meshes) {
+      this.group.remove(m);
+      m.geometry.dispose(); // frees the GPU buffers too
+    }
+    this.loaded.delete(key);
+    this.stats.unloads++;
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    this.off();
+    for (const [k, l] of this.loaded) this.unload(k, l);
+    this.queue = [];
+    this.ready = [];
+    this.inflight.clear();
+  }
+}

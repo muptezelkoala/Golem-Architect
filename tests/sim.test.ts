@@ -6,6 +6,7 @@ import { World } from '../src/sim/World';
 
 function run(seed: number, strong: boolean) {
   const world = new World(seed);
+  world.halfSize = WORLD.halfSize;
   const loadout = strong
     ? (Object.fromEntries(LIMBS.filter((l) => l.rarity === 'legendary').map((l) => [l.slot, l.id])) as typeof DEFAULT_LOADOUT)
     : DEFAULT_LOADOUT;

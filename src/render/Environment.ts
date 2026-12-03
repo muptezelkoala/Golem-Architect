@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { models } from '../assets/ModelLibrary';
 import themesJson from '../data/themes.json';
-import { ARENA_HALF_SIZE } from '../sim/constants';
 import { Rng } from '../sim/rng';
+import type { DecorDef, PlacementDef, PondDef, WorldLayout } from '../world/layout';
 import { withCloudShadows, type SkyColors } from './atmosphere';
-import { createPond, pondRadius, type PondDef } from './Water';
+import { ChunkManager, type ChunkStats } from './chunks/ChunkManager';
+import { createPond } from './Water';
 
 export interface ThemeDef {
   background: string;
@@ -19,38 +19,17 @@ export interface ThemeDef {
   sun: { color: string; intensity: number; dir: [number, number, number] };
   ground: { style: 'meadow'; base: string; alt: string; detail: string; dark: string };
   border: 'none';
-  decor: {
-    id: string;
-    count: number;
-    zone: keyof typeof ZONES;
-    scale: [number, number];
-    glow?: { color: string; size: number; y: number };
-    /** Radius of the soft contact shadow under the object (0/absent = none). */
-    shadow?: number;
-    /** Place in groups (groves, flower patches) instead of evenly. */
-    cluster?: { size: [number, number]; radius: number };
-    /** Allowed inside clearings (grass, flowers in the village). */
-    inClearings?: boolean;
-  }[];
+  decor: DecorDef[];
   /** Hand-placed objects (village corners, landmarks). rot in degrees. */
-  placements?: { id: string; x: number; z: number; rot?: number; scale?: number; shadow?: number; glow?: { color: string; size: number; y: number } }[];
+  placements?: PlacementDef[];
   /** Ponds (water surface + shore, lilies and shore decor are added automatically). */
   water?: PondDef[];
   /** Circles kept free of random scatter. */
   clearings?: { x: number; z: number; r: number }[];
 }
 
-/** Stress-test streaming: cell size (world units), ring radius (cells), density multiplier. */
-export interface StreamOptions {
-  cell: number;
-  radius: number;
-  mul: number;
-}
-
 export const THEMES = themesJson as unknown as Record<string, ThemeDef>;
 
-/** Placement rings (Chebyshev distance from the arena center). "outside" is scenery beyond the walkable area. */
-const ZONES = { any: [5, 37], mid: [7, 26], outer: [16, 36], edge: [33, 39], outside: [41, 58] } as const;
 
 /** Smooth 2D value noise in [0,1] (deterministic per seed). */
 function valueNoise2D(seed: number): (x: number, y: number) => number {
@@ -213,16 +192,16 @@ const GLOW_FRAG = /* glsl */ `
 `;
 
 /**
- * Stage scenery built from a theme (themes.json): textured ground with large
- * scale color variation, instanced CC0 decor (1 draw call per model type) and
- * flickering light glows (1 draw call total).
+ * World scenery: theme ground (textured, large-scale color variation), ponds,
+ * light glows, and decor streamed in chunks (see chunks/ChunkManager).
  */
 export class Environment {
   readonly group = new THREE.Group();
   readonly glowUniforms = { uScale: { value: 1 }, uTime: { value: 0 } };
   readonly theme: ThemeDef;
+  /** Streams decor around the player (pre-baked layout, worker-built geometry). */
+  readonly chunks: ChunkManager;
   /** Soft dark disc under trees/rocks so they sit on the ground (no shadow maps needed). */
-  private readonly contactShadowGeo = new THREE.CircleGeometry(1, 12).rotateX(-Math.PI / 2);
   private readonly contactShadowMat = new THREE.MeshBasicMaterial({
     map: contactShadowTexture(),
     color: 0x3a4a34,
@@ -231,17 +210,25 @@ export class Environment {
     opacity: 0.55,
   });
 
-  constructor(themeId: string, density: number, seed = 1337, stream: StreamOptions | null = null) {
+  /**
+   * @param layout pre-baked world layout (public/world/*.json)
+   * @param density 0..1 share of scattered decor kept (quality setting)
+   */
+  constructor(themeId: string, layout: WorldLayout, density: number, loadRadius: number, seed = 1337) {
     this.theme = THEMES[themeId] ?? THEMES.meadow;
-    this.stream = stream;
-    this.density = density;
-    this.buildGround(seed);
-    for (const p of this.theme.water ?? []) this.group.add(createPond(p));
-    this.buildDecor(density, seed);
+    this.buildGround(seed, layout.halfSize);
+    for (const p of layout.water) this.group.add(createPond(p));
+    this.buildGlows(layout, seed);
+    this.chunks = new ChunkManager(layout, loadRadius, density, models.decorMaterial, this.contactShadowMat);
+    this.group.add(this.chunks.group);
   }
 
-  private buildGround(seed: number): void {
-    const size = ARENA_HALF_SIZE * 2 + 50; // walkable arena + scenery margin
+  get chunkStats(): ChunkStats {
+    return this.chunks.stats;
+  }
+
+  private buildGround(seed: number, halfSize: number): void {
+    const size = halfSize * 2 + 50; // walkable area + scenery margin
     const tex = groundTexture(this.theme.ground, seed);
     tex.repeat.set(size / 8, size / 8);
     const geo = new THREE.PlaneGeometry(size, size, 96, 96);
@@ -273,286 +260,32 @@ export class Environment {
     this.group.add(ground);
   }
 
-  private buildDecor(density: number, seed: number): void {
+  /** Flickering light glows (lanterns): one Points draw call for the whole map. */
+  private buildGlows(layout: WorldLayout, seed: number): void {
+    const glows = layout.glows;
+    if (!glows.length) return;
     const rng = new Rng(seed);
-    const glows: { x: number; y: number; z: number; c: THREE.Color; size: number }[] = [];
-
-    // Static batching: every placed model is baked into the geometry of the
-    // 20x20 cell it stands in. One draw call per visible cell, and cells off
-    // screen are frustum-culled as a whole.
-    const CELL = 20;
-    const cells = new Map<string, { geos: THREE.BufferGeometry[]; material: THREE.Material }>();
-    const addToCell = (x: number, z: number, material: THREE.Material, g: THREE.BufferGeometry) => {
-      const key = `${Math.floor(x / CELL)},${Math.floor(z / CELL)},${material.uuid}`;
-      let cell = cells.get(key);
-      if (!cell) cells.set(key, (cell = { geos: [], material }));
-      cell.geos.push(g);
-    };
-    const place = (
-      id: string,
-      positions: { x: number; z: number; rot: number; scale: number; y?: number }[],
-      glow?: ThemeDef['decor'][0]['glow'],
-      shadow?: number,
-    ) => {
-      const model = models.getDecor(id);
-      if (!model || !positions.length) return;
-      for (const t of positions) {
-        this.bakeInstance(model, t, rng, shadow, addToCell);
-        if (glow) glows.push({ x: t.x, y: glow.y * t.scale, z: t.z, c: new THREE.Color(glow.color), size: glow.size * t.scale });
-      }
-    };
-
-    const clearings = [...(this.theme.clearings ?? []), ...(this.theme.water ?? []).map((w) => ({ x: w.x, z: w.z, r: w.radius * 1.45 }))];
-    const clear = (x: number, z: number) => clearings.every((c) => Math.hypot(x - c.x, z - c.z) > c.r);
-    // Never scatter anything into water (even decor allowed in clearings).
-    const dry = (x: number, z: number) =>
-      (this.theme.water ?? []).every((w) => Math.hypot(x - w.x, z - w.z) > pondRadius(w, Math.atan2(z - w.z, x - w.x)) * 1.12);
-    // Pond dressing: lilies on the water, stones and reeds/grass on the shore.
-    for (const w of this.theme.water ?? []) {
-      const lilies = Math.round(w.radius * 1.4 * Math.max(0.5, density));
-      for (let i = 0; i < lilies; i++) {
-        const a = rng.range(0, Math.PI * 2);
-        const r = pondRadius(w, a) * rng.range(0.25, 0.72);
-        place(rng.next() < 0.6 ? 'k_lily_large' : 'k_lily_small', [{ x: w.x + Math.cos(a) * r, z: w.z + Math.sin(a) * r, rot: rng.range(0, 6.28), scale: rng.range(2.8, 3.8), y: 0.2 }]); // pads float on the surface
-      }
-      const shore = Math.round(w.radius * 3 * Math.max(0.5, density));
-      for (let i = 0; i < shore; i++) {
-        const a = rng.range(0, Math.PI * 2);
-        const r = pondRadius(w, a) * rng.range(1.0, 1.22);
-        const roll = rng.next();
-        const id = roll < 0.3 ? 'k_stone_smallA' : roll < 0.45 ? 'k_stone_smallFlatA' : roll < 0.85 ? 'k_grass_large' : 'k_flower_purpleC';
-        place(id, [{ x: w.x + Math.cos(a) * r, z: w.z + Math.sin(a) * r, rot: rng.range(0, 6.28), scale: rng.range(2.6, 3.6) }]);
-      }
-    }
-
-    for (const pl of this.theme.placements ?? []) {
-      place(pl.id, [{ x: pl.x, z: pl.z, rot: ((pl.rot ?? 0) * Math.PI) / 180, scale: pl.scale ?? 1 }], pl.glow, pl.shadow);
-    }
-
-    const inZone = (x: number, z: number, r0: number, r1: number) => {
-      const cheb = Math.max(Math.abs(x), Math.abs(z));
-      return cheb >= r0 && cheb <= r1;
-    };
-    const pickInZone = (r0: number, r1: number): [number, number] | null => {
-      for (let tries = 0; tries < 30; tries++) {
-        const x = rng.range(-r1, r1);
-        const z = rng.range(-r1, r1);
-        if (inZone(x, z, r0, r1)) return [x, z];
-      }
-      return null;
-    };
-    this.dry = dry;
-    this.clear = clear;
-    for (const d of this.stream ? [] : this.theme.decor) {
-      const n = Math.max(1, Math.round(d.count * density));
-      const [r0, r1] = ZONES[d.zone];
-      const ok = (x: number, z: number) => inZone(x, z, r0, r1) && dry(x, z) && (d.inClearings || clear(x, z));
-      const list: { x: number; z: number; rot: number; scale: number }[] = [];
-      const push = (x: number, z: number) =>
-        list.push({ x, z, rot: rng.range(0, Math.PI * 2), scale: rng.range(d.scale[0], d.scale[1]) });
-      if (d.cluster) {
-        // Natural look: groves / flower patches / rock groups instead of an
-        // even sprinkle. Items fall off toward the group's edge.
-        const [smin, smax] = d.cluster.size;
-        while (list.length < n) {
-          const c = pickInZone(r0, r1);
-          if (!c) break;
-          const size = Math.round(rng.range(smin, smax));
-          for (let k = 0; k < size && list.length < n; k++) {
-            const a = rng.range(0, Math.PI * 2);
-            const r = d.cluster.radius * Math.sqrt(rng.next()) * (0.4 + 0.6 * rng.next());
-            const x = c[0] + Math.cos(a) * r;
-            const z = c[1] + Math.sin(a) * r;
-            if (ok(x, z)) push(x, z);
-          }
-          if (list.length === 0 && size > 0) break; // zone fully blocked
-        }
-      } else {
-        for (let i = 0; i < n; i++) {
-          const c = pickInZone(r0, r1);
-          if (c && ok(c[0], c[1])) push(c[0], c[1]);
-        }
-      }
-      place(d.id, list, d.glow, d.shadow);
-    }
-
-
-    // Arena border: dense forest ring from the theme's "edge" / "outside" decor.
-
-    for (const mesh of this.buildCellMeshes(cells.values())) this.group.add(mesh);
-
-    if (glows.length) {
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(glows.flatMap((l) => [l.x, l.y, l.z])), 3));
-      g.setAttribute('aColor', new THREE.BufferAttribute(new Float32Array(glows.flatMap((l) => [l.c.r, l.c.g, l.c.b])), 3));
-      g.setAttribute('aSize', new THREE.BufferAttribute(new Float32Array(glows.map((l) => l.size)), 1));
-      g.setAttribute('aPhase', new THREE.BufferAttribute(new Float32Array(glows.map(() => rng.range(0, 6.28))), 1));
-      const pts = new THREE.Points(
-        g,
-        new THREE.ShaderMaterial({
-          vertexShader: GLOW_VERT,
-          fragmentShader: GLOW_FRAG,
-          uniforms: this.glowUniforms,
-          transparent: true,
-          depthWrite: false,
-          blending: THREE.AdditiveBlending,
-        }),
-      );
-      pts.frustumCulled = false;
-      pts.renderOrder = 4;
-      this.group.add(pts);
-    }
-  }
-
-
-  // ------------------------------------------------------------ baking helpers
-  private readonly tm = new THREE.Matrix4();
-  private readonly tq = new THREE.Quaternion();
-  private readonly ts = new THREE.Vector3();
-  private readonly tp = new THREE.Vector3();
-  private readonly te = new THREE.Euler();
-
-  /** Transform + tint one model instance into world-space geometry (and its contact shadow). */
-  private bakeInstance(
-    model: { geometry: THREE.BufferGeometry; material: THREE.Material },
-    t: { x: number; z: number; rot: number; scale: number; y?: number },
-    rng: Rng,
-    shadow: number | undefined,
-    add: (x: number, z: number, material: THREE.Material, g: THREE.BufferGeometry) => void,
-  ): void {
-    // A slight lean + per-instance color shift: no two trees look stamped.
-    this.te.set(rng.range(-0.05, 0.05), t.rot, rng.range(-0.05, 0.05));
-    this.tq.setFromEuler(this.te);
-    this.ts.setScalar(t.scale);
-    this.tp.set(t.x, t.y ?? 0, t.z);
-    this.tm.compose(this.tp, this.tq, this.ts);
-    const g = model.geometry.clone().applyMatrix4(this.tm);
-    const col = g.getAttribute('color') as THREE.BufferAttribute | undefined;
-    if (col) {
-      const bright = rng.range(0.86, 1.08);
-      const warm = rng.range(-0.04, 0.08);
-      for (let i = 0; i < col.count; i++) {
-        col.setXYZ(i, col.getX(i) * bright * (1 + warm), col.getY(i) * bright, col.getZ(i) * bright * (1 - warm));
-      }
-    }
-    add(t.x, t.z, model.material, g);
-    if (shadow) {
-      const r = shadow * t.scale;
-      const d = this.contactShadowGeo.clone();
-      d.scale(r, 1, r);
-      d.translate(t.x + r * 0.15, 0.025, t.z + r * 0.1);
-      add(t.x, t.z, this.contactShadowMat, d);
-    }
-  }
-
-  /** Merge collected instance geometries into one mesh per material. */
-  private buildCellMeshes(cells: Iterable<{ geos: THREE.BufferGeometry[]; material: THREE.Material }>): THREE.Mesh[] {
-    const out: THREE.Mesh[] = [];
-    for (const cell of cells) {
-      const geo = mergeGeometries(cell.geos);
-      for (const g of cell.geos) g.dispose();
-      if (!geo) continue;
-      geo.computeBoundingSphere();
-      const mesh = new THREE.Mesh(geo, cell.material);
-      if (cell.material === this.contactShadowMat) mesh.renderOrder = 1;
-      mesh.castShadow = cell.material !== this.contactShadowMat;
-      mesh.receiveShadow = true;
-      mesh.name = 'decor-cell';
-      out.push(mesh);
-    }
-    return out;
-  }
-
-  // ------------------------------------------------------------ streaming
-  /**
-   * Naive chunk streaming (stress test baseline for the 2a decision gate):
-   * cells around the player are scattered, baked and merged on the main
-   * thread the moment they are needed; cells that fall out of range are
-   * disposed. The real chunk system moves this work to workers + budgets.
-   */
-  readonly stream: StreamOptions | null;
-  readonly streamStats = { loads: 0, unloads: 0, totalMs: 0, maxMs: 0, lastMs: 0 };
-  private dry: (x: number, z: number) => boolean = () => true;
-  private clear: (x: number, z: number) => boolean = () => true;
-  private streamCells = new Map<string, THREE.Mesh[]>();
-  private density = 1;
-
-  private loadCell(cx: number, cz: number): THREE.Mesh[] {
-    const S = this.stream!;
-    const rng = new Rng(((cx * 73856093) ^ (cz * 19349663) ^ 0x5bd1e995) >>> 0 || 1);
-    const x0 = cx * S.cell;
-    const z0 = cz * S.cell;
-    const cells = new Map<string, { geos: THREE.BufferGeometry[]; material: THREE.Material }>();
-    const add = (_x: number, _z: number, material: THREE.Material, g: THREE.BufferGeometry) => {
-      let c = cells.get(material.uuid);
-      if (!c) cells.set(material.uuid, (c = { geos: [], material }));
-      c.geos.push(g);
-    };
-    const area = S.cell * S.cell;
-    for (const d of this.theme.decor) {
-      const model = models.getDecor(d.id);
-      if (!model) continue;
-      // Theme counts are per arena (~5000 u^2). Forest-edge entries count less
-      // so the meadow stays a meadow, just a very dense one.
-      const weight = d.zone === 'outside' || d.zone === 'edge' ? 0.3 : 1;
-      const expected = (d.count * S.mul * this.density * weight * area) / 5000;
-      let n = Math.floor(expected) + (rng.next() < expected % 1 ? 1 : 0);
-      const cluster = d.cluster;
-      let cxp = x0 + rng.range(0, S.cell);
-      let czp = z0 + rng.range(0, S.cell);
-      for (let i = 0; i < n * 2 && n > 0; i++) {
-        let x: number;
-        let z: number;
-        if (cluster && i % Math.max(1, Math.round(cluster.size[1])) !== 0) {
-          const a = rng.range(0, Math.PI * 2);
-          const r = cluster.radius * Math.sqrt(rng.next());
-          x = cxp + Math.cos(a) * r;
-          z = czp + Math.sin(a) * r;
-        } else {
-          x = cxp = x0 + rng.range(0, S.cell);
-          z = czp = z0 + rng.range(0, S.cell);
-        }
-        if (x < x0 || z < z0 || x >= x0 + S.cell || z >= z0 + S.cell) continue;
-        if (!this.dry(x, z) || (!d.inClearings && !this.clear(x, z))) continue;
-        this.bakeInstance(model, { x, z, rot: rng.range(0, Math.PI * 2), scale: rng.range(d.scale[0], d.scale[1]) }, rng, d.shadow, add);
-        n--;
-      }
-    }
-    const meshes = this.buildCellMeshes(cells.values());
-    for (const m of meshes) this.group.add(m);
-    return meshes;
-  }
-
-  /** Call every frame with the player's position (stream mode only). */
-  updateStream(px: number, pz: number): void {
-    const S = this.stream;
-    if (!S) return;
-    const pcx = Math.floor(px / S.cell);
-    const pcz = Math.floor(pz / S.cell);
-    const want = new Set<string>();
-    for (let dz = -S.radius; dz <= S.radius; dz++)
-      for (let dx = -S.radius; dx <= S.radius; dx++) {
-        const key = `${pcx + dx},${pcz + dz}`;
-        want.add(key);
-        if (this.streamCells.has(key)) continue;
-        const t0 = performance.now();
-        this.streamCells.set(key, this.loadCell(pcx + dx, pcz + dz));
-        const ms = performance.now() - t0;
-        const st = this.streamStats;
-        st.loads++;
-        st.totalMs += ms;
-        st.lastMs = ms;
-        st.maxMs = Math.max(st.maxMs, ms);
-      }
-    for (const [key, meshes] of this.streamCells) {
-      if (want.has(key)) continue;
-      for (const m of meshes) {
-        this.group.remove(m);
-        m.geometry.dispose();
-      }
-      this.streamCells.delete(key);
-      this.streamStats.unloads++;
-    }
+    const g = new THREE.BufferGeometry();
+    const col = glows.map((l) => new THREE.Color(l.color));
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(glows.flatMap((l) => [l.x, l.y, l.z])), 3));
+    g.setAttribute('aColor', new THREE.BufferAttribute(new Float32Array(col.flatMap((c) => [c.r, c.g, c.b])), 3));
+    g.setAttribute('aSize', new THREE.BufferAttribute(new Float32Array(glows.map((l) => l.size)), 1));
+    g.setAttribute('aPhase', new THREE.BufferAttribute(new Float32Array(glows.map(() => rng.range(0, 6.28))), 1));
+    const pts = new THREE.Points(
+      g,
+      new THREE.ShaderMaterial({
+        vertexShader: GLOW_VERT,
+        fragmentShader: GLOW_FRAG,
+        uniforms: this.glowUniforms,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    );
+    pts.name = 'glows';
+    pts.frustumCulled = false;
+    pts.renderOrder = 4;
+    this.group.add(pts);
   }
 
   update(dt: number): void {
@@ -560,16 +293,11 @@ export class Environment {
   }
 
   dispose(): void {
+    this.chunks.dispose();
     this.contactShadowMat.dispose();
     this.group.traverse((o) => {
       const mesh = o as THREE.Mesh;
-      if (mesh.name === 'decor-cell') mesh.geometry.dispose();
-      if (mesh.parent?.name === 'pond') {
-        mesh.geometry.dispose();
-        (mesh.material as THREE.Material).dispose();
-      }
-      this.contactShadowMat.dispose();
-      if (mesh.name === 'ground') {
+      if (mesh.parent?.name === 'pond' || mesh.name === 'ground' || mesh.name === 'glows') {
         mesh.geometry.dispose();
         const mat = mesh.material as THREE.MeshLambertMaterial;
         mat.map?.dispose();

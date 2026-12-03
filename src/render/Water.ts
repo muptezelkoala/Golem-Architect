@@ -1,11 +1,7 @@
 import * as THREE from 'three';
+import { pondRadius, type PondDef } from '../world/layout';
 
-export interface PondDef {
-  x: number;
-  z: number;
-  radius: number;
-  seed?: number;
-}
+export type { PondDef } from '../world/layout';
 
 /** Shared by every pond (one program, cheap). */
 export const waterUniforms = {
@@ -14,11 +10,6 @@ export const waterUniforms = {
   uWaterDetail: { value: 1 },
 };
 
-/** Irregular, organic outline: radius as a function of angle. */
-export function pondRadius(p: PondDef, a: number): number {
-  const s = p.seed ?? 1;
-  return p.radius * (1 + 0.14 * Math.sin(3 * a + s) + 0.08 * Math.sin(5 * a + s * 2.3) + 0.05 * Math.sin(7 * a + s * 0.7));
-}
 
 /**
  * Disc-like mesh following the outline. `aEdge` goes 0 (center) -> 1 (shore),

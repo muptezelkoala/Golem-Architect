@@ -106,12 +106,15 @@ Golem Architect, izometrik bakış açılı, açık dünyada geçen, RPG öğele
 ## Teknik kararlar
 
 ### Chunk ve performans
-- Ağaç, kaya, bina gibi statik objelerin chunk geometrisi derleme sırasında önceden hazırlanır (pre-bake).
-- Çalışma anında gereken geometri işleri ana thread'de yapılmaz. 2–4 worker'lık bir Web Worker havuzu kurulur; chunk işleri bu havuza sırayla dağıtılır, veriler transferable ArrayBuffer ile aktarılır.
-- GPU'ya yükleme ana thread'de, kare başına bir zaman bütçesiyle birkaç kareye yayılarak yapılır.
-- Chunk'lar kaldırılırken geometri, doku ve materyaller dispose edilir.
-- Ayarlarda "30 FPS sınırı" seçeneği bulunur.
-- Bu altyapı 2a adımında kurulur; 1. aşamada sadece mimari buna uygun tutulur.
+- Ağaç, kaya, bina gibi statik objelerin chunk **yerleşimi** derleme sırasında önceden hazırlanır (pre-bake): `npm run world` → `public/world/<dünya>.json` (chunk başına model, konum, dönüş, ölçek, renk tonu, temas gölgesi, kalite önceliği).
+  - Uygulama notu (2a): Birleştirilmiş geometrinin kendisi derlemede üretilmez. Dünya büyüdükçe bu APK'ya megabaytlarca vertex verisi ekler (40 MB hedefi). Yerleşim dosyası çok küçüktür (çayır: 48 KB); geometri çalışma anında worker'da birleştirilir.
+- Çalışma anında gereken geometri işleri ana thread'de yapılmaz. 2–4 worker'lık bir Web Worker havuzu (çekirdek sayısı − 1) kurulur; chunk işleri yakından uzağa sırayla dağıtılır, sonuçlar (konum, normal, renk, rüzgar ağırlığı, bounding sphere) transferable ArrayBuffer ile aktarılır.
+- GPU'ya yükleme ana thread'de, kare başına zaman bütçesiyle (2 ms) birkaç kareye yayılarak yapılır. Oyun girişinde başlangıç çevresi yükleme ekranında hazırlanır.
+- Chunk'lar yükleme yarıçapının bir chunk ötesine çıkınca kaldırılır ve geometrileri dispose edilir.
+- Kalite ayarı (Düşük/Orta/Yüksek) her nesnenin önceden belirlenmiş önceliğine göre ne kadarının çizileceğini belirler; kalite başına ayrı dosya gerekmez.
+- Ayarlarda "30 FPS sınırı" seçeneği bulunur (sabit 33,3 ms zaman çizelgesiyle kare temposu).
+- Ayarlar: `src/data/world.json` → `chunkSize` (16), `loadRadius` (2 chunk), `halfSize` (yürünebilir alan).
+- Durum: 2a'da uygulandı.
 
 ### Motor kararı ve karar kapısı
 - Motor: Three.js + kendi motorumuz + Capacitor ile devam ediliyor (Godot 4 değerlendirildi; bkz. aşağıdaki kapı).

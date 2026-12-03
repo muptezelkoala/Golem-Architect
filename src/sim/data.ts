@@ -62,6 +62,8 @@ export interface EncounterDef {
 
 export interface WorldDef {
   theme: string;
+  /** Walkable square half size (world units). */
+  halfSize: number;
   spawn: { x: number; z: number };
   respawn: { x: number; z: number };
   respawnDelay: number;

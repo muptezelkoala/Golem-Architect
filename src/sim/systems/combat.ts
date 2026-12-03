@@ -1,4 +1,4 @@
-import { ARENA_HALF_SIZE, DT } from '../constants';
+import { DT } from '../constants';
 import type { Entity } from '../entity';
 import { angleDelta, quantize } from '../math';
 import type { World } from '../World';
@@ -113,7 +113,7 @@ export function attackSystem(world: World): void {
 }
 
 export function projectileSystem(world: World): void {
-  const lim = ARENA_HALF_SIZE + 2;
+  const lim = world.halfSize + 2;
   for (const p of world.entities.values()) {
     const pr = p.projectile;
     if (!pr) continue;

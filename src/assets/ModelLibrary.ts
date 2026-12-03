@@ -159,6 +159,23 @@ class Library {
     this.decor.set(id, model);
   }
 
+  /** Plain arrays of every decor model, for the chunk workers. */
+  decorArrays(): Record<string, { position: Float32Array; normal: Float32Array; color: Float32Array; wind: Float32Array }> {
+    const out: Record<string, { position: Float32Array; normal: Float32Array; color: Float32Array; wind: Float32Array }> = {};
+    for (const [id, d] of this.decor) {
+      const g = d.geometry.index ? d.geometry.toNonIndexed() : d.geometry;
+      const arr = (n: string) => g.getAttribute(n)?.array as Float32Array | undefined;
+      const pos = arr('position')!;
+      out[id] = {
+        position: pos,
+        normal: arr('normal') ?? new Float32Array(pos.length),
+        color: arr('color') ?? new Float32Array(pos.length).fill(1),
+        wind: arr('aWind') ?? new Float32Array(pos.length / 3),
+      };
+    }
+    return out;
+  }
+
   getDecor(id: string): DecorModel | undefined {
     return this.decor.get(id);
   }

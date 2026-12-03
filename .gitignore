@@ -17,3 +17,4 @@ android/app/src/main/res/xml/config.xml
 # Public TEST key (never used for Play Store uploads) - see docs/ANDROID_SIGNING.md
 !android/keystores/test.jks
 .asset-cache/
+public/world/

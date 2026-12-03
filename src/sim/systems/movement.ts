@@ -1,4 +1,4 @@
-import { ARENA_HALF_SIZE, DODGE, DT } from '../constants';
+import { DODGE, DT } from '../constants';
 import type { Entity } from '../entity';
 import { angleDelta, clamp, quantize } from '../math';
 import type { World } from '../World';
@@ -10,13 +10,13 @@ function turnToward(e: Entity, dx: number, dz: number): void {
   e.facing = quantize(e.facing + clamp(delta, -maxTurn, maxTurn));
 }
 
-function clampToArena(e: Entity): void {
-  const lim = ARENA_HALF_SIZE - e.radius;
+function clampToArena(e: Entity, half: number): void {
+  const lim = half - e.radius;
   e.pos.x = quantize(clamp(e.pos.x, -lim, lim));
   e.pos.z = quantize(clamp(e.pos.z, -lim, lim));
 }
 
-export function movementSystem(entities: Iterable<Entity>): void {
+export function movementSystem(entities: Iterable<Entity>, half: number): void {
   for (const e of entities) {
     if (e.kind === 'projectile' || e.deadTicks > 0) continue;
     const d = e.dodge;
@@ -53,7 +53,7 @@ export function movementSystem(entities: Iterable<Entity>): void {
     } else {
       continue;
     }
-    clampToArena(e);
+    clampToArena(e, half);
   }
 }
 
@@ -88,5 +88,5 @@ export function separationSystem(world: World): void {
       b.pos.z += nz * overlap * (1 - aw);
     }
   }
-  for (const e of bodies) clampToArena(e);
+  for (const e of bodies) clampToArena(e, world.halfSize);
 }

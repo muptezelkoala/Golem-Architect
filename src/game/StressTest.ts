@@ -1,18 +1,20 @@
 import type { Command } from '../sim/commands';
-import { ARENA_HALF_SIZE, TICK_RATE } from '../sim/constants';
+import { TICK_RATE } from '../sim/constants';
 import type { EntityId } from '../sim/entity';
 import type { World } from '../sim/World';
+import type { ChunkStats } from '../render/chunks/ChunkManager';
 
 /** Temporary (2a decision gate): worst-case scene driver + frame metrics. */
 export const STRESS = {
   /** 2 minutes; `?stress=20` in the URL shortens it (for quick checks). */
   durationSec: Number(new URLSearchParams(location.search).get('stress')) || 120,
   enemies: 32,
-  /** Streamed decor: 12x12 cells, 5x5 around the golem, 3x denser than the meadow. */
-  stream: { cell: 12, radius: 2, mul: 3 },
+  /** World: public/world/meadow_stress.json (3x the meadow scatter, baked at build time). */
   /** Golem runs slower than usual so the pack keeps up and keeps fighting. */
   runSpeed: 3.4,
   /** A hitch is a frame below 30 FPS; with the 30 FPS cap: 1.5x the 33.3 ms target. */
+  /** Stress world is 200x200 so the golem keeps crossing into unloaded chunks. */
+  halfSize: 100,
   hitchMs: 1000 / 30 + 1.5,
   hitchMsCapped: (1000 / 30) * 1.5,
 };
@@ -40,7 +42,7 @@ export class StressDriver {
     p.moveSpeed = STRESS.runSpeed;
 
     // Path: Lissajous figure over most of the arena.
-    const L = ARENA_HALF_SIZE - 6;
+    const L = world.halfSize - 6;
     const k = this.t * 0.055;
     const tx = Math.sin(k * 1.0) * L;
     const tz = Math.sin(k * 1.7 + 1.1) * L;
@@ -62,7 +64,7 @@ export class StressDriver {
       }
       alive++;
     }
-    const lim = ARENA_HALF_SIZE - 2;
+    const lim = world.halfSize - 2;
     const heading = Math.atan2(dz, dx);
     for (let i = alive; i < STRESS.enemies; i++) {
       // Mostly ahead of the golem, at the edge of the view.
@@ -147,7 +149,7 @@ export class StressMetrics {
     return this.windows.length ? Math.min(...this.windows) : this.instFps;
   }
 
-  report(info: Record<string, string | number>, chunk: { loads: number; maxMs: number; totalMs: number } | null): StressReport {
+  report(info: Record<string, string | number>, chunk: ChunkStats | null): StressReport {
     const sorted = [...this.frameTimes].sort((a, b) => a - b);
     const pct = (q: number) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))] ?? 0;
     const avg = this.avgFps;
@@ -167,7 +169,10 @@ export class StressMetrics {
       `En uzun kare: ${f(pct(1), 1)} ms · medyan: ${f(pct(0.5), 1)} ms`,
       `Ortalama draw call: ${f(this.drawSum / Math.max(1, this.samples), 0)} · üçgen: ${f(this.triSum / Math.max(1, this.samples) / 1000, 0)}k`,
       chunk
-        ? `Chunk yükleme: ${chunk.loads} adet · ortalama ${f(chunk.totalMs / Math.max(1, chunk.loads))} ms · en uzun ${f(chunk.maxMs)} ms (ana thread, optimizasyonsuz)`
+        ? `Chunk: ${chunk.loads} yüklendi / ${chunk.unloads} kaldırıldı · worker ort ${f(chunk.workerMsTotal / Math.max(1, chunk.loads))} ms, en uzun ${f(chunk.workerMsMax)} ms (ana thread dışında)`
+        : '',
+      chunk
+        ? `Chunk ana thread: ort ${f(chunk.attachMsTotal / Math.max(1, chunk.loads), 2)} ms, en uzun ${f(chunk.attachMsMax, 2)} ms, bir karede en çok ${f(chunk.frameMsMax, 2)} ms`
         : '',
       '',
       ...Object.entries(info).map(([k, v]) => `${k}: ${v}`),
