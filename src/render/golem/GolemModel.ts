@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { LIMBS_BY_ID, SLOTS, type Loadout, type Rarity, type SlotId } from '../../sim/data';
+import { LIMBS_BY_ID, SLOTS, WORLD, type Loadout, type Rarity, type SlotId } from '../../sim/data';
 import { buildLimb, GOLEM_RIG } from './limbShapes';
-import { createMaterials, glowTexture, RARITY_COLORS, type GolemMaterialSet } from './materials';
+import { createMaterials, glowTexture, RARITY_COLORS, STONE_COLORS, type GolemMaterialSet } from './materials';
 
 interface LimbSlot {
   pivot: THREE.Group;
@@ -12,6 +12,12 @@ interface LimbSlot {
   rarity: Rarity;
   emitters: THREE.Vector3[];
 }
+
+const SHARDS = 40;
+const shardGeo = new THREE.BoxGeometry(1, 1, 1);
+const shardMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+const _o = new THREE.Object3D();
+const _c = new THREE.Color();
 
 export interface GolemAnimInput {
   moving: boolean;
@@ -44,10 +50,20 @@ export class GolemModel {
   private swing = { t: 9, side: 1 as 1 | -1, slam: false };
   private flashT = 0;
   private deathT = -1;
+  /** Stone pieces the golem breaks into (one instanced mesh, built once, reused every death). */
+  private readonly shards: THREE.InstancedMesh;
+  private readonly shardData = new Float32Array(SHARDS * 10); // x y z, vx vy vz, spin x y, size, spinPhase
+  private shattered = false;
+  private shatterFx = false;
   private nextSide: 1 | -1 = -1;
 
   constructor(loadout: Loadout) {
     this.root.add(this.body);
+    this.shards = new THREE.InstancedMesh(shardGeo, shardMat, SHARDS);
+    this.shards.visible = false;
+    this.shards.frustumCulled = false;
+    this.shards.castShadow = true;
+    this.root.add(this.shards);
     for (const slot of SLOTS) {
       const pivot = new THREE.Group();
       pivot.position.copy(PIVOTS[slot]);
@@ -129,15 +145,40 @@ export class GolemModel {
 
   die(): void {
     this.deathT = 0;
+    this.shattered = false;
+  }
+
+  /** True once, the frame the golem shatters (the view adds dust). */
+  takeShatter(): boolean {
+    const f = this.shatterFx;
+    this.shatterFx = false;
+    return f;
+  }
+
+  /** Show the shards once so their shader program compiles during the warm-up. */
+  prewarmShards(): void {
+    this.shards.visible = true;
+    _o.position.set(0, 0.5, 0);
+    _o.scale.setScalar(0.1);
+    _o.updateMatrix();
+    for (let i = 0; i < SHARDS; i++) this.shards.setMatrixAt(i, _o.matrix);
+    this.shards.instanceMatrix.needsUpdate = true;
+    this.shards.setColorAt(0, _c.set(0x8c8a86)); // the instanced-colour shader variant, not the plain one
   }
 
   revive(): void {
     this.deathT = -1;
+    this.shattered = false;
+    this.shatterFx = false;
+    this.shards.visible = false;
+    this.body.visible = true;
     this.body.rotation.set(0, 0, 0);
     for (const slot of SLOTS) {
       const s = this.slots[slot];
       s.pivot.position.copy(s.rest);
       s.pivot.rotation.set(0, 0, 0);
+      s.pivot.visible = true;
+      s.joint.visible = true;
     }
   }
 
@@ -207,10 +248,16 @@ export class GolemModel {
     this.body.rotation.y = sw.slam ? 0 : -sw.side * Math.sin(k * Math.PI) * 0.25;
   }
 
-  /** Limbs lose their bond and tumble to the ground. */
+  /** Limbs lose their bond and tumble to the ground; then the golem shatters into stone pieces. */
   private updateDeath(dt: number): void {
+    const D = WORLD.death;
     this.deathT += dt;
-    const k = Math.min(1, this.deathT / 0.9);
+    if (this.deathT >= D.shatterAt) {
+      if (!this.shattered) this.shatter();
+      this.updateShards(dt, this.deathT - D.shatterAt);
+      return;
+    }
+    const k = Math.min(1, this.deathT / D.collapse);
     for (const slot of SLOTS) {
       const s = this.slots[slot];
       const dir = slot.endsWith('_l') ? 1 : slot.endsWith('_r') ? -1 : 0;
@@ -222,5 +269,64 @@ export class GolemModel {
       s.joint.scale.setScalar(0.42 * (1 - k));
     }
     this.body.position.y = 0;
+  }
+
+  /** Swap the limbs for flying stone pieces (positions follow where the limbs lie). */
+  private shatter(): void {
+    this.shattered = true;
+    this.shatterFx = true;
+    this.body.visible = false;
+    this.shards.visible = true;
+    const d = this.shardData;
+    // Pieces take the stone tint of the equipped rarities.
+    const tints = SLOTS.map((s) => STONE_COLORS[this.slots[s].rarity]);
+    for (let i = 0; i < SHARDS; i++) {
+      const slot = this.slots[SLOTS[i % SLOTS.length]];
+      const j = i * 10;
+      d[j] = slot.pivot.position.x + (Math.random() - 0.5) * 0.7;
+      d[j + 1] = slot.pivot.position.y + 0.1 + Math.random() * 0.5;
+      d[j + 2] = slot.pivot.position.z + (Math.random() - 0.5) * 0.7;
+      const a = Math.random() * Math.PI * 2;
+      const sp = 1.2 + Math.random() * 3.2;
+      d[j + 3] = Math.cos(a) * sp;
+      d[j + 4] = 2.5 + Math.random() * 4.5;
+      d[j + 5] = Math.sin(a) * sp;
+      d[j + 6] = (Math.random() - 0.5) * 12;
+      d[j + 7] = (Math.random() - 0.5) * 12;
+      d[j + 8] = 0.1 + Math.random() * 0.2;
+      d[j + 9] = Math.random() * 6;
+      _c.set(tints[i % tints.length]).offsetHSL(0, 0, (Math.random() - 0.5) * 0.12);
+      this.shards.setColorAt(i, _c);
+    }
+    if (this.shards.instanceColor) this.shards.instanceColor.needsUpdate = true;
+  }
+
+  private updateShards(dt: number, t: number): void {
+    const d = this.shardData;
+    // Pieces tumble, bounce a little and crumble to nothing.
+    const life = 1.6;
+    for (let i = 0; i < SHARDS; i++) {
+      const j = i * 10;
+      d[j + 4] -= 14 * dt;
+      d[j] += d[j + 3] * dt;
+      d[j + 1] += d[j + 4] * dt;
+      d[j + 2] += d[j + 5] * dt;
+      if (d[j + 1] < 0.06) {
+        d[j + 1] = 0.06;
+        d[j + 4] *= -0.35;
+        d[j + 3] *= 0.6;
+        d[j + 5] *= 0.6;
+        d[j + 6] *= 0.6;
+        d[j + 7] *= 0.6;
+      }
+      d[j + 9] += dt;
+      const k = Math.min(1, Math.max(0, (t - 0.3) / life));
+      _o.position.set(d[j], d[j + 1], d[j + 2]);
+      _o.rotation.set(d[j + 6] * d[j + 9], d[j + 7] * d[j + 9], 0);
+      _o.scale.setScalar(d[j + 8] * (1 - k * k));
+      _o.updateMatrix();
+      this.shards.setMatrixAt(i, _o.matrix);
+    }
+    this.shards.instanceMatrix.needsUpdate = true;
   }
 }

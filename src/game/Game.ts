@@ -9,7 +9,7 @@ import { windUniforms } from '../render/wind';
 import { loadSettings, saveSettings } from '../settings/Settings';
 import type { Command } from '../sim/commands';
 import { TICK_RATE } from '../sim/constants';
-import { DEFAULT_LOADOUT, LIMBS_BY_ID, SLOTS, WORLD, type Loadout } from '../sim/data';
+import { deathRespawnAt, DEFAULT_LOADOUT, LIMBS_BY_ID, SLOTS, WORLD, type Loadout } from '../sim/data';
 import type { EntityId } from '../sim/entity';
 import { Simulation } from '../sim/Simulation';
 import { World } from '../sim/World';
@@ -55,6 +55,8 @@ export class Game {
   private playerId: EntityId | null = null;
   /** Ticks until the dead golem respawns (-1 = alive). */
   private respawnTimer = -1;
+  /** Ticks since the golem died (-1 = alive and the fade is over): drives the black fade + text. */
+  private deathTicks = -1;
   private runTicks = 0;
   /** CPU ms spent in this frame's simulation ticks / scene sync (reset every frame). */
   private tickSimMs = 0;
@@ -194,6 +196,8 @@ export class Game {
       this.renderer.warmup(); // compile shaders + upload meshes before the first frame
       this.runTicks = 0;
       this.respawnTimer = -1;
+      this.deathTicks = -1;
+      this.hud.setFade(0, 0, '');
       this.input.resetState();
       if (stress) this.hud.showBanner('Stres Testi', '2 dakika · dokunmana gerek yok');
       else this.hud.showBanner('Başlangıç Çayırı', '');
@@ -340,23 +344,48 @@ export class Game {
       this.tickSimMs += t1 - t0;
       this.tickAnimMs += performance.now() - t1;
     }
+    const D = WORLD.death;
     for (const ev of world.events) {
       if (ev.type === 'playerDied') {
         this.input.enabled = false;
-        this.respawnTimer = Math.round(TICK_RATE * WORLD.respawnDelay);
-        this.hud.showBanner('Golem parçalandı', 'Köyde yeniden toplanıyor…');
+        this.respawnTimer = Math.round(TICK_RATE * deathRespawnAt(D));
+        this.deathTicks = 0;
       }
-      if (ev.type === 'respawn' && ev.id === this.playerId) this.input.enabled = !this.stress;
+      if (ev.type === 'respawn' && ev.id === this.playerId) {
+        this.input.enabled = !this.stress;
+        this.renderer.snapCamera(); // the screen is black: no glide across the map
+      }
     }
     if (this.respawnTimer > 0 && --this.respawnTimer === 0 && this.playerId !== null) {
       this.dispatch({ type: 'Respawn', entityId: this.playerId, x: WORLD.respawn.x, z: WORLD.respawn.z });
       this.respawnTimer = -1;
     }
+    if (this.deathTicks >= 0 && ++this.deathTicks > TICK_RATE * (deathRespawnAt(D) + D.fadeIn)) {
+      this.deathTicks = -1;
+      this.hud.setFade(0, 0);
+    }
+  }
+
+  /** Black fade of the death sequence from the ticks since death (smoothed with the tick alpha). */
+  private updateDeathFade(alpha: number): void {
+    if (this.deathTicks < 0) return;
+    const D = WORLD.death;
+    const t = (this.deathTicks + alpha) / TICK_RATE;
+    const back = deathRespawnAt(D);
+    let black: number;
+    if (t < D.fadeOutAt) black = 0;
+    else if (t < D.fadeOutAt + D.fadeOut) black = (t - D.fadeOutAt) / D.fadeOut;
+    else if (t < back) black = 1;
+    else black = Math.max(0, 1 - (t - back) / D.fadeIn);
+    black = black * black * (3 - 2 * black); // smoothstep
+    // The line shows once the screen is (nearly) black and leaves with the fade-in.
+    this.hud.setFade(black, Math.max(0, Math.min(1, (black - 0.8) / 0.2)), D.text);
   }
 
   private frame(alpha: number, dt: number): void {
     const th = this.stress ? performance.now() : 0;
     this.renderer.render(alpha, dt, this.playerId);
+    this.updateDeathFade(alpha);
     this.updateHud(dt);
     this.renderer.updateDynRes(dt, this.settings.fps30 ? 30 : 60);
     const st = this.stress;

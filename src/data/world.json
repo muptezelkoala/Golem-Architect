@@ -10,7 +10,16 @@
     "x": 10,
     "z": -9
   },
-  "respawnDelay": 3,
+  "death": {
+    "_doc": "Ölüm sekansı (saniye, ölümden itibaren). Yeniden doğma anı = fadeOutAt + fadeOut + hold; toplam = o + fadeIn.",
+    "collapse": 0.7,
+    "shatterAt": 0.9,
+    "fadeOutAt": 1.5,
+    "fadeOut": 0.8,
+    "hold": 1.7,
+    "fadeIn": 1.0,
+    "text": "Köyde yeniden toplanıyorsun"
+  },
   "chunkSize": 16,
   "loadRadius": 2,
   "terrain": {

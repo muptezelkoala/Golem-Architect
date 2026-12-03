@@ -86,6 +86,25 @@ export interface CampsData {
   camps: CampDef[];
 }
 
+/** Player death sequence (data/world.json `death`), seconds from the moment of death. */
+export interface DeathDef {
+  /** Limbs tumble to the ground for this long. */
+  collapse: number;
+  /** The golem shatters into pieces and dust. */
+  shatterAt: number;
+  /** The screen starts fading to black, over `fadeOut` seconds. */
+  fadeOutAt: number;
+  fadeOut: number;
+  /** Seconds the screen stays black (the line of text shows); the golem respawns at its end. */
+  hold: number;
+  /** Fade from black after the respawn. */
+  fadeIn: number;
+  text: string;
+}
+
+/** Seconds from death until the Respawn command. */
+export const deathRespawnAt = (d: DeathDef): number => d.fadeOutAt + d.fadeOut + d.hold;
+
 export interface WorldDef {
   theme: string;
   /** Walkable square half size (world units). */
@@ -94,7 +113,7 @@ export interface WorldDef {
   walkHalf?: number;
   spawn: { x: number; z: number };
   respawn: { x: number; z: number };
-  respawnDelay: number;
+  death: DeathDef;
   chunkSize: number;
   loadRadius: number;
   terrain: TerrainDef;

@@ -254,6 +254,11 @@ export class GameRenderer {
     }
   }
 
+  /** Jump the camera to the golem (after a respawn teleport). */
+  snapCamera(): void {
+    this.camY = TERRAIN.heightAt(WORLD.respawn.x, WORLD.respawn.z);
+  }
+
   /** CPU time of the last render(): scene updates (animation, fx, camera) and the draw submission. */
   prepMs = 0;
   submitMs = 0;
@@ -303,7 +308,7 @@ export class GameRenderer {
     const release = this.views.prewarm(
       [
         ...Object.keys(ENEMIES).flatMap((defId) => [{ kind: 'enemy' as const, defId }, { kind: 'enemy' as const, defId, flash: true }]),
-        { kind: 'projectile' as const, defId: '' },
+        ...[0, 1, 2, 3].map(() => ({ kind: 'projectile' as const, defId: '' })),
       ],
       at,
     );
@@ -311,7 +316,12 @@ export class GameRenderer {
     const golem = new GolemModel({ head: 'head_rare', chest: 'chest_epic', arm_l: 'arm_l_legendary', arm_r: 'arm_r_common', leg_l: 'leg_l_rare', leg_r: 'leg_r_epic' });
     golem.root.position.copy(at);
     this.scene.add(golem.root);
+    golem.prewarmShards();
+    // Every first-use path of a fight, here and not in the first fight: all telegraph shapes, damage numbers, pools.
     this.telegraphs.show(-1, { shape: 'cone', radius: 2, angle: 90 }, at.x, at.z, 0, 0.01);
+    this.telegraphs.show(-2, { shape: 'circle', radius: 2 }, at.x, at.z, 0, 0.01);
+    this.telegraphs.show(-3, { shape: 'line', width: 1, length: 3 }, at.x, at.z, 0, 0.01);
+    this.numbers.warm();
     this.shockwaves.spawn(at.x, at.z, 1, 0xffffff, 0.01);
     this.fx.add.burst(1, { x: at.x, y: 1, z: at.z, speed: 0, life: 0.01, size: 0.1, color: 0xffffff });
     this.fx.norm.burst(1, { x: at.x, y: 1, z: at.z, speed: 0, life: 0.01, size: 0.1, color: 0xffffff });

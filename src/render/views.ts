@@ -51,6 +51,13 @@ export class PlayerView implements View {
 
   update(dt: number): void {
     this.golem.update(dt, { moving: this.moving, dashing: this.dashing });
+    if (this.golem.takeShatter()) {
+      // Stone dust and grit where the golem burst apart.
+      const p = this.root.position;
+      this.fx.norm.burst(34, { x: p.x, y: p.y + 0.8, z: p.z, speed: 3.2, up: 3.5, life: 1.1, size: 0.3, color: 0x9a968f, gravity: -10, endSize: 0.5, spread: 0.9 });
+      this.fx.norm.burst(18, { x: p.x, y: p.y + 0.5, z: p.z, speed: 1.8, up: 0.8, life: 1.5, size: 1.0, color: 0xb9b2a6, gravity: 0.3, endSize: 2.4, spread: 1.2 });
+      this.fx.add.burst(14, { x: p.x, y: p.y + 1.0, z: p.z, speed: 3.5, up: 3, life: 0.7, size: 0.22, color: 0x7fd8ff, gravity: -6 });
+    }
     // Legendary limbs shed golden embers.
     if (this.golem.hasLegendary && this.fx.level > 0) {
       this.emitAcc += dt * (this.fx.level === 2 ? 14 : 7);
@@ -166,6 +173,11 @@ export class EnemyView implements View {
       }
       this.actions.set(key, a);
     }
+    // Bind every clip once now: the first play of a clip resolves ~60 bone tracks, which used to
+    // happen on the first swing / hit / death of each view, in the middle of a fight.
+    for (const a of this.actions.values()) a.play();
+    this.mixer.update(0);
+    this.mixer.stopAllAction();
     // Walk cycle speed follows the enemy's movement speed (less foot sliding).
     this.walkSpeed = def.speed / 3;
     this.mixer.addEventListener('finished', (e) => {

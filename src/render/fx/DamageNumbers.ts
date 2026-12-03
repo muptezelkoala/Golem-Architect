@@ -30,6 +30,24 @@ export class DamageNumbers {
     }
   }
 
+  /**
+   * Show every kind once, off screen, and force layout: the first visible number
+   * otherwise pays for style resolution, text shaping and glyph rasterisation
+   * in the middle of the first fight.
+   */
+  warm(): void {
+    for (const kind of ['normal', 'crit', 'hurt', 'heal'] as const) {
+      this.show(0, 0, 0, '0123456789', kind);
+      const n = this.pool.reduce((a, b) => (a.t < b.t ? a : b));
+      n.el.style.transform = 'translate(-9999px, -9999px)';
+      void n.el.getBoundingClientRect();
+    }
+    for (const n of this.pool) {
+      n.t = n.life;
+      n.el.style.display = 'none';
+    }
+  }
+
   show(x: number, y: number, z: number, text: string, kind: 'normal' | 'crit' | 'hurt' | 'heal'): void {
     // Reuse the oldest number when the pool is full.
     let n = this.pool.find((p) => p.t >= p.life);

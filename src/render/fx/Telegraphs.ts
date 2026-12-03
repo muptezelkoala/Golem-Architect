@@ -67,32 +67,36 @@ export class Telegraphs {
   constructor() {
     // Plane lies flat with +V pointing toward +Z (entity forward).
     this.geo.rotateX(Math.PI / 2);
+    for (let i = 0; i < 12; i++) this.make(); // a big pack winds up together: no pool growth mid-fight
+  }
+
+  private make(): Tg {
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: VERT,
+      fragmentShader: FRAG,
+      uniforms: {
+        uProgress: { value: 0 },
+        uHalfAngle: { value: Math.PI },
+        uLine: { value: 0 },
+        uFade: { value: 1 },
+        uTime: this.time,
+        uColor: { value: new THREE.Color(0xff3b2f) },
+      },
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const mesh = new THREE.Mesh(this.geo, mat);
+    mesh.renderOrder = 2;
+    mesh.visible = false;
+    const t: Tg = { mesh, mat, ownerId: 0, duration: 1, t: 0, fade: 1, active: false };
+    this.pool.push(t);
+    this.group.add(mesh);
+    return t;
   }
 
   private acquire(): Tg {
-    let t = this.pool.find((p) => !p.active);
-    if (!t) {
-      const mat = new THREE.ShaderMaterial({
-        vertexShader: VERT,
-        fragmentShader: FRAG,
-        uniforms: {
-          uProgress: { value: 0 },
-          uHalfAngle: { value: Math.PI },
-          uLine: { value: 0 },
-          uFade: { value: 1 },
-          uTime: this.time,
-          uColor: { value: new THREE.Color(0xff3b2f) },
-        },
-        transparent: true,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      });
-      const mesh = new THREE.Mesh(this.geo, mat);
-      mesh.renderOrder = 2;
-      t = { mesh, mat, ownerId: 0, duration: 1, t: 0, fade: 1, active: false };
-      this.pool.push(t);
-      this.group.add(mesh);
-    }
+    const t = this.pool.find((p) => !p.active) ?? this.make();
     t.active = true;
     t.mesh.visible = true;
     return t;
@@ -159,20 +163,20 @@ export class Shockwaves {
 
   constructor() {
     this.geo.rotateX(-Math.PI / 2);
+    for (let i = 0; i < 6; i++) this.items.push(this.make());
+  }
+
+  private make(): { mesh: THREE.Mesh; t: number; dur: number; radius: number } {
+    const mesh = new THREE.Mesh(this.geo, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    mesh.renderOrder = 3;
+    mesh.visible = false;
+    this.group.add(mesh);
+    return { mesh, t: 1, dur: 1, radius: 1 };
   }
 
   spawn(x: number, z: number, radius: number, color: number, dur = 0.4): void {
     let it = this.items.find((i) => i.t >= i.dur);
-    if (!it) {
-      const mesh = new THREE.Mesh(
-        this.geo,
-        new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }),
-      );
-      mesh.renderOrder = 3;
-      this.group.add(mesh);
-      it = { mesh, t: 0, dur, radius };
-      this.items.push(it);
-    }
+    if (!it) this.items.push((it = this.make()));
     it.t = 0;
     it.dur = dur;
     it.radius = radius;

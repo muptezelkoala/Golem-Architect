@@ -11,6 +11,9 @@ export class Hud {
   private shown = '';
   private trail = 1;
   private bannerT = 0;
+  private readonly fade: HTMLElement;
+  private readonly fadeText: HTMLElement;
+  private fadeShown = -1;
 
   constructor(parent: HTMLElement, onPause: () => void) {
     parent.insertAdjacentHTML(
@@ -26,6 +29,10 @@ export class Hud {
          <button id="btn-pause" aria-label="Duraklat">${ICONS.pause}</button>
        </div>`,
     );
+    // Death fade: above the HUD and the controls, below the menus.
+    parent.insertAdjacentHTML('beforeend', '<div id="death-fade"><span></span></div>');
+    this.fade = parent.querySelector('#death-fade')!;
+    this.fadeText = this.fade.querySelector('span')!;
     this.root = parent.querySelector('#hud')!;
     this.hpFill = this.root.querySelector('.hp-fill')!;
     this.hpTrail = this.root.querySelector('.hp-trail')!;
@@ -49,6 +56,17 @@ export class Hud {
       `<span>Takılma ${v.hitches}</span>` +
       `<span>Chunk ana thread en çok ${v.chunkMs.toFixed(1)} ms · bekleyen ${v.chunkPending}</span>` +
       `<small>${v.quality}</small>`;
+  }
+
+  /** Screen blackout (0..1) and the opacity of its line of text. Cheap when unchanged. */
+  setFade(black: number, text: number, line?: string): void {
+    const key = black <= 0 ? -2 : Math.round(black * 200) * 1000 + Math.round(text * 100);
+    if (key === this.fadeShown) return;
+    this.fadeShown = key;
+    this.fade.style.opacity = String(black);
+    this.fade.style.display = black > 0 ? 'flex' : 'none';
+    this.fadeText.style.opacity = String(text);
+    if (line !== undefined && this.fadeText.textContent !== line) this.fadeText.textContent = line;
   }
 
   set visible(v: boolean) {

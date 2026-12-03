@@ -109,10 +109,18 @@ export class ParticlePool {
     this.dirty = true;
     const i = this.cursor;
     this.cursor = (this.cursor + 1) % this.max;
-    this.pos.set([p.x, p.y, p.z], i * 3);
-    this.vel.set([p.vx, p.vy, p.vz], i * 3);
+    // Direct writes (no temporary arrays: bursts run many times per frame and must not make garbage).
+    const j = i * 3;
+    this.pos[j] = p.x;
+    this.pos[j + 1] = p.y;
+    this.pos[j + 2] = p.z;
+    this.vel[j] = p.vx;
+    this.vel[j + 1] = p.vy;
+    this.vel[j + 2] = p.vz;
     const c = typeof p.color === 'number' ? this.tmpColor.set(p.color) : p.color;
-    this.col.set([c.r, c.g, c.b], i * 3);
+    this.col[j] = c.r;
+    this.col[j + 1] = c.g;
+    this.col[j + 2] = c.b;
     this.life[i] = this.maxLife[i] = p.life;
     this.baseSize[i] = p.size;
     this.endSize[i] = p.endSize ?? 0.3;

@@ -1,4 +1,5 @@
 {
+  "_doc": "notice: düşmanın golemi fark etme mesafesi (enemies.json notice kamp/varsayılanı geçersiz kılar); leash: kamp noktasından bu kadar uzaklaşınca eve dönüş; respawn: ceset kalktıktan sonra yeniden doğma (sn); respawnClear: golem bu mesafedeyse doğmaz; regenPerSec: dönerken saniyelik can yenilenmesi. Kamp başına notice/leash/respawn ile geçersiz kılınır.",
   "defaults": {
     "notice": 9,
     "leash": 20,
