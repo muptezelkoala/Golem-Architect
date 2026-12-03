@@ -56,6 +56,7 @@ export function buildTerrainChunk(terrain: Terrain, cx: number, cz: number, chun
   for (let j = -1; j <= segs + 1; j++)
     for (let i = -1; i <= segs + 1; i++) {
       terrain.sample(x0 + i * step, z0 + j * step, s);
+      s.h -= terrain.deckDip(x0 + i * step, z0 + j * step);
       H[(j + 1) * g + (i + 1)] = s.h;
       if (i >= 0 && i <= segs && j >= 0 && j <= segs) {
         const v = j * row + i;

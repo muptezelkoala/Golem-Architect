@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { DEFAULT_LOADOUT, TERRAIN, WORLD } from '../src/sim/data';
 import { Simulation } from '../src/sim/Simulation';
+import { staticRadius } from '../src/sim/systems/collision';
 import { World } from '../src/sim/World';
 import type { WorldLayout } from '../src/world/layout';
 
@@ -45,7 +46,7 @@ ok(g.count > 500, `${g.count} static shapes loaded (${layout.colliders.circles.l
     const a = t.world.rng.range(0, Math.PI * 2);
     walk(t, Math.cos(a), Math.sin(a), 6, () => {
       const { x, z } = t.p.pos;
-      if (g.hits(x, z, t.p.radius - 0.06) || TERRAIN.isWater(x, z) || Math.abs(x) > t.world.walkHalf || Math.abs(z) > t.world.walkHalf) bad++;
+      if (g.hits(x, z, staticRadius(t.p.radius) - 0.06) || TERRAIN.isWater(x, z) || Math.abs(x) > t.world.walkHalf || Math.abs(z) > t.world.walkHalf) bad++;
       travelled += Math.hypot(x - lastX, z - lastZ);
       lastX = x;
       lastZ = z;
@@ -67,7 +68,7 @@ ok(g.count > 500, `${g.count} static shapes loaded (${layout.colliders.circles.l
     const t = make(b[i] + Math.cos(ang) * 12, b[i + 1] + Math.sin(ang) * 12, 5);
     walk(t, -Math.cos(ang), -Math.sin(ang), 8);
     const d = Math.hypot(t.p.pos.x - b[i], t.p.pos.z - b[i + 1]);
-    if (d < 1.5 || g.hits(t.p.pos.x, t.p.pos.z, t.p.radius - 0.06)) fail(`walked into box at (${b[i]}, ${b[i + 1]}), d=${d.toFixed(2)}`);
+    if (d < 1.5 || g.hits(t.p.pos.x, t.p.pos.z, staticRadius(t.p.radius) - 0.06)) fail(`walked into box at (${b[i]}, ${b[i + 1]}), d=${d.toFixed(2)}`);
     n++;
   }
   ok(n >= 4, `${n} houses/long boxes: golem stops outside`);
@@ -147,6 +148,35 @@ ok(g.count > 500, `${g.count} static shapes loaded (${layout.colliders.circles.l
   const w = t2.world.spawnEnemy('minion', pond.x, pond.z);
   t2.sim.step();
   ok(!TERRAIN.isWater(w.pos.x, w.pos.z), 'enemy spawned in the pond is moved to dry land');
+}
+
+// 6b) Narrow gaps: the golem (r 0.6, body 1.2 wide) passes a 1.0 u gap between two trunks and does not jam on a wall corner.
+{
+  const mk = (circles: number[], boxes: number[], x: number, z: number) => {
+    const world = new World(2);
+    world.halfSize = 100;
+    world.walkHalf = 100;
+    world.setColliders({ circles, boxes });
+    const p = world.spawnPlayer(DEFAULT_LOADOUT, x, z);
+    return { world, p, sim: new Simulation(world) };
+  };
+  // two trunks (r 0.1) with 1.0 u clear gap between them, centres 1.2 apart on x, at z = 0
+  const t = mk([-0.6, 0, 0.1, 0.6, 0, 0.1], [], 0, -4);
+  walk(t, 0, 1, 4);
+  ok(t.p.pos.z > 2, `1.0 u gap between trunks: passed (z=${t.p.pos.z.toFixed(2)})`);
+  // slightly off-centre and diagonal: still gets through, never stuck inside a trunk
+  const t2 = mk([-0.6, 0, 0.1, 0.6, 0, 0.1], [], 0.25, -4);
+  let inside = 0;
+  walk(t2, -0.2, 1, 4, () => { if (t2.world.statics!.hits(t2.p.pos.x, t2.p.pos.z, staticRadius(t2.p.radius) - 0.06)) inside++; });
+  ok(t2.p.pos.z > 2 && inside === 0, `off-centre diagonal through the gap: z=${t2.p.pos.z.toFixed(2)}, ${inside} illegal ticks`);
+  // wall (box along x, 6 wide) with a diagonal push: keeps sliding along it
+  const t3 = mk([], [0, 0, 30, 0.3, 1, 0], 0, -2);
+  walk(t3, 0.5, 1, 3);
+  ok(t3.p.pos.x > 1.5 && t3.p.pos.z < -0.2, `wall: diagonal push slides along it (x=${t3.p.pos.x.toFixed(2)}, z=${t3.p.pos.z.toFixed(2)})`);
+  // concave corner (two walls): does not teleport or jitter out of the corner
+  const t4 = mk([], [0, 0, 30, 0.3, 1, 0, 3, 3, 0.3, 30, 1, 0], -2, -2);
+  walk(t4, 1, 1, 3);
+  ok(Number.isFinite(t4.p.pos.x) && t4.p.pos.x < 3.3 && t4.p.pos.z < 0, `corner: held without teleport (x=${t4.p.pos.x.toFixed(2)}, z=${t4.p.pos.z.toFixed(2)})`);
 }
 
 // 7) Determinism with collisions.

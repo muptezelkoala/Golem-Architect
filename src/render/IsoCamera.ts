@@ -6,8 +6,14 @@ import * as THREE from 'three';
  */
 export class IsoCamera {
   readonly camera: THREE.OrthographicCamera;
-  /** Visible world height in units. Smaller = more zoomed in. */
+  /** Visible world height in units (set by resize() from the aspect ratio). */
   viewHeight = 13;
+  /** Visible world width in units (set by resize()). */
+  viewWidth = 13 * (16 / 9);
+  /** Reference view: height 13 u at 16:9 = 23.1 u wide. Wider than MAX or narrower than MIN zooms instead of cropping. */
+  static readonly BASE_HEIGHT = 13;
+  static readonly MIN_WIDTH = 21;
+  static readonly MAX_WIDTH = 25;
   private readonly offset: THREE.Vector3;
   /** Distance from the camera to its target (fog is measured from here). */
   readonly distance = 40;
@@ -34,13 +40,18 @@ export class IsoCamera {
 
   resize(width: number, height: number): void {
     const aspect = width / Math.max(1, height);
-    // Keep the visible height constant; wider screens simply see more to the sides.
-    const h = this.viewHeight / 2;
-    const w = h * aspect;
-    this.camera.left = -w;
-    this.camera.right = w;
-    this.camera.top = h;
-    this.camera.bottom = -h;
+    // Normal screens: fixed visible height (13 u). Very long screens (20:9+) would
+    // show too much to the sides -> zoom in a bit; short/square ones (4:3) would
+    // crop top and bottom or the sides -> zoom out. The target is always the exact centre.
+    const width0 = IsoCamera.BASE_HEIGHT * aspect;
+    const vw = Math.min(IsoCamera.MAX_WIDTH, Math.max(IsoCamera.MIN_WIDTH, width0));
+    const vh = vw / aspect;
+    this.viewWidth = vw;
+    this.viewHeight = vh;
+    this.camera.left = -vw / 2;
+    this.camera.right = vw / 2;
+    this.camera.top = vh / 2;
+    this.camera.bottom = -vh / 2;
     this.camera.updateProjectionMatrix();
   }
 

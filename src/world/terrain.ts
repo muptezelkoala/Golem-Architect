@@ -322,6 +322,24 @@ export class Terrain {
     return this.sample(x, z, this.scratch).h;
   }
 
+  /**
+   * Render only: how far the ground mesh is sunk under a bridge deck. The sim
+   * walks on the deck height, but a ground surface at exactly plank level
+   * z-fights with the planks (green patches) and hides the water below.
+   */
+  deckDip(x: number, z: number): number {
+    let dip = 0;
+    for (const b of this.bridges) {
+      const rx = x - b.x, rz = z - b.z;
+      const u = Math.abs(rx * b.dx + rz * b.dz);
+      const v = Math.abs(-rx * b.dz + rz * b.dx);
+      if (u > b.halfLen + 1.6 || v > b.halfWid + 0.5) continue;
+      const k = (1 - smoothstep(b.halfLen - 0.4, b.halfLen + 1.0, u)) * (1 - smoothstep(b.halfWid - 0.2, b.halfWid + 0.5, v));
+      if (k > dip) dip = k;
+    }
+    return dip * 0.55;
+  }
+
   /** Distance to the nearest road centre line (Infinity when far) and that road's half width. */
   roadDistance(x: number, z: number): { d: number; halfW: number } {
     const nr = this.roadIdx.nearest(x, z, this.nr);

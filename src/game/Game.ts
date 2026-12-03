@@ -2,6 +2,7 @@ import { models } from '../assets/ModelLibrary';
 import { LayoutEditor } from '../ui/LayoutEditor';
 import { TouchInput } from '../input/TouchInput';
 import { installLifecycle, minimizeApp } from '../platform/lifecycle';
+import { onViewportChange, screenReport } from '../platform/viewport';
 import { GameRenderer } from '../render/GameRenderer';
 import { Showroom } from '../render/Showroom';
 import { windUniforms } from '../render/wind';
@@ -76,6 +77,7 @@ export class Game {
         if (this.mode === 'paused') this.renderOnce();
       },
       onEditLayout: () => this.startLayoutEdit(),
+      screenInfo: () => this.screenInfo(),
       onSettingsChanged: () => {
         saveSettings(this.settings);
         if (this.input && this.settings.joystickSide !== this.lastJoySide) this.input.layout.mirrorX('joystick');
@@ -130,7 +132,7 @@ export class Game {
       this.renderer.resize();
       if (this.mode === 'paused' || this.mode === 'ended') this.renderOnce();
     };
-    window.addEventListener('resize', onResize);
+    onViewportChange(onResize);
     onResize();
     this.installShowroomDrag();
 
@@ -144,6 +146,17 @@ export class Game {
       },
     };
     this.toMainMenu();
+  }
+
+  /** Settings > "Ekran bilgisi": copyable device / viewport report. */
+  private screenInfo(): string {
+    const r = this.renderer;
+    return screenReport({
+      version: `v${__APP_VERSION__} · ${__BUILD_ID__}`,
+      canvas: r.renderer.domElement,
+      pixelRatio: r.renderer.getPixelRatio(),
+      viewWorld: { w: r.iso.viewWidth, h: r.iso.viewHeight },
+    });
   }
 
   // ------------------------------------------------------------------ flow

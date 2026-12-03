@@ -1,4 +1,5 @@
 import type { Settings } from '../settings/Settings';
+import { onViewportChange, safeInsets, viewSize } from '../platform/viewport';
 
 export type UiId = 'joystick' | 'attack' | 'skill1' | 'skill2' | 'skill3' | 'skill4' | 'dodge';
 export const UI_IDS: UiId[] = ['joystick', 'attack', 'skill1', 'skill2', 'skill3', 'skill4', 'dodge'];
@@ -59,16 +60,10 @@ interface Entry {
 export class UiLayout {
   private entries = new Map<UiId, Entry>();
   private items: Partial<Record<UiId, UiItem>> = {};
-  private probe: HTMLElement;
 
   constructor(private readonly settings: Pick<Settings, 'joystickSide' | 'joystickSize'>) {
     this.load();
-    // Safe-area insets can only be read through a real element.
-    this.probe = document.createElement('div');
-    this.probe.style.cssText =
-      'position:fixed;visibility:hidden;pointer-events:none;left:0;top:0;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
-    document.body.appendChild(this.probe);
-    window.addEventListener('resize', () => this.apply());
+    onViewportChange(() => this.apply());
   }
 
   register(id: UiId, el: HTMLElement, onSize?: (px: number) => void): void {
@@ -105,13 +100,12 @@ export class UiLayout {
   }
 
   private insets() {
-    const cs = getComputedStyle(this.probe);
-    return { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
+    return safeInsets();
   }
 
   /** Current size in px (nominal x user scale). */
   size(id: UiId): number {
-    const W = window.innerWidth, H = window.innerHeight;
+    const W = viewSize().w, H = viewSize().h;
     const short = Math.min(W, H);
     const nominal =
       id === 'joystick'
@@ -122,7 +116,7 @@ export class UiLayout {
 
   /** Centre in px, clamped so the whole element stays on screen and clear of notch / nav bar. */
   center(id: UiId): { x: number; y: number } {
-    const W = window.innerWidth, H = window.innerHeight;
+    const W = viewSize().w, H = viewSize().h;
     const short = Math.min(W, H);
     const sa = this.insets();
     const size = this.size(id);
@@ -169,10 +163,10 @@ export class UiLayout {
 
   /** Store the dragged centre (already clamped by `center`). */
   moveTo(id: UiId, px: number, py: number): void {
-    this.items[id] = { ...(this.items[id] ?? {}), x: px / window.innerWidth, y: py / window.innerHeight };
+    this.items[id] = { ...(this.items[id] ?? {}), x: px / viewSize().w, y: py / viewSize().h };
     const c = this.center(id);
-    this.items[id]!.x = c.x / window.innerWidth;
-    this.items[id]!.y = c.y / window.innerHeight;
+    this.items[id]!.x = c.x / viewSize().w;
+    this.items[id]!.y = c.y / viewSize().h;
     this.apply();
   }
 

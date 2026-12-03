@@ -26,14 +26,20 @@ Her adım sonunda güncelle. Tasarım: `docs/GDD.md` (adım numaraları oradaki 
 
 - Joystick yön hızı: ekran hızı artık 16 yönde eşit (±%2). Sebep: dünya hızı eşitti, iso kamera dikeyi 0,577 kısaltıyordu (ekran 3,0–5,2 b/s). Ekran hızı = eski yatay hızın 0,8'i (4,16 b/s); dünya hızı 4,2 (yatay) – 7,2 (dikey). `MOVE_DIR_MAX` sim kıskacı 1,4. `tests/joystick-16dir.cjs` (dünya+ekran tablosu, başarısızsa çıkış 1). Joystick sol/sağ artık özel konumu aynalar (`UiLayout.mirrorX`), sıfırlamaz
 - 2c statik çarpışma: `src/data/colliders.json` (model başına daire/kutu) → bake `colliders` (meadow.json içinde) → `sim/collision.ts` ızgara + `systems/collision.ts` (kayma, su, sınır, sıkışınca eski yer). Su: `TERRAIN.isWater` (köprü güvertesi yürünür). Yol uçları: görünmez duvar + `walkHalf` 137. Düşman: 10 tickte ilerlemezse ~70° sapma. Suda doğan düşman karaya taşınır. `tests/collision.test.ts` (`npm test`), `tests/collision-cost.ts` (maliyet: 5236 şekil, ort 0,04 ms/tick masaüstü)
+- 2c cihaz geri bildirimi (Realme 8 stres: KALDI, Düşük ort 41,3 / min 20,0, takılma %16,8, 217 draw, 281k üçgen):
+  - Ekrana sığma: görünür alan `src/platform/viewport.ts` (visualViewport → `--vw/--vh`, `#app` bu kutuda; adres çubuğu/dönüş/tam ekran değişince canvas + arayüz yeniden boyutlanır), web'de ilk dokunuşta Fullscreen API + yatay kilit, manifest `display_override`. Güvenli alan = max(`env()`, Capacitor `--safe-area-inset-*`). Capacitor `SystemBars` (css, cover, hidden) + tema `windowLayoutInDisplayCutoutMode=shortEdges`. Ana menü kısa ekranda (≤420 px) kaydırmasız sığar (flex `safe center`; eskiden başlık üstten kesiliyordu). Kamera oran duyarlı: genişlik 21–25 birim (`IsoCamera.resize`). Ayarlar > "Ekran bilgisi" (kopyalanabilir rapor). `tests/screen-fit.cjs` (800×360, 915×412, 1152×720, 2304×1440, 1024×768)
+  - Ev bacası: gri/uzun/çatı ucunda asılı duruyordu → kısaltıldı, tuğla tonu, çatıya gömüldü (`manifest.json`, `npm run assets`). Köprü: zemin güverte yüksekliğinde olduğundan tahtalarla z-fight + su görünmüyordu → render zemini güverte altına gömülür (`TERRAIN.deckDip`, yalnız ağ; sim yüksekliği aynı)
+  - Çarpışma: statik temas yarıçapı gövdenin %70'i (`STATIC_SHRINK`), sıkışınca eksen kayması (eskiden eski konuma dönüp donuyordu). Testler: 1,0 u aralık, çapraz geçiş, duvar kayması, köşe
+- Stres testi sonucu 2c'den sonra ilk Realme 8 ölçümü: Düşük 41,3 ort FPS (eski 53,2, çarpışma öncesi); çarpışma tick maliyeti ort 0,33 ms, en uzun 4,7 ms → zayıf cihaz performansı ayrı adım gerek
 
 ## Sıradaki adım
+- Cihazda yeni ekran sığması + ev bacası + köprü + dar aralık hissi kontrol edilecek (Ayarlar > Ekran bilgisi çıktısını paylaş). Sonra 3a.
 - 3a: düşman kampları (spawn noktaları arazi/yol/çarpışma bilir). Önce 2c'yi cihazda gör (ağaç/ev/su/köprü/yol ucu hissi, düşman takılması) ve stres testini Tab S10 FE + Realme 8'de tekrar ölç (Çarpışma satırı raporda).
 
 ## Bilinen hatalar / sınırlar
 - Realme 8 kenar pürüzü: Düşük çözünürlük 0,7'ye çıkarıldı, cihazda tekrar bakılacak; tepeler için eğim gölgesi eklendi, cihazda tekrar bakılacak
-- Çarpışma yarıçapları elle ayarlı (`colliders.json`); cihazda ağaç gövdesi/ev kutusu hissi kontrol edilecek. Dar aralıkta (< gövde çapı) golem sıkışıp durur, kayma yok
-- Evlerin bacalarında ve köprüde render/görsel problem (kullanıcı bildirdi, ayrıntı bekleniyor; henüz incelenmedi)
+- Çarpışma yarıçapları elle ayarlı (`colliders.json`); cihazda ağaç gövdesi/ev kutusu hissi kontrol edilecek. Dar aralık: gövdenin %70'i ile geçilir, daha dar yer geçilmez (cihazda hissi kontrol edilecek)
+- Ev bacası ve köprü düzeltildi (cihazda doğrulanacak). Kalan: Realme 8'de kenar pürüzü (antialias yok, çözünürlük 0,7)
 - Realme 8 stres (sürüm 13666e0, Düşük): KALDI, ort 50,0 / min 19,0 FPS, takılma %6,3, 228 draw call, 284k üçgen (çarpışmadan önce)
 - Düşman grupları ve spawn noktaları arazi/yol bilmiyor; stres botu düşmanları rastgele yere (suya da) doğurabilir
 - Fener cam başlığı dışında evlerin renk uyumu kullanıcı tarafından tekrar kontrol edilecek

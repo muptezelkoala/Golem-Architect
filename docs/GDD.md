@@ -21,7 +21,7 @@ Golem Architect, izometrik bakış açılı, açık dünyada geçen, RPG öğele
 - Golem görünümü ve nadirlik efektleri (rünler, parlayan çatlaklar, altın damarlar) korunsun, yeni renk paletine uyarlansın.
 
 ## Kamera ve kontroller
-- Kamera izometrik açıda ve karaktere kilitli.
+- Kamera izometrik açıda ve karaktere kilitli (golem her zaman ekranın tam ortasında). Görünür alan: yükseklik 13 birim, ama genişlik 21–25 birim aralığında tutulur: çok uzun ekranlarda (20:9) biraz yakınlaşır, 4:3 gibi kısa/kareye yakın ekranlarda uzaklaşır (üst-alt ve yan kesilmez).
 - Tamamen dokunmatik:
   - Solda sanal joystick: hareket.
   - Sağda başparmak bölgesinde butonlar: saldırı, 4 skill ve dodge. Bekleme süreleri butonların üzerinde görünür.

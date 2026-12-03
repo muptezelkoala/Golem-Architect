@@ -2,7 +2,7 @@ import { computeStats, LIMBS, LIMBS_BY_ID, SLOTS, type Loadout, type SlotId } fr
 import type { Quality, Settings } from '../settings/Settings';
 import { SLOT_ICONS } from './icons';
 
-export type Screen = 'loading' | 'main' | 'golem' | 'settings' | 'pause' | 'report' | 'none';
+export type Screen = 'loading' | 'main' | 'golem' | 'settings' | 'screeninfo' | 'pause' | 'report' | 'none';
 
 export interface MenuCallbacks {
   onPlay(): void;
@@ -12,6 +12,8 @@ export interface MenuCallbacks {
   onQuality(q: Quality): void;
   onSettingsChanged(): void;
   onEditLayout(): void;
+  /** Plain-text screen / safe-area / canvas report. */
+  screenInfo(): string;
   onEquip(slot: SlotId, limbId: string): void;
   onScreen(s: Screen): void;
 }
@@ -86,6 +88,18 @@ export class Menus {
             <button class="big alt" data-act="edit-ui">Arayüzü düzenle</button>
             <label class="row"><input type="checkbox" id="chk-stats"> FPS / performans göstergesi</label>
             <label class="row"><input type="checkbox" id="chk-fps30"> 30 FPS sınırı (zayıf cihazlar, daha az ısınma)</label>
+            <button class="big alt" data-act="screen-info">Ekran bilgisi</button>
+          </div>
+        </div>
+
+        <div class="screen center" data-screen="screeninfo">
+          <div class="panel report info">
+            <div class="head"><button class="icon-btn" data-act="back">‹</button><h2>Ekran bilgisi</h2></div>
+            <textarea class="report-text info-text" readonly></textarea>
+            <div class="seg">
+              <button data-act="copy-info">Kopyala</button>
+              <button data-act="refresh-info">Yenile</button>
+            </div>
           </div>
         </div>
 
@@ -122,20 +136,35 @@ export class Menus {
     on('resume', () => cb.onResume());
     on('main', () => cb.onMainMenu());
     on('stress', () => cb.onStress());
-    on('copy', () => {
-      const ta = this.root.querySelector<HTMLTextAreaElement>('.report-text')!;
-      const btn = this.root.querySelector<HTMLButtonElement>('[data-act="copy"]')!;
+    const copyFrom = (sel: string, btnAct: string) => () => {
+      const ta = this.root.querySelector<HTMLTextAreaElement>(sel)!;
+      const btn = this.root.querySelector<HTMLButtonElement>(`[data-act="${btnAct}"]`)!;
+      const label = btn.textContent;
       const done = () => {
         btn.textContent = 'Kopyalandı ✓';
-        setTimeout(() => (btn.textContent = 'Kopyala'), 1800);
+        setTimeout(() => (btn.textContent = label), 1800);
       };
       // Clipboard API can be unavailable in some WebViews: fall back to execCommand.
-      navigator.clipboard?.writeText(ta.value).then(done, () => {
+      const fallback = () => {
+        ta.focus();
         ta.select();
+        ta.setSelectionRange(0, ta.value.length);
         document.execCommand('copy');
         done();
-      }) ?? (ta.select(), document.execCommand('copy'), done());
+      };
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(ta.value).then(done, fallback);
+      else fallback();
+    };
+    on('copy', copyFrom('.report .report-text:not(.info-text)', 'copy'));
+    on('copy-info', copyFrom('.info-text', 'copy-info'));
+    const fillInfo = () => {
+      this.root.querySelector<HTMLTextAreaElement>('.info-text')!.value = cb.screenInfo();
+    };
+    on('screen-info', () => {
+      fillInfo();
+      this.push('screeninfo');
     });
+    on('refresh-info', fillInfo);
 
     this.root.querySelectorAll<HTMLButtonElement>('#quality button').forEach((b) =>
       b.addEventListener('click', () => {
