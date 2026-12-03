@@ -2,6 +2,7 @@ import type { Command } from '../sim/commands';
 import { TICK_RATE } from '../sim/constants';
 import type { EntityId } from '../sim/entity';
 import type { World } from '../sim/World';
+import { STRESS_HALF, STRESS_ROUTE } from './stressRoute';
 import type { ChunkStats } from '../render/chunks/ChunkManager';
 
 /** Temporary (2a decision gate): worst-case scene driver + frame metrics. */
@@ -13,8 +14,8 @@ export const STRESS = {
   /** Golem runs slower than usual so the pack keeps up and keeps fighting. */
   runSpeed: 3.4,
   /** A hitch is a frame below 30 FPS; with the 30 FPS cap: 1.5x the 33.3 ms target. */
-  /** Stress world is 200x200 so the golem keeps crossing into unloaded chunks. */
-  halfSize: 100,
+  /** Stress world is 200x200 (same terrain as the real world) so the golem keeps crossing into unloaded chunks. */
+  halfSize: STRESS_HALF,
   hitchMs: 1000 / 30 + 1.5,
   hitchMsCapped: (1000 / 30) * 1.5,
 };
@@ -22,14 +23,15 @@ export const STRESS = {
 const ENEMY_MIX = ['minion', 'minion', 'rogue', 'minion', 'warrior', 'rogue', 'mage', 'minion'];
 
 /**
- * Drives the player like a bot: runs a big Lissajous loop across the arena
- * (so decor cells stream in and out), keeps swinging, uses the slam on
- * cooldown, and keeps ~32 enemies around it (respawning ahead of the golem).
- * The player is invulnerable so the run always lasts the full duration.
+ * Drives the player like a bot: follows STRESS_ROUTE, keeps swinging, uses
+ * the slam on cooldown, and keeps ~32 enemies around it (respawning ahead of
+ * the golem). The player is invulnerable so the run always lasts the full
+ * duration.
  */
 export class StressDriver {
   private t = 0;
   private spawnIdx = 0;
+  private wp = 0;
 
   constructor(private readonly playerId: EntityId) {}
 
@@ -41,11 +43,12 @@ export class StressDriver {
     p.deadTicks = 0;
     p.moveSpeed = STRESS.runSpeed;
 
-    // Path: Lissajous figure over most of the arena.
-    const L = world.halfSize - 6;
-    const k = this.t * 0.055;
-    const tx = Math.sin(k * 1.0) * L;
-    const tz = Math.sin(k * 1.7 + 1.1) * L;
+    // Path: waypoint loop over the terrain.
+    let [tx, tz] = STRESS_ROUTE[this.wp];
+    if (Math.hypot(tx - p.pos.x, tz - p.pos.z) < 2.5) {
+      this.wp = (this.wp + 1) % STRESS_ROUTE.length;
+      [tx, tz] = STRESS_ROUTE[this.wp];
+    }
     const dx = tx - p.pos.x;
     const dz = tz - p.pos.z;
     const d = Math.hypot(dx, dz) || 1;

@@ -1,3 +1,4 @@
+import { decalY } from '../ground';
 import * as THREE from 'three';
 import type { TelegraphShape } from '../../sim/entity';
 
@@ -107,7 +108,7 @@ export class Telegraphs {
     u.uColor.value.set(color);
     u.uProgress.value = 0;
     u.uFade.value = 1;
-    t.mesh.position.set(x, 0.04, z);
+    t.mesh.position.set(x, decalY(x, z, shape.shape === 'line' ? shape.length * 0.5 : shape.radius), z);
     t.mesh.rotation.y = facing;
     if (shape.shape === 'line') {
       u.uLine.value = 1;
@@ -176,7 +177,7 @@ export class Shockwaves {
     it.dur = dur;
     it.radius = radius;
     (it.mesh.material as THREE.MeshBasicMaterial).color.set(color);
-    it.mesh.position.set(x, 0.06, z);
+    it.mesh.position.set(x, decalY(x, z, radius, 0.06), z);
     it.mesh.visible = true;
   }
 

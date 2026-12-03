@@ -13,15 +13,16 @@ Samsung Galaxy Tab S10 FE (ana) ve Realme 8 (zayıf cihaz) üzerinden, derleme G
 - `src/sim/` simülasyon (sabit 30 Hz, komutlar, ID'li entity'ler, seed'li RNG). DOM/three.js YOK.
 - `src/render/` Three.js görüntüleme: `golem/` (prosedürel golem), `fx/`, `chunks/` (chunk akışı + worker),
   `Environment.ts`, `views.ts`, `wind.ts`, `Water.ts`.
-- `src/world/layout.ts` dünya yerleşimi (saf mantık, derlemede ve testte çalışır).
+- `src/world/` saf mantık (derlemede, worker'da, sim'de, testte çalışır): `terrain.ts` arazi/yükseklik modeli, `terrainMesh.ts` zemin ağı, `layout.ts` dekor yerleşimi, `noise.ts`.
 - `src/game/` Game (akış), GameLoop, StressTest (geçici). `src/ui/` DOM arayüz. `src/input/` dokunmatik girdi.
-- `src/data/*.json` içerik: `enemies`, `limbs`, `themes`, `world`.
+- `src/data/*.json` içerik: `enemies`, `limbs`, `themes`, `world` (arazi: tepe, yol, dere, köprü dahil).
 - `tools/assets/` model hattı (`npm run assets`), `tools/world/` dünya bake. `public/models/` işlenmiş GLB.
 - `tests/` headless sim testi + tarayıcı test sayfaları/scriptleri. `android/` Capacitor projesi.
 
 ## Komutlar
 - `npm ci` · `npm run dev` · `npm run build` (tip kontrolü + derleme) · `npm test` (sim testi)
 - `npm run world` (dünya yerleşimi → `public/world/`, dev/build öncesi otomatik)
+- `npx tsx tools/world/map.ts out.png [ppu] [public/world/meadow.json]` yukarıdan arazi haritası (hata ayıklama)
 - `npm run assets` (model hattı, internet gerekir; çıktı repoda)
 - `npx tsc --noEmit` hızlı tip kontrolü. Node 24 gerekir (`/opt/node24/bin`).
 - Tarayıcı testi: `npx vite --port 5173` + Playwright (yazılımsal GPU, FPS ölçülmez: 4–10 FPS normal).

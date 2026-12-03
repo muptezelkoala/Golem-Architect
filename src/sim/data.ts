@@ -1,6 +1,7 @@
 import enemiesJson from '../data/enemies.json';
 import limbsJson from '../data/limbs.json';
 import worldJson from '../data/world.json';
+import { Terrain, type TerrainDef } from '../world/terrain';
 import type { TelegraphShape } from './entity';
 
 /** Game content lives in src/data/*.json. These are their types. */
@@ -69,6 +70,7 @@ export interface WorldDef {
   respawnDelay: number;
   chunkSize: number;
   loadRadius: number;
+  terrain: TerrainDef;
   encounters: EncounterDef[];
 }
 
@@ -77,6 +79,8 @@ export const LIMB_BASE = limbsJson.base as GolemStats;
 export const LIMBS = limbsJson.items as unknown as LimbDef[];
 export const LIMBS_BY_ID = new Map(LIMBS.map((l) => [l.id, l]));
 export const WORLD = worldJson as unknown as WorldDef;
+/** Ground height model shared by sim, bake, workers and renderer (static world data). */
+export const TERRAIN = new Terrain(WORLD.terrain);
 
 /** Equipped limb id per slot. */
 export type Loadout = Record<SlotId, string>;

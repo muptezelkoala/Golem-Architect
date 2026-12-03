@@ -8,6 +8,7 @@ import { EnemyView, PlayerView, ProjectileView, type FxContext, type View } from
 
 interface Pose {
   x: number;
+  y: number;
   z: number;
   facing: number;
 }
@@ -96,16 +97,18 @@ export class EntityViews {
         const k = this.key(e);
         const view = this.pool.get(k)?.pop() ?? this.create(e);
         view.reset();
-        const pose = { x: e.pos.x, z: e.pos.z, facing: e.facing };
+        const pose = { x: e.pos.x, y: e.y, z: e.pos.z, facing: e.facing };
         s = { id: e.id, poolKey: k, view, prev: { ...pose }, curr: { ...pose }, shadow: e.kind === 'projectile' ? 0 : e.radius * 3.2 };
-        view.root.position.set(pose.x, 0, pose.z);
+        view.root.position.set(pose.x, pose.y, pose.z);
         this.slots.set(e.id, s);
         this.scene.add(view.root);
       }
       s.prev.x = s.curr.x;
+      s.prev.y = s.curr.y;
       s.prev.z = s.curr.z;
       s.prev.facing = s.curr.facing;
       s.curr.x = e.pos.x;
+      s.curr.y = e.y;
       s.curr.z = e.pos.z;
       s.curr.facing = e.facing;
       s.view.sync(e);
@@ -134,7 +137,7 @@ export class EntityViews {
   positionOf(id: EntityId, alpha: number, out: THREE.Vector3): boolean {
     const s = this.slots.get(id);
     if (!s) return false;
-    out.set(s.prev.x + (s.curr.x - s.prev.x) * alpha, 0, s.prev.z + (s.curr.z - s.prev.z) * alpha);
+    out.set(s.prev.x + (s.curr.x - s.prev.x) * alpha, s.prev.y + (s.curr.y - s.prev.y) * alpha, s.prev.z + (s.curr.z - s.prev.z) * alpha);
     return true;
   }
 
@@ -143,11 +146,12 @@ export class EntityViews {
     for (const s of this.slots.values()) {
       const r = s.view.root;
       r.position.x = s.prev.x + (s.curr.x - s.prev.x) * alpha;
+      r.position.y = s.prev.y + (s.curr.y - s.prev.y) * alpha;
       r.position.z = s.prev.z + (s.curr.z - s.prev.z) * alpha;
       r.rotation.y = s.prev.facing + angleDelta(s.prev.facing, s.curr.facing) * alpha;
       s.view.update(dt);
       if (s.shadow > 0 && n < 128) {
-        this.sm.makeScale(s.shadow, 1, s.shadow).setPosition(r.position.x, 0.02, r.position.z);
+        this.sm.makeScale(s.shadow, 1, s.shadow).setPosition(r.position.x, r.position.y + 0.02 + s.shadow * 0.06, r.position.z);
         this.shadows.setMatrixAt(n++, this.sm);
       }
     }
@@ -170,7 +174,7 @@ export class EntityViews {
         view.onEvent({ type: 'damage', target: 0, source: 0, amount: 1, crit: false, x: 0, z: 0 });
         view.update(0);
       }
-      view.root.position.set(at.x + (i % 4) - 1.5, 0, at.z + Math.floor(i / 4) - 1);
+      view.root.position.set(at.x + (i % 4) - 1.5, at.y, at.z + Math.floor(i / 4) - 1);
       view.root.updateMatrixWorld(true);
       this.scene.add(view.root);
       made.push({ key: this.key(e), view });

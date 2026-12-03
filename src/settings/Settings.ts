@@ -32,6 +32,8 @@ export interface QualityProfile {
   maxPixelRatio: number;
   shadows: boolean;
   shadowMapSize: number;
+  /** Ground grid cells per 16 u chunk side (terrain smoothness). */
+  terrainSegs: number;
   /** Scenery amount multiplier. */
   propDensity: number;
   /** Fraction of requested particles actually spawned. */
@@ -44,7 +46,7 @@ export interface QualityProfile {
 
 export const QUALITY_PROFILES: Record<Quality, QualityProfile> = {
   // Low targets weak phones: small render resolution, no cloud shadows, simpler shaders.
-  low: { maxPixelRatio: 0.6, shadows: false, shadowMapSize: 0, propDensity: 0.45, particleDensity: 0.3, fxLevel: 0, shake: 0.6 },
-  medium: { maxPixelRatio: 1.25, shadows: false, shadowMapSize: 0, propDensity: 0.8, particleDensity: 0.7, fxLevel: 1, shake: 1 },
-  high: { maxPixelRatio: 2, shadows: true, shadowMapSize: 1024, propDensity: 1, particleDensity: 1, fxLevel: 2, shake: 1 },
+  low: { maxPixelRatio: 0.6, shadows: false, shadowMapSize: 0, terrainSegs: 16, propDensity: 0.45, particleDensity: 0.3, fxLevel: 0, shake: 0.6 },
+  medium: { maxPixelRatio: 1.25, shadows: false, shadowMapSize: 0, terrainSegs: 20, propDensity: 0.8, particleDensity: 0.7, fxLevel: 1, shake: 1 },
+  high: { maxPixelRatio: 2, shadows: true, shadowMapSize: 1024, terrainSegs: 20, propDensity: 1, particleDensity: 1, fxLevel: 2, shake: 1 },
 };

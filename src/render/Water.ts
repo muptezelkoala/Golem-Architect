@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { pondRadius, type PondDef } from '../world/layout';
+import { pondLevel, pondRadius, type PondDef, type Polyline, type RiverDef, type Terrain } from '../world/terrain';
 
-export type { PondDef } from '../world/layout';
+export type { PondDef } from '../world/terrain';
 
 /** Shared by every pond (one program, cheap). */
 export const waterUniforms = {
@@ -39,33 +39,6 @@ function pondGeometry(p: PondDef, rings: number, segs: number, scale = 1, inner 
       idx.push(a0 + i, a0 + i1, b0 + i, a0 + i1, b0 + i1, b0 + i);
     }
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('aEdge', new THREE.Float32BufferAttribute(edge, 1));
-  g.setIndex(idx);
-  return g;
-}
-
-/** Soft muddy/sandy band around the water so it sits in the ground. */
-function shoreGeometry(p: PondDef, segs: number): THREE.BufferGeometry {
-  const pos: number[] = [];
-  const edge: number[] = [];
-  const idx: number[] = [];
-  const rows = [0.92, 1.06, 1.3];
-  for (let r = 0; r < rows.length; r++)
-    for (let i = 0; i < segs; i++) {
-      const a = (i / segs) * Math.PI * 2;
-      const R = pondRadius(p, a) * rows[r] + (r === 2 ? Math.sin(a * 11 + (p.seed ?? 1)) * 0.25 : 0);
-      pos.push(Math.cos(a) * R, 0, Math.sin(a) * R);
-      edge.push(r === 2 ? 0 : 1);
-    }
-  for (let r = 0; r < rows.length - 1; r++)
-    for (let i = 0; i < segs; i++) {
-      const i1 = (i + 1) % segs;
-      const a0 = r * segs;
-      const b0 = (r + 1) * segs;
-      idx.push(a0 + i, a0 + i1, b0 + i, a0 + i1, b0 + i1, b0 + i);
-    }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('aEdge', new THREE.Float32BufferAttribute(edge, 1));
@@ -132,60 +105,77 @@ const WATER_FRAG = /* glsl */ `
   }
 `;
 
-const SHORE_FRAG = /* glsl */ `
-  uniform vec3 uMud;
-  varying float vEdge;
-  varying vec2 vXZ;
-  #include <fog_pars_fragment>
-  float hh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-  void main() {
-    float n = hh(floor(vXZ * 6.0)) * 0.08;
-    gl_FragColor = vec4(uMud * (0.95 + n), vEdge * 0.75);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-    #include <fog_fragment>
-  }
-`;
+function waterMaterial(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    vertexShader: WATER_VERT,
+    fragmentShader: WATER_FRAG,
+    uniforms: {
+      ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
+      ...waterUniforms,
+      uDeep: { value: new THREE.Color('#4a97a8') },
+      uShallow: { value: new THREE.Color('#7ebfbd') },
+      uFoam: { value: new THREE.Color('#f4fbf8') },
+    },
+    transparent: true,
+    depthWrite: false,
+    fog: true,
+  });
+}
 
-/** One pond = shore band + water surface (2 draw calls). */
+/**
+ * One pond = one draw call. The shore mud is painted into the terrain mesh
+ * (aSurf.y), the basin itself is carved by the terrain model.
+ */
 export function createPond(p: PondDef): THREE.Group {
   const group = new THREE.Group();
   group.position.set(p.x, 0, p.z);
   group.name = 'pond';
-
-  const shore = new THREE.Mesh(
-    shoreGeometry(p, 64),
-    new THREE.ShaderMaterial({
-      vertexShader: WATER_VERT,
-      fragmentShader: SHORE_FRAG,
-      uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uMud: { value: new THREE.Color('#8f8a62') } },
-      transparent: true,
-      depthWrite: false,
-      fog: true,
-    }),
-  );
-  shore.position.y = 0.015;
-  shore.renderOrder = 1;
-
-  const water = new THREE.Mesh(
-    pondGeometry(p, 8, 64),
-    new THREE.ShaderMaterial({
-      vertexShader: WATER_VERT,
-      fragmentShader: WATER_FRAG,
-      uniforms: {
-        ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
-        ...waterUniforms,
-        uDeep: { value: new THREE.Color('#4a97a8') },
-        uShallow: { value: new THREE.Color('#7ebfbd') },
-        uFoam: { value: new THREE.Color('#f4fbf8') },
-      },
-      transparent: true,
-      depthWrite: false,
-      fog: true,
-    }),
-  );
-  water.position.y = 0.035;
+  const water = new THREE.Mesh(pondGeometry(p, 8, 64), waterMaterial());
+  water.position.y = pondLevel(p);
   water.renderOrder = 2;
-  group.add(shore, water);
+  group.add(water);
   return group;
 }
+
+/**
+ * River: a ribbon along the (sampled) centre line. The surface follows the
+ * river's level (high at the source, pond level at the mouth); `aEdge` goes
+ * 0 (middle) -> 1 (banks) like the pond so the same shader gives depth tint
+ * and a foam line along the banks.
+ */
+export function createRiver(terrain: Terrain, river: Polyline): THREE.Mesh {
+  const across = [-1, -0.5, 0, 0.5, 1];
+  const n = river.xs.length;
+  const pos: number[] = [];
+  const edge: number[] = [];
+  const idx: number[] = [];
+  const w = river.halfW * 1.02;
+  for (let i = 0; i < n; i++) {
+    const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1);
+    const dx = river.xs[b] - river.xs[a], dz = river.zs[b] - river.zs[a];
+    const len = Math.hypot(dx, dz) || 1;
+    const nx = -dz / len, nz = dx / len;
+    const y = terrain.riverLevel(river, river.s[i]) - 0.04;
+    for (const k of across) {
+      pos.push(river.xs[i] + nx * w * k, y, river.zs[i] + nz * w * k);
+      edge.push(Math.abs(k));
+    }
+  }
+  const row = across.length;
+  for (let i = 0; i < n - 1; i++)
+    for (let k = 0; k < row - 1; k++) {
+      const a = i * row + k, b = a + 1, c = a + row, d = c + 1;
+      idx.push(a, b, c, b, d, c); // counter-clockwise seen from above
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('aEdge', new THREE.Float32BufferAttribute(edge, 1));
+  g.setIndex(idx);
+  const m = new THREE.Mesh(g, waterMaterial());
+  m.name = 'river';
+  m.renderOrder = 2;
+  m.frustumCulled = false; // one long ribbon, cheap: always drawn
+  return m;
+}
+
+export type { RiverDef };

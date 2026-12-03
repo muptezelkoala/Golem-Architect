@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { models } from '../../assets/ModelLibrary';
 import type { WorldLayout } from '../../world/layout';
+import type { Terrain, TerrainDef } from '../../world/terrain';
+import { terrainIndex } from '../../world/terrainMesh';
 import type { BuiltChunk, WorkerIn } from './chunk.worker';
 
 /**
@@ -29,7 +31,7 @@ class WorkerPool {
   }
 
   /** Lazily start the workers and give them the decor model geometry once. */
-  init(): void {
+  init(terrain: TerrainDef): void {
     if (this.ready) return;
     this.ready = true;
     const payload = models.decorArrays();
@@ -41,6 +43,7 @@ class WorkerPool {
         position: (disc.getAttribute('position').array as Float32Array).slice(),
         uv: (disc.getAttribute('uv').array as Float32Array).slice(),
       },
+      terrain,
     };
     disc.dispose();
     for (let i = 0; i < this.size; i++) {
@@ -73,9 +76,9 @@ class WorkerPool {
 
 let pool: WorkerPool | null = null;
 let jobSeq = 0;
-function getPool(): WorkerPool {
+function getPool(terrain: TerrainDef): WorkerPool {
   if (!pool) pool = new WorkerPool();
-  pool.init();
+  pool.init(terrain);
   return pool;
 }
 
@@ -118,12 +121,19 @@ interface Loaded {
   meshes: THREE.Mesh[];
 }
 
+/** Terrain extends this far past the walkable half size (scenery margin). */
+const GROUND_MARGIN = 32;
+
 export class ChunkManager {
   readonly group = new THREE.Group();
   readonly stats: ChunkStats = { loads: 0, unloads: 0, workerMsTotal: 0, workerMsMax: 0, attachMsTotal: 0, attachMsMax: 0, frameMsMax: 0, pending: 0, loaded: 0 };
   /** Main-thread time budget per frame for attaching finished chunks (ms). */
   budgetMs = 2;
-  private readonly pool = getPool();
+  private readonly pool: WorkerPool;
+  private readonly indexArray: Uint16Array;
+  /** Chunk index range that has terrain. */
+  private readonly cMin: number;
+  private readonly cMax: number;
   private readonly loaded = new Map<string, Loaded>();
   /** Keys queued or in a worker; value = job id. */
   private readonly inflight = new Map<string, number>();
@@ -139,9 +149,18 @@ export class ChunkManager {
     private readonly layout: WorldLayout,
     private readonly radius: number,
     private readonly density: number,
+    terrain: Terrain,
+    private readonly seed: number,
+    private readonly segs: number,
+    private readonly groundMaterial: THREE.Material,
     private readonly decorMaterial: THREE.Material,
     private readonly shadowMaterial: THREE.Material,
   ) {
+    this.pool = getPool(terrain.def);
+    this.indexArray = terrainIndex(segs);
+    const ext = layout.halfSize + GROUND_MARGIN;
+    this.cMin = Math.floor(-ext / layout.chunkSize);
+    this.cMax = Math.floor(ext / layout.chunkSize);
     this.off = this.pool.onResult((r) => {
       if (this.disposed || this.inflight.get(r.key) !== r.job) return; // stale / other manager
       this.inflight.delete(r.key);
@@ -188,8 +207,9 @@ export class ChunkManager {
     const order: [string, number][] = [];
     for (let dz = -R; dz <= R; dz++)
       for (let dx = -R; dx <= R; dx++) {
-        const key = `${cx + dx},${cz + dz}`;
-        if (!this.layout.chunks[key]) continue; // empty chunk
+        const kx = cx + dx, kz = cz + dz;
+        if (kx < this.cMin || kx > this.cMax || kz < this.cMin || kz > this.cMax) continue; // outside the ground
+        const key = `${kx},${kz}`;
         want.add(key);
         if (!this.loaded.has(key) && !this.inflight.has(key)) order.push([key, dx * dx + dz * dz]);
       }
@@ -223,8 +243,14 @@ export class ChunkManager {
       }
       const job = ++jobSeq; // global: results of other managers never match
       this.inflight.set(key, job);
-      const instances = new Float32Array(this.layout.chunks[key]);
-      this.pool.run(w, { type: 'build', job, key, models: this.layout.models, instances, density: this.density }, [instances.buffer]);
+      const list = this.layout.chunks[key];
+      const instances = list ? new Float32Array(list) : null; // chunks without decor still get ground
+      const [cx, cz] = key.split(',').map(Number);
+      this.pool.run(
+        w,
+        { type: 'build', job, key, cx, cz, chunkSize: this.layout.chunkSize, segs: this.segs, seed: this.seed, models: this.layout.models, instances, density: this.density },
+        instances ? [instances.buffer] : [],
+      );
     }
   }
 
@@ -236,6 +262,20 @@ export class ChunkManager {
       const r = this.ready.shift()!;
       const ta = performance.now();
       const meshes: THREE.Mesh[] = [];
+      {
+        const gr = r.ground;
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.BufferAttribute(gr.position, 3));
+        g.setAttribute('normal', new THREE.BufferAttribute(gr.normal, 3));
+        g.setAttribute('color', new THREE.BufferAttribute(gr.color, 3));
+        g.setAttribute('uv', new THREE.BufferAttribute(gr.uv, 2));
+        g.setAttribute('aSurf', new THREE.BufferAttribute(gr.surf, 2));
+        g.setIndex(new THREE.BufferAttribute(this.indexArray, 1)); // same data, own GL buffer (dispose-safe)
+        g.boundingSphere = sphere(gr.sphere);
+        const m = new THREE.Mesh(g, this.groundMaterial);
+        m.receiveShadow = true;
+        meshes.push(m);
+      }
       if (r.decor) {
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.BufferAttribute(r.decor.position, 3));

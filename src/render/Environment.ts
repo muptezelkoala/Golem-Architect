@@ -2,10 +2,13 @@ import * as THREE from 'three';
 import { models } from '../assets/ModelLibrary';
 import themesJson from '../data/themes.json';
 import { Rng } from '../sim/rng';
-import type { DecorDef, PlacementDef, PondDef, WorldLayout } from '../world/layout';
-import { withCloudShadows, type SkyColors } from './atmosphere';
+import type { DecorDef, PlacementDef, WorldLayout } from '../world/layout';
+import type { Terrain } from '../world/terrain';
+import { createBridgeMesh } from './Bridge';
+import { createTerrainMaterial } from './Terrain';
+import type { SkyColors } from './atmosphere';
 import { ChunkManager, type ChunkStats } from './chunks/ChunkManager';
-import { createPond } from './Water';
+import { createPond, createRiver } from './Water';
 
 export interface ThemeDef {
   background: string;
@@ -22,8 +25,6 @@ export interface ThemeDef {
   decor: DecorDef[];
   /** Hand-placed objects (village corners, landmarks). rot in degrees. */
   placements?: PlacementDef[];
-  /** Ponds (water surface + shore, lilies and shore decor are added automatically). */
-  water?: PondDef[];
   /** Circles kept free of random scatter. */
   clearings?: { x: number; z: number; r: number }[];
 }
@@ -201,6 +202,8 @@ export class Environment {
   readonly theme: ThemeDef;
   /** Streams decor around the player (pre-baked layout, worker-built geometry). */
   readonly chunks: ChunkManager;
+  /** Hills, roads and river banks are painted into the streamed ground chunks. */
+  private readonly groundMaterial: THREE.MeshLambertMaterial;
   /** Soft dark disc under trees/rocks so they sit on the ground (no shadow maps needed). */
   private readonly contactShadowMat = new THREE.MeshBasicMaterial({
     map: contactShadowTexture(),
@@ -213,51 +216,22 @@ export class Environment {
   /**
    * @param layout pre-baked world layout (public/world/*.json)
    * @param density 0..1 share of scattered decor kept (quality setting)
+   * @param terrainSegs ground grid cells per chunk side (quality setting)
    */
-  constructor(themeId: string, layout: WorldLayout, density: number, loadRadius: number, seed = 1337) {
+  constructor(themeId: string, layout: WorldLayout, terrain: Terrain, density: number, terrainSegs: number, loadRadius: number, seed = 1337) {
     this.theme = THEMES[themeId] ?? THEMES.meadow;
-    this.buildGround(seed, layout.halfSize);
+    const tex = groundTexture(this.theme.ground, seed);
+    this.groundMaterial = createTerrainMaterial(tex);
     for (const p of layout.water) this.group.add(createPond(p));
+    for (const r of terrain.rivers) this.group.add(createRiver(terrain, r));
+    for (const b of terrain.bridges) this.group.add(createBridgeMesh(b, models.decorMaterial));
     this.buildGlows(layout, seed);
-    this.chunks = new ChunkManager(layout, loadRadius, density, models.decorMaterial, this.contactShadowMat);
+    this.chunks = new ChunkManager(layout, loadRadius, density, terrain, seed, terrainSegs, this.groundMaterial, models.decorMaterial, this.contactShadowMat);
     this.group.add(this.chunks.group);
   }
 
   get chunkStats(): ChunkStats {
     return this.chunks.stats;
-  }
-
-  private buildGround(seed: number, halfSize: number): void {
-    const size = halfSize * 2 + 50; // walkable area + scenery margin
-    const tex = groundTexture(this.theme.ground, seed);
-    tex.repeat.set(size / 8, size / 8);
-    const geo = new THREE.PlaneGeometry(size, size, 96, 96);
-    geo.rotateX(-Math.PI / 2);
-    // Large-scale hue variation via vertex colors: lush, sun-dried and mossy
-    // areas blend into each other. This is what breaks the flat "cartoon" look
-    // and hides texture tiling.
-    const pos = geo.getAttribute('position');
-    const colors = new Float32Array(pos.count * 3);
-    const noise = valueNoise2D(seed + 9);
-    const dry = new THREE.Color(1.1, 1.05, 0.86);
-    const moss = new THREE.Color(0.88, 0.95, 0.9);
-    const c = new THREE.Color();
-    for (let i = 0; i < pos.count; i++) {
-      const px = pos.getX(i);
-      const pz = pos.getZ(i);
-      const n1 = noise(px * 0.035, pz * 0.035) * 0.65 + noise(px * 0.09, pz * 0.09) * 0.35;
-      const n2 = noise(px * 0.05 + 40, pz * 0.05 - 17);
-      c.setRGB(1, 1, 1);
-      c.lerp(dry, THREE.MathUtils.smoothstep(n1, 0.55, 0.8) * 0.85);
-      c.lerp(moss, THREE.MathUtils.smoothstep(n2, 0.6, 0.85) * 0.8);
-      c.multiplyScalar(0.92 + noise(px * 0.2, pz * 0.2) * 0.14);
-      colors.set([c.r, c.g, c.b], i * 3);
-    }
-    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    const ground = new THREE.Mesh(geo, withCloudShadows(new THREE.MeshLambertMaterial({ map: tex, vertexColors: true }), 'ground'));
-    ground.receiveShadow = true;
-    ground.name = 'ground';
-    this.group.add(ground);
   }
 
   /** Flickering light glows (lanterns): one Points draw call for the whole map. */
@@ -295,13 +269,14 @@ export class Environment {
   dispose(): void {
     this.chunks.dispose();
     this.contactShadowMat.dispose();
+    this.groundMaterial.map?.dispose();
+    this.groundMaterial.dispose();
     this.group.traverse((o) => {
       const mesh = o as THREE.Mesh;
-      if (mesh.parent?.name === 'pond' || mesh.name === 'ground' || mesh.name === 'glows') {
+      if (mesh.parent?.name === 'pond' || mesh.name === 'river' || mesh.name === 'bridge' || mesh.name === 'glows') {
         mesh.geometry.dispose();
-        const mat = mesh.material as THREE.MeshLambertMaterial;
-        mat.map?.dispose();
-        mat.dispose();
+        // The bridge uses the shared decor material; ponds / rivers / glows own theirs.
+        if (mesh.name !== 'bridge') (mesh.material as THREE.Material).dispose();
       }
     });
   }

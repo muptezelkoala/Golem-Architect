@@ -70,6 +70,8 @@ export interface Entity {
   /** Enemy definition id (enemies.json) or '' for players/projectiles. */
   defId: string;
   pos: Vec2;
+  /** Ground height under the entity (from the terrain; derived every tick). */
+  y: number;
   /** Facing angle in radians, 0 = +Z. */
   facing: number;
   radius: number;

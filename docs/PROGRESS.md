@@ -15,21 +15,21 @@ Her adım sonunda güncelle. Tasarım: `docs/GDD.md` (adım numaraları oradaki 
 - Stres testi + motor kararı: Three.js'te kalındı (sonuçlar GDD "Teknik kararlar")
 - Performans: kare temposu (30 FPS), shader ön derleme, ortak düşman materyali, animasyon LOD
 - 2a: stage sistemi kaldırıldı, "Oyna" açık dünyaya girer; chunk sistemi (bake + worker havuzu + bütçeli ekleme)
+- 2b: arazi. 300×300 çayır, alçak tepe/çukur, köyden 4 kıvrımlı toprak yol (uçları devrilmiş ağaç / kaya / kütükle kapalı), göletle birleşen dere, ahşap köprü. Sim `entity.y`'yi araziden türetir. Zemin chunk başına worker'da üretilir. Stres testi yeni araziye uyarlandı (bot rotası köprü + tepe + yol).
 - Proje düzeni: CLAUDE.md, PROGRESS.md, APK yalnızca `[apk]` ile
 
 ## Sıradaki adım
-- 2b: arazi (hafif tepeler, yollar, dereler). Önce kullanıcının yeni stres testi ölçümleri beklenir.
+- 2c: simülasyonda statik çarpışma (ağaç, kaya, ev, su, kapalı yol uçları). Önce 2b'yi cihazda gör (Tab S10 FE + Realme 8) ve stres testini yeni arazide tekrar ölç.
 
 ## Bilinen hatalar / sınırlar
-- Golem ağaç, ev, kaya içinden geçiyor ve gölette yürüyebiliyor (çarpışma 2c)
-- Dünya tek 80×80 alan, düz zemin (arazi 2b)
+- Golem ağaç, ev, kaya içinden geçiyor, gölette/derede yürüyebiliyor ve kapalı yol uçlarını (devrilmiş ağaç vb.) geçebiliyor (çarpışma 2c)
+- Düşman grupları ve spawn noktaları arazi/yol bilmiyor; stres botu düşmanları rastgele yere (suya da) doğurabilir
 - Fener cam başlığı dışında evlerin renk uyumu kullanıcı tarafından tekrar kontrol edilecek
 - Düşman grupları `world.json`'da sabit ve geçici (kamplar 3a)
-- Stres testi dünyası (`meadow_stress.json`, ~0,8 MB) ve butonu geçici; test bitince kaldırılacak
-- Realme 8'de Düşük kalitede takılma var (171/2 dk); düzeltmeler gönderildi, yeniden ölçüm bekleniyor
+- Stres testi dünyası (`meadow_stress.json`, ~0,9 MB) ve butonu geçici; test bitince kaldırılacak
+- Realme 8 Düşük hâlâ KALDI (sürüm 0449f13: ort 46,6 FPS sınırsız, 29,5 FPS sınırlı; takılma %11). Tab S10 FE Orta geçti. Zayıf cihaz iyileştirmesi sonraya; 2b'nin zemin ağı bu ölçümden sonra eklendi
 
 ## Bekleyen kararlar / ölçümler
-- Yeniden ölçüm (Stres Testi): Realme 8 Düşük (+30 FPS sınırı), Tab S10 FE Orta, 10 dk sonra Orta
+- Yeniden ölçüm (Stres Testi, artık arazili): Realme 8 Düşük, Tab S10 FE Orta, 10 dk sonra Orta
 - Daha önce seçilen Quaternius Ultimate Monsters: kullanıcı düşmanlar konusuna gelince yükleyecek
-- GDD'den sapma onayı: chunk geometrisi derlemede değil worker'da üretiliyor (APK boyutu için)
 - Android imzalama: kullanıcı henüz gerçek upload key kurmadı (şimdilik test anahtarı)

@@ -34,6 +34,8 @@ Golem Architect, izometrik bakış açılı, açık dünyada geçen, RPG öğele
 - Her bölgenin seviye aralığı, kendine özgü düşmanları ve atmosferi var.
 - Dünya parça parça (chunk) yüklenir. Uzaktaki objeler basitleştirilir (LOD), görünmeyenler çizilmez.
 - Dünya verisi (bölgeler, köyler, NPC konumları, düşman alanları) data dosyalarında tanımlanır.
+- Arazi (2b): 300×300 çayır, alçak yumuşak tepeler ve çukurlar (yükseklik ±1,5 u, eğim < %25: izometrik görüşü kapatmaz), köyden çıkan 4 kıvrımlı toprak yol, göletle birleşen bir dere ve yolun dereyi geçtiği ahşap köprü. Köy, başlangıç noktası ve gölet çevresi düzlenir.
+- Kapalı bölge geçişleri: her yolun harita kenarındaki ucu bir engelle kapalıdır (devrilmiş ağaç, kaya yığını, kütük yığını); ötesi yoğun orman. Gerçek engelleme çarpışmayla (2c) gelir.
 - Ağaç, kaya, bina gibi objelerin çarpışması olur.
 - Düşmanlar belirli alanlarda kamplar ve gruplar halinde bulunur. Öldürülünce belirli süre sonra yeniden doğarlar.
 - Haritada keşfedilmeyen alanlar kapalı görünür. Mini harita ve büyük harita ekranı olur.
@@ -113,8 +115,15 @@ Golem Architect, izometrik bakış açılı, açık dünyada geçen, RPG öğele
 - Chunk'lar yükleme yarıçapının bir chunk ötesine çıkınca kaldırılır ve geometrileri dispose edilir.
 - Kalite ayarı (Düşük/Orta/Yüksek) her nesnenin önceden belirlenmiş önceliğine göre ne kadarının çizileceğini belirler; kalite başına ayrı dosya gerekmez.
 - Ayarlarda "30 FPS sınırı" seçeneği bulunur (sabit 33,3 ms zaman çizelgesiyle kare temposu).
-- Ayarlar: `src/data/world.json` → `chunkSize` (16), `loadRadius` (2 chunk), `halfSize` (yürünebilir alan).
+- Ayarlar: `src/data/world.json` → `chunkSize` (16), `loadRadius` (2 chunk), `halfSize` (yürünebilir alan, 150).
 - Durum: 2a'da uygulandı.
+
+### Arazi (2b)
+- Tek doğruluk kaynağı: `src/world/terrain.ts` (saf, DOM/three.js yok). Veri `world.json` → `terrain` (tepe oktavları, düzlenen alanlar, gölet, yollar, dere, köprüler). Sim (`entity.y`), bake (dekor y'si), worker (zemin ağı) ve render (su, köprü) aynı `heightAt(x, z)` fonksiyonunu kullanır; görünen zemin = yürünen zemin.
+- Yükseklik analitiktir (tamsayı hash'li value noise + yol/dere/gölet maskeleri), harita verisi saklanmaz; yol/dere uzaklık sorguları 16 u'luk bölme ızgarasıyla hızlıdır.
+- Zemin chunk başına worker'da üretilir (`terrainMesh.ts`): `loadRadius` ile aynı akış, ortak indeks tamponu, normaller kenar çakışmasız (sınır ızgarası). Düşük kalitede 16×16, Orta/Yüksek'te 20×20 hücre/chunk (`terrainSegs`). Yol ve çamurlu kıyı vertex maskesidir (`aSurf`), shader'da gürültülü kenarla karışır.
+- Su: gölet ve dere kendi shader'ıyla (2 çizim); dere yüzeyi kaynaktan göle doğru alçalır. Köprü tek birleşik prosedürel mesh (asset yok); köprü güvertesi `heightAt`'e dahildir, golem üstünden yürür.
+- Sim'de `entity.y` her tick zeminden türetilir (davranışı etkilemez, çarpışma 2c'de). Kamera y'si yumuşatılır; telegraph/gölge çıkartmaları eğime oturur.
 
 ### Motor kararı ve karar kapısı
 - Motor: Three.js + kendi motorumuz + Capacitor ile devam ediliyor (Godot 4 değerlendirildi; bkz. aşağıdaki kapı).
@@ -143,6 +152,8 @@ Sonuç: Hedef cihazda (Tab S10 FE) ölçüt rahatça sağlandı; Three.js + Capa
 2. Shader/materyal ön derleme (ilk görünüşteki tek seferlik takılma).
 3. Düşmanlarda ortak materyal, uzak düşman animasyonunun seyreltilmesi, ekran dışı düşmanların çizilmemesi.
 4. Chunk işlerinin worker havuzuna taşınması.
+- Yeniden ölçüm (worker'lı sürüm 0449f13, 3 Aralık 2026): Realme 8 Düşük + 30 FPS sınırı 29,5 ort / 23,0 en düşük / 402 takılma (%11,4) KALDI; Realme 8 Düşük sınırsız 46,6 / 19,8 / 643 (%11,5) KALDI; Tab S10 FE Orta 60,1 / 53,0 / 2 takılma GEÇTİ. Worker'da geometri üretimi kullanıcı tarafından onaylandı. Chunk işi ana thread'de en fazla 1,8 ms. Realme 8 hâlâ ölçütün altında (draw call ~207, 32 düşman); zayıf cihaz iyileştirmesi sonraya.
+- 2b sonrası stres dünyası aynı araziyi kullanır (tepe, yol, dere, köprü; 200×200, 3× yoğunluk) ve bot yol/köprü/tepe rotasını izler: eski sonuçlarla birebir karşılaştırılamaz, yeni ölçüm referans olur.
 - "10 dakika sonra" ölçümü (ısınma) daha sonra eklenecek. Stres testi butonu her büyük adımdan sonra yeniden ölçüm için menüde kalır.
 
 ## Geliştirme aşamaları

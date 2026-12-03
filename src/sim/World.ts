@@ -1,6 +1,6 @@
 import type { Command } from './commands';
 import { ARENA_HALF_SIZE, DODGE, TICK_RATE } from './constants';
-import { computeStats, ENEMIES, type Loadout } from './data';
+import { computeStats, ENEMIES, TERRAIN, type Loadout } from './data';
 import type { Entity, EntityId, Team } from './entity';
 import type { SimEvent } from './events';
 import { clamp, quantize } from './math';
@@ -10,7 +10,7 @@ import { applyAttackCommand, applySkillCommand, attackSystem, projectileSystem }
 import { movementSystem, separationSystem } from './systems/movement';
 
 export interface WorldSnapshot {
-  version: 3;
+  version: 4;
   halfSize: number;
   tick: number;
   nextId: number;
@@ -49,6 +49,7 @@ export class World {
       visual,
       defId: '',
       pos: { x, z },
+      y: quantize(TERRAIN.heightAt(x, z)),
       facing: 0,
       radius: 0.5,
       moveSpeed: 5,
@@ -182,8 +183,14 @@ export class World {
     projectileSystem(this);
     movementSystem(this.entities.values(), this.halfSize);
     separationSystem(this);
+    this.groundSystem();
     this.cleanup();
     this.tick++;
+  }
+
+  /** Entities stand on the terrain: y follows the ground height at their position. */
+  private groundSystem(): void {
+    for (const e of this.entities.values()) e.y = quantize(TERRAIN.heightAt(e.pos.x, e.pos.z));
   }
 
   private cleanup(): void {
@@ -204,6 +211,7 @@ export class World {
         e.hp = e.maxHp;
         e.pos.x = c.x;
         e.pos.z = c.z;
+        e.y = quantize(TERRAIN.heightAt(c.x, c.z));
         e.move.dir.x = e.move.dir.z = 0;
         e.move.active = false;
         e.attack.windupTicks = 0;
@@ -268,7 +276,7 @@ export class World {
 
   serialize(): WorldSnapshot {
     return {
-      version: 3,
+      version: 4,
       halfSize: this.halfSize,
       tick: this.tick,
       nextId: this.nextId,

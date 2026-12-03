@@ -77,7 +77,7 @@ export class PlayerView implements View {
     }
     if (this.dashing && this.fx.level > 0) {
       const p = this.root.position;
-      this.fx.norm.emit({ x: p.x, y: 0.15, z: p.z, vx: 0, vy: 0.4, vz: 0, life: 0.45, size: 0.5, color: 0x8a8070, endSize: 1.6 });
+      this.fx.norm.emit({ x: p.x, y: p.y + 0.15, z: p.z, vx: 0, vy: 0.4, vz: 0, life: 0.45, size: 0.5, color: 0x8a8070, endSize: 1.6 });
     }
   }
 
@@ -224,7 +224,7 @@ export class EnemyView implements View {
         if (a) this.play('spawn', a.getClip().duration / 1.0, 0);
         if (this.fx.level > 0) {
           const p = this.root.position;
-          this.fx.norm.burst(8, { x: p.x, y: 0.1, z: p.z, speed: 1.5, up: 1, life: 0.6, size: 0.5, color: 0x5a5040, gravity: -2, endSize: 1.5 });
+          this.fx.norm.burst(8, { x: p.x, y: p.y + 0.1, z: p.z, speed: 1.5, up: 1, life: 0.6, size: 0.5, color: 0x5a5040, gravity: -2, endSize: 1.5 });
         }
         break;
       }
@@ -326,7 +326,7 @@ export class ProjectileView implements View {
     this.root.children[0].rotation.y += dt * 8;
     if (this.fx.level > 0) {
       const p = this.root.position;
-      this.fx.add.emit({ x: p.x, y: 1.1, z: p.z, vx: 0, vy: 0.2, vz: 0, life: 0.35, size: 0.35, color: 0xa040ff });
+      this.fx.add.emit({ x: p.x, y: p.y + 1.1, z: p.z, vx: 0, vy: 0.2, vz: 0, life: 0.35, size: 0.35, color: 0xa040ff });
     }
   }
 

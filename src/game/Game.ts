@@ -211,6 +211,7 @@ export class Game {
         Kalite: { low: 'Düşük', medium: 'Orta', high: 'Yüksek' }[this.settings.quality],
         '30 FPS sınırı': this.settings.fps30 ? 'açık' : 'kapalı',
         'Düşman sayısı': STRESS.enemies,
+        Arazi: 'tepe + yol + dere + köprü, 200×200, 3× ağaç/çim',
         Sürüm: `v${__APP_VERSION__} · ${__BUILD_ID__}`,
         ...deviceInfo(r.renderer.domElement, r.renderer.getContext()),
       },

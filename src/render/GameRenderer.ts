@@ -7,7 +7,8 @@ import type { World } from '../sim/World';
 import { EntityViews } from './EntityViews';
 import { Environment, THEMES } from './Environment';
 import type { WorldLayout } from '../world/layout';
-import { WORLD } from '../sim/data';
+import { TERRAIN, WORLD } from '../sim/data';
+import { groundY } from './ground';
 import { DamageNumbers } from './fx/DamageNumbers';
 import { ParticlePool } from './fx/Particles';
 import { Shockwaves, Telegraphs } from './fx/Telegraphs';
@@ -43,6 +44,8 @@ export class GameRenderer {
   private quality: Quality = 'medium';
   private focus = new THREE.Vector3();
   private tmp = new THREE.Vector3();
+  /** Smoothed ground height the camera looks at (hills don't bob the view). */
+  private camY = 0;
 
   constructor(private readonly container: HTMLElement, quality: Quality) {
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false });
@@ -85,7 +88,8 @@ export class GameRenderer {
       this.env.dispose();
     }
     if (!this.layout) return;
-    this.env = new Environment(this.themeId, this.layout, QUALITY_PROFILES[this.quality].propDensity, WORLD.loadRadius);
+    const prof = QUALITY_PROFILES[this.quality];
+    this.env = new Environment(this.themeId, this.layout, TERRAIN, prof.propDensity, prof.terrainSegs, WORLD.loadRadius);
     this.scene.add(this.env.group);
     const t = this.env.theme;
     this.scene.background = new THREE.Color(t.background);
@@ -102,7 +106,7 @@ export class GameRenderer {
   }
 
   setQuality(q: Quality): void {
-    const densityChanged = this.env && QUALITY_PROFILES[this.quality].propDensity !== QUALITY_PROFILES[q].propDensity;
+    const densityChanged = this.env && (QUALITY_PROFILES[this.quality].propDensity !== QUALITY_PROFILES[q].propDensity || QUALITY_PROFILES[this.quality].terrainSegs !== QUALITY_PROFILES[q].terrainSegs);
     this.quality = q;
     const prof = QUALITY_PROFILES[q];
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, prof.maxPixelRatio));
@@ -163,14 +167,15 @@ export class GameRenderer {
   handleEvents(events: readonly SimEvent[], world: World, playerId: EntityId | null): void {
     const fx = this.fx;
     for (const ev of events) {
+      const gy = 'x' in ev && 'z' in ev ? groundY(ev.x as number, ev.z as number) : 0;
       this.views.dispatch(ev);
       switch (ev.type) {
         case 'damage': {
           const hurtPlayer = ev.target === playerId;
           const y = hurtPlayer ? 2.6 : 2.0;
-          this.numbers.show(ev.x, y, ev.z, String(ev.amount), hurtPlayer ? 'hurt' : ev.crit ? 'crit' : 'normal');
+          this.numbers.show(ev.x, gy + y, ev.z, String(ev.amount), hurtPlayer ? 'hurt' : ev.crit ? 'crit' : 'normal');
           fx.add.burst(ev.crit ? 16 : 8, {
-            x: ev.x, y: 1.1, z: ev.z, speed: ev.crit ? 6 : 4, up: 2.5, life: 0.35, size: ev.crit ? 0.32 : 0.22,
+            x: ev.x, y: gy + 1.1, z: ev.z, speed: ev.crit ? 6 : 4, up: 2.5, life: 0.35, size: ev.crit ? 0.32 : 0.22,
             color: hurtPlayer ? 0xff3b2b : ev.crit ? 0xffa21a : 0xffd27a, gravity: -14,
           });
           if (hurtPlayer) this.iso.shake(0.35);
@@ -180,8 +185,8 @@ export class GameRenderer {
         case 'death': {
           const isPlayer = ev.id === playerId;
           // Skeletons burst into bone chips and grave dust.
-          fx.norm.burst(isPlayer ? 26 : 14, { x: ev.x, y: 1, z: ev.z, speed: 3.5, up: 4, life: 0.9, size: 0.22, color: isPlayer ? 0x8c8a86 : 0xd9d0b8, gravity: -14, endSize: 0.8 });
-          fx.norm.burst(isPlayer ? 16 : 10, { x: ev.x, y: 0.4, z: ev.z, speed: 1.6, up: 0.6, life: 1.1, size: 0.8, color: 0x6b6257, gravity: 0.4, endSize: 2.2, spread: 0.8 });
+          fx.norm.burst(isPlayer ? 26 : 14, { x: ev.x, y: gy + 1, z: ev.z, speed: 3.5, up: 4, life: 0.9, size: 0.22, color: isPlayer ? 0x8c8a86 : 0xd9d0b8, gravity: -14, endSize: 0.8 });
+          fx.norm.burst(isPlayer ? 16 : 10, { x: ev.x, y: gy + 0.4, z: ev.z, speed: 1.6, up: 0.6, life: 1.1, size: 0.8, color: 0x6b6257, gravity: 0.4, endSize: 2.2, spread: 0.8 });
           this.iso.shake(isPlayer ? 0.7 : 0.08);
           break;
         }
@@ -193,24 +198,24 @@ export class GameRenderer {
           const e = world.get(ev.id);
           if (e?.attack.telegraph && fx.level > 0) {
             const r = e.attack.telegraph.shape === 'line' ? 1 : e.attack.telegraph.radius * 0.6;
-            fx.norm.burst(10, { x: e.pos.x + Math.sin(e.facing) * r, y: 0.2, z: e.pos.z + Math.cos(e.facing) * r, speed: 2.5, up: 1.5, life: 0.6, size: 0.6, color: 0x6b6257, gravity: -2, endSize: 1.8, spread: 1 });
+            fx.norm.burst(10, { x: e.pos.x + Math.sin(e.facing) * r, y: e.y + 0.2, z: e.pos.z + Math.cos(e.facing) * r, speed: 2.5, up: 1.5, life: 0.6, size: 0.6, color: 0x6b6257, gravity: -2, endSize: 1.8, spread: 1 });
           }
           break;
         }
         case 'skill': {
           this.shockwaves.spawn(ev.x, ev.z, ev.radius, 0xfff3d6, 0.45);
           this.shockwaves.spawn(ev.x, ev.z, ev.radius * 0.6, 0xffb24a, 0.3);
-          fx.norm.burst(30, { x: ev.x, y: 0.2, z: ev.z, speed: 7, up: 1.2, life: 0.8, size: 0.7, color: 0x7a6e60, gravity: -1, endSize: 2, spread: 1.5 });
-          fx.norm.burst(16, { x: ev.x, y: 0.3, z: ev.z, speed: 4, up: 6, life: 0.9, size: 0.25, color: 0x8c8a86, gravity: -16, spread: 2 });
+          fx.norm.burst(30, { x: ev.x, y: gy + 0.2, z: ev.z, speed: 7, up: 1.2, life: 0.8, size: 0.7, color: 0x7a6e60, gravity: -1, endSize: 2, spread: 1.5 });
+          fx.norm.burst(16, { x: ev.x, y: gy + 0.3, z: ev.z, speed: 4, up: 6, life: 0.9, size: 0.25, color: 0x8c8a86, gravity: -16, spread: 2 });
           this.iso.shake(0.45);
           break;
         }
         case 'projectileHit':
-          fx.add.burst(12, { x: ev.x, y: 1.1, z: ev.z, speed: 4, up: 2, life: 0.4, size: 0.3, color: 0xc070ff, gravity: -6 });
+          fx.add.burst(12, { x: ev.x, y: gy + 1.1, z: ev.z, speed: 4, up: 2, life: 0.4, size: 0.3, color: 0xc070ff, gravity: -6 });
           break;
         case 'dodge': {
           const e = world.get(ev.id);
-          if (e) fx.norm.burst(8, { x: e.pos.x, y: 0.15, z: e.pos.z, speed: 2, up: 0.6, life: 0.5, size: 0.6, color: 0x7a7060, gravity: 0, endSize: 1.8 });
+          if (e) fx.norm.burst(8, { x: e.pos.x, y: e.y + 0.15, z: e.pos.z, speed: 2, up: 0.6, life: 0.5, size: 0.6, color: 0x7a7060, gravity: 0, endSize: 1.8 });
           break;
         }
       }
@@ -235,15 +240,16 @@ export class GameRenderer {
     windUniforms.uWindTime.value += dt;
     waterUniforms.uWaterTime.value += dt;
     if (focusId !== null && this.views.positionOf(focusId, alpha, this.focus)) {
-      this.iso.follow(this.focus.x, 0, this.focus.z, dt);
-      windUniforms.uPusher.value.set(this.focus.x, 0, this.focus.z);
+      this.camY += (this.focus.y - this.camY) * Math.min(1, dt * 4);
+      this.iso.follow(this.focus.x, this.camY, this.focus.z, dt);
+      windUniforms.uPusher.value.set(this.focus.x, this.focus.y, this.focus.z);
       // Shadow camera follows the player so shadow resolution stays focused.
       const d = this.env?.theme.sun.dir ?? [12, 25, 6];
-      this.sun.position.set(this.focus.x + d[0], d[1], this.focus.z + d[2]);
+      this.sun.position.set(this.focus.x + d[0], this.camY + d[1], this.focus.z + d[2]);
       this.sun.target.position.copy(this.focus);
       this.sun.target.updateMatrixWorld();
     } else {
-      this.iso.follow(this.focus.x, 0, this.focus.z, dt);
+      this.iso.follow(this.focus.x, this.camY, this.focus.z, dt);
     }
     this.renderer.render(this.scene, this.iso.camera);
     this.numbers.update(dt, this.iso.camera, this.container.clientWidth, this.container.clientHeight);
@@ -274,7 +280,8 @@ export class GameRenderer {
     this.fx.norm.burst(1, { x: at.x, y: 1, z: at.z, speed: 0, life: 0.01, size: 0.1, color: 0xffffff });
     this.renderer.compile(this.scene, this.iso.camera);
     // A real render too: uploads geometry and builds shadow-map programs.
-    this.iso.follow(at.x, 0, at.z, 0);
+    this.camY = at.y;
+    this.iso.follow(at.x, at.y, at.z, 0);
     this.renderer.render(this.scene, this.iso.camera);
     this.scene.remove(golem.root);
     release();

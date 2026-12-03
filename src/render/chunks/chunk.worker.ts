@@ -5,6 +5,8 @@
 // build: packed instance list -> merged world-space arrays, sent back as
 //        transferable ArrayBuffers (zero copy).
 import { INSTANCE_STRIDE } from '../../world/layout';
+import { Terrain, type TerrainDef } from '../../world/terrain';
+import { buildTerrainChunk, type TerrainArrays } from '../../world/terrainMesh';
 
 interface ModelArrays {
   position: Float32Array;
@@ -14,14 +16,15 @@ interface ModelArrays {
 }
 
 export type WorkerIn =
-  | { type: 'init'; models: Record<string, ModelArrays>; disc: { position: Float32Array; uv: Float32Array } }
-  | { type: 'build'; job: number; key: string; models: string[]; instances: Float32Array; density: number };
+  | { type: 'init'; models: Record<string, ModelArrays>; disc: { position: Float32Array; uv: Float32Array }; terrain: TerrainDef }
+  | { type: 'build'; job: number; key: string; cx: number; cz: number; chunkSize: number; segs: number; seed: number; models: string[]; instances: Float32Array | null; density: number };
 
 export interface BuiltChunk {
   type: 'built';
   job: number;
   key: string;
   ms: number;
+  ground: TerrainArrays;
   decor: { position: Float32Array; normal: Float32Array; color: Float32Array; wind: Float32Array; sphere: Sphere } | null;
   shadow: { position: Float32Array; uv: Float32Array; sphere: Sphere } | null;
 }
@@ -47,24 +50,27 @@ function bounds(p: Float32Array): Sphere {
 
 let MODELS: Record<string, ModelArrays> = {};
 let DISC: { position: Float32Array; uv: Float32Array } = { position: new Float32Array(0), uv: new Float32Array(0) };
+let TERRAIN: Terrain | null = null;
 
 self.onmessage = (ev: MessageEvent<WorkerIn>) => {
   const m = ev.data;
   if (m.type === 'init') {
     MODELS = m.models;
     DISC = m.disc;
+    TERRAIN = new Terrain(m.terrain);
     return;
   }
   const t0 = performance.now();
-  const res = build(m.models, m.instances, m.density);
-  const out: BuiltChunk = { type: 'built', job: m.job, key: m.key, ms: performance.now() - t0, ...res };
-  const transfer: Transferable[] = [];
+  const res = build(m.models, m.instances ?? new Float32Array(0), m.density);
+  const ground = buildTerrainChunk(TERRAIN!, m.cx, m.cz, m.chunkSize, m.segs, m.seed);
+  const out: BuiltChunk = { type: 'built', job: m.job, key: m.key, ms: performance.now() - t0, ground, ...res };
+  const transfer: Transferable[] = [ground.position.buffer, ground.normal.buffer, ground.color.buffer, ground.uv.buffer, ground.surf.buffer];
   if (out.decor) transfer.push(out.decor.position.buffer, out.decor.normal.buffer, out.decor.color.buffer, out.decor.wind.buffer);
   if (out.shadow) transfer.push(out.shadow.position.buffer, out.shadow.uv.buffer);
   (self as unknown as DedicatedWorkerGlobalScope).postMessage(out, transfer);
 };
 
-function build(models: string[], inst: Float32Array, density: number): Omit<BuiltChunk, 'type' | 'job' | 'key' | 'ms'> {
+function build(models: string[], inst: Float32Array, density: number): Omit<BuiltChunk, 'type' | 'job' | 'key' | 'ms' | 'ground'> {
   const S = INSTANCE_STRIDE;
   // 1) count vertices so every output array is allocated exactly once
   let verts = 0;
@@ -126,8 +132,9 @@ function build(models: string[], inst: Float32Array, density: number): Omit<Buil
       for (let v = 0; v < discVerts; v++) {
         const k = (so + v) * 3;
         SP[k] = dp[v * 3] * shadow + ox;
-        SP[k + 1] = 0.025;
         SP[k + 2] = dp[v * 3 + 2] * shadow + oz;
+        // Conform to the terrain so the decal doesn't sink into slopes.
+        SP[k + 1] = TERRAIN!.heightAt(SP[k], SP[k + 2]) + 0.05;
         SU[(so + v) * 2] = du[v * 2];
         SU[(so + v) * 2 + 1] = du[v * 2 + 1];
       }
