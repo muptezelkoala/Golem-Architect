@@ -43,13 +43,6 @@ button { font: inherit; color: inherit; }
 #hud { position: absolute; inset: 0; pointer-events: none; }
 #hud.hidden { display: none; }
 
-#vignette {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
-}
-
 #hp {
   position: absolute;
   top: calc(var(--sa-top) + var(--ui-pad));

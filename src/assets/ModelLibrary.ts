@@ -12,7 +12,8 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 const FILES = {
   enemies: ['enemy_minion', 'enemy_warrior', 'enemy_rogue', 'enemy_mage'],
   anims: 'skeleton_anims',
-  decor: ['decor_graveyard', 'decor_dungeon'],
+  // Nature/village decor packs arrive in step 1c; until then decor is procedural.
+  decor: [] as string[],
 };
 
 export interface DecorModel {
@@ -133,6 +134,11 @@ class Library {
   cloneCharacter(id: string): THREE.Object3D | null {
     const src = this.characters.get(id);
     return src ? cloneSkinned(src) : null;
+  }
+
+  /** Code-generated decor (see render/decor/procedural.ts) uses the same path as GLB decor. */
+  registerDecor(id: string, model: DecorModel): void {
+    this.decor.set(id, model);
   }
 
   getDecor(id: string): DecorModel | undefined {

@@ -10,6 +10,7 @@ import { DamageNumbers } from './fx/DamageNumbers';
 import { ParticlePool } from './fx/Particles';
 import { Shockwaves, Telegraphs } from './fx/Telegraphs';
 import { shaderTime } from './golem/materials';
+import { cloudUniforms } from './atmosphere';
 import { IsoCamera } from './IsoCamera';
 import { Showroom } from './Showroom';
 import type { FxContext } from './views';
@@ -61,7 +62,7 @@ export class GameRenderer {
     this.numbers = new DamageNumbers(container);
 
     this.setQuality(quality);
-    this.setTheme('graveyard');
+    this.setTheme('meadow');
   }
 
   setTheme(themeId: string): void {
@@ -84,6 +85,8 @@ export class GameRenderer {
     this.hemi.color.set(t.hemi.sky);
     this.hemi.groundColor.set(t.hemi.ground);
     this.hemi.intensity = t.hemi.intensity;
+    this.renderer.toneMappingExposure = t.exposure ?? 1;
+    this.applyClouds();
     this.sun.color.set(t.sun.color);
     this.sun.intensity = t.sun.intensity;
     this.resize();
@@ -105,12 +108,19 @@ export class GameRenderer {
     this.fx.level = prof.fxLevel;
     this.fx.add.density = this.fx.norm.density = prof.particleDensity;
     this.iso.shakeScale = prof.shake;
+    this.applyClouds();
     if (densityChanged) this.rebuildEnvironment();
     this.scene.traverse((o) => {
       const m = (o as THREE.Mesh).material as THREE.Material | undefined;
       if (m && 'needsUpdate' in m) m.needsUpdate = true;
     });
     this.resize();
+  }
+
+  /** Cloud shadows: theme strength, a bit softer on low quality. */
+  private applyClouds(): void {
+    const k = this.env?.theme.clouds ?? 0;
+    cloudUniforms.uCloudStrength.value = this.quality === 'low' ? k * 0.7 : k;
   }
 
   resize(): void {
@@ -206,6 +216,7 @@ export class GameRenderer {
     this.telegraphs.update(dt);
     this.shockwaves.update(dt);
     this.env?.update(dt);
+    cloudUniforms.uCloudTime.value += dt;
     if (focusId !== null && this.views.positionOf(focusId, alpha, this.focus)) {
       this.iso.follow(this.focus.x, 0, this.focus.z, dt);
       // Shadow camera follows the player so shadow resolution stays focused.

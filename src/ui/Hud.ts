@@ -25,7 +25,6 @@ export class Hud {
          <div id="stats"></div>
          <div id="banner"></div>
          <button id="btn-pause" aria-label="Duraklat">${ICONS.pause}</button>
-         <div id="vignette"></div>
        </div>`,
     );
     this.root = parent.querySelector('#hud')!;

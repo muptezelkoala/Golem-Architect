@@ -11,7 +11,9 @@
         {
           "out": "enemy_minion",
           "file": "addons/kaykit_character_pack_skeletons/Characters/gltf/Skeleton_Minion.glb",
-          "weapons": { "handslot.r": "addons/kaykit_character_pack_skeletons/Assets/gltf/Skeleton_Axe.gltf" }
+          "weapons": {
+            "handslot.r": "addons/kaykit_character_pack_skeletons/Assets/gltf/Skeleton_Axe.gltf"
+          }
         },
         {
           "out": "enemy_warrior",
@@ -24,12 +26,16 @@
         {
           "out": "enemy_rogue",
           "file": "addons/kaykit_character_pack_skeletons/Characters/gltf/Skeleton_Rogue.glb",
-          "weapons": { "handslot.r": "addons/kaykit_character_pack_skeletons/Assets/gltf/Skeleton_Blade.gltf" }
+          "weapons": {
+            "handslot.r": "addons/kaykit_character_pack_skeletons/Assets/gltf/Skeleton_Blade.gltf"
+          }
         },
         {
           "out": "enemy_mage",
           "file": "addons/kaykit_character_pack_skeletons/Characters/gltf/Skeleton_Mage.glb",
-          "weapons": { "handslot.r": "addons/kaykit_character_pack_skeletons/Assets/gltf/Skeleton_Staff.gltf" }
+          "weapons": {
+            "handslot.r": "addons/kaykit_character_pack_skeletons/Assets/gltf/Skeleton_Staff.gltf"
+          }
         }
       ],
       "animations": {
@@ -47,63 +53,6 @@
           "Spawn_Ground_Skeletons"
         ]
       }
-    },
-    {
-      "repo": "KayKit-Game-Assets/KayKit-Halloween-Bits-1.0",
-      "license": "CC0",
-      "sparse": ["/addons/kaykit_halloween_bits/Assets/gltf/"],
-      "decor": [
-        {
-          "out": "decor_graveyard",
-          "dir": "addons/kaykit_halloween_bits/Assets/gltf",
-          "models": [
-            { "id": "grave_A", "file": "grave_A.gltf" },
-            { "id": "grave_B", "file": "grave_B.gltf" },
-            { "id": "gravestone", "file": "gravestone.gltf" },
-            { "id": "gravemarker_A", "file": "gravemarker_A.gltf" },
-            { "id": "tree_dead_large", "file": "tree_dead_large.gltf" },
-            { "id": "tree_dead_medium", "file": "tree_dead_medium.gltf" },
-            { "id": "fence", "file": "fence.gltf" },
-            { "id": "fence_broken", "file": "fence_broken.gltf" },
-            { "id": "lantern_standing", "file": "lantern_standing.gltf" },
-            { "id": "post_skull", "file": "post_skull.gltf" },
-            { "id": "skull", "file": "skull.gltf" },
-            { "id": "ribcage", "file": "ribcage.gltf" },
-            { "id": "bone_A", "file": "bone_A.gltf" },
-            { "id": "crypt", "file": "crypt.gltf" },
-            { "id": "shrine_candles", "file": "shrine_candles.gltf" },
-            { "id": "pumpkin_orange_jackolantern", "file": "pumpkin_orange_jackolantern.gltf" }
-          ]
-        }
-      ]
-    },
-    {
-      "repo": "KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0",
-      "license": "CC0",
-      "sparse": ["/addons/kaykit_dungeon_remastered/Assets/gltf/"],
-      "decor": [
-        {
-          "out": "decor_dungeon",
-          "dir": "addons/kaykit_dungeon_remastered/Assets/gltf",
-          "models": [
-            { "id": "pillar", "file": "pillar.gltf.glb" },
-            { "id": "pillar_decorated", "file": "pillar_decorated.gltf.glb" },
-            { "id": "column", "file": "column.gltf.glb" },
-            { "id": "torch_lit", "file": "torch_lit.gltf.glb" },
-            { "id": "barrel_large", "file": "barrel_large.gltf.glb" },
-            { "id": "barrel_small_stack", "file": "barrel_small_stack.gltf.glb" },
-            { "id": "box_stacked", "file": "box_stacked.gltf.glb" },
-            { "id": "chest", "file": "chest.glb" },
-            { "id": "rubble_large", "file": "rubble_large.gltf.glb" },
-            { "id": "rubble_half", "file": "rubble_half.gltf.glb" },
-            { "id": "banner_red", "file": "banner_red.gltf.glb" },
-            { "id": "candle_triple", "file": "candle_triple.gltf.glb" },
-            { "id": "sword_shield_broken", "file": "sword_shield_broken.gltf.glb" },
-            { "id": "wall_broken", "file": "wall_broken.gltf.glb" },
-            { "id": "coin_stack_large", "file": "coin_stack_large.gltf.glb" }
-          ]
-        }
-      ]
     }
   ]
 }

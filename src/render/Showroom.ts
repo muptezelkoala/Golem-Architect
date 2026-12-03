@@ -2,10 +2,12 @@ import * as THREE from 'three';
 import type { Loadout, SlotId } from '../sim/data';
 import { GolemModel } from './golem/GolemModel';
 import { rock } from './golem/rock';
+import { models } from '../assets/ModelLibrary';
+import { createSkyDome } from './atmosphere';
 
 /**
  * Character preview used by the menus: the golem on a stone pedestal, slowly
- * turning, with dramatic lighting. Separate scene, same WebGL renderer.
+ * turning, on a sunny meadow under a sky dome. Separate scene, same WebGL renderer.
  */
 export class Showroom {
   readonly scene = new THREE.Scene();
@@ -19,24 +21,43 @@ export class Showroom {
   private dragHold = 0;
 
   constructor(loadout: Loadout) {
-    this.scene.background = new THREE.Color(0x0d0e13);
-    this.scene.fog = new THREE.Fog(0x0d0e13, 14, 30);
-    this.scene.add(new THREE.HemisphereLight(0x8a9cc8, 0x2a2018, 0.9));
-    const key = new THREE.DirectionalLight(0xffd7a8, 2.6);
-    key.position.set(4, 7, 6);
+    // Sunny meadow under an open sky.
+    const sunDir = new THREE.Vector3(4, 6, 5).normalize();
+    this.scene.add(createSkyDome({ top: '#4f9be8', horizon: '#d6eefc', bottom: '#8fc477' }, new THREE.Vector3(-0.4, 0.35, -0.85)));
+    this.scene.fog = new THREE.Fog(0xd6eefc, 22, 60);
+    this.scene.add(new THREE.HemisphereLight(0xcfe9ff, 0x7fa65a, 1.5));
+    const key = new THREE.DirectionalLight(0xfff1d6, 2.6);
+    key.position.copy(sunDir).multiplyScalar(10);
     this.scene.add(key);
-    const rim = new THREE.DirectionalLight(0x6a8cff, 2.2);
+    const rim = new THREE.DirectionalLight(0xbfe0ff, 0.9);
     rim.position.set(-6, 4, -5);
     this.scene.add(rim);
 
     const ped = new THREE.Mesh(
-      rock(7, { size: [2.6, 0.45, 2.6], at: [0, -0.2, 0], color: new THREE.Color(0x4a4650), rough: 0.25 }),
+      rock(7, { size: [2.6, 0.45, 2.6], at: [0, -0.2, 0], color: new THREE.Color(0xb8ad98), rough: 0.25 }),
       new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
     );
     this.scene.add(ped);
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(9, 32).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x17161c }));
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 40).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x74b552 }));
     floor.position.y = -0.4;
     this.scene.add(floor);
+
+    // A few props around the pedestal (same procedural decor as the meadow).
+    const props: [string, number, number, number][] = [
+      ['p_tree_round', -5.5, -6, 1.4], ['p_tree_pine', 6, -8, 1.6], ['p_tree_round_b', 9, -3, 1.2],
+      ['p_tree_pine', -10, -9, 1.8], ['p_bush', 2.6, -1.8, 1.0], ['p_bush', -2.8, 1.2, 0.9],
+      ['p_rock', 3.2, 1.5, 0.8], ['p_flowers_yellow', -1.9, 2.2, 1.2], ['p_flowers_pink', 2.2, 2.4, 1.2],
+      ['p_flowers_white', -2.6, -1.2, 1.2], ['p_grass', 1.8, 0.6, 1.4], ['p_grass', -1.6, 0.4, 1.3],
+    ];
+    for (const [id, x, z, sc] of props) {
+      const d = models.getDecor(id);
+      if (!d) continue;
+      const m = new THREE.Mesh(d.geometry, d.material);
+      m.position.set(x, -0.4, z);
+      m.scale.setScalar(sc);
+      m.rotation.y = x * 1.7;
+      this.scene.add(m);
+    }
 
     this.golem = new GolemModel(loadout);
     this.scene.add(this.golem.root);

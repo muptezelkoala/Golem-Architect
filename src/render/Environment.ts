@@ -4,18 +4,24 @@ import { models } from '../assets/ModelLibrary';
 import themesJson from '../data/themes.json';
 import { ARENA_HALF_SIZE } from '../sim/constants';
 import { Rng } from '../sim/rng';
+import { withCloudShadows, type SkyColors } from './atmosphere';
 
 export interface ThemeDef {
   background: string;
+  sky: SkyColors;
+  /** Tone mapping exposure. */
+  exposure: number;
+  /** Cloud shadow strength 0..1. */
+  clouds: number;
   fog: { color: string; near: number; far: number };
   hemi: { sky: string; ground: string; intensity: number };
   sun: { color: string; intensity: number; dir: [number, number, number] };
-  ground: { style: 'dirt' | 'tiles'; base: string; alt: string; detail: string; dark: string };
-  border: 'fence' | 'wall';
+  ground: { style: 'meadow'; base: string; alt: string; detail: string; dark: string };
+  border: 'none';
   decor: {
     id: string;
     count: number;
-    zone: 'any' | 'mid' | 'outer' | 'edge';
+    zone: keyof typeof ZONES;
     scale: [number, number];
     glow?: { color: string; size: number; y: number };
   }[];
@@ -23,7 +29,8 @@ export interface ThemeDef {
 
 export const THEMES = themesJson as unknown as Record<string, ThemeDef>;
 
-const ZONES = { any: [5, 37], mid: [7, 26], outer: [16, 36], edge: [33, 38.5] } as const;
+/** Placement rings (Chebyshev distance from the arena center). "outside" is scenery beyond the walkable area. */
+const ZONES = { any: [5, 37], mid: [7, 26], outer: [16, 36], edge: [33, 39], outside: [41, 58] } as const;
 
 function groundTexture(g: ThemeDef['ground'], seed: number): THREE.CanvasTexture {
   const S = 512;
@@ -34,95 +41,64 @@ function groundTexture(g: ThemeDef['ground'], seed: number): THREE.CanvasTexture
   x.fillStyle = g.base;
   x.fillRect(0, 0, S, S);
 
-  // Blotches (wrap-around so the texture tiles seamlessly).
+  /** Draw something at (px, py) and at its wrapped copies so the texture tiles. */
+  const wrap = (px: number, py: number, r: number, draw: (x: number, y: number) => void) => {
+    for (const ox of [-S, 0, S])
+      for (const oy of [-S, 0, S]) {
+        const qx = px + ox;
+        const qy = py + oy;
+        if (qx < -r || qy < -r || qx > S + r || qy > S + r) continue;
+        draw(qx, qy);
+      }
+  };
   const blot = (color: string, n: number, rMin: number, rMax: number, alpha: number) => {
     x.globalAlpha = alpha;
     x.fillStyle = color;
     for (let i = 0; i < n; i++) {
-      const px = rng.range(0, S);
-      const py = rng.range(0, S);
       const r = rng.range(rMin, rMax);
-      for (const ox of [-S, 0, S])
-        for (const oy of [-S, 0, S]) {
-          x.beginPath();
-          x.ellipse(px + ox, py + oy, r, r * rng.range(0.5, 1), rng.range(0, 3), 0, Math.PI * 2);
-          x.fill();
-        }
+      const sy = rng.range(0.5, 1);
+      const rot = rng.range(0, 3);
+      wrap(rng.range(0, S), rng.range(0, S), r, (qx, qy) => {
+        x.beginPath();
+        x.ellipse(qx, qy, r, r * sy, rot, 0, Math.PI * 2);
+        x.fill();
+      });
     }
     x.globalAlpha = 1;
   };
 
-  if (g.style === 'dirt') {
-    blot(g.alt, 40, 20, 60, 0.35);
-    blot(g.dark, 30, 10, 40, 0.3);
-    // Grass tufts.
-    x.strokeStyle = g.detail;
-    x.lineWidth = 2;
-    for (let i = 0; i < 260; i++) {
-      const px = rng.range(0, S);
-      const py = rng.range(0, S);
-      x.globalAlpha = rng.range(0.4, 0.9);
-      for (let k = 0; k < 3; k++) {
-        x.beginPath();
-        x.moveTo(px, py);
-        x.lineTo(px + rng.range(-5, 5), py - rng.range(4, 10));
-        x.stroke();
-      }
-    }
-    // Pebbles.
-    for (let i = 0; i < 160; i++) {
-      const v = Math.floor(rng.range(70, 110));
-      x.globalAlpha = 0.6;
-      x.fillStyle = `rgb(${v},${v - 4},${v - 10})`;
-      x.fillRect(rng.range(0, S), rng.range(0, S), rng.range(2, 5), rng.range(2, 4));
-    }
-    x.globalAlpha = 1;
-  } else {
-    const n = 4;
-    const t = S / n;
-    for (let i = 0; i < n; i++)
-      for (let j = 0; j < n; j++) {
-        const v = rng.range(-14, 14);
-        x.fillStyle = g.alt;
-        x.globalAlpha = 0.5;
-        x.fillRect(i * t, j * t, t, t);
-        x.globalAlpha = 1;
-        x.fillStyle = `rgba(${v > 0 ? 255 : 0},${v > 0 ? 240 : 0},${v > 0 ? 220 : 0},${Math.abs(v) / 200})`;
-        x.fillRect(i * t + 3, j * t + 3, t - 6, t - 6);
-        // Bevel highlight / shadow.
-        x.fillStyle = 'rgba(255,255,255,0.05)';
-        x.fillRect(i * t + 3, j * t + 3, t - 6, 4);
-        x.fillStyle = 'rgba(0,0,0,0.18)';
-        x.fillRect(i * t + 3, j * t + t - 7, t - 6, 4);
-        // Cracks.
-        if (rng.next() < 0.45) {
-          x.strokeStyle = g.dark;
-          x.lineWidth = 1.5;
-          x.beginPath();
-          let cx = i * t + rng.range(10, t - 10);
-          let cy = j * t + rng.range(10, t - 10);
-          x.moveTo(cx, cy);
-          for (let k = 0; k < 5; k++) {
-            cx += rng.range(-18, 18);
-            cy += rng.range(-18, 18);
-            x.lineTo(cx, cy);
-          }
-          x.stroke();
-        }
-      }
-    // Mortar.
-    x.strokeStyle = g.dark;
-    x.lineWidth = 5;
-    for (let i = 0; i <= n; i++) {
+  // Soft light/dark patches of lush grass.
+  blot(g.alt, 45, 25, 70, 0.4);
+  blot(g.dark, 30, 15, 45, 0.25);
+  // Grass blades: short bright strokes.
+  x.lineWidth = 2;
+  x.lineCap = 'round';
+  for (let i = 0; i < 900; i++) {
+    const light = rng.next() < 0.55;
+    x.strokeStyle = light ? g.detail : g.dark;
+    x.globalAlpha = rng.range(0.35, 0.8);
+    const lx = rng.range(-4, 4);
+    const ly = rng.range(5, 11);
+    wrap(rng.range(0, S), rng.range(0, S), 12, (qx, qy) => {
       x.beginPath();
-      x.moveTo(i * t, 0);
-      x.lineTo(i * t, S);
-      x.moveTo(0, i * t);
-      x.lineTo(S, i * t);
+      x.moveTo(qx, qy);
+      x.lineTo(qx + lx, qy - ly);
       x.stroke();
-    }
-    blot(g.detail, 25, 8, 30, 0.25);
+    });
   }
+  // Tiny flower specks.
+  const petals = ['#ffffff', '#fff2a8', '#ffd23a', '#ff9cc2', '#c7a6ff'];
+  for (let i = 0; i < 140; i++) {
+    x.globalAlpha = 0.9;
+    x.fillStyle = petals[Math.floor(rng.next() * petals.length)];
+    const r = rng.range(1.5, 2.8);
+    wrap(rng.range(0, S), rng.range(0, S), 4, (qx, qy) => {
+      x.beginPath();
+      x.arc(qx, qy, r, 0, Math.PI * 2);
+      x.fill();
+    });
+  }
+  x.globalAlpha = 1;
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -165,13 +141,13 @@ export class Environment {
   readonly theme: ThemeDef;
 
   constructor(themeId: string, density: number, seed = 1337) {
-    this.theme = THEMES[themeId] ?? THEMES.graveyard;
+    this.theme = THEMES[themeId] ?? THEMES.meadow;
     this.buildGround(seed);
     this.buildDecor(density, seed);
   }
 
   private buildGround(seed: number): void {
-    const size = ARENA_HALF_SIZE * 2 + 50;
+    const size = ARENA_HALF_SIZE * 2 + 50; // walkable arena + scenery margin
     const tex = groundTexture(this.theme.ground, seed);
     tex.repeat.set(size / 8, size / 8);
     const geo = new THREE.PlaneGeometry(size, size, 48, 48);
@@ -180,7 +156,7 @@ export class Environment {
     const pos = geo.getAttribute('position');
     const colors = new Float32Array(pos.count * 3);
     const rng = new Rng(seed + 9);
-    const spots = Array.from({ length: 40 }, () => [rng.range(-size / 2, size / 2), rng.range(-size / 2, size / 2), rng.range(4, 12), rng.range(-0.25, 0.15)]);
+    const spots = Array.from({ length: 40 }, () => [rng.range(-size / 2, size / 2), rng.range(-size / 2, size / 2), rng.range(5, 14), rng.range(-0.12, 0.1)]);
     for (let i = 0; i < pos.count; i++) {
       const px = pos.getX(i);
       const pz = pos.getZ(i);
@@ -189,13 +165,10 @@ export class Environment {
         const d = Math.hypot(px - sx, pz - sz);
         if (d < r) v += k * (1 - d / r);
       }
-      // Darken outside the arena so the play area reads clearly.
-      const out = Math.max(Math.abs(px), Math.abs(pz)) - ARENA_HALF_SIZE;
-      if (out > 0) v *= Math.max(0.35, 1 - out / 12);
       colors.set([v, v, v], i * 3);
     }
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    const ground = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, vertexColors: true }));
+    const ground = new THREE.Mesh(geo, withCloudShadows(new THREE.MeshLambertMaterial({ map: tex, vertexColors: true }), 'ground'));
     ground.receiveShadow = true;
     ground.name = 'ground';
     this.group.add(ground);
@@ -251,28 +224,7 @@ export class Environment {
       place(d.id, list, d.glow);
     }
 
-    // Arena border: a continuous line of fence / wall pieces.
-    const borderIds = this.theme.border === 'fence' ? ['fence', 'fence_broken'] : ['wall_broken'];
-    const piece = models.getDecor(borderIds[0]);
-    if (piece) {
-      piece.geometry.computeBoundingBox();
-      const bb = piece.geometry.boundingBox!;
-      const scale = this.theme.border === 'fence' ? 1.4 : 1.2;
-      const len = Math.max(1, (bb.max.x - bb.min.x) * scale * 0.98);
-      const h = ARENA_HALF_SIZE + 0.6;
-      const per = Math.ceil((h * 2) / len);
-      const byId: Record<string, { x: number; z: number; rot: number; scale: number }[]> = {};
-      for (let side = 0; side < 4; side++) {
-        for (let k = 0; k < per; k++) {
-          const t = -h + len / 2 + k * len;
-          const id = borderIds[(k * 7 + side * 3) % 5 === 0 ? borderIds.length - 1 : 0];
-          const pos =
-            side === 0 ? { x: t, z: -h, rot: 0 } : side === 1 ? { x: h, z: t, rot: Math.PI / 2 } : side === 2 ? { x: -t, z: h, rot: Math.PI } : { x: -h, z: -t, rot: -Math.PI / 2 };
-          (byId[id] ??= []).push({ ...pos, scale });
-        }
-      }
-      for (const [id, list] of Object.entries(byId)) place(id, list);
-    }
+    // Arena border: dense forest ring from the theme's "edge" / "outside" decor.
 
     for (const cell of cells.values()) {
       const geo = mergeGeometries(cell.geos);

@@ -30,8 +30,7 @@ const STAT_LABELS: Record<string, [string, (v: number) => string]> = {
   dodgeCooldown: ['Atılma Bekleme', (v) => `${v.toFixed(1)}s`],
 };
 const THEME_ART: Record<string, string> = {
-  graveyard: 'linear-gradient(135deg,#2d3a2a,#141a16 60%,#3b2a1a)',
-  dungeon: 'linear-gradient(135deg,#3b302a,#16110f 60%,#5a3418)',
+  meadow: 'linear-gradient(135deg,#3f8f3a,#1d4a2a 55%,#3a7fb8)',
 };
 
 /** All menu screens. Plain DOM, big touch targets, rarity-colored frames. */
@@ -66,7 +65,7 @@ export class Menus {
             <div class="stage-list">
               ${STAGES.map(
                 (s, i) => `
-                <button class="stage-card ${s.locked ? 'locked' : ''}" data-stage="${s.id}" ${s.locked ? 'disabled' : ''} style="--art:${THEME_ART[s.theme] ?? THEME_ART.dungeon}">
+                <button class="stage-card ${s.locked ? 'locked' : ''}" data-stage="${s.id}" ${s.locked ? 'disabled' : ''} style="--art:${THEME_ART[s.theme] ?? THEME_ART.meadow}">
                   <span class="num">${i + 1}</span>
                   <span class="info"><b>${s.name}</b><small>${s.locked ? 'Kilitli · Yakında' : `${s.description} · ${s.waves.length} dalga`}</small></span>
                   <span class="go">${s.locked ? ICONS.lock : '▶'}</span>

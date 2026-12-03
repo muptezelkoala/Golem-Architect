@@ -3,6 +3,7 @@ import { TouchInput } from '../input/TouchInput';
 import { installLifecycle, minimizeApp } from '../platform/lifecycle';
 import { GameRenderer } from '../render/GameRenderer';
 import { Showroom } from '../render/Showroom';
+import { registerProceduralDecor } from '../render/decor/procedural';
 import { loadSettings, saveSettings } from '../settings/Settings';
 import type { Command } from '../sim/commands';
 import { TICK_RATE } from '../sim/constants';
@@ -85,6 +86,7 @@ export class Game {
 
   async init(): Promise<void> {
     await models.load((k) => this.menus.setLoading(k));
+    registerProceduralDecor();
 
     this.renderer = new GameRenderer(this.root, this.settings.quality);
     this.renderer.showroom = new Showroom(this.loadout);

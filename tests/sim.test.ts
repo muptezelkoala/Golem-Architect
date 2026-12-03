@@ -39,10 +39,10 @@ function run(seed: number, stage: string, strong: boolean) {
   return { ticks, seconds: (ticks / 30).toFixed(1), hp: `${p.hp}/${p.maxHp}`, cleared: !!world.stage?.cleared, counts, snapshot: JSON.stringify(world.serialize()).length };
 }
 
-const a = run(42, 'graveyard', true);
-const b = run(42, 'graveyard', true);
+const a = run(42, 'meadow_test', true);
+const b = run(42, 'meadow_test', true);
 console.log('strong:', a);
 console.log('deterministic:', JSON.stringify(a) === JSON.stringify(b));
-console.log('weak:', run(7, 'graveyard', false));
-console.log('crypt strong:', run(3, 'crypt', true));
+console.log('weak:', run(7, 'meadow_test', false));
+console.log('crypt strong:', run(3, 'meadow_test', true));
 if (!a.cleared) process.exit(1);
