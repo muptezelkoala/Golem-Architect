@@ -123,6 +123,25 @@ Golem Architect, izometrik bakış açılı, açık dünyada geçen, RPG öğele
 - Kapı: Orta kalitede 60 FPS tutulamıyorsa veya 30 FPS sınırıyla bile takılmalar oluyorsa Godot 4'e geçiş değerlendirilir.
 - Geçiş kararı en geç 4. aşamadan (köy, NPC, görev) önce verilir; sonrasında geçişin maliyeti çok artar.
 
+#### Karar (2a, 3 Aralık 2026): Three.js'te kalınıyor
+Stres testi: 32 animasyonlu düşman, efektler, çayırın ~3 katı yoğunlukta ağaç/çim, golem 2 dakika boyunca arenada koşarken optimizasyonsuz (ana thread) chunk yükleme.
+
+| Cihaz | Kalite | Ort. FPS | En düşük (1 sn) | %1 düşük | Takılma | Chunk (ort / en uzun) |
+|---|---|---|---|---|---|---|
+| Tab S10 FE (Xclipse 540) | Orta | 60,1 | 48,5 | 48,1 | 3 (tek kare 220 ms) | 2,4 / 4,7 ms |
+| Tab S10 FE | Düşük | 60,2 | 58,7 | 48,3 | 1 | 1,6 / 3,0 ms |
+| Realme 8 (Mali-G76 MC4) | Düşük | 55,0 | 31,6 | 24,0 | 171 (%2,6) | 3,0 / 7,2 ms |
+| Realme 8 | Düşük + 30 FPS sınırı | 28,2 | 24,2 | 13,6 | 1190 (kare temposu hatası) | 4,2 / 14,2 ms |
+
+Ortak değerler: ~257 draw call, ~280–300 bin üçgen.
+
+Sonuç: Hedef cihazda (Tab S10 FE) ölçüt rahatça sağlandı; Three.js + Capacitor ile devam. Zayıf cihaz (Realme 8) için optimizasyon listesi:
+1. 30 FPS sınırında kare temposu (frame pacing) düzeltmesi.
+2. Shader/materyal ön derleme (ilk görünüşteki tek seferlik takılma).
+3. Düşmanlarda ortak materyal, uzak düşman animasyonunun seyreltilmesi, ekran dışı düşmanların çizilmemesi.
+4. Chunk işlerinin worker havuzuna taşınması.
+- "10 dakika sonra" ölçümü (ısınma) daha sonra eklenecek. Stres testi butonu her büyük adımdan sonra yeniden ölçüm için menüde kalır.
+
 ## Geliştirme aşamaları
 1. Yeni görsel tarz
    - 1a. Aydınlık atmosfer: gökyüzü, sıcak güneş ışığı, açık sis; düz bir test çayırı.
