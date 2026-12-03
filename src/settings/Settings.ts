@@ -10,10 +10,12 @@ export interface Settings {
   showStats: boolean;
   /** Render at most 30 FPS (cooler device, steadier on weak phones). */
   fps30: boolean;
+  /** Lower the render resolution when the frame rate drops, raise it again when there is headroom. */
+  dynRes: boolean;
 }
 
 const KEY = 'golem.settings.v1';
-const DEFAULTS: Settings = { quality: 'medium', showStats: true, fps30: false, joystickSide: 'left', joystickSize: 'medium' };
+const DEFAULTS: Settings = { quality: 'medium', showStats: true, fps30: false, dynRes: true, joystickSide: 'left', joystickSize: 'medium' };
 
 export function loadSettings(): Settings {
   try {

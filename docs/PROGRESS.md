@@ -31,9 +31,12 @@ Her adım sonunda güncelle. Tasarım: `docs/GDD.md` (adım numaraları oradaki 
   - Ev bacası: gri/uzun/çatı ucunda asılı duruyordu → kısaltıldı, tuğla tonu, çatıya gömüldü (`manifest.json`, `npm run assets`). Köprü: zemin güverte yüksekliğinde olduğundan tahtalarla z-fight + su görünmüyordu → render zemini güverte altına gömülür (`TERRAIN.deckDip`, yalnız ağ; sim yüksekliği aynı)
   - Çarpışma: statik temas yarıçapı gövdenin %70'i (`STATIC_SHRINK`), sıkışınca eksen kayması (eskiden eski konuma dönüp donuyordu). Testler: 1,0 u aralık, çapraz geçiş, duvar kayması, köşe
 - Stres testi sonucu 2c'den sonra ilk Realme 8 ölçümü: Düşük 41,3 ort FPS (eski 53,2, çarpışma öncesi); çarpışma tick maliyeti ort 0,33 ms, en uzun 4,7 ms → zayıf cihaz performansı ayrı adım gerek
+- 2c sonrası düzeltmeler (cihaz testi: ekran sığıyor, köprü iyi, sıkışma yok): ev bacaları tüm evlerden kaldırıldı (`manifest.json` + `npm run assets`). Köprü korkulukları yan kenarlarda çarpışır (`bridgeRailBoxes`, uçlar açık; `collision.test.ts`). Stres raporu: `.report` seçici hatası düzeltildi (Ekran bilgisi paneli eklenince rapor hiç açılmıyordu); rapor kaydırılır, Kopyala/Tekrar/Kapat altta sabit; canlı panel ≤420 px yükseklikte küçük
+- Performans araçları: stres raporuna kare süresi dökümü (simülasyon / animasyon / render gönderimi / bekleme-GPU) + "Darboğaz tahmini: CPU/GPU" (CPU < kare süresinin %65'i → GPU) + çözünürlük çarpanı ort/min. Dinamik çözünürlük (`render/DynamicResolution.ts`, Ayarlar > Dinamik çözünürlük, varsayılan açık): hedef 60 (30 sınırında 30), 0,5 s pencere, 2 kötü pencerede −0,05, uzun iyi seride +0,05, geri alınan artışta bekleme 4→30 sn (histerezis), alt sınır 0,5, üst sınır kalite profili. `tests/dynres.test.ts`
+- Düşük kalite azaltma planı yazıldı (`docs/PERF_PLAN.md`), UYGULANMADI; Realme 8 yeni ölçümü bekleniyor
 
 ## Sıradaki adım
-- Cihazda yeni ekran sığması + ev bacası + köprü + dar aralık hissi kontrol edilecek (Ayarlar > Ekran bilgisi çıktısını paylaş). Sonra 3a.
+- Realme 8 Düşük stres testini yeni sürümle ölç (dinamik çözünürlük açık ve kapalı); raporu paylaş → `docs/PERF_PLAN.md` sırası kesinleşir. Sonra 3a.
 - 3a: düşman kampları (spawn noktaları arazi/yol/çarpışma bilir). Önce 2c'yi cihazda gör (ağaç/ev/su/köprü/yol ucu hissi, düşman takılması) ve stres testini Tab S10 FE + Realme 8'de tekrar ölç (Çarpışma satırı raporda).
 
 ## Bilinen hatalar / sınırlar

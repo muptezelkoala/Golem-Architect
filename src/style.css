@@ -373,7 +373,10 @@ button.big:active { transform: translateY(2px); }
   .ver { margin: 2px 0 0; }
   .panel { padding: 14px 20px; gap: 8px; }
   .row, .seg button { min-height: 40px; }
-  #menus .report-text { height: min(var(--vh, 100vh) * 0.5, 340px); }
+  #menus .report-text { height: auto; }
+  #menus .report { padding: 8px 14px; gap: 6px; }
+  #menus .report h2 { font-size: 18px; }
+  #menus .report .report-actions button { min-height: 38px; font-size: 15px; }
 }
 
 /* =====================================================================
@@ -449,12 +452,27 @@ button.big:active { transform: translateY(2px); }
 #stress .mid { color: #ffd36a; }
 #stress .bad { color: #ff7d6b; }
 #menus .stress-btn { min-height: 44px; font-size: 15px; border-style: dashed; }
-#menus .report { width: min(620px, 94vw); }
+/* Short landscape screens (360 px): compact live panel, kept clear of the controls. */
+@media (max-height: 420px) {
+  #stress { top: calc(var(--sa-top) + 6px); max-width: 46vw; padding: 3px 10px; gap: 0 10px; font-size: 10.5px; line-height: 1.25; border-radius: 8px; }
+  #stress b { font-size: 11px; letter-spacing: 0.5px; }
+}
+#menus .report {
+  width: min(620px, 94vw);
+  max-height: calc(var(--vh, 100vh) - var(--sa-top, 0px) - var(--sa-bottom, 0px) - 12px);
+  overflow: hidden; /* only the text scrolls; the buttons stay in view */
+}
+#menus .report .report-actions { display: flex; gap: 8px; flex-shrink: 0; }
+#menus .report .report-actions button { flex: 1; width: auto; min-height: 44px; font-size: 16px; }
+#menus .report h2 { flex-shrink: 0; }
 #menus .report:not(.info) h2 { color: #c2412f; }
 #menus .report.win h2 { color: #2f8a46; }
 #menus .report-text {
   width: 100%;
+  flex: 1 1 auto;
+  min-height: 80px;
   height: min(calc(var(--vh, 100vh) * 0.46), 340px);
+  overflow: auto;
   resize: none;
   padding: 10px;
   border-radius: 8px;

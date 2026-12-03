@@ -105,6 +105,13 @@ ok(g.count > 500, `${g.count} static shapes loaded (${layout.colliders.circles.l
   walk(t3, br.dx, br.dz, 7);
   const along = (t3.p.pos.x - br.x) * br.dx + (t3.p.pos.z - br.z) * br.dz;
   ok(along > br.halfLen + 1, `bridge: crossed (ends ${along.toFixed(1)} u past the middle, deck half length ${br.halfLen.toFixed(1)})`);
+  // bridge rails: walking sideways from the middle stops at the rail on both sides
+  for (const side of [-1, 1]) {
+    const t4 = make(br.x, br.z, 5);
+    walk(t4, ax * side, az * side, 4);
+    const across = Math.abs((t4.p.pos.x - br.x) * ax + (t4.p.pos.z - br.z) * az);
+    ok(across < br.halfWid + 0.02, `bridge rail (${side > 0 ? '+' : '-'}): stopped ${across.toFixed(2)} u from the centre line (deck half width ${br.halfWid.toFixed(2)})`);
+  }
 }
 
 // 5) Closed road ends + border.

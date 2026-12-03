@@ -19,6 +19,7 @@ import { waterUniforms } from './Water';
 import { IsoCamera } from './IsoCamera';
 import { GolemModel } from './golem/GolemModel';
 import { ENEMIES } from '../sim/data';
+import { DynamicResolution } from './DynamicResolution';
 import { Showroom } from './Showroom';
 import type { FxContext } from './views';
 
@@ -109,7 +110,8 @@ export class GameRenderer {
     const densityChanged = this.env && (QUALITY_PROFILES[this.quality].propDensity !== QUALITY_PROFILES[q].propDensity || QUALITY_PROFILES[this.quality].terrainSegs !== QUALITY_PROFILES[q].terrainSegs);
     this.quality = q;
     const prof = QUALITY_PROFILES[q];
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, prof.maxPixelRatio));
+    this.dynRes.setMax(Math.min(window.devicePixelRatio || 1, prof.maxPixelRatio));
+    this.renderer.setPixelRatio(this.dynRes.ratio);
     this.renderer.shadowMap.enabled = prof.shadows;
     this.sun.castShadow = prof.shadows;
     if (prof.shadows) {
@@ -131,6 +133,32 @@ export class GameRenderer {
       const m = (o as THREE.Mesh).material as THREE.Material | undefined;
       if (m && 'needsUpdate' in m) m.needsUpdate = true;
     });
+    this.resize();
+  }
+
+  /** Dynamic resolution (settings toggle): called once per played frame with the real frame time. */
+  readonly dynRes = new DynamicResolution();
+
+  updateDynRes(dtSec: number, targetFps: number): void {
+    if (!this.dynRes.enabled) return;
+    const r = this.dynRes.update(dtSec, targetFps);
+    if (r !== null) {
+      this.renderer.setPixelRatio(r);
+      this.resize();
+    }
+  }
+
+  /** New run: back to full resolution with fresh windows. */
+  resetDynRes(): void {
+    this.dynRes.setEnabled(this.dynRes.enabled);
+    this.renderer.setPixelRatio(this.dynRes.ratio);
+    this.resize();
+  }
+
+  setDynRes(on: boolean): void {
+    if (this.dynRes.enabled === on) return;
+    this.dynRes.setEnabled(on);
+    this.renderer.setPixelRatio(this.dynRes.ratio);
     this.resize();
   }
 
@@ -226,7 +254,12 @@ export class GameRenderer {
     }
   }
 
+  /** CPU time of the last render(): scene updates (animation, fx, camera) and the draw submission. */
+  prepMs = 0;
+  submitMs = 0;
+
   render(alpha: number, dt: number, focusId: EntityId | null): void {
+    const t0 = performance.now();
     shaderTime.value += dt;
     if (focusId !== null) this.views.positionOf(focusId, alpha, this.fx.focus);
     this.views.update(alpha, dt);
@@ -251,7 +284,11 @@ export class GameRenderer {
     } else {
       this.iso.follow(this.focus.x, this.camY, this.focus.z, dt);
     }
+    const t1 = performance.now();
     this.renderer.render(this.scene, this.iso.camera);
+    const t2 = performance.now();
+    this.prepMs = t1 - t0;
+    this.submitMs = t2 - t1;
     this.numbers.update(dt, this.iso.camera, this.container.clientWidth, this.container.clientHeight);
   }
 

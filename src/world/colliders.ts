@@ -36,3 +36,17 @@ export function bakeColliders(instances: Instance[], defs: ColliderDefs, extraBo
   }
   return { circles, boxes };
 }
+
+/**
+ * Bridge rails as two thin boxes along the side edges (same placement as the
+ * rail mesh in render/Bridge.ts). Both ends stay open for the road.
+ */
+export function bridgeRailBoxes(bridges: { x: number; z: number; dx: number; dz: number; halfLen: number; halfWid: number }[]): number[] {
+  const out: number[] = [];
+  for (const b of bridges)
+    for (const side of [-1, 1]) {
+      const across = side * (b.halfWid + 0.12);
+      out.push(r3(b.x - b.dz * across), r3(b.z + b.dx * across), r3(b.halfLen + 0.1), 0.1, r3(b.dx), r3(b.dz));
+    }
+  return out;
+}

@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import themes from '../../src/data/themes.json' with { type: 'json' };
 import world from '../../src/data/world.json' with { type: 'json' };
 import colliderJson from '../../src/data/colliders.json' with { type: 'json' };
-import { bakeColliders, type ColliderDefs } from '../../src/world/colliders';
+import { bakeColliders, bridgeRailBoxes, type ColliderDefs } from '../../src/world/colliders';
 import { generateLayout, packLayout, type LayoutTheme } from '../../src/world/layout';
 import { Terrain, type TerrainDef } from '../../src/world/terrain';
 
@@ -26,7 +26,7 @@ const jobs = [
 ];
 for (const j of jobs) {
   const { instances, glows, extraBoxes } = generateLayout(theme, terrain, { halfSize: j.halfSize, seed: 1337, mul: j.mul, uniformHalf: j.uniformHalf });
-  const colliders = bakeColliders(instances, colliderJson.models as unknown as ColliderDefs, extraBoxes, j.walkHalf);
+  const colliders = bakeColliders(instances, colliderJson.models as unknown as ColliderDefs, [...extraBoxes, ...bridgeRailBoxes(terrain.bridges)], j.walkHalf);
   const layout = packLayout(instances, glows, terrain.def.ponds, colliders, world.chunkSize, j.halfSize);
   const json = JSON.stringify(layout);
   writeFileSync(join(OUT, `${j.name}.json`), json);

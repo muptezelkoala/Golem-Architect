@@ -56,6 +56,9 @@ export class Game {
   /** Ticks until the dead golem respawns (-1 = alive). */
   private respawnTimer = -1;
   private runTicks = 0;
+  /** CPU ms spent in this frame's simulation ticks / scene sync (reset every frame). */
+  private tickSimMs = 0;
+  private tickAnimMs = 0;
   private frames = 0;
   private statAcc = 0;
   private menuRaf = 0;
@@ -84,6 +87,7 @@ export class Game {
         this.lastJoySide = this.settings.joystickSide;
         this.input?.layout.apply();
         if (this.loop) this.loop.cap30 = this.settings.fps30;
+        this.renderer?.setDynRes(this.settings.dynRes);
         if (this.hud) this.hud.stats.style.display = this.settings.showStats ? '' : 'none';
       },
       onEquip: (slot, id) => {
@@ -102,6 +106,7 @@ export class Game {
     await models.load((k) => this.menus.setLoading(k));
 
     this.renderer = new GameRenderer(this.root, this.settings.quality);
+    this.renderer.dynRes.enabled = this.settings.dynRes;
     this.renderer.showroom = new Showroom(this.loadout);
     this.hud = new Hud(this.root, () => this.pause());
     this.root.appendChild(document.getElementById('menus')!); // keep menus above canvas + HUD
@@ -183,6 +188,7 @@ export class Game {
         : null;
       if (!stress) this.hud.setStress(null);
       this.renderer.startRun(this.loadout);
+      this.renderer.resetDynRes();
       this.renderer.sync(world);
       await this.renderer.primeChunks(p.pos.x, p.pos.z);
       this.renderer.warmup(); // compile shaders + upload meshes before the first frame
@@ -235,6 +241,7 @@ export class Game {
       {
         Kalite: { low: 'Düşük', medium: 'Orta', high: 'Yüksek' }[this.settings.quality],
         '30 FPS sınırı': this.settings.fps30 ? 'açık' : 'kapalı',
+        'Dinamik çözünürlük': this.settings.dynRes ? 'açık' : 'kapalı',
         'Düşman sayısı': STRESS.enemies,
         Arazi: 'tepe + yol + dere + köprü, 200×200, 3× ağaç/çim',
         Çarpışma: collisionInfo(this.sim?.world),
@@ -242,6 +249,7 @@ export class Game {
         ...deviceInfo(r.renderer.domElement, r.renderer.getContext()),
       },
       r.chunkStats,
+      this.settings.fps30,
     );
     this.menus.showReport(report.text, report.pass);
     this.renderOnce();
@@ -276,6 +284,7 @@ export class Game {
     this.hud.visible = true;
     this.input.enabled = !this.stress;
     this.stress?.metrics.resetClock();
+    this.renderer.dynRes.reset();
     this.mode = 'playing';
     this.loop.start();
   }
@@ -318,13 +327,19 @@ export class Game {
 
   private tick(): void {
     const sim = this.sim!;
+    const t0 = this.stress ? performance.now() : 0;
     if (this.stress) this.stress.driver.tick(sim.world, (c) => this.dispatch(c));
     else this.input.update();
     sim.step();
     this.runTicks++;
     const world = sim.world;
+    const t1 = this.stress ? performance.now() : 0;
     this.renderer.sync(world);
     this.renderer.handleEvents(world.events, world, this.playerId);
+    if (this.stress) {
+      this.tickSimMs += t1 - t0;
+      this.tickAnimMs += performance.now() - t1;
+    }
     for (const ev of world.events) {
       if (ev.type === 'playerDied') {
         this.input.enabled = false;
@@ -340,12 +355,21 @@ export class Game {
   }
 
   private frame(alpha: number, dt: number): void {
+    const th = this.stress ? performance.now() : 0;
     this.renderer.render(alpha, dt, this.playerId);
     this.updateHud(dt);
+    this.renderer.updateDynRes(dt, this.settings.fps30 ? 30 : 60);
     const st = this.stress;
     if (st) {
       const r = this.renderer;
-      st.metrics.frame(r.drawCalls, r.triangles);
+      const hudMs = performance.now() - th - r.prepMs - r.submitMs;
+      st.metrics.frame(r.drawCalls, r.triangles, {
+        sim: this.tickSimMs,
+        anim: this.tickAnimMs + r.prepMs + Math.max(0, hudMs),
+        submit: r.submitMs,
+        res: r.dynRes.ratio,
+      });
+      this.tickSimMs = this.tickAnimMs = 0;
       st.uiAcc += dt;
       if (st.uiAcc >= 0.25) {
         st.uiAcc = 0;

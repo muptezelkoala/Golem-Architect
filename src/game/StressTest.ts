@@ -126,6 +126,11 @@ export class StressMetrics {
   private instTime = 0;
   instFps = 0;
   hitches = 0;
+  private simSum = 0;
+  private animSum = 0;
+  private submitSum = 0;
+  private resSum = 0;
+  private resMin = Infinity;
   private drawSum = 0;
   private triSum = 0;
   private samples = 0;
@@ -139,7 +144,8 @@ export class StressMetrics {
     this.last = 0;
   }
 
-  frame(drawCalls: number, triangles: number): void {
+  /** Per-frame CPU split (ms): simulation ticks, animation / scene update, draw submission. `res` = pixel ratio. */
+  frame(drawCalls: number, triangles: number, cpu: { sim: number; anim: number; submit: number; res: number }): void {
     const now = performance.now();
     if (this.last === 0) {
       this.last = now;
@@ -165,6 +171,11 @@ export class StressMetrics {
       this.instFrames = 0;
       this.instTime = 0;
     }
+    this.simSum += cpu.sim;
+    this.animSum += cpu.anim;
+    this.submitSum += cpu.submit;
+    this.resSum += cpu.res;
+    this.resMin = Math.min(this.resMin, cpu.res);
     this.drawSum += drawCalls;
     this.triSum += triangles;
     this.samples++;
@@ -178,7 +189,7 @@ export class StressMetrics {
     return this.windows.length ? Math.min(...this.windows) : this.instFps;
   }
 
-  report(info: Record<string, string | number>, chunk: ChunkStats | null): StressReport {
+  report(info: Record<string, string | number>, chunk: ChunkStats | null, cap30 = false): StressReport {
     const sorted = [...this.frameTimes].sort((a, b) => a - b);
     const pct = (q: number) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))] ?? 0;
     const avg = this.avgFps;
@@ -186,6 +197,13 @@ export class StressMetrics {
     const low1 = 1000 / Math.max(1e-3, pct(0.99));
     const pass = avg >= 50 && min >= 30;
     const f = (n: number, d = 1) => n.toFixed(d);
+    const n = Math.max(1, this.samples);
+    const sim = this.simSum / n, anim = this.animSum / n, submit = this.submitSum / n;
+    const cpu = sim + anim + submit;
+    const frameMs = this.elapsed / Math.max(1, this.frameTimes.length);
+    // CPU work well below the frame interval: the rest is waiting for the GPU (or the 30 FPS cap).
+    const gpu = cpu < frameMs * 0.65;
+    const verdict = cap30 ? `${gpu ? 'GPU (olası)' : 'CPU'} – 30 FPS sınırı açık, kontrol için kapatıp tekrar ölç` : gpu ? 'GPU' : 'CPU';
     const lines = [
       'GOLEM ARCHITECT – STRES TESTİ',
       `Sonuç: ${pass ? 'GEÇTİ' : 'KALDI'} (ölçüt: ortalama ≥ 50, en düşük ≥ 30 FPS)`,
@@ -197,6 +215,9 @@ export class StressMetrics {
       `Takılma (kare > ${f(this.hitchMs)} ms): ${this.hitches} (${f((this.hitches / Math.max(1, this.frameTimes.length)) * 100, 2)}%)`,
       `En uzun kare: ${f(pct(1), 1)} ms · medyan: ${f(pct(0.5), 1)} ms`,
       `Ortalama draw call: ${f(this.drawSum / Math.max(1, this.samples), 0)} · üçgen: ${f(this.triSum / Math.max(1, this.samples) / 1000, 0)}k`,
+      `Kare süresi (ort): toplam ${f(frameMs)} ms = simülasyon ${f(sim)} + animasyon ${f(anim)} + render gönderimi ${f(submit)} (CPU ${f(cpu)}) + bekleme/GPU ${f(Math.max(0, frameMs - cpu))}`,
+      `Darboğaz tahmini: ${verdict}`,
+      `Çözünürlük çarpanı: ort ${f(this.resSum / n, 2)} · en düşük ${f(Number.isFinite(this.resMin) ? this.resMin : 0, 2)}`,
       chunk
         ? `Chunk: ${chunk.loads} yüklendi / ${chunk.unloads} kaldırıldı · worker ort ${f(chunk.workerMsTotal / Math.max(1, chunk.loads))} ms, en uzun ${f(chunk.workerMsMax)} ms (ana thread dışında)`
         : '',

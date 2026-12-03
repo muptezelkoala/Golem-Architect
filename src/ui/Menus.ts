@@ -88,6 +88,7 @@ export class Menus {
             <button class="big alt" data-act="edit-ui">Arayüzü düzenle</button>
             <label class="row"><input type="checkbox" id="chk-stats"> FPS / performans göstergesi</label>
             <label class="row"><input type="checkbox" id="chk-fps30"> 30 FPS sınırı (zayıf cihazlar, daha az ısınma)</label>
+            <label class="row"><input type="checkbox" id="chk-dynres"> Dinamik çözünürlük (FPS düşünce çözünürlüğü azaltır)</label>
             <button class="big alt" data-act="screen-info">Ekran bilgisi</button>
           </div>
         </div>
@@ -116,9 +117,11 @@ export class Menus {
           <div class="panel report">
             <h2 class="report-title">Stres Testi Sonucu</h2>
             <textarea class="report-text" readonly></textarea>
-            <button class="big" data-act="copy">Kopyala</button>
-            <button class="big alt" data-act="stress">Tekrar Çalıştır</button>
-            <button class="big alt" data-act="main">Ana Menü</button>
+            <div class="report-actions">
+              <button class="big" data-act="copy">Kopyala</button>
+              <button class="big alt" data-act="stress">Tekrar</button>
+              <button class="big alt" data-act="main">Kapat</button>
+            </div>
           </div>
         </div>
 
@@ -188,6 +191,11 @@ export class Menus {
       this.settings.fps30 = fps30.checked;
       cb.onSettingsChanged();
     });
+    const dyn = this.root.querySelector<HTMLInputElement>('#chk-dynres')!;
+    dyn.addEventListener('change', () => {
+      this.settings.dynRes = dyn.checked;
+      cb.onSettingsChanged();
+    });
     const chk = this.root.querySelector<HTMLInputElement>('#chk-stats')!;
     chk.addEventListener('change', () => {
       this.settings.showStats = chk.checked;
@@ -231,7 +239,7 @@ export class Menus {
   }
 
   showReport(text: string, pass: boolean): void {
-    const p = this.root.querySelector('.report')!;
+    const p = this.root.querySelector('[data-screen="report"] .report')!;
     p.classList.toggle('win', pass);
     p.querySelector('.report-title')!.textContent = pass ? 'Stres Testi: GEÇTİ' : 'Stres Testi: KALDI';
     p.querySelector<HTMLTextAreaElement>('.report-text')!.value = text;
@@ -284,5 +292,6 @@ export class Menus {
     }
     this.root.querySelector<HTMLInputElement>('#chk-stats')!.checked = this.settings.showStats;
     this.root.querySelector<HTMLInputElement>('#chk-fps30')!.checked = this.settings.fps30;
+    this.root.querySelector<HTMLInputElement>('#chk-dynres')!.checked = this.settings.dynRes;
   }
 }
