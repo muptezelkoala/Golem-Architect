@@ -54,5 +54,291 @@
         ]
       }
     }
+  ],
+  "zipPacks": [
+    {
+      "name": "kenney-nature-kit-2.1",
+      "license": "CC0",
+      "author": "Kenney (kenney.nl)",
+      "url": "https://opengameart.org/sites/default/files/Nature%20Kit%20%282.1%29.zip",
+      "sha256": "fa7974a0d342bfe63c38664ba9f8ec1a4aab8ea25f099bdc56870e33588c4d9d",
+      "dir": "Models/GLTF format",
+      "out": "decor_nature",
+      "models": [
+        {
+          "id": "k_tree_oak",
+          "file": "tree_oak.glb",
+          "smooth": true
+        },
+        {
+          "id": "k_tree_fat",
+          "file": "tree_fat.glb",
+          "smooth": true
+        },
+        {
+          "id": "k_tree_oak_b",
+          "file": "tree_oak.glb",
+          "smooth": true
+        },
+        {
+          "id": "k_tree_simple",
+          "file": "tree_simple.glb",
+          "smooth": true
+        },
+        {
+          "id": "k_tree_pineRoundA",
+          "file": "tree_pineRoundA.glb",
+          "smooth": true
+        },
+        {
+          "id": "k_tree_pineRoundC",
+          "file": "tree_pineRoundC.glb",
+          "smooth": true
+        },
+        {
+          "id": "k_tree_pineTallA_detailed",
+          "file": "tree_pineTallA_detailed.glb",
+          "smooth": true
+        },
+        {
+          "id": "k_tree_pineSmallA",
+          "file": "tree_pineSmallA.glb",
+          "smooth": true
+        },
+        {
+          "id": "k_plant_bush",
+          "file": "plant_bush.glb",
+          "smooth": true
+        },
+        {
+          "id": "k_plant_bushLarge",
+          "file": "plant_bushLarge.glb",
+          "smooth": true
+        },
+        {
+          "id": "k_flower_redA",
+          "file": "flower_redA.glb"
+        },
+        {
+          "id": "k_flower_purpleA",
+          "file": "flower_purpleA.glb"
+        },
+        {
+          "id": "k_grass_large",
+          "file": "grass_large.glb"
+        },
+        {
+          "id": "k_stone_largeA",
+          "file": "stone_largeA.glb"
+        },
+        {
+          "id": "k_stone_largeC",
+          "file": "stone_largeC.glb"
+        },
+        {
+          "id": "k_stone_smallA",
+          "file": "stone_smallA.glb"
+        },
+        {
+          "id": "k_log",
+          "file": "log.glb"
+        },
+        {
+          "id": "k_stump_round",
+          "file": "stump_round.glb"
+        },
+        {
+          "id": "k_mushroom_redGroup",
+          "file": "mushroom_redGroup.glb"
+        }
+      ]
+    },
+    {
+      "name": "kenney-fantasy-town-kit-2.0",
+      "license": "CC0",
+      "author": "Kenney (kenney.nl)",
+      "url": "https://opengameart.org/sites/default/files/kenney_fantasy-town-kit_2.0.zip",
+      "sha256": "1a7530c09f4d2fa2cdee259876f089334f8b1f27fa86a0c4f54ef86cdd8676ef",
+      "dir": "Models/GLB format",
+      "colormap": "Textures/colormap.png",
+      "out": "decor_town",
+      "models": [
+        {
+          "id": "k_fence",
+          "file": "fence.glb"
+        },
+        {
+          "id": "k_fence_gate",
+          "file": "fence-gate.glb"
+        },
+        {
+          "id": "k_lantern",
+          "file": "lantern.glb"
+        },
+        {
+          "id": "k_cart",
+          "file": "cart.glb"
+        },
+        {
+          "id": "k_stall_green",
+          "file": "stall-green.glb"
+        }
+      ],
+      "prefabs": [
+        {
+          "id": "k_house_small",
+          "tealTo": 12,
+          "parts": [
+            {
+              "file": "wall-wood.glb",
+              "pos": [
+                0,
+                0,
+                -0.5
+              ],
+              "rotY": 0
+            },
+            {
+              "file": "wall-wood-window-shutters.glb",
+              "pos": [
+                0,
+                0,
+                0.5
+              ],
+              "rotY": 0
+            },
+            {
+              "file": "wall-wood-window-small.glb",
+              "pos": [
+                0,
+                0,
+                -0.5
+              ],
+              "rotY": 180
+            },
+            {
+              "file": "wall-wood.glb",
+              "pos": [
+                0,
+                0,
+                0.5
+              ],
+              "rotY": 180
+            },
+            {
+              "file": "wall-wood-window-shutters.glb",
+              "pos": [
+                0,
+                0,
+                -0.5
+              ],
+              "rotY": 90
+            },
+            {
+              "file": "wall-wood-door.glb",
+              "pos": [
+                0,
+                0,
+                0.5
+              ],
+              "rotY": -90
+            },
+            {
+              "file": "roof-gable.glb",
+              "pos": [
+                0,
+                1,
+                -0.5
+              ],
+              "rotY": 90
+            },
+            {
+              "file": "roof-gable.glb",
+              "pos": [
+                0,
+                1,
+                0.5
+              ],
+              "rotY": 90
+            },
+            {
+              "file": "chimney.glb",
+              "pos": [
+                -0.05,
+                1.05,
+                -0.55
+              ]
+            }
+          ]
+        },
+        {
+          "id": "k_well",
+          "tealTo": 12,
+          "parts": [
+            {
+              "file": "fountain-round.glb",
+              "pos": [
+                0,
+                0,
+                0
+              ],
+              "scale": 0.42
+            },
+            {
+              "file": "pillar-wood.glb",
+              "pos": [
+                -0.36,
+                0.1,
+                0
+              ],
+              "scale": [
+                0.9,
+                1.0,
+                0.9
+              ]
+            },
+            {
+              "file": "pillar-wood.glb",
+              "pos": [
+                0.36,
+                0.1,
+                0
+              ],
+              "scale": [
+                0.9,
+                1.0,
+                0.9
+              ]
+            },
+            {
+              "file": "poles-horizontal.glb",
+              "pos": [
+                0,
+                0.95,
+                0
+              ],
+              "scale": [
+                0.8,
+                0.8,
+                0.8
+              ]
+            },
+            {
+              "file": "roof-point.glb",
+              "pos": [
+                0,
+                1.08,
+                0
+              ],
+              "scale": [
+                0.9,
+                0.75,
+                0.7
+              ]
+            }
+          ]
+        }
+      ]
+    }
   ]
 }

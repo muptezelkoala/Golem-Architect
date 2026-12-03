@@ -13,6 +13,7 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dedup, join as joinPrims, joinPrimitives, mergeDocuments, meshopt, prune, resample, unpartition, weld } from '@gltf-transform/functions';
 import { MeshoptEncoder } from 'meshoptimizer';
 import manifest from './manifest.json' with { type: 'json' };
+import { bakeVertexColors, ensureBuffer, fetchZip, loadPng } from './kenney.mjs';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const CACHE = join(ROOT, '.asset-cache');
@@ -71,7 +72,7 @@ function mergeSkinnedParts(doc) {
 
 /** Move every root node of `src` into the first scene of `doc`. Returns those nodes. */
 async function mergeInto(doc, file) {
-  const src = await io.read(file);
+  const src = typeof file === 'string' ? await io.read(file) : file;
   const before = new Set(doc.getRoot().listScenes());
   mergeDocuments(doc, src);
   const main = doc.getRoot().listScenes()[0];
@@ -154,4 +155,48 @@ for (const pack of manifest.packs) {
     await finish(doc, group.out, { keepAnims: false });
   }
 }
+// ---------------------------------------------------------------- zip packs
+const DEG = Math.PI / 180;
+async function bakedModel(dir, file, colormap, opts) {
+  const d = await io.read(join(dir, file));
+  ensureBuffer(d);
+  bakeVertexColors(d, colormap, opts);
+  return d;
+}
+
+for (const pack of manifest.zipPacks ?? []) {
+  console.log(`\n== ${pack.name} (${pack.url})`);
+  const base = fetchZip(CACHE, pack.name, pack.url, pack.sha256);
+  const dir = join(base, pack.dir);
+  const colormap = loadPng(pack.colormap ? join(dir, pack.colormap) : null);
+  const doc = new Document();
+  doc.createBuffer();
+  doc.createScene('decor');
+  const scene = doc.getRoot().listScenes()[0];
+  for (const model of pack.models) {
+    const nodes = await mergeInto(doc, await bakedModel(dir, model.file, colormap, model));
+    const holder = doc.createNode(model.id);
+    for (const n of nodes) holder.addChild(n);
+    scene.addChild(holder);
+  }
+  for (const pf of pack.prefabs ?? []) {
+    const holder = doc.createNode(pf.id);
+    for (const part of pf.parts) {
+      const nodes = await mergeInto(doc, await bakedModel(dir, part.file, colormap, { ...pf, ...part }));
+      const g = doc.createNode(`${pf.id}:${part.file}`);
+      const sc = Array.isArray(part.scale) ? part.scale : [part.scale ?? 1, part.scale ?? 1, part.scale ?? 1];
+      const a = ((part.rotY ?? 0) * DEG) / 2;
+      g.setTranslation(part.pos ?? [0, 0, 0]).setRotation([0, Math.sin(a), 0, Math.cos(a)]).setScale(sc);
+      for (const n of nodes) g.addChild(n);
+      holder.addChild(g);
+    }
+    scene.addChild(holder);
+  }
+  // All buffers into one, single shared material.
+  const mats = doc.getRoot().listMaterials();
+  const keep = mats[0];
+  for (const mesh of doc.getRoot().listMeshes()) for (const prim of mesh.listPrimitives()) prim.setMaterial(keep);
+  await finish(doc, pack.out, { keepAnims: false });
+}
+
 console.log('\nDone.');

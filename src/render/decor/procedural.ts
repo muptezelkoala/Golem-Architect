@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { models } from '../../assets/ModelLibrary';
-import { withCloudShadows } from '../atmosphere';
 import { rock, spike } from '../golem/rock';
 
 /**
@@ -121,7 +120,7 @@ let registered = false;
 export function registerProceduralDecor(): void {
   if (registered) return;
   registered = true;
-  const material = withCloudShadows(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), 'proc-decor');
+  const material = models.decorMaterial;
   const add = (id: string, g: THREE.BufferGeometry) => {
     g.computeBoundingBox();
     models.registerDecor(id, { geometry: g, material, height: g.boundingBox!.max.y });

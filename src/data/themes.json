@@ -169,6 +169,269 @@
           1.5
         ]
       }
+    ],
+    "placements": [
+      {
+        "id": "k_house_small",
+        "x": 7,
+        "z": -10,
+        "rot": -25,
+        "scale": 3.0,
+        "shadow": 4.0
+      },
+      {
+        "id": "k_well",
+        "x": 2.5,
+        "z": -7,
+        "rot": 15,
+        "scale": 2.4,
+        "shadow": 1.3
+      },
+      {
+        "id": "k_lantern",
+        "x": 4.6,
+        "z": -6.4,
+        "scale": 2.2
+      },
+      {
+        "id": "k_cart",
+        "x": 10.5,
+        "z": -6.8,
+        "rot": -60,
+        "scale": 2.4,
+        "shadow": 1.4
+      },
+      {
+        "id": "k_fence",
+        "x": 2.0,
+        "z": -4.2,
+        "rot": 90,
+        "scale": 2.6
+      },
+      {
+        "id": "k_fence",
+        "x": 4.6,
+        "z": -4.2,
+        "rot": 90,
+        "scale": 2.6
+      },
+      {
+        "id": "k_fence_gate",
+        "x": 7.2,
+        "z": -4.2,
+        "rot": 90,
+        "scale": 2.6
+      },
+      {
+        "id": "k_fence",
+        "x": 9.8,
+        "z": -4.2,
+        "rot": 90,
+        "scale": 2.6
+      },
+      {
+        "id": "k_fence",
+        "x": 12.4,
+        "z": -4.2,
+        "rot": 90,
+        "scale": 2.6
+      },
+      {
+        "id": "k_tree_oak",
+        "x": 12,
+        "z": -12,
+        "scale": 3.9099999999999997,
+        "shadow": 2.2
+      },
+      {
+        "id": "k_tree_fat",
+        "x": -1.5,
+        "z": -12,
+        "scale": 3.4,
+        "shadow": 1.8
+      },
+      {
+        "id": "k_tree_fat",
+        "x": 13.5,
+        "z": -3,
+        "scale": 3.4,
+        "shadow": 2.0
+      },
+      {
+        "id": "k_tree_pineRoundA",
+        "x": -3.5,
+        "z": -8,
+        "scale": 3.74,
+        "shadow": 1.8
+      },
+      {
+        "id": "k_tree_pineTallA_detailed",
+        "x": 0,
+        "z": -15,
+        "scale": 4.08,
+        "shadow": 1.2
+      },
+      {
+        "id": "k_plant_bushLarge",
+        "x": -1,
+        "z": -5.5,
+        "scale": 3.4,
+        "shadow": 0.9
+      },
+      {
+        "id": "k_plant_bush",
+        "x": 10.5,
+        "z": -12.5,
+        "scale": 3.4,
+        "shadow": 0.8
+      },
+      {
+        "id": "k_plant_bush",
+        "x": 5,
+        "z": -13.5,
+        "rot": 60,
+        "scale": 3.06,
+        "shadow": 0.8
+      },
+      {
+        "id": "k_stone_largeA",
+        "x": 9,
+        "z": -1.5,
+        "rot": 30,
+        "scale": 3.4,
+        "shadow": 1.3
+      },
+      {
+        "id": "k_stone_smallA",
+        "x": -2.2,
+        "z": -3,
+        "scale": 3.4
+      },
+      {
+        "id": "k_log",
+        "x": 11,
+        "z": -9.5,
+        "rot": 70,
+        "scale": 3.4,
+        "shadow": 0.9
+      },
+      {
+        "id": "k_stump_round",
+        "x": -0.5,
+        "z": -9.5,
+        "scale": 3.4,
+        "shadow": 0.6
+      },
+      {
+        "id": "k_mushroom_redGroup",
+        "x": -0.2,
+        "z": -10.6,
+        "scale": 3.4
+      },
+      {
+        "id": "k_grass_large",
+        "x": 3,
+        "z": -2.5,
+        "scale": 3.4
+      },
+      {
+        "id": "k_grass_large",
+        "x": 8.5,
+        "z": -3.2,
+        "rot": 90,
+        "scale": 3.4
+      },
+      {
+        "id": "k_grass_large",
+        "x": -2.6,
+        "z": -6.8,
+        "scale": 3.4
+      },
+      {
+        "id": "k_flower_redA",
+        "x": 1,
+        "z": -3,
+        "rot": 0,
+        "scale": 3.4
+      },
+      {
+        "id": "p_flowers_yellow",
+        "x": 1.6,
+        "z": -2.4,
+        "rot": 47,
+        "scale": 1.4
+      },
+      {
+        "id": "k_flower_purpleA",
+        "x": 4.5,
+        "z": -8.6,
+        "rot": 94,
+        "scale": 3.4
+      },
+      {
+        "id": "p_flowers_yellow",
+        "x": 5.3,
+        "z": -8.2,
+        "rot": 141,
+        "scale": 1.4
+      },
+      {
+        "id": "k_flower_redA",
+        "x": 12,
+        "z": -5,
+        "rot": 188,
+        "scale": 3.4
+      },
+      {
+        "id": "k_flower_purpleA",
+        "x": 11.4,
+        "z": -4.4,
+        "rot": 235,
+        "scale": 3.4
+      },
+      {
+        "id": "p_flowers_yellow",
+        "x": -1.8,
+        "z": -7.6,
+        "rot": 282,
+        "scale": 1.4
+      },
+      {
+        "id": "k_flower_purpleA",
+        "x": 0.6,
+        "z": -5.2,
+        "rot": 329,
+        "scale": 3.4
+      },
+      {
+        "id": "k_tree_pineRoundC",
+        "x": 15,
+        "z": -8,
+        "scale": 3.6,
+        "shadow": 1.8
+      },
+      {
+        "id": "k_stone_largeC",
+        "x": -3,
+        "z": -13.5,
+        "rot": 40,
+        "scale": 3.4,
+        "shadow": 1.2
+      },
+      {
+        "id": "k_tree_simple",
+        "x": 6,
+        "z": -16,
+        "scale": 3.6,
+        "shadow": 1.8
+      }
+    ],
+    "clearings": [
+      {
+        "x": 5.5,
+        "z": -8.5,
+        "r": 10.5
+      }
     ]
   }
 }

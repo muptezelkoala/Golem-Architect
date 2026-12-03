@@ -27,6 +27,10 @@ export interface ThemeDef {
     /** Radius of the soft contact shadow under the object (0/absent = none). */
     shadow?: number;
   }[];
+  /** Hand-placed objects (village corners, landmarks). rot in degrees. */
+  placements?: { id: string; x: number; z: number; rot?: number; scale?: number; shadow?: number }[];
+  /** Circles kept free of random scatter. */
+  clearings?: { x: number; z: number; r: number }[];
 }
 
 export const THEMES = themesJson as unknown as Record<string, ThemeDef>;
@@ -308,6 +312,12 @@ export class Environment {
       }
     };
 
+    const clearings = this.theme.clearings ?? [];
+    const clear = (x: number, z: number) => clearings.every((c) => Math.hypot(x - c.x, z - c.z) > c.r);
+    for (const pl of this.theme.placements ?? []) {
+      place(pl.id, [{ x: pl.x, z: pl.z, rot: ((pl.rot ?? 0) * Math.PI) / 180, scale: pl.scale ?? 1 }], undefined, pl.shadow);
+    }
+
     for (const d of this.theme.decor) {
       const n = Math.max(1, Math.round(d.count * density));
       const [r0, r1] = ZONES[d.zone];
@@ -323,7 +333,7 @@ export class Environment {
           const cheb = Math.max(Math.abs(x), Math.abs(z));
           ok = cheb >= r0 && cheb <= r1;
         }
-        if (ok) list.push({ x, z, rot: rng.range(0, Math.PI * 2), scale: rng.range(d.scale[0], d.scale[1]) });
+        if (ok && clear(x, z)) list.push({ x, z, rot: rng.range(0, Math.PI * 2), scale: rng.range(d.scale[0], d.scale[1]) });
       }
       place(d.id, list, d.glow, d.shadow);
     }

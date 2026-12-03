@@ -3,6 +3,7 @@ import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { withCloudShadows } from '../render/atmosphere';
 
 /**
  * Loads the optimized GLB files from public/models (built by tools/assets) and
@@ -12,8 +13,7 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 const FILES = {
   enemies: ['enemy_minion', 'enemy_warrior', 'enemy_rogue', 'enemy_mage'],
   anims: 'skeleton_anims',
-  // Nature/village decor packs arrive in step 1c; until then decor is procedural.
-  decor: [] as string[],
+  decor: ['decor_nature', 'decor_town'],
 };
 
 export interface DecorModel {
@@ -47,6 +47,8 @@ function toFloatGeometry(src: THREE.BufferGeometry, keep: string[]): THREE.Buffe
 }
 
 class Library {
+  /** Shared vertex-colored material for all static decor (with cloud shadows). */
+  readonly decorMaterial = withCloudShadows(new THREE.MeshLambertMaterial({ vertexColors: true }), 'decor');
   private characters = new Map<string, THREE.Object3D>();
   private decor = new Map<string, DecorModel>();
   clips = new Map<string, THREE.AnimationClip>();
@@ -106,19 +108,20 @@ class Library {
 
   private prepareDecor(scene: THREE.Object3D): void {
     scene.updateMatrixWorld(true);
-    let shared: THREE.Material | null = null;
+    // Imported decor is vertex-colored (baked by tools/assets/kenney.mjs) and
+    // shares one material with the procedural decor -> one draw call per cell.
+    const shared = this.decorMaterial;
     for (const holder of scene.children) {
       const geos: THREE.BufferGeometry[] = [];
       const inv = new THREE.Matrix4().copy(holder.matrixWorld).invert();
       holder.traverse((o) => {
         const mesh = o as THREE.Mesh;
         if (!mesh.isMesh) return;
-        shared ??= this.toLambert(mesh.material as THREE.Material);
-        const g = toFloatGeometry(mesh.geometry, ['position', 'normal', 'uv']);
+        const g = toFloatGeometry(mesh.geometry, ['position', 'normal', 'color']);
         g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, mesh.matrixWorld));
         geos.push(g);
       });
-      if (!geos.length || !shared) continue;
+      if (!geos.length) continue;
       const geometry = mergeGeometries(geos)!;
       geometry.computeBoundingBox();
       const height = geometry.boundingBox!.max.y;
