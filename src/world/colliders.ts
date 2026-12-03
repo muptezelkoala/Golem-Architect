@@ -1,0 +1,38 @@
+// Pure static-collision baking (build time): decor instances + per-model shapes
+// (src/data/colliders.json) -> world-space circles and oriented boxes.
+import type { Instance } from './layout';
+
+export interface ModelCollider {
+  /** [x, z, r] */
+  circle?: [number, number, number];
+  /** [x, z, halfWidth(model X), halfDepth(model Z)] */
+  box?: [number, number, number, number];
+}
+export type ColliderDefs = Record<string, ModelCollider[]>;
+
+/** Flat world-space colliders: circles [x,z,r]..., boxes [x,z,hw,hd,c,s]... (hw along (c,s), hd along (-s,c)). */
+export interface StaticColliders {
+  circles: number[];
+  boxes: number[];
+}
+
+const r3 = (v: number) => Math.round(v * 1000) / 1000;
+
+export function bakeColliders(instances: Instance[], defs: ColliderDefs, extraBoxes: number[], walkHalf: number): StaticColliders {
+  const circles: number[] = [];
+  const boxes: number[] = [...extraBoxes];
+  const lim = walkHalf + 4;
+  for (const it of instances) {
+    const shapes = defs[it.model];
+    if (!shapes || Math.abs(it.x) > lim || Math.abs(it.z) > lim) continue;
+    const c = Math.cos(it.rotY), s = -Math.sin(it.rotY); // model X axis in world xz = (c, s)
+    for (const sh of shapes) {
+      const [lx, lz] = sh.circle ?? sh.box!;
+      const wx = it.x + (lx * c - lz * s) * it.scale;
+      const wz = it.z + (lx * s + lz * c) * it.scale;
+      if (sh.circle) circles.push(r3(wx), r3(wz), r3(sh.circle[2] * it.scale));
+      else boxes.push(r3(wx), r3(wz), r3(sh.box![2] * it.scale), r3(sh.box![3] * it.scale), r3(c), r3(s));
+    }
+  }
+  return { circles, boxes };
+}

@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
   await p.goto('http://localhost:5173/'); await p.waitForTimeout(4000);
   await p.getByText('Oyna', { exact: true }).tap(); await p.waitForTimeout(800);
   await p.waitForTimeout(1500);
-  await p.evaluate(() => { const w = window.golem.sim.world; for (const e of [...w.entities.values()]) if (e.kind !== 'player') w.entities.delete(e.id); });
+  await p.evaluate(() => { const w = window.golem.sim.world; for (const e of [...w.entities.values()]) if (e.kind !== 'player') w.entities.delete(e.id); w.statics = null; /* hız ölçümü: çarpışma kapalı */ });
   const cdp = await ctx.newCDPSession(p);
   const t = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
   const state = () => p.evaluate(() => { const w = window.golem.sim.world; const pl = [...w.entities.values()].find(e => e.kind === 'player'); return { tick: w.tick, x: pl.pos.x, z: pl.pos.z, max: pl.moveSpeed }; });

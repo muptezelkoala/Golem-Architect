@@ -24,19 +24,25 @@ Her adım sonunda güncelle. Tasarım: `docs/GDD.md` (adım numaraları oradaki 
 - Joystick yarım itiş hız hatası düzeltildi: büyüklük 0,05 adımla yuvarlanıyordu (0,475 → 0,45/0,50 yön gürültüsüne göre); adım 0,01 oldu
 - Proje düzeni: CLAUDE.md, PROGRESS.md, APK yalnızca `[apk]` ile
 
+- Joystick yön hızı: ekran hızı artık 16 yönde eşit (±%2). Sebep: dünya hızı eşitti, iso kamera dikeyi 0,577 kısaltıyordu (ekran 3,0–5,2 b/s). Ekran hızı = eski yatay hızın 0,8'i (4,16 b/s); dünya hızı 4,2 (yatay) – 7,2 (dikey). `MOVE_DIR_MAX` sim kıskacı 1,4. `tests/joystick-16dir.cjs` (dünya+ekran tablosu, başarısızsa çıkış 1). Joystick sol/sağ artık özel konumu aynalar (`UiLayout.mirrorX`), sıfırlamaz
+- 2c statik çarpışma: `src/data/colliders.json` (model başına daire/kutu) → bake `colliders` (meadow.json içinde) → `sim/collision.ts` ızgara + `systems/collision.ts` (kayma, su, sınır, sıkışınca eski yer). Su: `TERRAIN.isWater` (köprü güvertesi yürünür). Yol uçları: görünmez duvar + `walkHalf` 137. Düşman: 10 tickte ilerlemezse ~70° sapma. Suda doğan düşman karaya taşınır. `tests/collision.test.ts` (`npm test`), `tests/collision-cost.ts` (maliyet: 5236 şekil, ort 0,04 ms/tick masaüstü)
+
 ## Sıradaki adım
-- 2c: simülasyonda statik çarpışma (ağaç, kaya, ev, su, kapalı yol uçları). Önce 2b'yi cihazda gör (Tab S10 FE + Realme 8) ve stres testini yeni arazide tekrar ölç.
+- 3a: düşman kampları (spawn noktaları arazi/yol/çarpışma bilir). Önce 2c'yi cihazda gör (ağaç/ev/su/köprü/yol ucu hissi, düşman takılması) ve stres testini Tab S10 FE + Realme 8'de tekrar ölç (Çarpışma satırı raporda).
 
 ## Bilinen hatalar / sınırlar
 - Realme 8 kenar pürüzü: Düşük çözünürlük 0,7'ye çıkarıldı, cihazda tekrar bakılacak; tepeler için eğim gölgesi eklendi, cihazda tekrar bakılacak
-- Golem ağaç, ev, kaya içinden geçiyor, gölette/derede yürüyebiliyor ve kapalı yol uçlarını (devrilmiş ağaç vb.) geçebiliyor (çarpışma 2c)
+- Çarpışma yarıçapları elle ayarlı (`colliders.json`); cihazda ağaç gövdesi/ev kutusu hissi kontrol edilecek. Dar aralıkta (< gövde çapı) golem sıkışıp durur, kayma yok
+- Evlerin bacalarında ve köprüde render/görsel problem (kullanıcı bildirdi, ayrıntı bekleniyor; henüz incelenmedi)
+- Realme 8 stres (sürüm 13666e0, Düşük): KALDI, ort 50,0 / min 19,0 FPS, takılma %6,3, 228 draw call, 284k üçgen (çarpışmadan önce)
 - Düşman grupları ve spawn noktaları arazi/yol bilmiyor; stres botu düşmanları rastgele yere (suya da) doğurabilir
 - Fener cam başlığı dışında evlerin renk uyumu kullanıcı tarafından tekrar kontrol edilecek
 - Düşman grupları `world.json`'da sabit ve geçici (kamplar 3a)
 - Stres testi dünyası (`meadow_stress.json`, ~0,9 MB) ve butonu geçici; test bitince kaldırılacak
-- Realme 8 Düşük hâlâ KALDI (sürüm 0449f13: ort 46,6 FPS sınırsız, 29,5 FPS sınırlı; takılma %11). Tab S10 FE Orta geçti. Zayıf cihaz iyileştirmesi sonraya; 2b'nin zemin ağı bu ölçümden sonra eklendi
+- Realme 8 Düşük hâlâ KALDI (eski, sürüm 0449f13: ort 46,6 FPS sınırsız, 29,5 FPS sınırlı; takılma %11). Tab S10 FE Orta geçti. Zayıf cihaz iyileştirmesi sonraya; 2b'nin zemin ağı bu ölçümden sonra eklendi
 
 ## Bekleyen kararlar / ölçümler
 - Yeniden ölçüm (Stres Testi, artık arazili): Realme 8 Düşük, Tab S10 FE Orta, 10 dk sonra Orta
+- Bekleyen: Görsel cila (pastel atmosfer, 3 ön ayar, zemin, ışık). Ertelendi, 2c sonrası yapılacak
 - Daha önce seçilen Quaternius Ultimate Monsters: kullanıcı düşmanlar konusuna gelince yükleyecek
 - Android imzalama: kullanıcı henüz gerçek upload key kurmadı (şimdilik test anahtarı)

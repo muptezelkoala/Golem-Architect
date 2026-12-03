@@ -32,6 +32,8 @@ export class StressDriver {
   private t = 0;
   private spawnIdx = 0;
   private wp = 0;
+  /** Obstacle detour (trees on cross-country legs): same idea as enemy steering. */
+  private nav = { x: 0, z: 0, t: 0, detour: 0, sign: 1, stuckFor: 0 };
 
   constructor(private readonly playerId: EntityId) {}
 
@@ -52,7 +54,31 @@ export class StressDriver {
     const dx = tx - p.pos.x;
     const dz = tz - p.pos.z;
     const d = Math.hypot(dx, dz) || 1;
-    emit({ type: 'MoveDir', entityId: p.id, x: dx / d, z: dz / d });
+    let mx = dx / d, mz = dz / d;
+    const nv = this.nav;
+    if (nv.detour > 0) {
+      nv.detour--;
+      const a = nv.sign * 1.2;
+      [mx, mz] = [mx * Math.cos(a) - mz * Math.sin(a), mx * Math.sin(a) + mz * Math.cos(a)];
+      nv.x = p.pos.x;
+      nv.z = p.pos.z;
+      nv.t = 0;
+    } else if (++nv.t >= 10) {
+      const stuck = Math.hypot(p.pos.x - nv.x, p.pos.z - nv.z) < STRESS.runSpeed * (10 / TICK_RATE) * 0.3;
+      if (stuck) {
+        nv.detour = 36;
+        nv.sign = -nv.sign;
+        // Unreachable waypoint (inside a tree / water): give up on it after a few tries.
+        if (++nv.stuckFor >= 4) {
+          nv.stuckFor = 0;
+          this.wp = (this.wp + 1) % STRESS_ROUTE.length;
+        }
+      } else nv.stuckFor = 0;
+      nv.x = p.pos.x;
+      nv.z = p.pos.z;
+      nv.t = 0;
+    }
+    emit({ type: 'MoveDir', entityId: p.id, x: mx, z: mz });
     emit({ type: 'Attack', entityId: p.id, targetId: 0 });
     if (p.skills[0]?.cooldownTicks === 0) emit({ type: 'UseSkill', entityId: p.id, slot: 0 });
 

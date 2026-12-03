@@ -88,6 +88,8 @@ export interface Entity {
   deadTicks: number;
   /** Ticks left of a spawn animation during which the entity is passive. */
   spawnTicks: number;
+  /** Obstacle detour state of chasing enemies (see ai.ts). */
+  nav?: { x: number; z: number; t: number; detour: number; sign: number };
   projectile?: ProjectileState;
   ownerId?: number;
 }

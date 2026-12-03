@@ -1,5 +1,6 @@
 import { ENEMIES } from '../data';
 import type { Entity } from '../entity';
+import { DT } from '../constants';
 import { quantize } from '../math';
 import type { World } from '../World';
 
@@ -45,6 +46,7 @@ export function aiSystem(world: World): void {
       const sign = d > keep + 1 ? 1 : d < keep - 1.5 ? -1 : 0;
       e.move.dir.x = quantize((dx / d) * sign);
       e.move.dir.z = quantize((dz / d) * sign);
+      steer(e);
       continue;
     }
 
@@ -55,6 +57,7 @@ export function aiSystem(world: World): void {
     }
     e.move.dir.x = quantize(dx / d);
     e.move.dir.z = quantize(dz / d);
+    steer(e);
   }
 }
 
@@ -72,4 +75,40 @@ function startWindup(world: World, e: Entity, dx: number, dz: number): void {
     facing: e.facing,
     telegraph: a.telegraph,
   });
+}
+
+const STUCK_CHECK_TICKS = 10;
+const DETOUR_TICKS = 36;
+const DETOUR_ANGLE = 1.2; // ~70 deg off the direct line
+
+/**
+ * Cheap obstacle handling: statics already make bodies slide (collision pass).
+ * When a chaser keeps pushing but barely moves (wall straight ahead, concave
+ * corner, shore), it swings ~70 deg to one side for a moment, then tries the
+ * direct line again; every new stuck flips the side. No path search.
+ */
+function steer(e: Entity): void {
+  const dx = e.move.dir.x, dz = e.move.dir.z;
+  if (dx === 0 && dz === 0) return;
+  const n = (e.nav ??= { x: e.pos.x, z: e.pos.z, t: 0, detour: 0, sign: e.id % 2 ? 1 : -1 });
+  if (n.detour > 0) {
+    n.detour--;
+    const a = n.sign * DETOUR_ANGLE, c = Math.cos(a), s = Math.sin(a);
+    e.move.dir.x = quantize(dx * c - dz * s);
+    e.move.dir.z = quantize(dx * s + dz * c);
+    n.x = e.pos.x;
+    n.z = e.pos.z;
+    n.t = 0;
+    return;
+  }
+  if (++n.t >= STUCK_CHECK_TICKS) {
+    const moved = Math.hypot(e.pos.x - n.x, e.pos.z - n.z);
+    if (moved < e.moveSpeed * STUCK_CHECK_TICKS * DT * 0.3) {
+      n.detour = DETOUR_TICKS;
+      n.sign = -n.sign;
+    }
+    n.x = e.pos.x;
+    n.z = e.pos.z;
+    n.t = 0;
+  }
 }

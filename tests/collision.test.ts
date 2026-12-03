@@ -1,0 +1,161 @@
+// Static collision (2c): trees/rocks/houses/fences block and slide, water blocks, bridges walk,
+// closed road ends and the world border hold, enemies get around a house. Needs public/world/meadow.json (npm run world).
+import { readFileSync } from 'node:fs';
+import { DEFAULT_LOADOUT, TERRAIN, WORLD } from '../src/sim/data';
+import { Simulation } from '../src/sim/Simulation';
+import { World } from '../src/sim/World';
+import type { WorldLayout } from '../src/world/layout';
+
+const layout = JSON.parse(readFileSync(new URL('../public/world/meadow.json', import.meta.url), 'utf8')) as WorldLayout;
+const fail = (m: string): never => {
+  console.log('collision FAIL:', m);
+  process.exit(1);
+};
+const ok = (c: boolean, m: string) => {
+  console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`);
+  if (!c) process.exit(1);
+};
+
+function make(x: number, z: number, seed = 1) {
+  const world = new World(seed);
+  world.halfSize = WORLD.halfSize;
+  world.walkHalf = WORLD.walkHalf ?? WORLD.halfSize;
+  world.setColliders(layout.colliders);
+  const p = world.spawnPlayer(DEFAULT_LOADOUT, x, z);
+  return { world, p, sim: new Simulation(world) };
+}
+/** Walk in direction (dx, dz) for `sec` seconds; calls `each` every tick. */
+function walk(t: ReturnType<typeof make>, dx: number, dz: number, sec: number, each?: () => void) {
+  const l = Math.hypot(dx, dz);
+  for (let i = 0; i < sec * 30; i++) {
+    t.sim.enqueue({ type: 'MoveDir', entityId: t.p.id, x: dx / l, z: dz / l });
+    t.sim.step();
+    each?.();
+  }
+}
+
+const g = make(0, 0).world.statics!;
+ok(g.count > 500, `${g.count} static shapes loaded (${layout.colliders.circles.length / 3} circles, ${layout.colliders.boxes.length / 6} boxes)`);
+
+// 1) Random walks across the whole map: never inside a collider, never in water, never outside the border.
+{
+  const t = make(0, 0, 3);
+  let bad = 0, travelled = 0, lastX = 0, lastZ = 0;
+  for (let leg = 0; leg < 60; leg++) {
+    const a = t.world.rng.range(0, Math.PI * 2);
+    walk(t, Math.cos(a), Math.sin(a), 6, () => {
+      const { x, z } = t.p.pos;
+      if (g.hits(x, z, t.p.radius - 0.06) || TERRAIN.isWater(x, z) || Math.abs(x) > t.world.walkHalf || Math.abs(z) > t.world.walkHalf) bad++;
+      travelled += Math.hypot(x - lastX, z - lastZ);
+      lastX = x;
+      lastZ = z;
+    });
+  }
+  ok(bad === 0, `60 random 6 s legs: ${bad} illegal ticks, ${travelled.toFixed(0)} u walked`);
+}
+
+// 2) Every house / well / large rock: walking straight into its centre from 12 u away stops outside it.
+{
+  let n = 0;
+  const places = (WORLD as unknown as { theme: string }).theme ? [] : [];
+  void places;
+  const b = g.boxes;
+  for (let i = 0; i < b.length; i += 6) {
+    if (b[i + 2] < 1.2 || b[i + 3] < 1.2) continue; // houses only (gate walls are huge, skip those at the border)
+    if (Math.abs(b[i]) > 130 || Math.abs(b[i + 1]) > 130) continue;
+    const ang = 0.7 + n;
+    const t = make(b[i] + Math.cos(ang) * 12, b[i + 1] + Math.sin(ang) * 12, 5);
+    walk(t, -Math.cos(ang), -Math.sin(ang), 8);
+    const d = Math.hypot(t.p.pos.x - b[i], t.p.pos.z - b[i + 1]);
+    if (d < 1.5 || g.hits(t.p.pos.x, t.p.pos.z, t.p.radius - 0.06)) fail(`walked into box at (${b[i]}, ${b[i + 1]}), d=${d.toFixed(2)}`);
+    n++;
+  }
+  ok(n >= 4, `${n} houses/long boxes: golem stops outside`);
+}
+
+// 3) Sliding: run diagonally into the village fence (rail at x ≈ 28.7): lateral progress continues.
+{
+  const t = make(24, -26, 5);
+  walk(t, 1, 0.5, 3); // fence rail sits at x ≈ 28.7 (model offset 0.465 x scale 2.6)
+  ok(t.p.pos.x < 28.4 && t.p.pos.z > -26 + 2, `fence: blocked at x=${t.p.pos.x.toFixed(2)} but slid along it to z=${t.p.pos.z.toFixed(2)}`);
+}
+
+// 4) Water: pond and brook block, the bridge is walkable end to end.
+{
+  const pond = WORLD.terrain.ponds[0];
+  const t = make(pond.x + 14, pond.z, 5);
+  walk(t, -1, 0, 8);
+  ok(!TERRAIN.isWater(t.p.pos.x, t.p.pos.z) && Math.hypot(t.p.pos.x - pond.x, t.p.pos.z - pond.z) > pond.radius * 0.7, `pond: golem stops at the shore (${Math.hypot(t.p.pos.x - pond.x, t.p.pos.z - pond.z).toFixed(1)} u from centre)`);
+  const br = TERRAIN.bridges[0];
+  const ax = -br.dz, az = br.dx; // river-ish side direction: perpendicular to the road
+  // across the river away from the bridge: starts 10 u from the bridge along the bank, walks into the water
+  const rv = TERRAIN.rivers[0];
+  let idx = 0, best = Infinity;
+  for (let i = 0; i < rv.xs.length; i++) {
+    const d = Math.hypot(rv.xs[i] - br.x, rv.zs[i] - br.z);
+    if (d > 14 && d < best) { best = d; idx = i; }
+  }
+  const tx = rv.xs[idx], tz = rv.zs[idx];
+  const t2 = make(tx + ax * 8, tz + az * 8, 5);
+  walk(t2, -ax, -az, 10);
+  ok(!TERRAIN.isWater(t2.p.pos.x, t2.p.pos.z), `brook: walking into the water stops at the bank`);
+  // bridge: from 9 u before to 9 u after, along the road
+  const t3 = make(br.x - br.dx * 9, br.z - br.dz * 9, 5);
+  walk(t3, br.dx, br.dz, 7);
+  const along = (t3.p.pos.x - br.x) * br.dx + (t3.p.pos.z - br.z) * br.dz;
+  ok(along > br.halfLen + 1, `bridge: crossed (ends ${along.toFixed(1)} u past the middle, deck half length ${br.halfLen.toFixed(1)})`);
+}
+
+// 5) Closed road ends + border.
+{
+  for (const r of TERRAIN.roads) {
+    const n = r.xs.length;
+    const ex = r.xs[n - 1], ez = r.zs[n - 1];
+    const dx0 = ex - r.xs[n - 6], dz0 = ez - r.zs[n - 6];
+    const dl = Math.hypot(dx0, dz0);
+    const t = make(r.xs[n - 7], r.zs[n - 7], 5);
+    walk(t, dx0 / dl, dz0 / dl, 14);
+    const beyond = (t.p.pos.x - ex) * (dx0 / dl) + (t.p.pos.z - ez) * (dz0 / dl);
+    ok(beyond < 1.0 && Math.max(Math.abs(t.p.pos.x), Math.abs(t.p.pos.z)) <= t.world.walkHalf, `road ${r.id}: closed end holds (stopped ${beyond.toFixed(2)} u past the road end)`);
+  }
+  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const t = make(0, 0, 9);
+    walk(t, dx + dz * 0.0, dz, 40);
+    ok(Math.max(Math.abs(t.p.pos.x), Math.abs(t.p.pos.z)) <= t.world.walkHalf - t.p.radius + 1e-6, `border (${dx},${dz}): stopped at ${Math.max(Math.abs(t.p.pos.x), Math.abs(t.p.pos.z)).toFixed(2)} <= ${t.world.walkHalf - t.p.radius}`);
+  }
+}
+
+// 6) Enemy behind a house reaches the player (detour), a spawn inside water is moved to dry land.
+{
+  const b = g.boxes;
+  let hi = -1;
+  for (let i = 0; i < b.length; i += 6) if (b[i + 2] > 1.2 && b[i + 3] > 2.5 && Math.abs(b[i]) < 100 && Math.abs(b[i + 1]) < 100) { hi = i; break; }
+  if (hi < 0) fail('no house box found');
+  const [cx, cz, , hd, c, s] = [b[hi], b[hi + 1], b[hi + 2], b[hi + 3], b[hi + 4], b[hi + 5]];
+  const t = make(cx - s * (hd + 4), cz + c * (hd + 4), 7); // player on one end of the house
+  t.p.hp = t.p.maxHp = 1e9;
+  const e = t.world.spawnEnemy('minion', cx + s * (hd + 4), cz - c * (hd + 4)); // enemy on the other end
+  e.spawnTicks = 0;
+  let reached = -1;
+  for (let i = 0; i < 30 * 25 && reached < 0; i++) {
+    t.sim.step();
+    if (Math.hypot(e.pos.x - t.p.pos.x, e.pos.z - t.p.pos.z) < 2.2) reached = i;
+  }
+  ok(reached >= 0, `enemy gets around a house to the player (${reached >= 0 ? (reached / 30).toFixed(1) + ' s' : 'never'})`);
+  const pond = WORLD.terrain.ponds[0];
+  const t2 = make(0, 0, 7);
+  const w = t2.world.spawnEnemy('minion', pond.x, pond.z);
+  t2.sim.step();
+  ok(!TERRAIN.isWater(w.pos.x, w.pos.z), 'enemy spawned in the pond is moved to dry land');
+}
+
+// 7) Determinism with collisions.
+{
+  const run = () => {
+    const t = make(0, 0, 11);
+    for (let leg = 0; leg < 10; leg++) walk(t, Math.cos(leg * 1.3), Math.sin(leg * 1.3), 5);
+    return `${t.p.pos.x},${t.p.pos.z}`;
+  };
+  ok(run() === run(), 'deterministic');
+}
+console.log('collision: ok');

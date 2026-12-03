@@ -89,12 +89,11 @@ export class UiLayout {
     this.apply();
   }
 
-  /** Forget a custom position (used when the joystick side setting changes). */
-  clearPosition(id: UiId): void {
+  /** Mirror a custom position horizontally (joystick side switch). Default positions follow the setting on their own. Size/opacity untouched. */
+  mirrorX(id: UiId): void {
     const it = this.items[id];
-    if (!it) return;
-    delete it.x;
-    delete it.y;
+    if (!it || it.x === undefined) return;
+    it.x = 1 - it.x;
     this.apply();
     this.save();
   }

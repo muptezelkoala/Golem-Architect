@@ -65,6 +65,8 @@ export interface WorldDef {
   theme: string;
   /** Walkable square half size (world units). */
   halfSize: number;
+  /** Walkable limit (<= halfSize): where closed road ends / the world border stop movement. */
+  walkHalf?: number;
   spawn: { x: number; z: number };
   respawn: { x: number; z: number };
   respawnDelay: number;

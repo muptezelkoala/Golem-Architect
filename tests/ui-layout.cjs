@@ -41,6 +41,17 @@ const { chromium } = require('playwright');
   const jw = await p.evaluate(() => parseFloat(document.querySelector('.joy-base').style.width));
   ok(Math.abs(jw / 800 - 0.31) < 0.01, `joystick varsayılan çap kısa kenarın %${(jw / 8).toFixed(0)}'i (eski %22)`);
 
+  // --- Joystick side switch mirrors a custom position (and keeps other buttons / size)
+  await p.evaluate(() => { localStorage.setItem('golem.ui-layout', JSON.stringify({ v: 1, items: { joystick: { x: 0.3, y: 0.6, scale: 1.2 }, attack: { x: 0.8, y: 0.7 } } })); });
+  await p.reload(); await p.waitForTimeout(4000);
+  await p.locator('.screen.active [data-act="settings"], [data-screen="main"].active [data-act="settings"]').first().tap(); await p.waitForTimeout(400);
+  await p.locator('#joy-side [data-v="right"]').tap(); await p.waitForTimeout(400);
+  const ly = await p.evaluate(() => JSON.parse(localStorage.getItem('golem.ui-layout')));
+  ok(ly.items.joystick && Math.abs(ly.items.joystick.x - 0.7) < 1e-6 && ly.items.joystick.y === 0.6 && ly.items.joystick.scale === 1.2 && ly.items.attack.x === 0.8, `sol/sağ: özel konum aynalandı, sıfırlanmadı (${JSON.stringify(ly.items.joystick)})`);
+  await p.locator('#joy-side [data-v="left"]').tap(); await p.waitForTimeout(300);
+  await p.evaluate(() => localStorage.removeItem('golem.ui-layout'));
+  await p.reload(); await p.waitForTimeout(4000);
+
   // --- Multitouch: hold joystick, tap skill1 with another finger
   await p.evaluate(() => document.querySelector('[data-act="back"]')?.click());
   await p.waitForTimeout(300);

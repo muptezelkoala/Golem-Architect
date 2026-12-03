@@ -8,6 +8,8 @@ import { UiLayout, type UiId } from '../ui/UiLayout';
 const INV_SQRT2 = Math.SQRT1_2;
 /** sin of the isometric camera pitch (atan(1/√2) ≈ 35.26°), see IsoCamera. */
 const ISO_PITCH_SIN = Math.sin(Math.atan(Math.SQRT1_2));
+/** Screen speed as a fraction of the old horizontal speed; same in every direction. */
+const ISO_SCREEN_SPEED = 0.8;
 
 /**
  * Touch controls -> Commands. Left: fixed joystick. Right: action cluster.
@@ -65,26 +67,23 @@ export class TouchInput {
     if (id === null) return;
     const jx = this.joystick.x;
     const jy = this.joystick.y;
-    // Quantize so tiny finger jitter doesn't spam commands (matters for netcode).
-    // Screen-space stick -> world direction (a pure rotation, so the length,
-    // i.e. the speed, is the same for every direction).
-    // The iso camera foreshortens the ground vertically by sin(pitch), so a
-    // stick pointing 45° on screen needs a steeper world direction for the
-    // golem to visibly move where the thumb points. Direction comes from the
-    // un-foreshortened vector; speed (length) comes from the stick alone.
+    // Stick (screen space) -> world velocity so the golem moves at the SAME
+    // speed on screen in every direction. The iso camera foreshortens the
+    // ground vertically by sin(pitch), so world speed must grow toward the
+    // screen-vertical axes (up to 1/sin(pitch) = 1.73x). Overall scale
+    // ISO_SCREEN_SPEED keeps the world speed range sane (0.8x .. 1.39x).
     const stick = Math.min(1, Math.hypot(jx, jy));
-    const sy = jy / ISO_PITCH_SIN;
-    let x = (jx - sy) * INV_SQRT2;
-    let z = (-jx - sy) * INV_SQRT2;
-    const len = Math.hypot(x, z);
-    if (len > 0) {
-      x = (x / len) * stick;
-      z = (z / len) * stick;
-    }
-    const mag = Math.hypot(x, z);
-    // Quantize the direction (to limit command spam) but keep the exact
-    // magnitude, so quantization never changes speed per direction.
-    if (mag > 0) {
+    let x = 0;
+    let z = 0;
+    if (stick > 0) {
+      const sy = jy / ISO_PITCH_SIN;
+      const wx = (jx - sy) * INV_SQRT2;
+      const wz = (-jx - sy) * INV_SQRT2;
+      const k = (stick * ISO_SCREEN_SPEED) / Math.hypot(jx, jy);
+      x = wx * k;
+      z = wz * k;
+      // Quantize the direction (to limit command spam), keep exact magnitude.
+      const mag = Math.hypot(x, z);
       const ang = Math.round(Math.atan2(z, x) / (Math.PI / 64)) * (Math.PI / 64);
       const q = Math.round(mag * 100) / 100;
       x = Math.round(Math.cos(ang) * q * 1000) / 1000;

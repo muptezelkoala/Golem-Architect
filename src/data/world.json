@@ -1,6 +1,7 @@
 {
   "theme": "meadow",
   "halfSize": 150,
+  "walkHalf": 137,
   "spawn": {
     "x": 0,
     "z": 0

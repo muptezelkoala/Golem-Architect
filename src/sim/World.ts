@@ -1,5 +1,5 @@
 import type { Command } from './commands';
-import { ARENA_HALF_SIZE, DODGE, TICK_RATE } from './constants';
+import { ARENA_HALF_SIZE, DODGE, MOVE_DIR_MAX, TICK_RATE } from './constants';
 import { computeStats, ENEMIES, TERRAIN, type Loadout } from './data';
 import type { Entity, EntityId, Team } from './entity';
 import type { SimEvent } from './events';
@@ -7,11 +7,15 @@ import { clamp, quantize } from './math';
 import { Rng } from './rng';
 import { aiSystem } from './systems/ai';
 import { applyAttackCommand, applySkillCommand, attackSystem, projectileSystem } from './systems/combat';
+import { collisionSystem } from './systems/collision';
 import { movementSystem, separationSystem } from './systems/movement';
+import { StaticGrid } from './collision';
+import type { StaticColliders } from '../world/colliders';
 
 export interface WorldSnapshot {
   version: 4;
   halfSize: number;
+  walkHalf?: number;
   tick: number;
   nextId: number;
   rngState: number;
@@ -34,6 +38,38 @@ export class World {
   readonly rng: Rng;
   /** Walkable square: |x|, |z| <= halfSize (from world data). */
   halfSize = ARENA_HALF_SIZE;
+  /** Movement limit (<= halfSize): closed road ends / world border. 0 = same as halfSize. */
+  private walkLimit = 0;
+  /** Static colliders (trees, rocks, houses...); null = nothing collides. Not part of snapshots: set from the baked layout. */
+  statics: StaticGrid | null = null;
+  /** Optional timing of the collision pass (stress test). */
+  profile: { ms: number; max: number; ticks: number } | null = null;
+  /** Last collision-resolved position per body (water slide); derived state, not serialized. */
+  readonly lastSafe = new Map<EntityId, { x: number; z: number }>();
+  get walkHalf(): number {
+    return this.walkLimit > 0 ? Math.min(this.walkLimit, this.halfSize) : this.halfSize;
+  }
+  set walkHalf(v: number) {
+    this.walkLimit = v;
+  }
+
+  setColliders(c: StaticColliders | null): void {
+    this.statics = c ? new StaticGrid(c) : null;
+  }
+
+  /** Nearest spot to (x, z) that is dry and free of statics (spiral search). */
+  nearestDry(x: number, z: number, r: number): { x: number; z: number } {
+    const dry = (px: number, pz: number) => !TERRAIN.isWater(px, pz) && !(this.statics?.hits(px, pz, r) ?? false);
+    if (dry(x, z)) return { x, z };
+    for (let ring = 1; ring <= 20; ring++)
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * Math.PI * 2;
+        const px = x + Math.cos(a) * ring, pz = z + Math.sin(a) * ring;
+        if (Math.abs(px) < this.walkHalf - r && Math.abs(pz) < this.walkHalf - r && dry(px, pz)) return { x: px, z: pz };
+      }
+    return { x, z };
+  }
+
   /** Events produced by the most recent step(). */
   events: SimEvent[] = [];
 
@@ -164,6 +200,7 @@ export class World {
 
   despawn(id: EntityId): void {
     this.entities.delete(id);
+    this.lastSafe.delete(id);
   }
 
   get(id: EntityId): Entity | undefined {
@@ -181,8 +218,16 @@ export class World {
     aiSystem(this);
     attackSystem(this);
     projectileSystem(this);
-    movementSystem(this.entities.values(), this.halfSize);
+    movementSystem(this.entities.values(), this.walkHalf);
     separationSystem(this);
+    if (this.profile) {
+      const t0 = performance.now();
+      collisionSystem(this);
+      const dt = performance.now() - t0;
+      this.profile.ms += dt;
+      this.profile.max = Math.max(this.profile.max, dt);
+      this.profile.ticks++;
+    } else collisionSystem(this);
     this.groundSystem();
     this.cleanup();
     this.tick++;
@@ -198,7 +243,10 @@ export class World {
       if (e.spawnTicks > 0) e.spawnTicks--;
       if (e.deadTicks > 0) {
         e.deadTicks++;
-        if (e.kind === 'enemy' && e.deadTicks > CORPSE_TICKS) this.entities.delete(e.id);
+        if (e.kind === 'enemy' && e.deadTicks > CORPSE_TICKS) {
+          this.entities.delete(e.id);
+          this.lastSafe.delete(e.id);
+        }
       }
     }
   }
@@ -223,16 +271,16 @@ export class World {
     if (!e || e.deadTicks > 0) return;
     switch (c.type) {
       case 'MoveTo': {
-        const lim = this.halfSize - e.radius;
+        const lim = this.walkHalf - e.radius;
         e.move.target.x = clamp(c.x, -lim, lim);
         e.move.target.z = clamp(c.z, -lim, lim);
         e.move.active = true;
         break;
       }
       case 'MoveDir': {
-        // Clamp to unit length so a modified client can't move faster.
+        // Clamp so a modified client can't move faster (iso input may exceed 1, see MOVE_DIR_MAX).
         const len = Math.sqrt(c.x * c.x + c.z * c.z);
-        const k = len > 1 ? 1 / len : 1;
+        const k = len > MOVE_DIR_MAX ? MOVE_DIR_MAX / len : 1;
         e.move.dir.x = quantize(c.x * k);
         e.move.dir.z = quantize(c.z * k);
         break;
@@ -278,6 +326,7 @@ export class World {
     return {
       version: 4,
       halfSize: this.halfSize,
+      walkHalf: this.walkLimit,
       tick: this.tick,
       nextId: this.nextId,
       rngState: this.rng.state,
@@ -291,6 +340,7 @@ export class World {
     w.nextId = s.nextId;
     w.rng.state = s.rngState;
     w.halfSize = s.halfSize;
+    w.walkHalf = s.walkHalf ?? 0;
     for (const e of structuredClone(s.entities)) w.entities.set(e.id, e);
     return w;
   }

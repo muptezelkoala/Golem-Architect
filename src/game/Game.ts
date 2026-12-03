@@ -78,7 +78,7 @@ export class Game {
       onEditLayout: () => this.startLayoutEdit(),
       onSettingsChanged: () => {
         saveSettings(this.settings);
-        if (this.input && this.settings.joystickSide !== this.lastJoySide) this.input.layout.clearPosition('joystick');
+        if (this.input && this.settings.joystickSide !== this.lastJoySide) this.input.layout.mirrorX('joystick');
         this.lastJoySide = this.settings.joystickSide;
         this.input?.layout.apply();
         if (this.loop) this.loop.cap30 = this.settings.fps30;
@@ -160,6 +160,7 @@ export class Game {
     try {
       const layout = await loadLayout(layoutName);
       const world = makeWorld();
+      world.setColliders(layout.colliders ?? null);
       const p = [...world.entities.values()].find((e) => e.kind === 'player')!;
       this.playerId = p.id;
       this.sim = new Simulation(world);
@@ -192,6 +193,7 @@ export class Game {
     void this.enterWorld('meadow', () => {
       const world = new World((Date.now() & 0x7fffffff) | 1);
       world.halfSize = WORLD.halfSize;
+      world.walkHalf = WORLD.walkHalf ?? WORLD.halfSize;
       world.spawnPlayer(this.loadout, WORLD.spawn.x, WORLD.spawn.z);
       world.spawnEncounters(WORLD.encounters);
       return world;
@@ -203,6 +205,8 @@ export class Game {
     void this.enterWorld('meadow_stress', () => {
       const world = new World(424242);
       world.halfSize = STRESS.halfSize;
+      world.walkHalf = STRESS.halfSize;
+      world.profile = { ms: 0, max: 0, ticks: 0 };
       world.spawnPlayer(this.loadout);
       return world;
     }, true);
@@ -220,6 +224,7 @@ export class Game {
         '30 FPS sınırı': this.settings.fps30 ? 'açık' : 'kapalı',
         'Düşman sayısı': STRESS.enemies,
         Arazi: 'tepe + yol + dere + köprü, 200×200, 3× ağaç/çim',
+        Çarpışma: collisionInfo(this.sim?.world),
         Sürüm: `v${__APP_VERSION__} · ${__BUILD_ID__}`,
         ...deviceInfo(r.renderer.domElement, r.renderer.getContext()),
       },
@@ -429,4 +434,11 @@ export class Game {
         break;
     }
   }
+}
+
+/** Stress report line: static count and the cost of the collision pass per tick. */
+function collisionInfo(w: World | undefined): string {
+  const pr = w?.profile;
+  if (!w || !pr || pr.ticks === 0) return '-';
+  return `${w.statics?.count ?? 0} şekil · tick başına ort ${(pr.ms / pr.ticks).toFixed(3)} ms, en uzun ${pr.max.toFixed(2)} ms`;
 }

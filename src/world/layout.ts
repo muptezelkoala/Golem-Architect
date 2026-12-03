@@ -2,6 +2,7 @@
 // (tools/world/bake.ts) and writes per-chunk instance lists that the runtime
 // chunk system turns into geometry inside Web Workers.
 import { Rng } from '../sim/rng';
+import type { StaticColliders } from './colliders';
 import { pondLevel, pondRadius, type PondDef, type Terrain } from './terrain';
 
 export { pondRadius };
@@ -90,6 +91,8 @@ export interface WorldLayout {
   chunks: Record<string, number[]>;
   glows: Glow[];
   water: PondDef[];
+  /** Static collision (read by the simulation, see src/sim/collision.ts). */
+  colliders: StaticColliders;
   stats: { instances: number; chunks: number };
 }
 
@@ -116,12 +119,14 @@ function roadMargin(id: string): number {
  * hand placements, and blocked-road "closed region" gates at the map edge.
  * Every instance sits on the terrain (y from the height model).
  */
-export function generateLayout(theme: LayoutTheme, terrain: Terrain, opts: LayoutOptions): { instances: Instance[]; glows: Glow[] } {
+export function generateLayout(theme: LayoutTheme, terrain: Terrain, opts: LayoutOptions): { instances: Instance[]; glows: Glow[]; extraBoxes: number[] } {
   const { halfSize, seed = 1337, mul = 1, uniformHalf = 0 } = opts;
   const uniform = uniformHalf > 0;
   const rng = new Rng(seed);
   const out: Instance[] = [];
   const glows: Glow[] = [];
+  /** Invisible collision boxes (gate walls): x,z,hw,hd,c,s. */
+  const extraBoxes: number[] = [];
   const add = (model: string, t: { x: number; z: number; rot: number; scale: number; y?: number; tiltX?: number; tiltZ?: number }, shadow?: number, rank?: number) => {
     const y = t.y ?? terrain.heightAt(t.x, t.z);
     out.push({
@@ -202,6 +207,9 @@ export function generateLayout(theme: LayoutTheme, terrain: Terrain, opts: Layou
     const px = -dz, pz = dx; // across the road
     const at = (along: number, across: number) => ({ x: ex + dx * along + px * across, z: ez + dz * along + pz * across });
     const yaw = Math.atan2(dx, dz);
+    // The closed end is a real wall: spans the road and meets the world border (walkHalf), so nobody slips around it.
+    const wall = at(1.2, 0);
+    extraBoxes.push(wall.x, wall.z, 9, 0.8, px, pz);
     const rock = (along: number, across: number, id: string, sc: number) => add(id, { ...at(along, across), rot: rng.range(0, 6.28), scale: sc }, 1.4, 0);
     if (kind === 'tree') {
       // A big tree lying across the road, with its crown on one side.
@@ -292,13 +300,13 @@ export function generateLayout(theme: LayoutTheme, terrain: Terrain, opts: Layou
       if (d.glow) glows.push({ x: t.x, y: terrain.heightAt(t.x, t.z) + d.glow.y * t.scale, z: t.z, color: d.glow.color, size: d.glow.size * t.scale });
     }
   }
-  return { instances: out, glows };
+  return { instances: out, glows, extraBoxes };
 }
 
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
 
 /** Group instances by chunk and pack them into flat number arrays. */
-export function packLayout(instances: Instance[], glows: Glow[], water: PondDef[], chunkSize: number, halfSize: number): WorldLayout {
+export function packLayout(instances: Instance[], glows: Glow[], water: PondDef[], colliders: StaticColliders, chunkSize: number, halfSize: number): WorldLayout {
   const models: string[] = [];
   const index = new Map<string, number>();
   const chunks: Record<string, number[]> = {};
@@ -312,5 +320,5 @@ export function packLayout(instances: Instance[], glows: Glow[], water: PondDef[
     const key = `${Math.floor(it.x / chunkSize)},${Math.floor(it.z / chunkSize)}`;
     (chunks[key] ??= []).push(m, r3(it.x), r3(it.z), r3(it.y), r3(it.rotY), r3(it.tiltX), r3(it.tiltZ), r3(it.scale), r3(it.bright), r3(it.warm), r3(it.shadow), r3(it.rank));
   }
-  return { version: 1, chunkSize, halfSize, models, chunks, glows, water, stats: { instances: instances.length, chunks: Object.keys(chunks).length } };
+  return { version: 1, chunkSize, halfSize, models, chunks, glows, water, colliders, stats: { instances: instances.length, chunks: Object.keys(chunks).length } };
 }

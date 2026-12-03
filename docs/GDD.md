@@ -35,8 +35,9 @@ Golem Architect, izometrik bakış açılı, açık dünyada geçen, RPG öğele
 - Dünya parça parça (chunk) yüklenir. Uzaktaki objeler basitleştirilir (LOD), görünmeyenler çizilmez.
 - Dünya verisi (bölgeler, köyler, NPC konumları, düşman alanları) data dosyalarında tanımlanır.
 - Arazi (2b): 300×300 çayır, alçak yumuşak tepeler ve çukurlar (yükseklik ±1,5 u, eğim < %25: izometrik görüşü kapatmaz), köyden çıkan 4 kıvrımlı toprak yol, göletle birleşen bir dere ve yolun dereyi geçtiği ahşap köprü. Köy, başlangıç noktası ve gölet çevresi düzlenir.
-- Kapalı bölge geçişleri: her yolun harita kenarındaki ucu bir engelle kapalıdır (devrilmiş ağaç, kaya yığını, kütük yığını); ötesi yoğun orman. Gerçek engelleme çarpışmayla (2c) gelir.
-- Ağaç, kaya, bina gibi objelerin çarpışması olur.
+- Kapalı bölge geçişleri: her yolun harita kenarındaki ucu bir engelle kapalıdır (devrilmiş ağaç, kaya yığını, kütük yığını); ötesi yoğun orman. Engelleme 2c'de yapıldı: her yol ucunda görünmez bir duvar + `walkHalf` sınırı (`world.json`).
+- Ağaç, kaya, bina, çit, kuyu, kütük çarpışır (daire/kutu, model başına `src/data/colliders.json`, bake'te dünya uzayına çevrilir, sim'de 8 u'luk ızgara). Gölet/dere yürünemez, köprü yürünür. Gövdeler engel kenarından kayar; düşman 10 tickte ilerleyemezse ~70° yana sapar (yol bulma yok).
+- Joystick hızı: ekranda her yönde aynıdır (iso kamera dikeyi 0,577 kısalttığı için dünya hızı dikey eksende 1,73× artar; ölçek 0,8 → dünya hızı 0,8×..1,39× `moveSpeed`).
 - Düşmanlar belirli alanlarda kamplar ve gruplar halinde bulunur. Öldürülünce belirli süre sonra yeniden doğarlar.
 - Haritada keşfedilmeyen alanlar kapalı görünür. Mini harita ve büyük harita ekranı olur.
 
