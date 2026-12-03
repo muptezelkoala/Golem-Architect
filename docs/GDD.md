@@ -105,6 +105,16 @@ Golem Architect, izometrik bakış açılı, açık dünyada geçen, RPG öğele
 - Ayarlarda "30 FPS sınırı" seçeneği bulunur.
 - Bu altyapı 2a adımında kurulur; 1. aşamada sadece mimari buna uygun tutulur.
 
+### Motor kararı ve karar kapısı
+- Motor: Three.js + kendi motorumuz + Capacitor ile devam ediliyor (Godot 4 değerlendirildi; bkz. aşağıdaki kapı).
+- 2a adımının **en başında**, chunk sistemi tamamlanmadan önce bir stres testi sahnesi kurulur:
+  - Yoğun ağaç ve çimen (açık dünyanın en kötü durumunu temsil eden yoğunluk).
+  - 30'dan fazla animasyonlu düşman.
+  - Sürekli chunk yükleme/kaldırma içeren bir koşu.
+- FPS, Samsung Galaxy Tab S10 FE'de hem açılışta hem 10 dakika oynadıktan sonra (ısınma etkisi) ölçülür.
+- Kapı: Orta kalitede 60 FPS tutulamıyorsa veya 30 FPS sınırıyla bile takılmalar oluyorsa Godot 4'e geçiş değerlendirilir.
+- Geçiş kararı en geç 4. aşamadan (köy, NPC, görev) önce verilir; sonrasında geçişin maliyeti çok artar.
+
 ## Geliştirme aşamaları
 1. Yeni görsel tarz
    - 1a. Aydınlık atmosfer: gökyüzü, sıcak güneş ışığı, açık sis; düz bir test çayırı.
@@ -112,7 +122,7 @@ Golem Architect, izometrik bakış açılı, açık dünyada geçen, RPG öğele
    - 1c. CC0 doğa asset paketlerinin seçimi ve asset hattına eklenmesi (APK boyutu raporu).
    - 1d. Rüzgarda sallanan çimen/ağaç shader'ı, su shader'ı.
 2. Açık dünya temeli
-   - 2a. Dünya veri formatı ve chunk ızgarası; chunk yükleme/kaldırma, worker havuzu, kare bütçeli GPU yükleme, dispose, 30 FPS sınırı.
+   - 2a. Önce stres testi sahnesi ve FPS ölçümü (motor karar kapısı). Ardından dünya veri formatı ve chunk ızgarası; chunk yükleme/kaldırma, worker havuzu, kare bütçeli GPU yükleme, dispose, 30 FPS sınırı.
    - 2b. Arazi: hafif tepeler, yollar, dereler.
    - 2c. Simülasyonda statik çarpışma (mekânsal ızgara).
    - 2d. Köy yerleşimi.
