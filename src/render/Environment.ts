@@ -32,7 +32,7 @@ export interface ThemeDef {
     inClearings?: boolean;
   }[];
   /** Hand-placed objects (village corners, landmarks). rot in degrees. */
-  placements?: { id: string; x: number; z: number; rot?: number; scale?: number; shadow?: number }[];
+  placements?: { id: string; x: number; z: number; rot?: number; scale?: number; shadow?: number; glow?: { color: string; size: number; y: number } }[];
   /** Circles kept free of random scatter. */
   clearings?: { x: number; z: number; r: number }[];
 }
@@ -319,7 +319,7 @@ export class Environment {
     const clearings = this.theme.clearings ?? [];
     const clear = (x: number, z: number) => clearings.every((c) => Math.hypot(x - c.x, z - c.z) > c.r);
     for (const pl of this.theme.placements ?? []) {
-      place(pl.id, [{ x: pl.x, z: pl.z, rot: ((pl.rot ?? 0) * Math.PI) / 180, scale: pl.scale ?? 1 }], undefined, pl.shadow);
+      place(pl.id, [{ x: pl.x, z: pl.z, rot: ((pl.rot ?? 0) * Math.PI) / 180, scale: pl.scale ?? 1 }], pl.glow, pl.shadow);
     }
 
     const inZone = (x: number, z: number, r0: number, r1: number) => {

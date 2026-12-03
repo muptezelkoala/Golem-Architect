@@ -270,6 +270,14 @@
             "h": 28,
             "s": 0.3,
             "l": 0.4
+          },
+          "topColor": {
+            "from": 0.8,
+            "color": [
+              1.0,
+              0.86,
+              0.5
+            ]
           }
         },
         {
@@ -348,7 +356,7 @@
               "rotY": 180
             },
             {
-              "file": "wall-wood-window-small.glb",
+              "file": "wall-wood-window-shutters.glb",
               "pos": [
                 0,
                 0,
@@ -372,7 +380,12 @@
                 1,
                 -0.5
               ],
-              "rotY": 90
+              "rotY": 90,
+              "greyTo": {
+                "h": 36,
+                "s": 0.28,
+                "l": 0.74
+              }
             },
             {
               "file": "roof-gable.glb",
@@ -381,7 +394,12 @@
                 1,
                 0.5
               ],
-              "rotY": 90
+              "rotY": 90,
+              "greyTo": {
+                "h": 36,
+                "s": 0.28,
+                "l": 0.74
+              }
             },
             {
               "file": "chimney.glb",
@@ -464,7 +482,7 @@
               "rotY": 0
             },
             {
-              "file": "wall-wood-window-small.glb",
+              "file": "wall-wood-window-shutters.glb",
               "pos": [
                 0,
                 1,
@@ -515,7 +533,12 @@
                 2,
                 -0.5
               ],
-              "rotY": 90
+              "rotY": 90,
+              "greyTo": {
+                "h": 36,
+                "s": 0.28,
+                "l": 0.74
+              }
             },
             {
               "file": "roof-gable.glb",
@@ -524,7 +547,12 @@
                 2,
                 0.5
               ],
-              "rotY": 90
+              "rotY": 90,
+              "greyTo": {
+                "h": 36,
+                "s": 0.28,
+                "l": 0.74
+              }
             },
             {
               "file": "chimney.glb",
@@ -544,7 +572,7 @@
           "height": 1.6,
           "parts": [
             {
-              "file": "wall-window-small.glb",
+              "file": "wall-window-shutters.glb",
               "pos": [
                 0,
                 0,
@@ -571,7 +599,7 @@
               "rotY": 0
             },
             {
-              "file": "wall-window-small.glb",
+              "file": "wall-window-shutters.glb",
               "pos": [
                 0,
                 0,
@@ -622,7 +650,12 @@
                 1,
                 -1.0
               ],
-              "rotY": 90
+              "rotY": 90,
+              "greyTo": {
+                "h": 36,
+                "s": 0.28,
+                "l": 0.74
+              }
             },
             {
               "file": "roof-gable.glb",
@@ -631,7 +664,12 @@
                 1,
                 0.0
               ],
-              "rotY": 90
+              "rotY": 90,
+              "greyTo": {
+                "h": 36,
+                "s": 0.28,
+                "l": 0.74
+              }
             },
             {
               "file": "roof-gable.glb",
@@ -640,7 +678,12 @@
                 1,
                 1.0
               ],
-              "rotY": 90
+              "rotY": 90,
+              "greyTo": {
+                "h": 36,
+                "s": 0.28,
+                "l": 0.74
+              }
             },
             {
               "file": "chimney.glb",
@@ -660,7 +703,7 @@
           "height": 1.6,
           "parts": [
             {
-              "file": "wall-wood-window-small.glb",
+              "file": "wall-wood-window-shutters.glb",
               "pos": [
                 0,
                 0,
@@ -720,7 +763,12 @@
                 1,
                 -0.5
               ],
-              "rotY": 90
+              "rotY": 90,
+              "greyTo": {
+                "h": 36,
+                "s": 0.28,
+                "l": 0.74
+              }
             },
             {
               "file": "roof-gable.glb",
@@ -729,7 +777,12 @@
                 1,
                 0.5
               ],
-              "rotY": 90
+              "rotY": 90,
+              "greyTo": {
+                "h": 36,
+                "s": 0.28,
+                "l": 0.74
+              }
             },
             {
               "file": "planks.glb",

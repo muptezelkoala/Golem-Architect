@@ -12,7 +12,7 @@ const sun = new THREE.DirectionalLight(0xfff0dc, 2.5); sun.position.set(10, 20, 
 const cols = Math.ceil(Math.sqrt(ids.length * 1.8)); const sp = 5;
 ids.forEach((id, i) => { const d = models.getDecor(id); if (!d) return; const m = new THREE.Mesh(d.geometry, models.decorMaterial);
   const bb = new THREE.Box3().setFromBufferAttribute(d.geometry.attributes.position); const s = 3.6 / Math.max(bb.max.y - bb.min.y, (bb.max.x - bb.min.x) * 0.7, 0.01);
-  m.scale.setScalar(s); m.position.set((i % cols) * sp, 0, Math.floor(i / cols) * sp); m.rotation.y = 0.6; scene.add(m); });
+  m.scale.setScalar(s); m.position.set((i % cols) * sp, 0, Math.floor(i / cols) * sp); m.rotation.y = 0.6 + Number(new URLSearchParams(location.search).get('rot') || 0); scene.add(m); });
 const w = cols * sp, h = Math.ceil(ids.length / cols) * sp;
 const cam = new THREE.OrthographicCamera(-w * 0.62, w * 0.62, h * 0.75, -h * 0.75, 0.1, 500);
 cam.position.set(w / 2 - sp / 2 + 30, 34, h / 2 - sp / 2 + 30); cam.lookAt(w / 2 - sp / 2, 1.5, h / 2 - sp / 2);

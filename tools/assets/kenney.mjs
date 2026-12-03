@@ -98,6 +98,12 @@ export function bakeVertexColors(doc, colormap, opts = {}) {
       const mat = prim.getMaterial();
       const factor = mat ? mat.getBaseColorFactor() : [1, 1, 1, 1];
       const useTex = !!(mat && mat.getBaseColorTexture() && colormap);
+      // Kenney kits shift UVs with KHR_texture_transform; apply it when sampling.
+      const tt = mat?.getBaseColorTextureInfo()?.getExtension('KHR_texture_transform');
+      const off = tt ? tt.getOffset() : [0, 0];
+      const scl = tt ? tt.getScale() : [1, 1];
+      const rot = tt ? tt.getRotation() : 0;
+      const cr = Math.cos(rot), sr = Math.sin(rot);
       const pos = prim.getAttribute('POSITION');
       const uv = prim.getAttribute('TEXCOORD_0');
       const n = pos.getCount();
@@ -110,10 +116,14 @@ export function bakeVertexColors(doc, colormap, opts = {}) {
         let c = [linearToSrgb(factor[0]), linearToSrgb(factor[1]), linearToSrgb(factor[2])];
         if (useTex && uv) {
           uv.getElement(i, t);
-          const s = sample(colormap, t[0], t[1]);
+          const su = t[0] * scl[0], sv = t[1] * scl[1];
+          const s = sample(colormap, off[0] + cr * su + sr * sv, off[1] - sr * su + cr * sv);
           c = [c[0] * s[0], c[1] * s[1], c[2] * s[2]];
         }
+        const neutralSrc = Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2]) < 0.16;
         c = pastel(c[0], c[1], c[2], opts);
+        // e.g. lantern glass: neutral parts above a height become a warm color.
+        if (opts.topColor && neutralSrc && (p[1] - minY) / span >= opts.topColor.from) c = [...opts.topColor.color];
         const hn = Math.min(1, Math.max(0, (p[1] - minY) / span));
         if (weather > 0) {
           // Light, natural weathering: a little soil splash at the base and
