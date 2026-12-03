@@ -11,7 +11,9 @@ export type Command =
   | { type: 'Stop'; entityId: EntityId }
   | { type: 'Attack'; entityId: EntityId; targetId: EntityId }
   | { type: 'UseSkill'; entityId: EntityId; slot: number; x?: number; z?: number }
-  | { type: 'Dodge'; entityId: EntityId };
+  | { type: 'Dodge'; entityId: EntityId }
+  /** Bring a dead player back at a location (full health). */
+  | { type: 'Respawn'; entityId: EntityId; x: number; z: number };
 
 export type CommandType = Command['type'];
 

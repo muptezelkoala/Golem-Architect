@@ -1,14 +1,13 @@
-import { computeStats, LIMBS, LIMBS_BY_ID, SLOTS, STAGES, type Loadout, type SlotId } from '../sim/data';
+import { computeStats, LIMBS, LIMBS_BY_ID, SLOTS, type Loadout, type SlotId } from '../sim/data';
 import type { Quality, Settings } from '../settings/Settings';
-import { ICONS, SLOT_ICONS } from './icons';
+import { SLOT_ICONS } from './icons';
 
-export type Screen = 'loading' | 'main' | 'stages' | 'golem' | 'settings' | 'pause' | 'result' | 'report' | 'none';
+export type Screen = 'loading' | 'main' | 'golem' | 'settings' | 'pause' | 'report' | 'none';
 
 export interface MenuCallbacks {
-  onPlayStage(stageId: string): void;
+  onPlay(): void;
   onResume(): void;
   onMainMenu(): void;
-  onRetry(): void;
   onStress(): void;
   onQuality(q: Quality): void;
   onSettingsChanged(): void;
@@ -30,9 +29,6 @@ const STAT_LABELS: Record<string, [string, (v: number) => string]> = {
   range: ['Menzil', (v) => v.toFixed(1)],
   dodgeCooldown: ['Atılma Bekleme', (v) => `${v.toFixed(1)}s`],
 };
-const THEME_ART: Record<string, string> = {
-  meadow: 'linear-gradient(135deg,#3f8f3a,#1d4a2a 55%,#3a7fb8)',
-};
 
 /** All menu screens. Plain DOM, big touch targets, rarity-colored frames. */
 export class Menus {
@@ -52,29 +48,13 @@ export class Menus {
           <div class="side-panel">
             <h1 class="logo" lang="en">Golem<br>Architect</h1>
             <p class="sub">Golemini inşa et. Savaş. Güçlen.</p>
-            <button class="big" data-act="stages">Oyna</button>
+            <button class="big" data-act="play">Oyna</button>
             <button class="big alt" data-act="golem">Golem</button>
             <button class="big alt" data-act="settings">Ayarlar</button>
             <button class="big alt stress-btn" data-act="stress">Stres Testi (geçici)</button>
             <p class="ver">v${__APP_VERSION__} · ${__BUILD_ID__}</p>
           </div>
           <p class="hint">Golemi döndürmek için sürükle</p>
-        </div>
-
-        <div class="screen side" data-screen="stages">
-          <div class="side-panel wide">
-            <div class="head"><button class="icon-btn" data-act="back">‹</button><h2>Stage Seç</h2></div>
-            <div class="stage-list">
-              ${STAGES.map(
-                (s, i) => `
-                <button class="stage-card ${s.locked ? 'locked' : ''}" data-stage="${s.id}" ${s.locked ? 'disabled' : ''} style="--art:${THEME_ART[s.theme] ?? THEME_ART.meadow}">
-                  <span class="num">${i + 1}</span>
-                  <span class="info"><b>${s.name}</b><small>${s.locked ? 'Kilitli · Yakında' : `${s.description} · ${s.waves.length} dalga`}</small></span>
-                  <span class="go">${s.locked ? ICONS.lock : '▶'}</span>
-                </button>`,
-              ).join('')}
-            </div>
-          </div>
         </div>
 
         <div class="screen side" data-screen="golem">
@@ -118,27 +98,18 @@ export class Menus {
           </div>
         </div>
 
-        <div class="screen center" data-screen="result">
-          <div class="panel result">
-            <h2 class="result-title"></h2>
-            <p class="result-sub"></p>
-            <button class="big" data-act="retry">Tekrar Oyna</button>
-            <button class="big alt" data-act="main">Ana Menü</button>
-          </div>
-        </div>
       </div>`,
     );
     this.root = parent.querySelector('#menus')!;
 
     const on = (act: string, fn: () => void) =>
       this.root.querySelectorAll(`[data-act="${act}"]`).forEach((b) => b.addEventListener('click', fn));
-    on('stages', () => this.push('stages'));
+    on('play', () => cb.onPlay());
     on('golem', () => this.push('golem'));
     on('settings', () => this.push('settings'));
     on('back', () => this.goBack());
     on('resume', () => cb.onResume());
     on('main', () => cb.onMainMenu());
-    on('retry', () => cb.onRetry());
     on('stress', () => cb.onStress());
     on('copy', () => {
       const ta = this.root.querySelector<HTMLTextAreaElement>('.report-text')!;
@@ -154,9 +125,6 @@ export class Menus {
         done();
       }) ?? (ta.select(), document.execCommand('copy'), done());
     });
-    this.root.querySelectorAll<HTMLButtonElement>('[data-stage]').forEach((b) =>
-      b.addEventListener('click', () => cb.onPlayStage(b.dataset.stage!)),
-    );
 
     this.root.querySelectorAll<HTMLButtonElement>('#quality button').forEach((b) =>
       b.addEventListener('click', () => {
@@ -219,14 +187,6 @@ export class Menus {
     p.querySelector('.report-title')!.textContent = pass ? 'Stres Testi: GEÇTİ' : 'Stres Testi: KALDI';
     p.querySelector<HTMLTextAreaElement>('.report-text')!.value = text;
     this.show('report');
-  }
-
-  showResult(win: boolean, detail: string): void {
-    const p = this.root.querySelector('.result')!;
-    p.classList.toggle('win', win);
-    p.querySelector('.result-title')!.textContent = win ? 'Stage Temizlendi!' : 'Golem Parçalandı';
-    p.querySelector('.result-sub')!.textContent = detail;
-    this.show('result');
   }
 
   /** Character screen: 6 slots with rarity frames + total stats. */

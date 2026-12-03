@@ -8,15 +8,13 @@ import { Rng } from './rng';
 import { aiSystem } from './systems/ai';
 import { applyAttackCommand, applySkillCommand, attackSystem, projectileSystem } from './systems/combat';
 import { movementSystem, separationSystem } from './systems/movement';
-import { createStageState, stageSystem, type StageState } from './systems/stage';
 
 export interface WorldSnapshot {
-  version: 2;
+  version: 3;
   tick: number;
   nextId: number;
   rngState: number;
   entities: Entity[];
-  stage: StageState | null;
 }
 
 /** Ticks a dead enemy stays in the world (death animation), then it is removed. */
@@ -33,7 +31,6 @@ export class World {
   private nextId = 1;
   readonly entities = new Map<EntityId, Entity>();
   readonly rng: Rng;
-  stage: StageState | null = null;
   /** Events produced by the most recent step(). */
   events: SimEvent[] = [];
 
@@ -151,8 +148,14 @@ export class World {
     return e;
   }
 
-  startStage(stageId: string): void {
-    this.stage = createStageState(stageId);
+  /** Spawn the world's fixed encounter packs (temporary until camps in 3a). */
+  spawnEncounters(list: readonly { enemy: string; x: number; z: number; count: number; spread: number }[]): void {
+    for (const g of list)
+      for (let i = 0; i < g.count; i++) {
+        const a = (i / Math.max(1, g.count)) * Math.PI * 2;
+        const e = this.spawnEnemy(g.enemy, quantize(g.x + Math.cos(a) * g.spread), quantize(g.z + Math.sin(a) * g.spread));
+        e.spawnTicks = 0;
+      }
   }
 
   despawn(id: EntityId): void {
@@ -171,7 +174,6 @@ export class World {
   step(commands: readonly Command[]): void {
     this.events = [];
     for (const c of commands) this.apply(c);
-    stageSystem(this);
     aiSystem(this);
     attackSystem(this);
     projectileSystem(this);
@@ -193,6 +195,20 @@ export class World {
 
   private apply(c: Command): void {
     const e = this.entities.get(c.entityId);
+    if (c.type === 'Respawn') {
+      if (e && e.kind === 'player' && e.deadTicks > 0) {
+        e.deadTicks = 0;
+        e.hp = e.maxHp;
+        e.pos.x = c.x;
+        e.pos.z = c.z;
+        e.move.dir.x = e.move.dir.z = 0;
+        e.move.active = false;
+        e.attack.windupTicks = 0;
+        e.dodge.activeTicks = 0;
+        this.events.push({ type: 'respawn', id: e.id, x: c.x, z: c.z });
+      }
+      return;
+    }
     if (!e || e.deadTicks > 0) return;
     switch (c.type) {
       case 'MoveTo': {
@@ -249,12 +265,11 @@ export class World {
 
   serialize(): WorldSnapshot {
     return {
-      version: 2,
+      version: 3,
       tick: this.tick,
       nextId: this.nextId,
       rngState: this.rng.state,
       entities: structuredClone([...this.entities.values()]),
-      stage: structuredClone(this.stage),
     };
   }
 
@@ -263,7 +278,6 @@ export class World {
     w.tick = s.tick;
     w.nextId = s.nextId;
     w.rng.state = s.rngState;
-    w.stage = structuredClone(s.stage);
     for (const e of structuredClone(s.entities)) w.entities.set(e.id, e);
     return w;
   }

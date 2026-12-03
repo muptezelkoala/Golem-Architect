@@ -1,12 +1,11 @@
 import { ICONS } from './icons';
 
-/** In-run HUD: stylized HP bar, wave counter, banners, stats. */
+/** In-run HUD: stylized HP bar, banners, stats. */
 export class Hud {
   readonly root: HTMLElement;
   private hpFill: HTMLElement;
   private hpTrail: HTMLElement;
   private hpText: HTMLElement;
-  private wave: HTMLElement;
   private banner: HTMLElement;
   readonly stats: HTMLElement;
   private shown = '';
@@ -21,7 +20,6 @@ export class Hud {
            <div class="hp-icon">${ICONS.heart}</div>
            <div class="hp-bar"><div class="hp-trail"></div><div class="hp-fill"></div><div class="hp-shine"></div><span class="hp-text"></span></div>
          </div>
-         <div id="wave"></div>
          <div id="stats"></div>
          <div id="banner"></div>
          <div id="stress" class="hidden"></div>
@@ -32,7 +30,6 @@ export class Hud {
     this.hpFill = this.root.querySelector('.hp-fill')!;
     this.hpTrail = this.root.querySelector('.hp-trail')!;
     this.hpText = this.root.querySelector('.hp-text')!;
-    this.wave = this.root.querySelector('#wave')!;
     this.banner = this.root.querySelector('#banner')!;
     this.stats = this.root.querySelector('#stats')!;
     this.root.querySelector('#btn-pause')!.addEventListener('click', onPause);
@@ -70,10 +67,6 @@ export class Hud {
     this.hpTrail.style.transform = `scaleX(${this.trail})`;
     this.hpText.textContent = `${Math.ceil(hp)} / ${max}`;
     this.root.querySelector('#hp')!.classList.toggle('low', k < 0.3);
-  }
-
-  setWave(index: number, total: number, enemies: number): void {
-    this.wave.innerHTML = index < 0 ? '' : `<b>Dalga ${index + 1}/${total}</b><span>${ICONS.skull}${enemies}</span>`;
   }
 
   showBanner(text: string, sub = ''): void {

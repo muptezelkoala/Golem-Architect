@@ -95,6 +95,9 @@ export class PlayerView implements View {
       case 'death':
         this.golem.die();
         break;
+      case 'respawn':
+        this.golem.revive();
+        break;
     }
   }
 

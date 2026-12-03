@@ -1,6 +1,6 @@
 import enemiesJson from '../data/enemies.json';
 import limbsJson from '../data/limbs.json';
-import stagesJson from '../data/stages.json';
+import worldJson from '../data/world.json';
 import type { TelegraphShape } from './entity';
 
 /** Game content lives in src/data/*.json. These are their types. */
@@ -52,25 +52,29 @@ export interface EnemyDef {
   };
 }
 
-export interface WaveDef {
-  delay: number;
-  spawns: { enemy: string; count: number }[];
+export interface EncounterDef {
+  enemy: string;
+  x: number;
+  z: number;
+  count: number;
+  spread: number;
 }
 
-export interface StageDef {
-  id: string;
-  name: string;
-  description: string;
+export interface WorldDef {
   theme: string;
-  locked?: boolean;
-  waves: WaveDef[];
+  spawn: { x: number; z: number };
+  respawn: { x: number; z: number };
+  respawnDelay: number;
+  chunkSize: number;
+  loadRadius: number;
+  encounters: EncounterDef[];
 }
 
 export const ENEMIES = enemiesJson as unknown as Record<string, EnemyDef>;
 export const LIMB_BASE = limbsJson.base as GolemStats;
 export const LIMBS = limbsJson.items as unknown as LimbDef[];
 export const LIMBS_BY_ID = new Map(LIMBS.map((l) => [l.id, l]));
-export const STAGES = stagesJson as unknown as StageDef[];
+export const WORLD = worldJson as unknown as WorldDef;
 
 /** Equipped limb id per slot. */
 export type Loadout = Record<SlotId, string>;

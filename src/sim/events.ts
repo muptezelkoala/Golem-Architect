@@ -14,6 +14,5 @@ export type SimEvent =
   | { type: 'dodge'; id: EntityId }
   | { type: 'skill'; id: EntityId; skill: string; x: number; z: number; radius: number }
   | { type: 'projectileHit'; id: EntityId; x: number; z: number }
-  | { type: 'wave'; index: number; total: number }
-  | { type: 'stageClear' }
+  | { type: 'respawn'; id: EntityId; x: number; z: number }
   | { type: 'playerDied'; id: EntityId };

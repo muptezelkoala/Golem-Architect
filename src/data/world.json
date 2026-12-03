@@ -1,0 +1,16 @@
+{
+  "theme": "meadow",
+  "spawn": { "x": 0, "z": 0 },
+  "respawn": { "x": 10, "z": -9 },
+  "respawnDelay": 3,
+  "chunkSize": 16,
+  "loadRadius": 2,
+  "encounters": [
+    { "note": "TEMP until camps (3a): fixed packs to test combat", "enemy": "minion", "x": -20, "z": 14, "count": 4, "spread": 3 },
+    { "enemy": "rogue", "x": -22, "z": 18, "count": 2, "spread": 2 },
+    { "enemy": "warrior", "x": 24, "z": 20, "count": 1, "spread": 0 },
+    { "enemy": "minion", "x": 22, "z": 23, "count": 3, "spread": 3 },
+    { "enemy": "mage", "x": -26, "z": -8, "count": 2, "spread": 2 },
+    { "enemy": "minion", "x": -24, "z": -12, "count": 3, "spread": 3 }
+  ]
+}

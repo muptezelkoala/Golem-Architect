@@ -7,7 +7,7 @@ import { windUniforms } from '../render/wind';
 import { loadSettings, saveSettings } from '../settings/Settings';
 import type { Command } from '../sim/commands';
 import { TICK_RATE } from '../sim/constants';
-import { DEFAULT_LOADOUT, LIMBS_BY_ID, SLOTS, STAGES, type Loadout } from '../sim/data';
+import { DEFAULT_LOADOUT, LIMBS_BY_ID, SLOTS, WORLD, type Loadout } from '../sim/data';
 import type { EntityId } from '../sim/entity';
 import { Simulation } from '../sim/Simulation';
 import { World } from '../sim/World';
@@ -50,10 +50,9 @@ export class Game {
   private loop!: GameLoop;
   private mode: Mode = 'loading';
   private playerId: EntityId | null = null;
-  private stageId = STAGES[0].id;
-  private endTimer = -1;
+  /** Ticks until the dead golem respawns (-1 = alive). */
+  private respawnTimer = -1;
   private runTicks = 0;
-  private kills = 0;
   private frames = 0;
   private statAcc = 0;
   private menuRaf = 0;
@@ -63,10 +62,9 @@ export class Game {
 
   constructor(private readonly root: HTMLElement) {
     this.menus = new Menus(root, this.settings, this.loadout, {
-      onPlayStage: (id) => this.startStage(id),
+      onPlay: () => this.startWorld(),
       onResume: () => this.resume(),
       onMainMenu: () => this.toMainMenu(),
-      onRetry: () => this.startStage(this.stageId),
       onStress: () => this.startStress(),
       onQuality: (q) => {
         this.renderer?.setQuality(q);
@@ -141,27 +139,23 @@ export class Game {
 
   // ------------------------------------------------------------------ flow
 
-  private startStage(id: string): void {
-    const def = STAGES.find((s) => s.id === id);
-    if (!def || def.locked) return;
-    this.stageId = id;
+  /** "Oyna": enter the open world (no stages). */
+  private startWorld(): void {
     const world = new World((Date.now() & 0x7fffffff) | 1);
-    const p = world.spawnPlayer(this.loadout);
+    const p = world.spawnPlayer(this.loadout, WORLD.spawn.x, WORLD.spawn.z);
     this.playerId = p.id;
-    world.startStage(id);
+    world.spawnEncounters(WORLD.encounters);
     this.sim = new Simulation(world);
-    this.renderer.setTheme(def.theme, null);
+    this.renderer.setTheme(WORLD.theme, null);
     this.stress = null;
     this.hud.setStress(null);
     this.renderer.startRun(this.loadout);
     this.renderer.sync(world);
     this.renderer.warmup(); // compile shaders + upload meshes before the first frame
     this.runTicks = 0;
-    this.kills = 0;
-    this.endTimer = -1;
+    this.respawnTimer = -1;
     this.input.resetState();
-    this.hud.setWave(-1, def.waves.length, 0);
-    this.hud.showBanner(def.name, 'Bütün dalgaları temizle');
+    this.hud.showBanner('Başlangıç Çayırı', '');
     this.stopMenuLoop();
     this.menus.show('none');
     this.mode = 'paused';
@@ -179,10 +173,8 @@ export class Game {
     this.renderer.sync(world);
     this.renderer.warmup(); // compile shaders + upload meshes before the first frame
     this.runTicks = 0;
-    this.kills = 0;
-    this.endTimer = -1;
+    this.respawnTimer = -1;
     this.input.resetState();
-    this.hud.setWave(-1, 0, 0);
     this.hud.showBanner('Stres Testi', '2 dakika · dokunmana gerek yok');
     this.stress = { driver: new StressDriver(p.id), metrics: new StressMetrics(this.settings.fps30 ? STRESS.hitchMsCapped : STRESS.hitchMs), uiAcc: 0 };
     this.stopMenuLoop();
@@ -249,22 +241,11 @@ export class Game {
     this.startMenuLoop();
   }
 
-  private endRun(win: boolean): void {
-    this.mode = 'ended';
-    this.loop.stop();
-    this.input.enabled = false;
-    this.hud.visible = false;
-    const t = this.runTicks / TICK_RATE;
-    const time = `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-    this.menus.showResult(win, `Süre ${time} · ${this.kills} düşman yok edildi`);
-    this.renderOnce();
-  }
-
   private onScreen(s: Screen): void {
     const sr = this.renderer?.showroom;
     if (!sr) return;
     // Character preview stands to the right of the side panels.
-    sr.screenX = s === 'golem' || s === 'stages' ? 0.72 : 0.66;
+    sr.screenX = s === 'golem' ? 0.72 : 0.66;
     this.renderer.resize();
   }
 
@@ -289,29 +270,18 @@ export class Game {
     const world = sim.world;
     this.renderer.sync(world);
     this.renderer.handleEvents(world.events, world, this.playerId);
-    const def = STAGES.find((s) => s.id === this.stageId)!;
     for (const ev of world.events) {
-      if (ev.type === 'wave') this.hud.showBanner(`Dalga ${ev.index + 1}`, ev.index + 1 === ev.total ? 'Son dalga!' : '');
-      if (ev.type === 'death' && ev.id !== this.playerId) this.kills++;
-      if (ev.type === 'stageClear') {
-        this.hud.showBanner('Zafer!', 'Stage temizlendi');
-        this.endTimer = TICK_RATE * 2;
-      }
       if (ev.type === 'playerDied') {
         this.input.enabled = false;
-        this.endTimer = Math.round(TICK_RATE * 2.2);
+        this.respawnTimer = Math.round(TICK_RATE * WORLD.respawnDelay);
+        this.hud.showBanner('Golem parçalandı', 'Köyde yeniden toplanıyor…');
       }
+      if (ev.type === 'respawn' && ev.id === this.playerId) this.input.enabled = !this.stress;
     }
-    let alive = 0;
-    for (const e of world.entities.values()) if (e.kind === 'enemy' && e.deadTicks === 0) alive++;
-    const st = world.stage;
-    if (st) this.hud.setWave(st.wave, def.waves.length, alive + st.pending.length);
-    if (this.endTimer > 0 && --this.endTimer === 0) this.endRun(!!st?.cleared && !this.isPlayerDead());
-  }
-
-  private isPlayerDead(): boolean {
-    const p = this.playerId !== null ? this.sim?.world.get(this.playerId) : undefined;
-    return !p || p.deadTicks > 0;
+    if (this.respawnTimer > 0 && --this.respawnTimer === 0 && this.playerId !== null) {
+      this.dispatch({ type: 'Respawn', entityId: this.playerId, x: WORLD.respawn.x, z: WORLD.respawn.z });
+      this.respawnTimer = -1;
+    }
   }
 
   private frame(alpha: number, dt: number): void {
@@ -412,7 +382,6 @@ export class Game {
       case 'pause':
         this.resume();
         break;
-      case 'result':
       case 'report':
         this.toMainMenu();
         break;
