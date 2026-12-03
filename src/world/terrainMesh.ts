@@ -32,6 +32,11 @@ export function terrainIndex(segs: number): Uint16Array {
   return idx;
 }
 
+/** Normalized sun direction (matches themes.json sun.dir, 10/20/6). */
+const SUN = (() => { const l = Math.hypot(10, 20, 6); return [10 / l, 20 / l, 6 / l]; })();
+/** How strongly slope shading is exaggerated on top of the lit shader. */
+const RELIEF = 2.4;
+
 export function buildTerrainChunk(terrain: Terrain, cx: number, cz: number, chunkSize: number, segs: number, seed: number): TerrainArrays {
   const row = segs + 1;
   const n = row * row;
@@ -83,6 +88,17 @@ export function buildTerrainChunk(terrain: Terrain, cx: number, cz: number, chun
       normal[v] = -dhx / l;
       normal[v + 1] = 1 / l;
       normal[v + 2] = -dhz / l;
+      // Baked relief (free at runtime): faces toward the sun get lighter, faces
+      // away darker, plus a faint tint by height (low = cooler/darker, high =
+      // warmer/lighter). Kept small so the pastel palette stays intact.
+      const facing = (normal[v] * SUN[0] + normal[v + 1] * SUN[1] + normal[v + 2] * SUN[2]) / SUN[1];
+      const slope = Math.max(0.8, Math.min(1.12, 1 + (facing - 1) * RELIEF));
+      const hgt = Math.max(-1, Math.min(1, H[c] / 1.6));
+      const ci = (j * row + i) * 3;
+      const tone = slope * (1 + hgt * 0.05);
+      color[ci] *= tone * (1 + hgt * 0.025);
+      color[ci + 1] *= tone;
+      color[ci + 2] *= tone * (1 - hgt * 0.03);
     }
   let lo = Infinity, hi = -Infinity;
   for (let v = 0; v < n; v++) {

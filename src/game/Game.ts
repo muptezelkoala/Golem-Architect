@@ -1,4 +1,5 @@
 import { models } from '../assets/ModelLibrary';
+import { LayoutEditor } from '../ui/LayoutEditor';
 import { TouchInput } from '../input/TouchInput';
 import { installLifecycle, minimizeApp } from '../platform/lifecycle';
 import { GameRenderer } from '../render/GameRenderer';
@@ -60,6 +61,8 @@ export class Game {
   /** Temporary stress test run (2a decision gate). */
   private stress: { driver: StressDriver; metrics: StressMetrics; uiAcc: number } | null = null;
   private menuLast = 0;
+  private lastJoySide = this.settings.joystickSide;
+  private editor: LayoutEditor | null = null;
 
   constructor(private readonly root: HTMLElement) {
     this.menus = new Menus(root, this.settings, this.loadout, {
@@ -72,9 +75,12 @@ export class Game {
         if (this.sim) this.renderer.warmup(); // shadow on/off changes shader variants
         if (this.mode === 'paused') this.renderOnce();
       },
+      onEditLayout: () => this.startLayoutEdit(),
       onSettingsChanged: () => {
         saveSettings(this.settings);
-        this.input?.joystick.layout();
+        if (this.input && this.settings.joystickSide !== this.lastJoySide) this.input.layout.clearPosition('joystick');
+        this.lastJoySide = this.settings.joystickSide;
+        this.input?.layout.apply();
         if (this.loop) this.loop.cap30 = this.settings.fps30;
         if (this.hud) this.hud.stats.style.display = this.settings.showStats ? '' : 'none';
       },
@@ -100,6 +106,7 @@ export class Game {
     this.hud.stats.style.display = this.settings.showStats ? '' : 'none';
     this.input = new TouchInput(this.hud.root, (cmd) => this.dispatch(cmd), () => this.playerId, this.settings);
     this.input.enabled = false;
+    this.editor = new LayoutEditor(this.hud.root, this.input.layout, this.input.elements);
 
     this.loop = new GameLoop(
       () => this.tick(),
@@ -220,6 +227,19 @@ export class Game {
     );
     this.menus.showReport(report.text, report.pass);
     this.renderOnce();
+  }
+
+  /** Settings > "Arayüzü düzenle": show the controls, drag / resize them. */
+  private startLayoutEdit(): void {
+    if (!this.editor || this.editor.isOpen) return;
+    const hudWas = !this.hud.root.classList.contains('hidden');
+    const back = this.menus.current;
+    this.menus.show('none', true);
+    this.hud.visible = true;
+    this.editor.open(() => {
+      this.hud.visible = hudWas;
+      this.menus.show(back, true);
+    });
   }
 
   pause(): void {
@@ -394,6 +414,7 @@ export class Game {
 
   /** Android back button. */
   private onBack(): void {
+    if (this.editor?.isOpen) return this.editor.close();
     if (this.mode === 'playing') return this.pause();
     if (this.menus.goBack()) return;
     switch (this.menus.current) {

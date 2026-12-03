@@ -11,6 +11,7 @@ export interface MenuCallbacks {
   onStress(): void;
   onQuality(q: Quality): void;
   onSettingsChanged(): void;
+  onEditLayout(): void;
   onEquip(slot: SlotId, limbId: string): void;
   onScreen(s: Screen): void;
 }
@@ -82,6 +83,7 @@ export class Menus {
             <div class="seg" id="joy-size">
               <button data-v="small">Küçük</button><button data-v="medium">Orta</button><button data-v="large">Büyük</button>
             </div>
+            <button class="big alt" data-act="edit-ui">Arayüzü düzenle</button>
             <label class="row"><input type="checkbox" id="chk-stats"> FPS / performans göstergesi</label>
             <label class="row"><input type="checkbox" id="chk-fps30"> 30 FPS sınırı (zayıf cihazlar, daha az ısınma)</label>
           </div>
@@ -116,6 +118,7 @@ export class Menus {
     on('golem', () => this.push('golem'));
     on('settings', () => this.push('settings'));
     on('back', () => this.goBack());
+    on('edit-ui', () => cb.onEditLayout());
     on('resume', () => cb.onResume());
     on('main', () => cb.onMainMenu());
     on('stress', () => cb.onStress());

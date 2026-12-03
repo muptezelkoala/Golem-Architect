@@ -26,25 +26,14 @@ interface Btn {
 export class ActionButtons {
   private buttons = new Map<ActionId, Btn>();
   enabled = true;
+  readonly elements = new Map<ActionId, HTMLElement>();
 
   constructor(parent: HTMLElement, onPress: (id: ActionId) => void, icons: Record<ActionId, IconId>) {
-    // [id, centerX from right, centerY from bottom, size] in CSS px.
-    const layout: [ActionId, number, number, number][] = [
-      ['attack', 80, 80, 116],
-      ['skill1', 204, 62, 72],
-      ['skill2', 188, 160, 72],
-      ['skill3', 124, 226, 72],
-      ['skill4', 36, 236, 72],
-      ['dodge', 306, 70, 80],
-    ];
-    const box = document.createElement('div');
-    box.id = 'actions';
-    for (const [id, right, bottom, size] of layout) {
+    // Position / size come from UiLayout.
+    const ids: ActionId[] = ['attack', 'skill1', 'skill2', 'skill3', 'skill4', 'dodge'];
+    for (const id of ids) {
       const el = document.createElement('div');
       el.className = `act act-${id}`;
-      el.style.width = el.style.height = `${size}px`;
-      el.style.right = `${right - size / 2}px`;
-      el.style.bottom = `${bottom - size / 2}px`;
       el.innerHTML = `<span class="icon">${ICONS[icons[id]]}</span><div class="sweep"></div><span class="cd"></span><span class="lock">${ICONS.lock}</span>`;
       const b: Btn = { el, sweep: el.querySelector('.sweep')!, label: el.querySelector('.cd')!, last: '', held: false };
       el.addEventListener('pointerdown', (e) => {
@@ -62,10 +51,10 @@ export class ActionButtons {
       el.addEventListener('pointerup', up);
       el.addEventListener('pointercancel', up);
       el.addEventListener('lostpointercapture', up);
-      box.appendChild(el);
+      parent.appendChild(el);
       this.buttons.set(id, b);
+      this.elements.set(id, el);
     }
-    parent.appendChild(box);
   }
 
   /** True while the thumb stays on the button (attack auto-repeats). */

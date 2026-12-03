@@ -1,15 +1,11 @@
-import type { Settings } from '../settings/Settings';
-
-/** Base diameter as a fraction of the screen's short side, per size setting. */
-const SIZE_FACTOR = { small: 0.18, medium: 0.22, large: 0.27 } as const;
-
 /**
- * Fixed virtual joystick. The base never moves; only a touch that starts inside
+ * Fixed virtual joystick (placed by UiLayout). The base never moves; only a touch that starts inside
  * the base ring activates it. Once active, the knob stays active even when the
  * finger leaves the ring (knob sits on the rim, direction follows the finger).
  * Output: x = right, y = up, each in -1..1, already dead-zoned.
  */
 export class Joystick {
+  readonly el: HTMLElement;
   private base: HTMLElement;
   private knob: HTMLElement;
   private pointer: number | null = null;
@@ -25,37 +21,24 @@ export class Joystick {
   /** Fraction of the radius that already counts as full speed. */
   private readonly fullAt = 0.92;
 
-  constructor(
-    parent: HTMLElement,
-    private readonly settings: Pick<Settings, 'joystickSide' | 'joystickSize'>,
-  ) {
+  constructor(parent: HTMLElement) {
     parent.insertAdjacentHTML('beforeend', `<div class="joy-base"><div class="joy-knob"></div></div>`);
     this.base = parent.querySelector('.joy-base:last-of-type')!;
+    this.el = this.base;
     this.knob = this.base.querySelector('.joy-knob')!;
     this.base.addEventListener('pointerdown', this.onDown);
     this.base.addEventListener('pointermove', this.onMove);
     this.base.addEventListener('pointerup', this.onUp);
     this.base.addEventListener('pointercancel', this.onUp);
     this.base.addEventListener('lostpointercapture', this.onUp);
-    window.addEventListener('resize', () => this.layout());
-    this.layout();
   }
 
-  /** Apply size + side from settings (call after they change / on resize). */
-  layout(): void {
-    const short = Math.min(window.innerWidth, window.innerHeight);
-    const d = Math.round(short * (SIZE_FACTOR[this.settings.joystickSize] ?? SIZE_FACTOR.medium));
-    const s = this.base.style;
-    s.width = s.height = `${d}px`;
+  /** Called by UiLayout whenever the base diameter changes. */
+  setSize(d: number): void {
     this.radius = d / 2;
-    const left = this.settings.joystickSide !== 'right';
-    // Safe gap from the edges (notch / navigation bar) on top of the inset.
-    const gap = `${Math.round(Math.max(16, short * 0.04))}px`;
-    s.left = left ? `calc(var(--sa-left) + ${gap})` : 'auto';
-    s.right = left ? 'auto' : `calc(var(--sa-right) + ${gap})`;
-    s.bottom = `calc(var(--sa-bottom) + ${gap})`;
-    this.knob.style.width = this.knob.style.height = `${Math.round(d * 0.44)}px`;
-    this.knob.style.margin = `${-Math.round(d * 0.22)}px 0 0 ${-Math.round(d * 0.22)}px`;
+    const k = Math.round(d * 0.44);
+    this.knob.style.width = this.knob.style.height = `${k}px`;
+    this.knob.style.margin = `${-k / 2}px 0 0 ${-k / 2}px`;
   }
 
   private onDown = (e: PointerEvent): void => {

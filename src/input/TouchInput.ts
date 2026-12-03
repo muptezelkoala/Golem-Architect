@@ -3,6 +3,7 @@ import type { EntityId } from '../sim/entity';
 import { ActionButtons, type ActionId } from '../ui/ActionButtons';
 import type { Settings } from '../settings/Settings';
 import { Joystick } from '../ui/Joystick';
+import { UiLayout, type UiId } from '../ui/UiLayout';
 
 const INV_SQRT2 = Math.SQRT1_2;
 /** sin of the isometric camera pitch (atan(1/√2) ≈ 35.26°), see IsoCamera. */
@@ -15,6 +16,9 @@ const ISO_PITCH_SIN = Math.sin(Math.atan(Math.SQRT1_2));
 export class TouchInput {
   readonly joystick: Joystick;
   readonly buttons: ActionButtons;
+  readonly layout: UiLayout;
+  /** Every movable control, by layout id. */
+  readonly elements = new Map<UiId, HTMLElement>();
   private lastX = 0;
   private lastZ = 0;
 
@@ -24,7 +28,8 @@ export class TouchInput {
     private readonly controlled: () => EntityId | null,
     settings: Settings,
   ) {
-    this.joystick = new Joystick(parent, settings);
+    this.joystick = new Joystick(parent);
+    this.layout = new UiLayout(settings);
     this.buttons = new ActionButtons(parent, (id) => this.onAction(id), {
       attack: 'attack',
       skill1: 'slam',
@@ -33,6 +38,12 @@ export class TouchInput {
       skill4: 'core',
       dodge: 'dodge',
     });
+    this.layout.register('joystick', this.joystick.el, (d) => this.joystick.setSize(d));
+    this.elements.set('joystick', this.joystick.el);
+    for (const [id, el] of this.buttons.elements) {
+      this.layout.register(id, el);
+      this.elements.set(id, el);
+    }
   }
 
   set enabled(on: boolean) {
@@ -75,7 +86,7 @@ export class TouchInput {
     // magnitude, so quantization never changes speed per direction.
     if (mag > 0) {
       const ang = Math.round(Math.atan2(z, x) / (Math.PI / 64)) * (Math.PI / 64);
-      const q = Math.round(mag * 20) / 20;
+      const q = Math.round(mag * 100) / 100;
       x = Math.round(Math.cos(ang) * q * 1000) / 1000;
       z = Math.round(Math.sin(ang) * q * 1000) / 1000;
     }

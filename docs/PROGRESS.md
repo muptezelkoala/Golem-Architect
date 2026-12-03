@@ -18,13 +18,17 @@ Her adım sonunda güncelle. Tasarım: `docs/GDD.md` (adım numaraları oradaki 
 - 2b: arazi. 300×300 çayır, alçak tepe/çukur, köyden 4 kıvrımlı toprak yol (uçları devrilmiş ağaç / kaya / kütükle kapalı), göletle birleşen dere, ahşap köprü. Sim `entity.y`'yi araziden türetir. Zemin chunk başına worker'da üretilir. Stres testi yeni araziye uyarlandı (bot rotası köprü + tepe + yol).
 - Joystick: sabit taban (sol/sağ, küçük/orta/büyük ayarı), yalnız halka içi dokunuşla aktif, parmak dışarı çıksa da aktif; dinamik/takip davranışı kaldırıldı. `tests/joystick-8dir.cjs` güncellendi
 - 2b cihaz testi: köprü/dere/kapalı yol uçları OK, tepeler görülemedi, Realme 8 kenar pürüzü var. Stres: Tab S10 FE Orta 60,1 FPS GEÇTİ; Realme 8 Düşük 53,2 ort / 35,7 min GEÇTİ (takılma %3,8)
+- Arayüz düzenleme modu (Ayarlar > Arayüzü düzenle): joystick + 6 buton ayrı sürüklenir, boyut %60–200, şeffaflık, "Varsayılana dön"; yerleşim `golem.ui-layout` (sürümlü, v1) içinde kalıcı; safe-area içine kıskaç. Joystick varsayılanı kısa kenarın %31'i (eski %22 +%40), küçük %22 / büyük %38. `tests/ui-layout.cjs` (düzenleme + joystick/skill çoklu dokunma)
+- Tepe okunurluğu: zemin köşe rengine güneşe göre eğim gölgesi + yüksekliğe göre hafif ton pişirildi (çalışma anında maliyet yok)
+- Düşük kalite çözünürlük çarpanı 0,6 → 0,7 (0,75 yazılımsal GPU'da ~%25 FPS düşürdü; Realme 8'de yeniden ölçülecek)
+- Joystick yarım itiş hız hatası düzeltildi: büyüklük 0,05 adımla yuvarlanıyordu (0,475 → 0,45/0,50 yön gürültüsüne göre); adım 0,01 oldu
 - Proje düzeni: CLAUDE.md, PROGRESS.md, APK yalnızca `[apk]` ile
 
 ## Sıradaki adım
 - 2c: simülasyonda statik çarpışma (ağaç, kaya, ev, su, kapalı yol uçları). Önce 2b'yi cihazda gör (Tab S10 FE + Realme 8) ve stres testini yeni arazide tekrar ölç.
 
 ## Bilinen hatalar / sınırlar
-- Realme 8'de arazi kenarlarında pürüz (aliasing, Düşük kalite 0,6 çözünürlük) var; tepeler belirsiz görünüyor (kontrast artırılabilir)
+- Realme 8 kenar pürüzü: Düşük çözünürlük 0,7'ye çıkarıldı, cihazda tekrar bakılacak; tepeler için eğim gölgesi eklendi, cihazda tekrar bakılacak
 - Golem ağaç, ev, kaya içinden geçiyor, gölette/derede yürüyebiliyor ve kapalı yol uçlarını (devrilmiş ağaç vb.) geçebiliyor (çarpışma 2c)
 - Düşman grupları ve spawn noktaları arazi/yol bilmiyor; stres botu düşmanları rastgele yere (suya da) doğurabilir
 - Fener cam başlığı dışında evlerin renk uyumu kullanıcı tarafından tekrar kontrol edilecek
