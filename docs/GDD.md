@@ -47,6 +47,14 @@ Golem Architect, izometrik bakış açılı, açık dünyada geçen, RPG öğele
 - NPC'lerle diyalog sistemi: konuşma balonu, seçenekler. Diyaloglar data dosyasında tutulur.
 - Köylerde ambiyans: dolaşan köylüler, tavuklar, duman tüten bacalar.
 
+### Başlangıç köyü senaryosu
+- Oyun başında başlangıç köyü harabe halindedir ve etrafı yaratıklarla çevrilidir (kırık çitler, yıkık duvarlar, yosun ve kir, sönmüş fenerler).
+- Golem köyü kuşatan yaratıkları öldürdükçe köylüler evlerinden çıkar ve köyü onarmaya başlar (onarım animasyonları, iskeleler, taşınan malzemeler).
+- Belirli bir süre sonra köy tertemiz ve canlı hale gelir: onarılmış evler, yanan fenerler, açan çiçekler, dolaşan köylüler.
+- Köy kurtarıldıktan sonra o bölgede yaratık doğmaz (güvenli bölge olur).
+- Teknik not: her köy yapısının "harabe" ve "temiz" görünümü asset hattında ayrı varyant olarak üretilir; köy durumu kayıt sistemine yazılır.
+- Planlanan aşama: 3a (kamplar) ile 4a/4d (NPC'ler, köy ambiyansı) arasında; görsel varyantlar 2d'de (köy yerleşimi) hazırlanır.
+
 ## Görev sistemi
 - Görev türleri: X düşman öldür, eşya topla, bir yere git, bir NPC ile konuş, boss yen.
 - Ana hikaye görevleri ve yan görevler.
