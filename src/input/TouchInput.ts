@@ -4,6 +4,8 @@ import { ActionButtons, type ActionId } from '../ui/ActionButtons';
 import { Joystick } from '../ui/Joystick';
 
 const INV_SQRT2 = Math.SQRT1_2;
+/** sin of the isometric camera pitch (atan(1/√2) ≈ 35.26°), see IsoCamera. */
+const ISO_PITCH_SIN = Math.sin(Math.atan(Math.SQRT1_2));
 
 /**
  * Touch controls -> Commands. Left: floating joystick. Right: action cluster.
@@ -43,7 +45,7 @@ export class TouchInput {
   /**
    * Once per simulation tick: convert the stick (screen space) into a world
    * direction for the isometric camera, and send it only when it changed.
-   * Screen right = world (+1, -1)/√2, screen up = world (-1, -1)/√2.
+   * Screen right = world (+1, -1)/√2, screen up = world (-1, -1)/√2 (foreshortened).
    */
   update(): void {
     const id = this.controlled();
@@ -51,8 +53,30 @@ export class TouchInput {
     const jx = this.joystick.x;
     const jy = this.joystick.y;
     // Quantize so tiny finger jitter doesn't spam commands (matters for netcode).
-    const x = Math.round((jx - jy) * INV_SQRT2 * 20) / 20;
-    const z = Math.round((-jx - jy) * INV_SQRT2 * 20) / 20;
+    // Screen-space stick -> world direction (a pure rotation, so the length,
+    // i.e. the speed, is the same for every direction).
+    // The iso camera foreshortens the ground vertically by sin(pitch), so a
+    // stick pointing 45° on screen needs a steeper world direction for the
+    // golem to visibly move where the thumb points. Direction comes from the
+    // un-foreshortened vector; speed (length) comes from the stick alone.
+    const stick = Math.min(1, Math.hypot(jx, jy));
+    const sy = jy / ISO_PITCH_SIN;
+    let x = (jx - sy) * INV_SQRT2;
+    let z = (-jx - sy) * INV_SQRT2;
+    const len = Math.hypot(x, z);
+    if (len > 0) {
+      x = (x / len) * stick;
+      z = (z / len) * stick;
+    }
+    const mag = Math.hypot(x, z);
+    // Quantize the direction (to limit command spam) but keep the exact
+    // magnitude, so quantization never changes speed per direction.
+    if (mag > 0) {
+      const ang = Math.round(Math.atan2(z, x) / (Math.PI / 64)) * (Math.PI / 64);
+      const q = Math.round(mag * 20) / 20;
+      x = Math.round(Math.cos(ang) * q * 1000) / 1000;
+      z = Math.round(Math.sin(ang) * q * 1000) / 1000;
+    }
     if (x !== this.lastX || z !== this.lastZ) {
       this.lastX = x;
       this.lastZ = z;

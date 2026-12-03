@@ -124,12 +124,12 @@ function groundTexture(g: ThemeDef['ground'], seed: number): THREE.CanvasTexture
   };
 
   // 2) Thin grass blades in a few natural greens.
-  const blades = [g.detail, g.detail, g.alt, g.dark, '#a7c46e'];
+  const blades = [g.detail, g.detail, g.alt, g.dark, '#b8cc9c'];
   x.lineWidth = 1.2;
   x.lineCap = 'round';
   for (let i = 0; i < 2600; i++) {
     x.strokeStyle = blades[Math.floor(rng.next() * blades.length)];
-    x.globalAlpha = rng.range(0.2, 0.5);
+    x.globalAlpha = rng.range(0.15, 0.4);
     const lx = rng.range(-3, 3);
     const ly = rng.range(3, 8);
     wrap(rng.range(0, S), rng.range(0, S), 10, (qx, qy) => {
@@ -142,7 +142,7 @@ function groundTexture(g: ThemeDef['ground'], seed: number): THREE.CanvasTexture
   // 3) Soil specks and tiny clover patches.
   for (let i = 0; i < 90; i++) {
     x.globalAlpha = rng.range(0.25, 0.5);
-    x.fillStyle = rng.next() < 0.6 ? '#7d6a45' : '#5f7d3a';
+    x.fillStyle = rng.next() < 0.6 ? '#a39478' : '#86a073';
     const r = rng.range(1, 2.4);
     wrap(rng.range(0, S), rng.range(0, S), 4, (qx, qy) => {
       x.beginPath();
@@ -151,7 +151,7 @@ function groundTexture(g: ThemeDef['ground'], seed: number): THREE.CanvasTexture
     });
   }
   // 4) Very sparse, soft-colored flower dots (most flowers are 3D props).
-  const petals = ['#f4f1e8', '#f1d46a', '#e9a7c0'];
+  const petals = ['#f6f3ec', '#f0e2a6', '#ecc3d2'];
   for (let i = 0; i < 26; i++) {
     x.globalAlpha = 0.75;
     x.fillStyle = petals[Math.floor(rng.next() * petals.length)];
@@ -207,7 +207,7 @@ export class Environment {
   private readonly contactShadowGeo = new THREE.CircleGeometry(1, 12).rotateX(-Math.PI / 2);
   private readonly contactShadowMat = new THREE.MeshBasicMaterial({
     map: contactShadowTexture(),
-    color: 0x1c2a12,
+    color: 0x3a4a34,
     transparent: true,
     depthWrite: false,
     opacity: 0.55,
@@ -231,8 +231,8 @@ export class Environment {
     const pos = geo.getAttribute('position');
     const colors = new Float32Array(pos.count * 3);
     const noise = valueNoise2D(seed + 9);
-    const dry = new THREE.Color(1.16, 1.06, 0.72);
-    const moss = new THREE.Color(0.78, 0.9, 0.8);
+    const dry = new THREE.Color(1.1, 1.05, 0.86);
+    const moss = new THREE.Color(0.88, 0.95, 0.9);
     const c = new THREE.Color();
     for (let i = 0; i < pos.count; i++) {
       const px = pos.getX(i);

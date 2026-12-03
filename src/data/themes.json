@@ -1,24 +1,24 @@
 {
   "meadow": {
-    "background": "#c9e2ee",
+    "background": "#d6e6ec",
     "sky": {
-      "top": "#5f9fd8",
-      "horizon": "#dcecf2",
-      "bottom": "#93b07a"
+      "top": "#8fb8dc",
+      "horizon": "#e6eff0",
+      "bottom": "#a9bf98"
     },
     "fog": {
-      "color": "#d7e6ea",
-      "near": 14,
-      "far": 46
+      "color": "#dfe9e8",
+      "near": 12,
+      "far": 44
     },
     "hemi": {
-      "sky": "#d9ecff",
-      "ground": "#7d8f55",
-      "intensity": 1.2
+      "sky": "#e4eef6",
+      "ground": "#8f9a76",
+      "intensity": 1.4
     },
     "sun": {
-      "color": "#ffe9c8",
-      "intensity": 2.9,
+      "color": "#fff0dc",
+      "intensity": 2.5,
       "dir": [
         10,
         20,
@@ -26,13 +26,13 @@
       ]
     },
     "exposure": 1.08,
-    "clouds": 0.24,
+    "clouds": 0.18,
     "ground": {
       "style": "meadow",
-      "base": "#8cb15c",
-      "alt": "#a3c46e",
-      "detail": "#b9d483",
-      "dark": "#6f9a4b"
+      "base": "#a9bf92",
+      "alt": "#b9cca3",
+      "detail": "#cbdab5",
+      "dark": "#93ab80"
     },
     "border": "none",
     "decor": [

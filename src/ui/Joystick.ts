@@ -16,7 +16,10 @@ export class Joystick {
 
   /** Knob travel radius in CSS px. */
   private readonly radius = 64;
-  private readonly deadZone = 0.15;
+  /** Fraction of the radius ignored around the center. */
+  private readonly deadZone = 0.12;
+  /** Fraction of the radius that already counts as full speed. */
+  private readonly fullAt = 0.92;
 
   constructor(parent: HTMLElement) {
     parent.insertAdjacentHTML(
@@ -79,20 +82,36 @@ export class Joystick {
   private update(px: number, py: number): void {
     let dx = px - this.cx;
     let dy = py - this.cy;
-    const d = Math.hypot(dx, dy);
-    if (d > this.radius) {
-      dx = (dx / d) * this.radius;
-      dy = (dy / d) * this.radius;
+    let d = Math.hypot(dx, dy);
+    // Dynamic base: if the thumb wanders far past the rim, drag the base along
+    // so direction changes stay responsive and control is never lost.
+    const follow = this.radius * 1.35;
+    if (d > follow) {
+      const k = (d - follow) / d;
+      this.cx += dx * k;
+      this.cy += dy * k;
+      const r = this.zone.getBoundingClientRect();
+      this.base.style.left = `${this.cx - r.left}px`;
+      this.base.style.top = `${this.cy - r.top}px`;
+      dx = px - this.cx;
+      dy = py - this.cy;
+      d = Math.hypot(dx, dy);
     }
-    this.knob.style.transform = `translate(${dx}px, ${dy}px)`;
-    const m = Math.min(d / this.radius, 1);
+    const ux = d > 0 ? dx / d : 0;
+    const uy = d > 0 ? dy / d : 0;
+    // Distance is clamped to the rim BEFORE computing strength, so pushing
+    // further never reduces speed (this was the "only left is fast" bug).
+    const reach = Math.min(d, this.radius);
+    this.knob.style.transform = `translate(${ux * reach}px, ${uy * reach}px)`;
+    const m = reach / this.radius;
     if (m < this.deadZone) {
       this.x = this.y = 0;
       return;
     }
-    // Rescale past the dead zone; near the rim counts as full speed.
-    const k = Math.min((m - this.deadZone) / (0.85 - this.deadZone), 1) / (d || 1);
-    this.x = dx * k;
-    this.y = -dy * k;
+    // Linear between dead zone and (almost) the rim; same max in every direction.
+    const mag = Math.min((m - this.deadZone) / (this.fullAt - this.deadZone), 1);
+    this.x = ux * mag;
+    this.y = -uy * mag;
   }
+
 }

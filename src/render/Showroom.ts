@@ -23,8 +23,8 @@ export class Showroom {
   constructor(loadout: Loadout) {
     // Sunny meadow under an open sky.
     const sunDir = new THREE.Vector3(4, 6, 5).normalize();
-    this.scene.add(createSkyDome({ top: '#4f9be8', horizon: '#d6eefc', bottom: '#8fc477' }, new THREE.Vector3(-0.4, 0.35, -0.85)));
-    this.scene.fog = new THREE.Fog(0xd6eefc, 22, 60);
+    this.scene.add(createSkyDome({ top: '#8fb8dc', horizon: '#e6eff0', bottom: '#a9bf98' }, new THREE.Vector3(-0.4, 0.35, -0.85)));
+    this.scene.fog = new THREE.Fog(0xe6eff0, 22, 60);
     this.scene.add(new THREE.HemisphereLight(0xcfe9ff, 0x7fa65a, 1.5));
     const key = new THREE.DirectionalLight(0xfff1d6, 2.6);
     key.position.copy(sunDir).multiplyScalar(10);
@@ -38,7 +38,7 @@ export class Showroom {
       new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
     );
     this.scene.add(ped);
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 40).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x8cb15c }));
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 40).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xa3bd8d }));
     floor.position.y = -0.4;
     this.scene.add(floor);
 
