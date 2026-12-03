@@ -39,14 +39,18 @@ export function bakeColliders(instances: Instance[], defs: ColliderDefs, extraBo
 
 /**
  * Bridge rails as two thin boxes along the side edges (same placement as the
- * rail mesh in render/Bridge.ts). Both ends stay open for the road.
+ * rail mesh in render/Bridge.ts). The collision rails are shorter than the
+ * mesh (`RAIL_TRIM` each end): the road bends into the bridge, so its edge
+ * crosses the rail line diagonally and a full-length rail caught the golem at
+ * the entrance (the stress bot got stuck there).
  */
+export const RAIL_TRIM = 1.3;
 export function bridgeRailBoxes(bridges: { x: number; z: number; dx: number; dz: number; halfLen: number; halfWid: number }[]): number[] {
   const out: number[] = [];
   for (const b of bridges)
     for (const side of [-1, 1]) {
       const across = side * (b.halfWid + 0.12);
-      out.push(r3(b.x - b.dz * across), r3(b.z + b.dx * across), r3(b.halfLen + 0.1), 0.1, r3(b.dx), r3(b.dz));
+      out.push(r3(b.x - b.dz * across), r3(b.z + b.dx * across), r3(b.halfLen + 0.1 - RAIL_TRIM), 0.1, r3(b.dx), r3(b.dz));
     }
   return out;
 }

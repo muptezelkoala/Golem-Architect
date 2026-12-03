@@ -2,7 +2,7 @@ import type { Command } from '../sim/commands';
 import { TICK_RATE } from '../sim/constants';
 import type { EntityId } from '../sim/entity';
 import type { World } from '../sim/World';
-import { STRESS_HALF, STRESS_ROUTE } from './stressRoute';
+import { RouteFollower, STRESS_HALF, STRESS_ROUTE } from './stressRoute';
 import type { ChunkStats } from '../render/chunks/ChunkManager';
 
 /** Temporary (2a decision gate): worst-case scene driver + frame metrics. */
@@ -31,9 +31,8 @@ const ENEMY_MIX = ['minion', 'minion', 'rogue', 'minion', 'warrior', 'rogue', 'm
 export class StressDriver {
   private t = 0;
   private spawnIdx = 0;
-  private wp = 0;
-  /** Obstacle detour (trees on cross-country legs): same idea as enemy steering. */
-  private nav = { x: 0, z: 0, t: 0, detour: 0, sign: 1, stuckFor: 0 };
+  private readonly follower = new RouteFollower(STRESS_ROUTE, STRESS.runSpeed, TICK_RATE);
+  private readonly dir: [number, number] = [0, 0];
 
   constructor(private readonly playerId: EntityId) {}
 
@@ -45,39 +44,12 @@ export class StressDriver {
     p.deadTicks = 0;
     p.moveSpeed = STRESS.runSpeed;
 
-    // Path: waypoint loop over the terrain.
-    let [tx, tz] = STRESS_ROUTE[this.wp];
-    if (Math.hypot(tx - p.pos.x, tz - p.pos.z) < 2.5) {
-      this.wp = (this.wp + 1) % STRESS_ROUTE.length;
-      [tx, tz] = STRESS_ROUTE[this.wp];
-    }
+    // Path: waypoint loop over the terrain (with stuck handling).
+    this.follower.step(p.pos.x, p.pos.z, this.dir);
+    const [mx, mz] = this.dir;
+    const [tx, tz] = STRESS_ROUTE[this.follower.wp];
     const dx = tx - p.pos.x;
     const dz = tz - p.pos.z;
-    const d = Math.hypot(dx, dz) || 1;
-    let mx = dx / d, mz = dz / d;
-    const nv = this.nav;
-    if (nv.detour > 0) {
-      nv.detour--;
-      const a = nv.sign * 1.2;
-      [mx, mz] = [mx * Math.cos(a) - mz * Math.sin(a), mx * Math.sin(a) + mz * Math.cos(a)];
-      nv.x = p.pos.x;
-      nv.z = p.pos.z;
-      nv.t = 0;
-    } else if (++nv.t >= 10) {
-      const stuck = Math.hypot(p.pos.x - nv.x, p.pos.z - nv.z) < STRESS.runSpeed * (10 / TICK_RATE) * 0.3;
-      if (stuck) {
-        nv.detour = 36;
-        nv.sign = -nv.sign;
-        // Unreachable waypoint (inside a tree / water): give up on it after a few tries.
-        if (++nv.stuckFor >= 4) {
-          nv.stuckFor = 0;
-          this.wp = (this.wp + 1) % STRESS_ROUTE.length;
-        }
-      } else nv.stuckFor = 0;
-      nv.x = p.pos.x;
-      nv.z = p.pos.z;
-      nv.t = 0;
-    }
     emit({ type: 'MoveDir', entityId: p.id, x: mx, z: mz });
     emit({ type: 'Attack', entityId: p.id, targetId: 0 });
     if (p.skills[0]?.cooldownTicks === 0) emit({ type: 'UseSkill', entityId: p.id, slot: 0 });

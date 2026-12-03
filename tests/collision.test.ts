@@ -6,6 +6,7 @@ import { Simulation } from '../src/sim/Simulation';
 import { staticRadius } from '../src/sim/systems/collision';
 import { World } from '../src/sim/World';
 import type { WorldLayout } from '../src/world/layout';
+import { RouteFollower, STRESS_HALF, STRESS_ROUTE } from '../src/game/stressRoute';
 
 const layout = JSON.parse(readFileSync(new URL('../public/world/meadow.json', import.meta.url), 'utf8')) as WorldLayout;
 const fail = (m: string): never => {
@@ -112,6 +113,77 @@ ok(g.count > 500, `${g.count} static shapes loaded (${layout.colliders.circles.l
     const across = Math.abs((t4.p.pos.x - br.x) * ax + (t4.p.pos.z - br.z) * az);
     ok(across < br.halfWid + 0.02, `bridge rail (${side > 0 ? '+' : '-'}): stopped ${across.toFixed(2)} u from the centre line (deck half width ${br.halfWid.toFixed(2)})`);
   }
+}
+
+// 4b) Roads are walkable end to end: no fence, rock or rail closes a road (centre line and 1.0 u to either side),
+// including the approach to and the crossing of the bridge. Walks waypoint to waypoint along the road polyline.
+{
+  for (const r of TERRAIN.roads) {
+    for (const lane of [0, -0.6, 0.3]) {
+      const pt = (i: number): [number, number] => {
+        const j = Math.min(r.xs.length - 1, Math.max(0, i));
+        const k = Math.min(r.xs.length - 1, j + 1), k0 = Math.max(0, k - 1);
+        const dx = r.xs[k] - r.xs[k0], dz = r.zs[k] - r.zs[k0], l = Math.hypot(dx, dz) || 1;
+        return [r.xs[j] - (dz / l) * lane, r.zs[j] + (dx / l) * lane];
+      };
+      // stop 8 u before the closed far end (invisible wall there is tested in 5)
+      let last = r.xs.length - 1;
+      while (last > 0 && r.s[r.xs.length - 1] - r.s[last] < 8) last--;
+      const t = make(...pt(0), 5);
+      let wp = 1, stuckTicks = 0, worstStuck = 0, lx = t.p.pos.x, lz = t.p.pos.z;
+      for (let tick = 0; tick < 30 * 400 && wp <= last; tick++) {
+        const [tx, tz] = pt(wp);
+        const dx = tx - t.p.pos.x, dz = tz - t.p.pos.z, d = Math.hypot(dx, dz);
+        if (d < 1.2) { wp++; continue; }
+        t.sim.enqueue({ type: 'MoveDir', entityId: t.p.id, x: dx / d, z: dz / d });
+        t.sim.step();
+        if (tick % 15 === 14) {
+          stuckTicks = Math.hypot(t.p.pos.x - lx, t.p.pos.z - lz) < 0.5 ? stuckTicks + 15 : 0;
+          worstStuck = Math.max(worstStuck, stuckTicks);
+          lx = t.p.pos.x;
+          lz = t.p.pos.z;
+        }
+      }
+      ok(wp > last && worstStuck < 45, `road ${r.id} lane ${lane}: walked to the end (${wp}/${last}), longest stall ${(worstStuck / 30).toFixed(1)} s`);
+    }
+  }
+}
+
+// 4c) Stress bot: follows STRESS_ROUTE in the stress world (3x the clutter) without long stalls, bridge included.
+{
+  const sl = JSON.parse(readFileSync(new URL('../public/world/meadow_stress.json', import.meta.url), 'utf8')) as WorldLayout;
+  const world = new World(5);
+  world.halfSize = STRESS_HALF;
+  world.walkHalf = STRESS_HALF;
+  world.setColliders(sl.colliders);
+  const p = world.spawnPlayer(DEFAULT_LOADOUT, STRESS_ROUTE[0][0], STRESS_ROUTE[0][1]);
+  p.moveSpeed = 3.4;
+  const sim = new Simulation(world);
+  const fol = new RouteFollower(STRESS_ROUTE, 3.4, 30);
+  const dir: [number, number] = [0, 0];
+  let loops = 0, prevWp = 0, stall = 0, worst = 0, roadSkips = 0, prevSkipped = 0, lx = p.pos.x, lz = p.pos.z, bridgeTicks = 0, tick = 0;
+  const br = TERRAIN.bridges[0];
+  for (; tick < 30 * 600 && loops < 1; tick++) {
+    const wp0 = fol.wp;
+    fol.step(p.pos.x, p.pos.z, dir);
+    if (fol.skipped !== prevSkipped) {
+      prevSkipped = fol.skipped;
+      if (wp0 < 28) roadSkips++; // the village + north road + bridge part of the route
+    }
+    sim.enqueue({ type: 'MoveDir', entityId: p.id, x: dir[0], z: dir[1] });
+    sim.step();
+    if (fol.wp < prevWp) loops++;
+    prevWp = fol.wp;
+    if (tick % 30 === 29) {
+      stall = Math.hypot(p.pos.x - lx, p.pos.z - lz) < 1 ? stall + 1 : 0;
+      worst = Math.max(worst, stall);
+      lx = p.pos.x;
+      lz = p.pos.z;
+    }
+    if (Math.hypot(p.pos.x - br.x, p.pos.z - br.z) < br.halfLen) bridgeTicks++;
+  }
+  ok(loops >= 1 && roadSkips === 0 && bridgeTicks > 60, `stress bot: full route in ${(tick / 30).toFixed(0)} s, bridge legs: ${roadSkips} skipped waypoints, ${(bridgeTicks / 30).toFixed(1)} s on the bridge; dense cross-country legs: ${fol.skipped} skipped, longest stall ${worst} s`);
+  ok(fol.skipped <= 4 && worst <= 15, 'stress bot: stuck handling frees it (<= 4 skipped waypoints, no stall > 15 s)');
 }
 
 // 5) Closed road ends + border.
