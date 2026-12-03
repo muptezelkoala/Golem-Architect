@@ -3,6 +3,7 @@ import { TouchInput } from '../input/TouchInput';
 import { installLifecycle, minimizeApp } from '../platform/lifecycle';
 import { GameRenderer } from '../render/GameRenderer';
 import { Showroom } from '../render/Showroom';
+import { windUniforms } from '../render/wind';
 import { loadSettings, saveSettings } from '../settings/Settings';
 import type { Command } from '../sim/commands';
 import { TICK_RATE } from '../sim/constants';
@@ -123,6 +124,7 @@ export class Game {
     const self = this;
     (window as unknown as { golem: unknown }).golem = {
       game: this,
+      wind: windUniforms,
       get sim() {
         return self.sim;
       },

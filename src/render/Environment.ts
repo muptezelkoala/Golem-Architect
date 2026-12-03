@@ -5,6 +5,7 @@ import themesJson from '../data/themes.json';
 import { ARENA_HALF_SIZE } from '../sim/constants';
 import { Rng } from '../sim/rng';
 import { withCloudShadows, type SkyColors } from './atmosphere';
+import { createPond, pondRadius, type PondDef } from './Water';
 
 export interface ThemeDef {
   background: string;
@@ -33,6 +34,8 @@ export interface ThemeDef {
   }[];
   /** Hand-placed objects (village corners, landmarks). rot in degrees. */
   placements?: { id: string; x: number; z: number; rot?: number; scale?: number; shadow?: number; glow?: { color: string; size: number; y: number } }[];
+  /** Ponds (water surface + shore, lilies and shore decor are added automatically). */
+  water?: PondDef[];
   /** Circles kept free of random scatter. */
   clearings?: { x: number; z: number; r: number }[];
 }
@@ -224,6 +227,7 @@ export class Environment {
   constructor(themeId: string, density: number, seed = 1337) {
     this.theme = THEMES[themeId] ?? THEMES.meadow;
     this.buildGround(seed);
+    for (const p of this.theme.water ?? []) this.group.add(createPond(p));
     this.buildDecor(density, seed);
   }
 
@@ -282,7 +286,7 @@ export class Environment {
     };
     const place = (
       id: string,
-      positions: { x: number; z: number; rot: number; scale: number }[],
+      positions: { x: number; z: number; rot: number; scale: number; y?: number }[],
       glow?: ThemeDef['decor'][0]['glow'],
       shadow?: number,
     ) => {
@@ -293,7 +297,7 @@ export class Environment {
         euler.set(rng.range(-0.05, 0.05), t.rot, rng.range(-0.05, 0.05));
         q.setFromEuler(euler);
         s.setScalar(t.scale);
-        p.set(t.x, 0, t.z);
+        p.set(t.x, t.y ?? 0, t.z);
         m.compose(p, q, s);
         const g = model.geometry.clone().applyMatrix4(m);
         const col = g.getAttribute('color') as THREE.BufferAttribute | undefined;
@@ -316,8 +320,29 @@ export class Environment {
       }
     };
 
-    const clearings = this.theme.clearings ?? [];
+    const clearings = [...(this.theme.clearings ?? []), ...(this.theme.water ?? []).map((w) => ({ x: w.x, z: w.z, r: w.radius * 1.45 }))];
     const clear = (x: number, z: number) => clearings.every((c) => Math.hypot(x - c.x, z - c.z) > c.r);
+    // Never scatter anything into water (even decor allowed in clearings).
+    const dry = (x: number, z: number) =>
+      (this.theme.water ?? []).every((w) => Math.hypot(x - w.x, z - w.z) > pondRadius(w, Math.atan2(z - w.z, x - w.x)) * 1.12);
+    // Pond dressing: lilies on the water, stones and reeds/grass on the shore.
+    for (const w of this.theme.water ?? []) {
+      const lilies = Math.round(w.radius * 1.4 * Math.max(0.5, density));
+      for (let i = 0; i < lilies; i++) {
+        const a = rng.range(0, Math.PI * 2);
+        const r = pondRadius(w, a) * rng.range(0.25, 0.72);
+        place(rng.next() < 0.6 ? 'k_lily_large' : 'k_lily_small', [{ x: w.x + Math.cos(a) * r, z: w.z + Math.sin(a) * r, rot: rng.range(0, 6.28), scale: rng.range(2.8, 3.8), y: 0.2 }]); // pads float on the surface
+      }
+      const shore = Math.round(w.radius * 3 * Math.max(0.5, density));
+      for (let i = 0; i < shore; i++) {
+        const a = rng.range(0, Math.PI * 2);
+        const r = pondRadius(w, a) * rng.range(1.0, 1.22);
+        const roll = rng.next();
+        const id = roll < 0.3 ? 'k_stone_smallA' : roll < 0.45 ? 'k_stone_smallFlatA' : roll < 0.85 ? 'k_grass_large' : 'k_flower_purpleC';
+        place(id, [{ x: w.x + Math.cos(a) * r, z: w.z + Math.sin(a) * r, rot: rng.range(0, 6.28), scale: rng.range(2.6, 3.6) }]);
+      }
+    }
+
     for (const pl of this.theme.placements ?? []) {
       place(pl.id, [{ x: pl.x, z: pl.z, rot: ((pl.rot ?? 0) * Math.PI) / 180, scale: pl.scale ?? 1 }], pl.glow, pl.shadow);
     }
@@ -337,7 +362,7 @@ export class Environment {
     for (const d of this.theme.decor) {
       const n = Math.max(1, Math.round(d.count * density));
       const [r0, r1] = ZONES[d.zone];
-      const ok = (x: number, z: number) => inZone(x, z, r0, r1) && (d.inClearings || clear(x, z));
+      const ok = (x: number, z: number) => inZone(x, z, r0, r1) && dry(x, z) && (d.inClearings || clear(x, z));
       const list: { x: number; z: number; rot: number; scale: number }[] = [];
       const push = (x: number, z: number) =>
         list.push({ x, z, rot: rng.range(0, Math.PI * 2), scale: rng.range(d.scale[0], d.scale[1]) });
@@ -414,6 +439,10 @@ export class Environment {
     this.group.traverse((o) => {
       const mesh = o as THREE.Mesh;
       if (mesh.name === 'decor-cell') mesh.geometry.dispose();
+      if (mesh.parent?.name === 'pond') {
+        mesh.geometry.dispose();
+        (mesh.material as THREE.Material).dispose();
+      }
       this.contactShadowMat.dispose();
       if (mesh.name === 'ground') {
         mesh.geometry.dispose();

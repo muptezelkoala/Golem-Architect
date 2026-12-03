@@ -11,6 +11,8 @@ import { ParticlePool } from './fx/Particles';
 import { Shockwaves, Telegraphs } from './fx/Telegraphs';
 import { shaderTime } from './golem/materials';
 import { cloudUniforms } from './atmosphere';
+import { windUniforms } from './wind';
+import { waterUniforms } from './Water';
 import { IsoCamera } from './IsoCamera';
 import { Showroom } from './Showroom';
 import type { FxContext } from './views';
@@ -108,6 +110,10 @@ export class GameRenderer {
     this.fx.level = prof.fxLevel;
     this.fx.add.density = this.fx.norm.density = prof.particleDensity;
     this.iso.shakeScale = prof.shake;
+    // Low: gentle sway only (no gusts, flutter or golem push).
+    windUniforms.uWindDetail.value = prof.fxLevel > 0 ? 1 : 0;
+    waterUniforms.uWaterDetail.value = prof.fxLevel > 0 ? 1 : 0;
+    windUniforms.uWindStrength.value = prof.fxLevel > 0 ? 0.11 : 0.07;
     this.applyClouds();
     if (densityChanged) this.rebuildEnvironment();
     this.scene.traverse((o) => {
@@ -217,8 +223,11 @@ export class GameRenderer {
     this.shockwaves.update(dt);
     this.env?.update(dt);
     cloudUniforms.uCloudTime.value += dt;
+    windUniforms.uWindTime.value += dt;
+    waterUniforms.uWaterTime.value += dt;
     if (focusId !== null && this.views.positionOf(focusId, alpha, this.focus)) {
       this.iso.follow(this.focus.x, 0, this.focus.z, dt);
+      windUniforms.uPusher.value.set(this.focus.x, 0, this.focus.z);
       // Shadow camera follows the player so shadow resolution stays focused.
       const d = this.env?.theme.sun.dir ?? [12, 25, 6];
       this.sun.position.set(this.focus.x + d[0], d[1], this.focus.z + d[2]);

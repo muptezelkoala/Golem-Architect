@@ -4,6 +4,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { withCloudShadows } from '../render/atmosphere';
+import { applyWindWeights, withWind } from '../render/wind';
 
 /**
  * Loads the optimized GLB files from public/models (built by tools/assets) and
@@ -48,7 +49,7 @@ function toFloatGeometry(src: THREE.BufferGeometry, keep: string[]): THREE.Buffe
 
 class Library {
   /** Shared vertex-colored material for all static decor (with cloud shadows). */
-  readonly decorMaterial = withCloudShadows(new THREE.MeshLambertMaterial({ vertexColors: true }), 'decor');
+  readonly decorMaterial = withCloudShadows(withWind(new THREE.MeshLambertMaterial({ vertexColors: true })), 'decor');
   private characters = new Map<string, THREE.Object3D>();
   private decor = new Map<string, DecorModel>();
   clips = new Map<string, THREE.AnimationClip>();
@@ -123,6 +124,7 @@ class Library {
       });
       if (!geos.length) continue;
       const geometry = mergeGeometries(geos)!;
+      applyWindWeights(geometry, holder.name);
       geometry.computeBoundingBox();
       const height = geometry.boundingBox!.max.y;
       this.decor.set(holder.name, { geometry, material: shared, height });

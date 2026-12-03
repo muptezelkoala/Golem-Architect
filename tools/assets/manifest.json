@@ -234,6 +234,10 @@
           "id": "k_path_stoneCircle",
           "file": "path_stoneCircle.glb",
           "weather": 0.4
+        },
+        {
+          "id": "k_lily_small",
+          "file": "lily_small.glb"
         }
       ]
     },

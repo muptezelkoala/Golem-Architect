@@ -4,6 +4,7 @@ import { GolemModel } from './golem/GolemModel';
 import { rock } from './golem/rock';
 import { models } from '../assets/ModelLibrary';
 import { createSkyDome } from './atmosphere';
+import { windUniforms } from './wind';
 
 /**
  * Character preview used by the menus: the golem on a stone pedestal, slowly
@@ -92,6 +93,7 @@ export class Showroom {
 
   update(dt: number): void {
     this.idleT += dt;
+    windUniforms.uWindTime.value += dt;
     if (this.dragHold > 0) this.dragHold -= dt;
     else this.turn += dt * 0.35;
     this.golem.root.rotation.y = this.turn;
