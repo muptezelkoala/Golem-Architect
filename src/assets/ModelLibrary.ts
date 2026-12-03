@@ -94,16 +94,29 @@ class Library {
     return l;
   }
 
+  /**
+   * Enemy materials are shared by every enemy (no per-enemy clones). For the
+   * hit flash each shared material has one shared white-hot twin; a hit
+   * enemy swaps to it for a few frames (2 materials per atlas in total).
+   */
+  private flashable(m: THREE.MeshLambertMaterial): THREE.MeshLambertMaterial {
+    const hot = m.clone();
+    hot.emissive.setScalar(1);
+    m.userData.flashMat = hot;
+    return m;
+  }
+
   private prepareCharacter(scene: THREE.Object3D): void {
     const cache = new Map<THREE.Material, THREE.Material>();
     scene.traverse((o) => {
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh) return;
       const m = mesh.material as THREE.Material;
-      if (!cache.has(m)) cache.set(m, this.toLambert(m));
+      if (!cache.has(m)) cache.set(m, this.flashable(this.toLambert(m)));
       mesh.material = cache.get(m)!;
       mesh.castShadow = true;
-      mesh.frustumCulled = false; // skinned bounds are unreliable; there are few
+      // Skinned bounds are set per clone (EnemyView) with a safety margin.
+      mesh.frustumCulled = true;
     });
   }
 

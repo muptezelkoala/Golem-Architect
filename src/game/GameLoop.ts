@@ -14,7 +14,7 @@ export class GameLoop {
   private running = false;
   /** Render at most 30 frames per second (simulation still runs at its fixed rate). */
   cap30 = false;
-  private lastFrame = 0;
+  private nextFrame = 0;
 
   constructor(
     private readonly tick: () => void,
@@ -28,6 +28,7 @@ export class GameLoop {
   start(): void {
     if (this.running) return;
     this.running = true;
+    this.nextFrame = 0;
     this.acc = 0;
     this.last = performance.now();
     this.raf = requestAnimationFrame(this.loop);
@@ -40,13 +41,21 @@ export class GameLoop {
 
   private loop = (now: number): void => {
     if (!this.running) return;
-    // 30 FPS cap: skip every other display refresh (small tolerance so a
-    // 60 Hz screen lands on exactly 30, not 20).
-    if (this.cap30 && now - this.lastFrame < 1000 / 30 - 4) {
-      this.raf = requestAnimationFrame(this.loop);
-      return;
+    // 30 FPS cap with deadline pacing: frames are scheduled on a fixed 33.3 ms
+    // timeline. A refresh is used if it lands within half a 60 Hz frame of the
+    // deadline, so timestamp jitter never pushes a frame to the next vsync
+    // (which produced 50 ms frames). If we fell far behind, re-anchor.
+    if (this.cap30) {
+      const period = 1000 / 30;
+      if (this.nextFrame === 0 || now - this.nextFrame > period * 2) this.nextFrame = now;
+      if (now < this.nextFrame - 8) {
+        this.raf = requestAnimationFrame(this.loop);
+        return;
+      }
+      this.nextFrame += period;
+    } else {
+      this.nextFrame = 0;
     }
-    this.lastFrame = now;
     let dt = (now - this.last) / 1000;
     this.last = now;
     if (dt > 0.25) dt = 0.25;

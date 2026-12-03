@@ -18,6 +18,8 @@ interface Slot {
   view: View;
   prev: Pose;
   curr: Pose;
+  /** Blob shadow size (0 = none). */
+  shadow: number;
 }
 
 let shadowTex: THREE.Texture | undefined;
@@ -48,10 +50,20 @@ export class EntityViews {
   private shadowMat = new THREE.MeshBasicMaterial({ map: blobShadowTexture(), transparent: true, depthWrite: false });
   loadout: Loadout | null = null;
 
+  /** All blob shadows in one instanced draw call (was one draw per entity). */
+  private readonly shadows: THREE.InstancedMesh;
+  private readonly sm = new THREE.Matrix4();
+
   constructor(
     private readonly scene: THREE.Scene,
     private readonly fx: FxContext,
-  ) {}
+  ) {
+    this.shadows = new THREE.InstancedMesh(this.shadowGeo, this.shadowMat, 128);
+    this.shadows.frustumCulled = false;
+    this.shadows.renderOrder = 1;
+    this.shadows.count = 0;
+    scene.add(this.shadows);
+  }
 
   setBlobShadows(on: boolean): void {
     this.shadowMat.visible = on;
@@ -71,13 +83,6 @@ export class EntityViews {
     if (e.kind === 'player') v = new PlayerView(this.loadout!, this.fx);
     else if (e.kind === 'enemy') v = new EnemyView(e.defId, this.fx);
     else v = new ProjectileView(this.fx);
-    if (e.kind !== 'projectile') {
-      const sh = new THREE.Mesh(this.shadowGeo, this.shadowMat);
-      sh.position.y = 0.02;
-      sh.scale.setScalar(e.radius * 3.2);
-      sh.renderOrder = 1;
-      v.root.add(sh);
-    }
     return v;
   }
 
@@ -92,7 +97,7 @@ export class EntityViews {
         const view = this.pool.get(k)?.pop() ?? this.create(e);
         view.reset();
         const pose = { x: e.pos.x, z: e.pos.z, facing: e.facing };
-        s = { id: e.id, poolKey: k, view, prev: { ...pose }, curr: { ...pose } };
+        s = { id: e.id, poolKey: k, view, prev: { ...pose }, curr: { ...pose }, shadow: e.kind === 'projectile' ? 0 : e.radius * 3.2 };
         view.root.position.set(pose.x, 0, pose.z);
         this.slots.set(e.id, s);
         this.scene.add(view.root);
@@ -134,13 +139,50 @@ export class EntityViews {
   }
 
   update(alpha: number, dt: number): void {
+    let n = 0;
     for (const s of this.slots.values()) {
       const r = s.view.root;
       r.position.x = s.prev.x + (s.curr.x - s.prev.x) * alpha;
       r.position.z = s.prev.z + (s.curr.z - s.prev.z) * alpha;
       r.rotation.y = s.prev.facing + angleDelta(s.prev.facing, s.curr.facing) * alpha;
       s.view.update(dt);
+      if (s.shadow > 0 && n < 128) {
+        this.sm.makeScale(s.shadow, 1, s.shadow).setPosition(r.position.x, 0.02, r.position.z);
+        this.shadows.setMatrixAt(n++, this.sm);
+      }
     }
+    this.shadows.count = n;
+    this.shadows.instanceMatrix.needsUpdate = true;
+  }
+
+  /**
+   * Shader / upload warm-up: build one view per kind, place them at `at`
+   * for a single render, then park them in the pool for the first spawns.
+   */
+  prewarm(specs: { kind: Entity['kind']; defId: string; flash?: boolean }[], at: THREE.Vector3): () => void {
+    const made: { key: string; view: View }[] = [];
+    specs.forEach((spec, i) => {
+      const e = { kind: spec.kind, defId: spec.defId, radius: 0.5 } as Entity;
+      const view = this.create(e);
+      view.reset();
+      // Flashing copies compile the hit-flash material variants too.
+      if (spec.flash) {
+        view.onEvent({ type: 'damage', target: 0, source: 0, amount: 1, crit: false, x: 0, z: 0 });
+        view.update(0);
+      }
+      view.root.position.set(at.x + (i % 4) - 1.5, 0, at.z + Math.floor(i / 4) - 1);
+      view.root.updateMatrixWorld(true);
+      this.scene.add(view.root);
+      made.push({ key: this.key(e), view });
+    });
+    return () => {
+      for (const m of made) {
+        this.scene.remove(m.view.root);
+        let list = this.pool.get(m.key);
+        if (!list) this.pool.set(m.key, (list = []));
+        list.push(m.view);
+      }
+    };
   }
 
   /** Remove everything (new run). */

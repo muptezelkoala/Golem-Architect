@@ -14,6 +14,8 @@ import { cloudUniforms } from './atmosphere';
 import { windUniforms } from './wind';
 import { waterUniforms } from './Water';
 import { IsoCamera } from './IsoCamera';
+import { GolemModel } from './golem/GolemModel';
+import { ENEMIES } from '../sim/data';
 import { Showroom } from './Showroom';
 import type { FxContext } from './views';
 
@@ -59,7 +61,7 @@ export class GameRenderer {
     this.sun.shadow.bias = -0.0015;
     this.scene.add(this.hemi, this.sun, this.sun.target);
 
-    this.fx = { add: new ParticlePool(1200, true), norm: new ParticlePool(900, false), level: 1 };
+    this.fx = { add: new ParticlePool(1200, true), norm: new ParticlePool(900, false), level: 1, focus: new THREE.Vector3() };
     this.scene.add(this.fx.add.points, this.fx.norm.points, this.telegraphs.group, this.shockwaves.group);
     this.views = new EntityViews(this.scene, this.fx);
     this.numbers = new DamageNumbers(container);
@@ -219,6 +221,7 @@ export class GameRenderer {
 
   render(alpha: number, dt: number, focusId: EntityId | null): void {
     shaderTime.value += dt;
+    if (focusId !== null) this.views.positionOf(focusId, alpha, this.fx.focus);
     this.views.update(alpha, dt);
     this.fx.add.update(dt);
     this.fx.norm.update(dt);
@@ -242,6 +245,37 @@ export class GameRenderer {
     }
     this.renderer.render(this.scene, this.iso.camera);
     this.numbers.update(dt, this.iso.camera, this.container.clientWidth, this.container.clientHeight);
+  }
+
+  /**
+   * Compile every shader program and upload the meshes a run can show
+   * (each enemy type, projectile, all golem rarity materials, telegraphs,
+   * shockwave, particles, hit-flash materials) while the screen is still
+   * hidden. Without this the first appearance of each causes a hitch.
+   */
+  warmup(): void {
+    const at = this.focus.clone();
+    const release = this.views.prewarm(
+      [
+        ...Object.keys(ENEMIES).flatMap((defId) => [{ kind: 'enemy' as const, defId }, { kind: 'enemy' as const, defId, flash: true }]),
+        { kind: 'projectile' as const, defId: '' },
+      ],
+      at,
+    );
+    // A golem wearing all four rarities compiles all golem material variants.
+    const golem = new GolemModel({ head: 'head_rare', chest: 'chest_epic', arm_l: 'arm_l_legendary', arm_r: 'arm_r_common', leg_l: 'leg_l_rare', leg_r: 'leg_r_epic' });
+    golem.root.position.copy(at);
+    this.scene.add(golem.root);
+    this.telegraphs.show(-1, { shape: 'cone', radius: 2, angle: 90 }, at.x, at.z, 0, 0.01);
+    this.shockwaves.spawn(at.x, at.z, 1, 0xffffff, 0.01);
+    this.fx.add.burst(1, { x: at.x, y: 1, z: at.z, speed: 0, life: 0.01, size: 0.1, color: 0xffffff });
+    this.fx.norm.burst(1, { x: at.x, y: 1, z: at.z, speed: 0, life: 0.01, size: 0.1, color: 0xffffff });
+    this.renderer.compile(this.scene, this.iso.camera);
+    // A real render too: uploads geometry and builds shadow-map programs.
+    this.iso.follow(at.x, 0, at.z, 0);
+    this.renderer.render(this.scene, this.iso.camera);
+    this.scene.remove(golem.root);
+    release();
   }
 
   /** Menu background: the character showroom. */

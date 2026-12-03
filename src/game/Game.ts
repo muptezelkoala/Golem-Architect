@@ -70,6 +70,7 @@ export class Game {
       onStress: () => this.startStress(),
       onQuality: (q) => {
         this.renderer?.setQuality(q);
+        if (this.sim) this.renderer.warmup(); // shadow on/off changes shader variants
         if (this.mode === 'paused') this.renderOnce();
       },
       onSettingsChanged: () => {
@@ -154,6 +155,7 @@ export class Game {
     this.hud.setStress(null);
     this.renderer.startRun(this.loadout);
     this.renderer.sync(world);
+    this.renderer.warmup(); // compile shaders + upload meshes before the first frame
     this.runTicks = 0;
     this.kills = 0;
     this.endTimer = -1;
@@ -175,13 +177,14 @@ export class Game {
     this.renderer.setTheme('meadow', STRESS.stream);
     this.renderer.startRun(this.loadout);
     this.renderer.sync(world);
+    this.renderer.warmup(); // compile shaders + upload meshes before the first frame
     this.runTicks = 0;
     this.kills = 0;
     this.endTimer = -1;
     this.input.resetState();
     this.hud.setWave(-1, 0, 0);
     this.hud.showBanner('Stres Testi', '2 dakika · dokunmana gerek yok');
-    this.stress = { driver: new StressDriver(p.id), metrics: new StressMetrics(), uiAcc: 0 };
+    this.stress = { driver: new StressDriver(p.id), metrics: new StressMetrics(this.settings.fps30 ? STRESS.hitchMsCapped : STRESS.hitchMs), uiAcc: 0 };
     this.stopMenuLoop();
     this.menus.show('none');
     this.mode = 'paused';

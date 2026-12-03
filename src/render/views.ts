@@ -14,6 +14,8 @@ export interface FxContext {
   norm: ParticlePool; // normal blending (dust, debris)
   /** 0 = low, 1 = medium, 2 = high */
   level: number;
+  /** Player position this frame (animation LOD). */
+  focus: THREE.Vector3;
 }
 
 export interface View {
@@ -111,7 +113,9 @@ export class EnemyView implements View {
   private readonly model: THREE.Object3D;
   private readonly mixer: THREE.AnimationMixer;
   private readonly actions = new Map<string, THREE.AnimationAction>();
-  private readonly mats: THREE.MeshLambertMaterial[] = [];
+  private flash = 0;
+  private readonly flashParts: { mesh: THREE.Mesh; base: THREE.Material; hot: THREE.Material }[] = [];
+  private shownFlash = 0;
   /** Desired looping animation (idle / walk). */
   private baseKey: 'idle' | 'walk' = 'idle';
   /** The action currently shown at full weight. */
@@ -121,8 +125,7 @@ export class EnemyView implements View {
   private flashT = 0;
   private deadT = -1;
   private names: typeof ANIM_FALLBACK;
-  /** Low quality: animate at half rate. */
-  private skip = false;
+  private frameN = 0;
   private acc = 0;
 
   constructor(private defId: string, private fx: FxContext) {
@@ -131,12 +134,19 @@ export class EnemyView implements View {
     this.model = models.cloneCharacter(def.visual) ?? new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.6, 0.6), new THREE.MeshLambertMaterial({ color: 0xaa4444 }));
     this.model.scale.setScalar(def.scale * 0.72);
     this.root.add(this.model);
+    this.model.updateMatrixWorld(true);
     this.model.traverse((o) => {
       const m = o as THREE.Mesh;
       if (!m.isMesh) return;
-      const mat = (m.material as THREE.MeshLambertMaterial).clone();
-      m.material = mat;
-      this.mats.push(mat);
+      const base = m.material as THREE.Material;
+      const hot = base.userData.flashMat as THREE.Material | undefined;
+      if (hot) this.flashParts.push({ mesh: m, base, hot });
+      const sk = m as THREE.SkinnedMesh;
+      if (sk.isSkinnedMesh) {
+        // Bind-pose bounds + generous margin so attacks/deaths never pop out.
+        sk.computeBoundingSphere();
+        sk.boundingSphere!.radius *= 1.6;
+      }
     });
     this.mixer = new THREE.AnimationMixer(this.model);
     for (const [key, clipName] of Object.entries(this.names)) {
@@ -235,22 +245,23 @@ export class EnemyView implements View {
   }
 
   update(dt: number): void {
-    if (this.fx.level === 0) {
-      // Half-rate skeletal animation on low quality.
-      this.acc += dt;
-      this.skip = !this.skip;
-      if (!this.skip) {
-        this.mixer.update(this.acc);
-        this.acc = 0;
-      }
-    } else {
-      this.mixer.update(dt);
+    // Animation LOD: full rate near the golem, every 2nd / 4th frame further
+    // out (they are small on screen), and half of that again on Low quality.
+    const d = this.root.position.distanceTo(this.fx.focus);
+    let every = d < 9 ? 1 : d < 14 ? 2 : 4;
+    if (this.fx.level === 0) every *= 2;
+    if (this.oneShot && d < 14) every = Math.min(every, 2); // keep swings readable
+    this.acc += dt;
+    if (++this.frameN >= every) {
+      this.frameN = 0;
+      this.mixer.update(this.acc);
+      this.acc = 0;
     }
-    if (this.flashT > 0 || this.mats[0]?.emissive.r > 0) {
-      this.flashT = Math.max(0, this.flashT - dt);
-      const k = this.flashT > 0 ? 1 : 0;
-      for (const m of this.mats) m.emissive.setScalar(k);
-    }
+    // Show first, then count down: a hit always gets at least one lit frame,
+    // even when a frame takes longer than the flash itself.
+    this.flash = this.flashT > 0 ? 1 : 0;
+    this.applyFlash();
+    this.flashT = Math.max(0, this.flashT - dt);
     if (this.deadT >= 0) {
       this.deadT += dt;
       // After the fall, sink into the ground.
@@ -265,9 +276,16 @@ export class EnemyView implements View {
     this.baseKey = 'idle';
     this.deadT = -1;
     this.flashT = 0;
+    this.flash = 0;
+    this.applyFlash();
     this.model.position.y = 0;
-    for (const m of this.mats) m.emissive.setScalar(0);
     this.goBase(0);
+  }
+
+  private applyFlash(): void {
+    if (this.flash === this.shownFlash) return;
+    this.shownFlash = this.flash;
+    for (const p of this.flashParts) p.mesh.material = this.flash ? p.hot : p.base;
   }
 
   get kind(): string {

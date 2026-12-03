@@ -12,7 +12,9 @@ export const STRESS = {
   stream: { cell: 12, radius: 2, mul: 3 },
   /** Golem runs slower than usual so the pack keeps up and keeps fighting. */
   runSpeed: 3.4,
+  /** A hitch is a frame below 30 FPS; with the 30 FPS cap: 1.5x the 33.3 ms target. */
   hitchMs: 1000 / 30 + 1.5,
+  hitchMsCapped: (1000 / 30) * 1.5,
 };
 
 const ENEMY_MIX = ['minion', 'minion', 'rogue', 'minion', 'warrior', 'rogue', 'mage', 'minion'];
@@ -82,6 +84,7 @@ export interface StressReport {
 /** Frame-time statistics, measured with performance.now (real frame intervals). */
 export class StressMetrics {
   private frameTimes: number[] = [];
+  constructor(private readonly hitchMs: number = STRESS.hitchMs) {}
   private last = 0;
   private elapsed = 0;
   private winFrames = 0;
@@ -116,7 +119,7 @@ export class StressMetrics {
     if (ms > 1000) return; // was paused
     this.elapsed += ms;
     this.frameTimes.push(ms);
-    if (ms > STRESS.hitchMs) this.hitches++;
+    if (ms > this.hitchMs) this.hitches++;
     this.winFrames++;
     this.winTime += ms;
     if (this.winTime >= 1000) {
@@ -160,7 +163,7 @@ export class StressMetrics {
       `Ortalama FPS: ${f(avg)}`,
       `En düşük FPS (1 sn pencere): ${f(min)}`,
       `%1 düşük FPS: ${f(low1)}`,
-      `Takılma (kare > ${f(STRESS.hitchMs)} ms): ${this.hitches} (${f((this.hitches / Math.max(1, this.frameTimes.length)) * 100, 2)}%)`,
+      `Takılma (kare > ${f(this.hitchMs)} ms): ${this.hitches} (${f((this.hitches / Math.max(1, this.frameTimes.length)) * 100, 2)}%)`,
       `En uzun kare: ${f(pct(1), 1)} ms · medyan: ${f(pct(0.5), 1)} ms`,
       `Ortalama draw call: ${f(this.drawSum / Math.max(1, this.samples), 0)} · üçgen: ${f(this.triSum / Math.max(1, this.samples) / 1000, 0)}k`,
       chunk
