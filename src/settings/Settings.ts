@@ -3,10 +3,12 @@ export type Quality = 'low' | 'medium' | 'high';
 export interface Settings {
   quality: Quality;
   showStats: boolean;
+  /** Render at most 30 FPS (cooler device, steadier on weak phones). */
+  fps30: boolean;
 }
 
 const KEY = 'golem.settings.v1';
-const DEFAULTS: Settings = { quality: 'medium', showStats: true };
+const DEFAULTS: Settings = { quality: 'medium', showStats: true, fps30: false };
 
 export function loadSettings(): Settings {
   try {
@@ -41,7 +43,8 @@ export interface QualityProfile {
 }
 
 export const QUALITY_PROFILES: Record<Quality, QualityProfile> = {
-  low: { maxPixelRatio: 0.75, shadows: false, shadowMapSize: 0, propDensity: 0.5, particleDensity: 0.35, fxLevel: 0, shake: 0.6 },
+  // Low targets weak phones: small render resolution, no cloud shadows, simpler shaders.
+  low: { maxPixelRatio: 0.6, shadows: false, shadowMapSize: 0, propDensity: 0.45, particleDensity: 0.3, fxLevel: 0, shake: 0.6 },
   medium: { maxPixelRatio: 1.25, shadows: false, shadowMapSize: 0, propDensity: 0.8, particleDensity: 0.7, fxLevel: 1, shake: 1 },
   high: { maxPixelRatio: 2, shadows: true, shadowMapSize: 1024, propDensity: 1, particleDensity: 1, fxLevel: 2, shake: 1 },
 };

@@ -429,7 +429,12 @@
                 0,
                 -0.5
               ],
-              "rotY": 0
+              "rotY": 0,
+              "lightTo": {
+                "h": 34,
+                "s": 0.22,
+                "l": 0.68
+              }
             },
             {
               "file": "wall.glb",
@@ -438,7 +443,12 @@
                 0,
                 -0.5
               ],
-              "rotY": 180
+              "rotY": 180,
+              "lightTo": {
+                "h": 34,
+                "s": 0.22,
+                "l": 0.68
+              }
             },
             {
               "file": "wall-window-shutters.glb",
@@ -447,7 +457,12 @@
                 0,
                 0.5
               ],
-              "rotY": 0
+              "rotY": 0,
+              "lightTo": {
+                "h": 34,
+                "s": 0.22,
+                "l": 0.68
+              }
             },
             {
               "file": "wall-window-shutters.glb",
@@ -456,7 +471,12 @@
                 0,
                 0.5
               ],
-              "rotY": 180
+              "rotY": 180,
+              "lightTo": {
+                "h": 34,
+                "s": 0.22,
+                "l": 0.68
+              }
             },
             {
               "file": "wall.glb",
@@ -465,7 +485,12 @@
                 0,
                 -0.5
               ],
-              "rotY": 90
+              "rotY": 90,
+              "lightTo": {
+                "h": 34,
+                "s": 0.22,
+                "l": 0.68
+              }
             },
             {
               "file": "wall-door.glb",
@@ -474,7 +499,12 @@
                 0,
                 0.5
               ],
-              "rotY": -90
+              "rotY": -90,
+              "lightTo": {
+                "h": 34,
+                "s": 0.22,
+                "l": 0.68
+              }
             },
             {
               "file": "wall-wood-window-shutters.glb",
@@ -582,7 +612,12 @@
                 0,
                 -1.0
               ],
-              "rotY": 0
+              "rotY": 0,
+              "lightTo": {
+                "h": 34,
+                "s": 0.22,
+                "l": 0.68
+              }
             },
             {
               "file": "wall-window-shutters.glb",
@@ -591,7 +626,12 @@
                 0,
                 -1.0
               ],
-              "rotY": 180
+              "rotY": 180,
+              "lightTo": {
+                "h": 34,
+                "s": 0.22,
+                "l": 0.68
+              }
             },
             {
               "file": "wall.glb",
@@ -600,7 +640,12 @@
                 0,
                 0.0
               ],
-              "rotY": 0
+              "rotY": 0,
+              "lightTo": {
+                "h": 34,
+                "s": 0.22,
+                "l": 0.68
+              }
             },
             {
               "file": "wall-window-shutters.glb",
@@ -609,7 +654,12 @@
                 0,
                 0.0
               ],
-              "rotY": 180
+              "rotY": 180,
+              "lightTo": {
+                "h": 34,
+                "s": 0.22,
+                "l": 0.68
+              }
             },
             {
               "file": "wall-window-shutters.glb",
@@ -618,7 +668,12 @@
                 0,
                 1.0
               ],
-              "rotY": 0
+              "rotY": 0,
+              "lightTo": {
+                "h": 34,
+                "s": 0.22,
+                "l": 0.68
+              }
             },
             {
               "file": "wall.glb",
@@ -627,7 +682,12 @@
                 0,
                 1.0
               ],
-              "rotY": 180
+              "rotY": 180,
+              "lightTo": {
+                "h": 34,
+                "s": 0.22,
+                "l": 0.68
+              }
             },
             {
               "file": "wall.glb",
@@ -636,7 +696,12 @@
                 0,
                 -1.0
               ],
-              "rotY": 90
+              "rotY": 90,
+              "lightTo": {
+                "h": 34,
+                "s": 0.22,
+                "l": 0.68
+              }
             },
             {
               "file": "wall-door.glb",
@@ -645,7 +710,12 @@
                 0,
                 1.0
               ],
-              "rotY": -90
+              "rotY": -90,
+              "lightTo": {
+                "h": 34,
+                "s": 0.22,
+                "l": 0.68
+              }
             },
             {
               "file": "roof-gable.glb",

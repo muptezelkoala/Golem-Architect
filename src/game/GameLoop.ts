@@ -12,6 +12,9 @@ export class GameLoop {
   private last = 0;
   private raf = 0;
   private running = false;
+  /** Render at most 30 frames per second (simulation still runs at its fixed rate). */
+  cap30 = false;
+  private lastFrame = 0;
 
   constructor(
     private readonly tick: () => void,
@@ -37,6 +40,13 @@ export class GameLoop {
 
   private loop = (now: number): void => {
     if (!this.running) return;
+    // 30 FPS cap: skip every other display refresh (small tolerance so a
+    // 60 Hz screen lands on exactly 30, not 20).
+    if (this.cap30 && now - this.lastFrame < 1000 / 30 - 4) {
+      this.raf = requestAnimationFrame(this.loop);
+      return;
+    }
+    this.lastFrame = now;
     let dt = (now - this.last) / 1000;
     this.last = now;
     if (dt > 0.25) dt = 0.25;

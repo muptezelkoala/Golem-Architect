@@ -93,6 +93,7 @@ export class Menus {
             </div>
             <p class="sub small">Düşük: daha az efekt ve dekor, yarı çözünürlük. Yüksek: gerçek gölgeler.</p>
             <label class="row"><input type="checkbox" id="chk-stats"> FPS / performans göstergesi</label>
+            <label class="row"><input type="checkbox" id="chk-fps30"> 30 FPS sınırı (zayıf cihazlar, daha az ısınma)</label>
           </div>
         </div>
 
@@ -138,6 +139,11 @@ export class Menus {
         cb.onSettingsChanged();
       }),
     );
+    const fps30 = this.root.querySelector<HTMLInputElement>('#chk-fps30')!;
+    fps30.addEventListener('change', () => {
+      this.settings.fps30 = fps30.checked;
+      cb.onSettingsChanged();
+    });
     const chk = this.root.querySelector<HTMLInputElement>('#chk-stats')!;
     chk.addEventListener('change', () => {
       this.settings.showStats = chk.checked;
@@ -228,5 +234,6 @@ export class Menus {
       b.classList.toggle('on', b.dataset.q === this.settings.quality);
     });
     this.root.querySelector<HTMLInputElement>('#chk-stats')!.checked = this.settings.showStats;
+    this.root.querySelector<HTMLInputElement>('#chk-fps30')!.checked = this.settings.fps30;
   }
 }

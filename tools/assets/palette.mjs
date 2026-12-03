@@ -31,6 +31,11 @@ function hslToRgb(h, s, l) {
  */
 export function pastel(r, g, b, opts = {}) {
   let [h, s, l] = rgbToHsl(r, g, b);
+  // Light surfaces (plaster, stone) of a part -> a chosen tone; dark wood frames stay.
+  if (opts.lightTo && l > 0.5) {
+    const t = opts.lightTo;
+    return hslToRgb(t.h, t.s, Math.min(1, t.l + (l - 0.7) * 0.35));
+  }
   if (opts.tealTo !== undefined && h >= 130 && h <= 192) {
     return hslToRgb(opts.tealTo, Math.min(1, s * 0.42), Math.min(1, 0.13 + l * 0.72));
   }

@@ -126,7 +126,7 @@ export class GameRenderer {
   /** Cloud shadows: theme strength, a bit softer on low quality. */
   private applyClouds(): void {
     const k = this.env?.theme.clouds ?? 0;
-    cloudUniforms.uCloudStrength.value = this.quality === 'low' ? k * 0.7 : k;
+    cloudUniforms.uCloudStrength.value = this.quality === 'low' ? 0 : k;
   }
 
   resize(): void {

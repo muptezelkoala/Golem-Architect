@@ -249,7 +249,7 @@
       },
       {
         "id": "k_log",
-        "count": 6,
+        "count": 4,
         "zone": "outer",
         "scale": [
           3.06,
@@ -259,7 +259,7 @@
       },
       {
         "id": "k_log_large",
-        "count": 3,
+        "count": 2,
         "zone": "outer",
         "scale": [
           3.06,
@@ -269,7 +269,7 @@
       },
       {
         "id": "k_stump_round",
-        "count": 7,
+        "count": 4,
         "zone": "any",
         "scale": [
           3.06,
@@ -279,7 +279,7 @@
       },
       {
         "id": "k_mushroom_redGroup",
-        "count": 6,
+        "count": 2,
         "zone": "outer",
         "scale": [
           3.06,
@@ -295,7 +295,7 @@
       },
       {
         "id": "k_mushroom_tanGroup",
-        "count": 6,
+        "count": 2,
         "zone": "any",
         "scale": [
           3.06,
@@ -311,7 +311,7 @@
       },
       {
         "id": "k_mushroom_redTall",
-        "count": 4,
+        "count": 2,
         "zone": "outer",
         "scale": [
           3.06,
@@ -320,7 +320,7 @@
       },
       {
         "id": "k_stone_largeA",
-        "count": 4,
+        "count": 2,
         "zone": "any",
         "scale": [
           1.7,
@@ -337,7 +337,7 @@
       },
       {
         "id": "k_stone_largeB",
-        "count": 4,
+        "count": 2,
         "zone": "any",
         "scale": [
           1.7,
@@ -354,7 +354,7 @@
       },
       {
         "id": "k_stone_largeC",
-        "count": 3,
+        "count": 2,
         "zone": "outer",
         "scale": [
           1.7,
@@ -364,7 +364,7 @@
       },
       {
         "id": "k_stone_largeE",
-        "count": 2,
+        "count": 1,
         "zone": "edge",
         "scale": [
           1.7,
@@ -374,7 +374,7 @@
       },
       {
         "id": "k_stone_smallA",
-        "count": 10,
+        "count": 5,
         "zone": "any",
         "scale": [
           2.72,
@@ -390,7 +390,7 @@
       },
       {
         "id": "k_stone_smallC",
-        "count": 8,
+        "count": 4,
         "zone": "any",
         "scale": [
           2.72,
@@ -406,7 +406,7 @@
       },
       {
         "id": "k_stone_smallFlatA",
-        "count": 7,
+        "count": 4,
         "zone": "any",
         "scale": [
           3.06,
@@ -415,7 +415,7 @@
       },
       {
         "id": "k_flower_redB",
-        "count": 22,
+        "count": 11,
         "zone": "any",
         "scale": [
           3.06,
@@ -432,7 +432,7 @@
       },
       {
         "id": "k_flower_purpleC",
-        "count": 22,
+        "count": 11,
         "zone": "any",
         "scale": [
           3.06,
@@ -449,7 +449,7 @@
       },
       {
         "id": "k_flower_yellowC",
-        "count": 20,
+        "count": 10,
         "zone": "any",
         "scale": [
           3.06,
@@ -466,7 +466,7 @@
       },
       {
         "id": "k_flower_redA",
-        "count": 14,
+        "count": 7,
         "zone": "any",
         "scale": [
           3.06,
@@ -483,7 +483,7 @@
       },
       {
         "id": "k_flower_purpleA",
-        "count": 14,
+        "count": 7,
         "zone": "any",
         "scale": [
           3.06,

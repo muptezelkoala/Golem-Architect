@@ -70,6 +70,7 @@ export class Game {
       },
       onSettingsChanged: () => {
         saveSettings(this.settings);
+        if (this.loop) this.loop.cap30 = this.settings.fps30;
         if (this.hud) this.hud.stats.style.display = this.settings.showStats ? '' : 'none';
       },
       onEquip: (slot, id) => {
@@ -99,6 +100,7 @@ export class Game {
       () => this.tick(),
       (alpha, dt) => this.frame(alpha, dt),
     );
+    this.loop.cap30 = this.settings.fps30;
 
     installLifecycle({
       onPause: () => {

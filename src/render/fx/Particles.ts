@@ -103,7 +103,10 @@ export class ParticlePool {
     this.uniforms.uScale.value = pxPerUnit;
   }
 
+  private dirty = false;
+
   emit(p: ParticleSpec): void {
+    this.dirty = true;
     const i = this.cursor;
     this.cursor = (this.cursor + 1) % this.max;
     this.pos.set([p.x, p.y, p.z], i * 3);
@@ -143,13 +146,19 @@ export class ParticlePool {
     }
   }
 
+  private alive = 0;
+
   update(dt: number): void {
+    if (this.alive === 0 && !this.dirty) return;
+    this.dirty = false;
+    let alive = 0;
     for (let i = 0; i < this.max; i++) {
       if (this.life[i] <= 0) {
         this.alpha[i] = 0;
         continue;
       }
       this.life[i] -= dt;
+      alive++;
       const j = i * 3;
       const dr = Math.max(0, 1 - this.drag[i] * dt);
       this.vel[j] *= dr;
@@ -166,6 +175,7 @@ export class ParticlePool {
       this.alpha[i] = Math.min(1, k * 2.5);
       this.size[i] = this.baseSize[i] * (this.endSize[i] + (1 - this.endSize[i]) * k);
     }
+    this.alive = alive;
     const g = this.points.geometry;
     g.attributes.position.needsUpdate = true;
     g.attributes.aColor.needsUpdate = true;
