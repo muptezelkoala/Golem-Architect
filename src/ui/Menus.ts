@@ -2,13 +2,14 @@ import { computeStats, LIMBS, LIMBS_BY_ID, SLOTS, STAGES, type Loadout, type Slo
 import type { Quality, Settings } from '../settings/Settings';
 import { ICONS, SLOT_ICONS } from './icons';
 
-export type Screen = 'loading' | 'main' | 'stages' | 'golem' | 'settings' | 'pause' | 'result' | 'none';
+export type Screen = 'loading' | 'main' | 'stages' | 'golem' | 'settings' | 'pause' | 'result' | 'report' | 'none';
 
 export interface MenuCallbacks {
   onPlayStage(stageId: string): void;
   onResume(): void;
   onMainMenu(): void;
   onRetry(): void;
+  onStress(): void;
   onQuality(q: Quality): void;
   onSettingsChanged(): void;
   onEquip(slot: SlotId, limbId: string): void;
@@ -54,6 +55,7 @@ export class Menus {
             <button class="big" data-act="stages">Oyna</button>
             <button class="big alt" data-act="golem">Golem</button>
             <button class="big alt" data-act="settings">Ayarlar</button>
+            <button class="big alt stress-btn" data-act="stress">Stres Testi (geçici)</button>
             <p class="ver">v${__APP_VERSION__} · ${__BUILD_ID__}</p>
           </div>
           <p class="hint">Golemi döndürmek için sürükle</p>
@@ -106,6 +108,16 @@ export class Menus {
           </div>
         </div>
 
+        <div class="screen center" data-screen="report">
+          <div class="panel report">
+            <h2 class="report-title">Stres Testi Sonucu</h2>
+            <textarea class="report-text" readonly></textarea>
+            <button class="big" data-act="copy">Kopyala</button>
+            <button class="big alt" data-act="stress">Tekrar Çalıştır</button>
+            <button class="big alt" data-act="main">Ana Menü</button>
+          </div>
+        </div>
+
         <div class="screen center" data-screen="result">
           <div class="panel result">
             <h2 class="result-title"></h2>
@@ -127,6 +139,21 @@ export class Menus {
     on('resume', () => cb.onResume());
     on('main', () => cb.onMainMenu());
     on('retry', () => cb.onRetry());
+    on('stress', () => cb.onStress());
+    on('copy', () => {
+      const ta = this.root.querySelector<HTMLTextAreaElement>('.report-text')!;
+      const btn = this.root.querySelector<HTMLButtonElement>('[data-act="copy"]')!;
+      const done = () => {
+        btn.textContent = 'Kopyalandı ✓';
+        setTimeout(() => (btn.textContent = 'Kopyala'), 1800);
+      };
+      // Clipboard API can be unavailable in some WebViews: fall back to execCommand.
+      navigator.clipboard?.writeText(ta.value).then(done, () => {
+        ta.select();
+        document.execCommand('copy');
+        done();
+      }) ?? (ta.select(), document.execCommand('copy'), done());
+    });
     this.root.querySelectorAll<HTMLButtonElement>('[data-stage]').forEach((b) =>
       b.addEventListener('click', () => cb.onPlayStage(b.dataset.stage!)),
     );
@@ -184,6 +211,14 @@ export class Menus {
     if (!prev) return false;
     this.show(prev, true);
     return true;
+  }
+
+  showReport(text: string, pass: boolean): void {
+    const p = this.root.querySelector('.report')!;
+    p.classList.toggle('win', pass);
+    p.querySelector('.report-title')!.textContent = pass ? 'Stres Testi: GEÇTİ' : 'Stres Testi: KALDI';
+    p.querySelector<HTMLTextAreaElement>('.report-text')!.value = text;
+    this.show('report');
   }
 
   showResult(win: boolean, detail: string): void {

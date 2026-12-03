@@ -24,6 +24,7 @@ export class Hud {
          <div id="wave"></div>
          <div id="stats"></div>
          <div id="banner"></div>
+         <div id="stress" class="hidden"></div>
          <button id="btn-pause" aria-label="Duraklat">${ICONS.pause}</button>
        </div>`,
     );
@@ -35,6 +36,22 @@ export class Hud {
     this.banner = this.root.querySelector('#banner')!;
     this.stats = this.root.querySelector('#stats')!;
     this.root.querySelector('#btn-pause')!.addEventListener('click', onPause);
+  }
+
+  /** Live stress-test readout (null hides it). */
+  setStress(v: { left: number; fps: number; avg: number; min: number; hitches: number; quality: string; chunkMs: number } | null): void {
+    const el = this.root.querySelector<HTMLElement>('#stress')!;
+    el.classList.toggle('hidden', !v);
+    if (!v) return;
+    const c = (fps: number) => (fps >= 50 ? 'ok' : fps >= 30 ? 'mid' : 'bad');
+    el.innerHTML =
+      `<b>STRES TESTİ · ${Math.ceil(v.left)} sn</b>` +
+      `<span class="${c(v.fps)}">Anlık ${v.fps.toFixed(0)}</span>` +
+      `<span class="${c(v.avg)}">Ort ${v.avg.toFixed(1)}</span>` +
+      `<span class="${c(v.min)}">En düşük ${v.min.toFixed(0)}</span>` +
+      `<span>Takılma ${v.hitches}</span>` +
+      `<span>Chunk ${v.chunkMs.toFixed(1)} ms</span>` +
+      `<small>${v.quality}</small>`;
   }
 
   set visible(v: boolean) {

@@ -14,6 +14,7 @@ import { World } from '../sim/World';
 import { Hud } from '../ui/Hud';
 import { Menus, type Screen } from '../ui/Menus';
 import { GameLoop } from './GameLoop';
+import { deviceInfo, STRESS, StressDriver, StressMetrics } from './StressTest';
 
 const LOADOUT_KEY = 'golem.loadout.v1';
 
@@ -56,6 +57,8 @@ export class Game {
   private frames = 0;
   private statAcc = 0;
   private menuRaf = 0;
+  /** Temporary stress test run (2a decision gate). */
+  private stress: { driver: StressDriver; metrics: StressMetrics; uiAcc: number } | null = null;
   private menuLast = 0;
 
   constructor(private readonly root: HTMLElement) {
@@ -64,6 +67,7 @@ export class Game {
       onResume: () => this.resume(),
       onMainMenu: () => this.toMainMenu(),
       onRetry: () => this.startStage(this.stageId),
+      onStress: () => this.startStress(),
       onQuality: (q) => {
         this.renderer?.setQuality(q);
         if (this.mode === 'paused') this.renderOnce();
@@ -145,7 +149,9 @@ export class Game {
     this.playerId = p.id;
     world.startStage(id);
     this.sim = new Simulation(world);
-    this.renderer.setTheme(def.theme);
+    this.renderer.setTheme(def.theme, null);
+    this.stress = null;
+    this.hud.setStress(null);
     this.renderer.startRun(this.loadout);
     this.renderer.sync(world);
     this.runTicks = 0;
@@ -158,6 +164,49 @@ export class Game {
     this.menus.show('none');
     this.mode = 'paused';
     this.resume();
+  }
+
+  /** Worst-case benchmark: dense streamed decor, 32 enemies, auto-run, 2 minutes. */
+  private startStress(): void {
+    const world = new World(424242);
+    const p = world.spawnPlayer(this.loadout);
+    this.playerId = p.id;
+    this.sim = new Simulation(world);
+    this.renderer.setTheme('meadow', STRESS.stream);
+    this.renderer.startRun(this.loadout);
+    this.renderer.sync(world);
+    this.runTicks = 0;
+    this.kills = 0;
+    this.endTimer = -1;
+    this.input.resetState();
+    this.hud.setWave(-1, 0, 0);
+    this.hud.showBanner('Stres Testi', '2 dakika · dokunmana gerek yok');
+    this.stress = { driver: new StressDriver(p.id), metrics: new StressMetrics(), uiAcc: 0 };
+    this.stopMenuLoop();
+    this.menus.show('none');
+    this.mode = 'paused';
+    this.resume();
+    this.input.enabled = false; // the bot drives; the pause button still works
+  }
+
+  private finishStress(): void {
+    const st = this.stress!;
+    this.mode = 'ended';
+    this.loop.stop();
+    this.hud.visible = false;
+    const r = this.renderer;
+    const report = st.metrics.report(
+      {
+        Kalite: { low: 'Düşük', medium: 'Orta', high: 'Yüksek' }[this.settings.quality],
+        '30 FPS sınırı': this.settings.fps30 ? 'açık' : 'kapalı',
+        'Düşman sayısı': STRESS.enemies,
+        Sürüm: `v${__APP_VERSION__} · ${__BUILD_ID__}`,
+        ...deviceInfo(r.renderer.domElement, r.renderer.getContext()),
+      },
+      r.streamStats,
+    );
+    this.menus.showReport(report.text, report.pass);
+    this.renderOnce();
   }
 
   pause(): void {
@@ -174,7 +223,8 @@ export class Game {
     if (this.mode !== 'paused' || !this.sim) return;
     this.menus.show('none');
     this.hud.visible = true;
-    this.input.enabled = true;
+    this.input.enabled = !this.stress;
+    this.stress?.metrics.resetClock();
     this.mode = 'playing';
     this.loop.start();
   }
@@ -185,6 +235,11 @@ export class Game {
     this.hud && (this.hud.visible = false);
     this.sim = null;
     this.playerId = null;
+    if (this.stress) {
+      this.stress = null;
+      this.hud?.setStress(null);
+      this.renderer.setTheme('meadow', null); // drop the streamed stress world
+    }
     this.mode = 'menu';
     this.renderer.showroom?.setLoadout(this.loadout);
     this.menus.show('main');
@@ -224,7 +279,8 @@ export class Game {
 
   private tick(): void {
     const sim = this.sim!;
-    this.input.update();
+    if (this.stress) this.stress.driver.tick(sim.world, (c) => this.dispatch(c));
+    else this.input.update();
     sim.step();
     this.runTicks++;
     const world = sim.world;
@@ -258,6 +314,26 @@ export class Game {
   private frame(alpha: number, dt: number): void {
     this.renderer.render(alpha, dt, this.playerId);
     this.updateHud(dt);
+    const st = this.stress;
+    if (st) {
+      const r = this.renderer;
+      st.metrics.frame(r.drawCalls, r.triangles);
+      st.uiAcc += dt;
+      if (st.uiAcc >= 0.25) {
+        st.uiAcc = 0;
+        const m = st.metrics;
+        this.hud.setStress({
+          left: Math.max(0, STRESS.durationSec - m.seconds),
+          fps: m.instFps,
+          avg: m.avgFps,
+          min: m.minFps,
+          hitches: m.hitches,
+          quality: { low: 'Düşük', medium: 'Orta', high: 'Yüksek' }[this.settings.quality] + (this.settings.fps30 ? ' · 30 FPS sınırı' : ''),
+          chunkMs: r.streamStats?.lastMs ?? 0,
+        });
+      }
+      if (st.metrics.seconds >= STRESS.durationSec) this.finishStress();
+    }
     if (this.settings.showStats) {
       this.frames++;
       this.statAcc += dt;
@@ -334,6 +410,7 @@ export class Game {
         this.resume();
         break;
       case 'result':
+      case 'report':
         this.toMainMenu();
         break;
       case 'main':

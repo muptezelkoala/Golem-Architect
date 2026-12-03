@@ -5,7 +5,7 @@ import type { EntityId } from '../sim/entity';
 import type { SimEvent } from '../sim/events';
 import type { World } from '../sim/World';
 import { EntityViews } from './EntityViews';
-import { Environment, THEMES } from './Environment';
+import { Environment, THEMES, type StreamOptions } from './Environment';
 import { DamageNumbers } from './fx/DamageNumbers';
 import { ParticlePool } from './fx/Particles';
 import { Shockwaves, Telegraphs } from './fx/Telegraphs';
@@ -32,6 +32,7 @@ export class GameRenderer {
   readonly fx: FxContext;
   showroom: Showroom | null = null;
   private env?: Environment;
+  private stream: StreamOptions | null = null;
   private themeId = '';
   private hemi: THREE.HemisphereLight;
   private sun: THREE.DirectionalLight;
@@ -67,9 +68,11 @@ export class GameRenderer {
     this.setTheme('meadow');
   }
 
-  setTheme(themeId: string): void {
-    if (themeId === this.themeId) return;
+  /** stream != null: stress-test mode (decor streamed in cells around the player). */
+  setTheme(themeId: string, stream: StreamOptions | null = null): void {
+    if (themeId === this.themeId && stream === this.stream) return;
     this.themeId = themeId;
+    this.stream = stream;
     this.rebuildEnvironment();
   }
 
@@ -78,7 +81,7 @@ export class GameRenderer {
       this.scene.remove(this.env.group);
       this.env.dispose();
     }
-    this.env = new Environment(this.themeId, QUALITY_PROFILES[this.quality].propDensity);
+    this.env = new Environment(this.themeId, QUALITY_PROFILES[this.quality].propDensity, 1337, this.stream);
     this.scene.add(this.env.group);
     const t = this.env.theme;
     this.scene.background = new THREE.Color(t.background);
@@ -222,6 +225,7 @@ export class GameRenderer {
     this.telegraphs.update(dt);
     this.shockwaves.update(dt);
     this.env?.update(dt);
+    if (focusId !== null && this.views.positionOf(focusId, alpha, this.tmp)) this.env?.updateStream(this.tmp.x, this.tmp.z);
     cloudUniforms.uCloudTime.value += dt;
     windUniforms.uWindTime.value += dt;
     waterUniforms.uWaterTime.value += dt;
@@ -260,6 +264,10 @@ export class GameRenderer {
 
   get themes(): string[] {
     return Object.keys(THEMES);
+  }
+
+  get streamStats() {
+    return this.env?.streamStats ?? null;
   }
 
   get drawCalls(): number {

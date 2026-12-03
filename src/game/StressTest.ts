@@ -1,0 +1,187 @@
+import type { Command } from '../sim/commands';
+import { ARENA_HALF_SIZE, TICK_RATE } from '../sim/constants';
+import type { EntityId } from '../sim/entity';
+import type { World } from '../sim/World';
+
+/** Temporary (2a decision gate): worst-case scene driver + frame metrics. */
+export const STRESS = {
+  /** 2 minutes; `?stress=20` in the URL shortens it (for quick checks). */
+  durationSec: Number(new URLSearchParams(location.search).get('stress')) || 120,
+  enemies: 32,
+  /** Streamed decor: 12x12 cells, 5x5 around the golem, 3x denser than the meadow. */
+  stream: { cell: 12, radius: 2, mul: 3 },
+  /** Golem runs slower than usual so the pack keeps up and keeps fighting. */
+  runSpeed: 3.4,
+  hitchMs: 1000 / 30 + 1.5,
+};
+
+const ENEMY_MIX = ['minion', 'minion', 'rogue', 'minion', 'warrior', 'rogue', 'mage', 'minion'];
+
+/**
+ * Drives the player like a bot: runs a big Lissajous loop across the arena
+ * (so decor cells stream in and out), keeps swinging, uses the slam on
+ * cooldown, and keeps ~32 enemies around it (respawning ahead of the golem).
+ * The player is invulnerable so the run always lasts the full duration.
+ */
+export class StressDriver {
+  private t = 0;
+  private spawnIdx = 0;
+
+  constructor(private readonly playerId: EntityId) {}
+
+  tick(world: World, emit: (c: Command) => void): void {
+    this.t += 1 / TICK_RATE;
+    const p = world.get(this.playerId);
+    if (!p) return;
+    p.hp = p.maxHp;
+    p.deadTicks = 0;
+    p.moveSpeed = STRESS.runSpeed;
+
+    // Path: Lissajous figure over most of the arena.
+    const L = ARENA_HALF_SIZE - 6;
+    const k = this.t * 0.055;
+    const tx = Math.sin(k * 1.0) * L;
+    const tz = Math.sin(k * 1.7 + 1.1) * L;
+    const dx = tx - p.pos.x;
+    const dz = tz - p.pos.z;
+    const d = Math.hypot(dx, dz) || 1;
+    emit({ type: 'MoveDir', entityId: p.id, x: dx / d, z: dz / d });
+    emit({ type: 'Attack', entityId: p.id, targetId: 0 });
+    if (p.skills[0]?.cooldownTicks === 0) emit({ type: 'UseSkill', entityId: p.id, slot: 0 });
+
+    // Keep the pack around the golem.
+    let alive = 0;
+    for (const e of world.entities.values()) {
+      if (e.kind !== 'enemy' || e.deadTicks > 0) continue;
+      const far = Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z);
+      if (far > 17) {
+        world.despawn(e.id);
+        continue;
+      }
+      alive++;
+    }
+    const lim = ARENA_HALF_SIZE - 2;
+    const heading = Math.atan2(dz, dx);
+    for (let i = alive; i < STRESS.enemies; i++) {
+      // Mostly ahead of the golem, at the edge of the view.
+      const a = heading + (world.rng.next() - 0.5) * Math.PI * 1.6;
+      const r = 6 + world.rng.next() * 6;
+      const x = Math.max(-lim, Math.min(lim, p.pos.x + Math.cos(a) * r));
+      const z = Math.max(-lim, Math.min(lim, p.pos.z + Math.sin(a) * r));
+      const e = world.spawnEnemy(ENEMY_MIX[this.spawnIdx++ % ENEMY_MIX.length], x, z);
+      e.spawnTicks = Math.min(e.spawnTicks, 12);
+    }
+  }
+}
+
+export interface StressReport {
+  text: string;
+  pass: boolean;
+}
+
+/** Frame-time statistics, measured with performance.now (real frame intervals). */
+export class StressMetrics {
+  private frameTimes: number[] = [];
+  private last = 0;
+  private elapsed = 0;
+  private winFrames = 0;
+  private winTime = 0;
+  /** FPS of each completed 1-second window. */
+  private windows: number[] = [];
+  private instFrames = 0;
+  private instTime = 0;
+  instFps = 0;
+  hitches = 0;
+  private drawSum = 0;
+  private triSum = 0;
+  private samples = 0;
+
+  get seconds(): number {
+    return this.elapsed / 1000;
+  }
+
+  /** Forget the previous timestamp (after a pause / tab switch). */
+  resetClock(): void {
+    this.last = 0;
+  }
+
+  frame(drawCalls: number, triangles: number): void {
+    const now = performance.now();
+    if (this.last === 0) {
+      this.last = now;
+      return;
+    }
+    const ms = now - this.last;
+    this.last = now;
+    if (ms > 1000) return; // was paused
+    this.elapsed += ms;
+    this.frameTimes.push(ms);
+    if (ms > STRESS.hitchMs) this.hitches++;
+    this.winFrames++;
+    this.winTime += ms;
+    if (this.winTime >= 1000) {
+      this.windows.push((this.winFrames * 1000) / this.winTime);
+      this.winFrames = 0;
+      this.winTime = 0;
+    }
+    this.instFrames++;
+    this.instTime += ms;
+    if (this.instTime >= 500) {
+      this.instFps = (this.instFrames * 1000) / this.instTime;
+      this.instFrames = 0;
+      this.instTime = 0;
+    }
+    this.drawSum += drawCalls;
+    this.triSum += triangles;
+    this.samples++;
+  }
+
+  get avgFps(): number {
+    return this.elapsed > 0 ? (this.frameTimes.length * 1000) / this.elapsed : 0;
+  }
+
+  get minFps(): number {
+    return this.windows.length ? Math.min(...this.windows) : this.instFps;
+  }
+
+  report(info: Record<string, string | number>, chunk: { loads: number; maxMs: number; totalMs: number } | null): StressReport {
+    const sorted = [...this.frameTimes].sort((a, b) => a - b);
+    const pct = (q: number) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))] ?? 0;
+    const avg = this.avgFps;
+    const min = this.minFps;
+    const low1 = 1000 / Math.max(1e-3, pct(0.99));
+    const pass = avg >= 50 && min >= 30;
+    const f = (n: number, d = 1) => n.toFixed(d);
+    const lines = [
+      'GOLEM ARCHITECT – STRES TESTİ',
+      `Sonuç: ${pass ? 'GEÇTİ' : 'KALDI'} (ölçüt: ortalama ≥ 50, en düşük ≥ 30 FPS)`,
+      '',
+      `Süre: ${f(this.seconds, 0)} sn · Kare: ${this.frameTimes.length}`,
+      `Ortalama FPS: ${f(avg)}`,
+      `En düşük FPS (1 sn pencere): ${f(min)}`,
+      `%1 düşük FPS: ${f(low1)}`,
+      `Takılma (kare > ${f(STRESS.hitchMs)} ms): ${this.hitches} (${f((this.hitches / Math.max(1, this.frameTimes.length)) * 100, 2)}%)`,
+      `En uzun kare: ${f(pct(1), 1)} ms · medyan: ${f(pct(0.5), 1)} ms`,
+      `Ortalama draw call: ${f(this.drawSum / Math.max(1, this.samples), 0)} · üçgen: ${f(this.triSum / Math.max(1, this.samples) / 1000, 0)}k`,
+      chunk
+        ? `Chunk yükleme: ${chunk.loads} adet · ortalama ${f(chunk.totalMs / Math.max(1, chunk.loads))} ms · en uzun ${f(chunk.maxMs)} ms (ana thread, optimizasyonsuz)`
+        : '',
+      '',
+      ...Object.entries(info).map(([k, v]) => `${k}: ${v}`),
+    ];
+    return { text: lines.filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n'), pass };
+  }
+}
+
+/** Device / GPU description for the report. */
+export function deviceInfo(canvas: HTMLCanvasElement, gl: WebGLRenderingContext | WebGL2RenderingContext): Record<string, string> {
+  const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+  const gpu = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : String(gl.getParameter(gl.RENDERER));
+  return {
+    Cihaz: navigator.userAgent.replace(/^Mozilla\/5\.0 /, ''),
+    GPU: gpu,
+    Ekran: `${screen.width}×${screen.height} css · dpr ${window.devicePixelRatio}`,
+    'Çizim çözünürlüğü': `${canvas.width}×${canvas.height}`,
+    Tarih: new Date().toISOString().replace('T', ' ').slice(0, 16),
+  };
+}

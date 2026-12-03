@@ -40,6 +40,13 @@ export interface ThemeDef {
   clearings?: { x: number; z: number; r: number }[];
 }
 
+/** Stress-test streaming: cell size (world units), ring radius (cells), density multiplier. */
+export interface StreamOptions {
+  cell: number;
+  radius: number;
+  mul: number;
+}
+
 export const THEMES = themesJson as unknown as Record<string, ThemeDef>;
 
 /** Placement rings (Chebyshev distance from the arena center). "outside" is scenery beyond the walkable area. */
@@ -224,8 +231,10 @@ export class Environment {
     opacity: 0.55,
   });
 
-  constructor(themeId: string, density: number, seed = 1337) {
+  constructor(themeId: string, density: number, seed = 1337, stream: StreamOptions | null = null) {
     this.theme = THEMES[themeId] ?? THEMES.meadow;
+    this.stream = stream;
+    this.density = density;
     this.buildGround(seed);
     for (const p of this.theme.water ?? []) this.group.add(createPond(p));
     this.buildDecor(density, seed);
@@ -266,10 +275,6 @@ export class Environment {
 
   private buildDecor(density: number, seed: number): void {
     const rng = new Rng(seed);
-    const m = new THREE.Matrix4();
-    const q = new THREE.Quaternion();
-    const s = new THREE.Vector3();
-    const p = new THREE.Vector3();
     const glows: { x: number; y: number; z: number; c: THREE.Color; size: number }[] = [];
 
     // Static batching: every placed model is baked into the geometry of the
@@ -277,7 +282,6 @@ export class Environment {
     // screen are frustum-culled as a whole.
     const CELL = 20;
     const cells = new Map<string, { geos: THREE.BufferGeometry[]; material: THREE.Material }>();
-    const euler = new THREE.Euler();
     const addToCell = (x: number, z: number, material: THREE.Material, g: THREE.BufferGeometry) => {
       const key = `${Math.floor(x / CELL)},${Math.floor(z / CELL)},${material.uuid}`;
       let cell = cells.get(key);
@@ -293,29 +297,7 @@ export class Environment {
       const model = models.getDecor(id);
       if (!model || !positions.length) return;
       for (const t of positions) {
-        // A slight lean + per-instance color shift: no two trees look stamped.
-        euler.set(rng.range(-0.05, 0.05), t.rot, rng.range(-0.05, 0.05));
-        q.setFromEuler(euler);
-        s.setScalar(t.scale);
-        p.set(t.x, t.y ?? 0, t.z);
-        m.compose(p, q, s);
-        const g = model.geometry.clone().applyMatrix4(m);
-        const col = g.getAttribute('color') as THREE.BufferAttribute | undefined;
-        if (col) {
-          const bright = rng.range(0.86, 1.08);
-          const warm = rng.range(-0.04, 0.08);
-          for (let i = 0; i < col.count; i++) {
-            col.setXYZ(i, col.getX(i) * bright * (1 + warm), col.getY(i) * bright, col.getZ(i) * bright * (1 - warm));
-          }
-        }
-        addToCell(t.x, t.z, model.material, g);
-        if (shadow) {
-          const r = shadow * t.scale;
-          const d = this.contactShadowGeo.clone();
-          d.scale(r, 1, r);
-          d.translate(t.x + r * 0.15, 0.025, t.z + r * 0.1);
-          addToCell(t.x, t.z, this.contactShadowMat, d);
-        }
+        this.bakeInstance(model, t, rng, shadow, addToCell);
         if (glow) glows.push({ x: t.x, y: glow.y * t.scale, z: t.z, c: new THREE.Color(glow.color), size: glow.size * t.scale });
       }
     };
@@ -359,7 +341,9 @@ export class Environment {
       }
       return null;
     };
-    for (const d of this.theme.decor) {
+    this.dry = dry;
+    this.clear = clear;
+    for (const d of this.stream ? [] : this.theme.decor) {
       const n = Math.max(1, Math.round(d.count * density));
       const [r0, r1] = ZONES[d.zone];
       const ok = (x: number, z: number) => inZone(x, z, r0, r1) && dry(x, z) && (d.inClearings || clear(x, z));
@@ -395,18 +379,7 @@ export class Environment {
 
     // Arena border: dense forest ring from the theme's "edge" / "outside" decor.
 
-    for (const cell of cells.values()) {
-      const geo = mergeGeometries(cell.geos);
-      for (const g of cell.geos) g.dispose();
-      if (!geo) continue;
-      geo.computeBoundingSphere();
-      const mesh = new THREE.Mesh(geo, cell.material);
-      if (cell.material === this.contactShadowMat) mesh.renderOrder = 1;
-      mesh.castShadow = cell.material !== this.contactShadowMat;
-      mesh.receiveShadow = true;
-      mesh.name = 'decor-cell';
-      this.group.add(mesh);
-    }
+    for (const mesh of this.buildCellMeshes(cells.values())) this.group.add(mesh);
 
     if (glows.length) {
       const g = new THREE.BufferGeometry();
@@ -431,11 +404,163 @@ export class Environment {
     }
   }
 
+
+  // ------------------------------------------------------------ baking helpers
+  private readonly tm = new THREE.Matrix4();
+  private readonly tq = new THREE.Quaternion();
+  private readonly ts = new THREE.Vector3();
+  private readonly tp = new THREE.Vector3();
+  private readonly te = new THREE.Euler();
+
+  /** Transform + tint one model instance into world-space geometry (and its contact shadow). */
+  private bakeInstance(
+    model: { geometry: THREE.BufferGeometry; material: THREE.Material },
+    t: { x: number; z: number; rot: number; scale: number; y?: number },
+    rng: Rng,
+    shadow: number | undefined,
+    add: (x: number, z: number, material: THREE.Material, g: THREE.BufferGeometry) => void,
+  ): void {
+    // A slight lean + per-instance color shift: no two trees look stamped.
+    this.te.set(rng.range(-0.05, 0.05), t.rot, rng.range(-0.05, 0.05));
+    this.tq.setFromEuler(this.te);
+    this.ts.setScalar(t.scale);
+    this.tp.set(t.x, t.y ?? 0, t.z);
+    this.tm.compose(this.tp, this.tq, this.ts);
+    const g = model.geometry.clone().applyMatrix4(this.tm);
+    const col = g.getAttribute('color') as THREE.BufferAttribute | undefined;
+    if (col) {
+      const bright = rng.range(0.86, 1.08);
+      const warm = rng.range(-0.04, 0.08);
+      for (let i = 0; i < col.count; i++) {
+        col.setXYZ(i, col.getX(i) * bright * (1 + warm), col.getY(i) * bright, col.getZ(i) * bright * (1 - warm));
+      }
+    }
+    add(t.x, t.z, model.material, g);
+    if (shadow) {
+      const r = shadow * t.scale;
+      const d = this.contactShadowGeo.clone();
+      d.scale(r, 1, r);
+      d.translate(t.x + r * 0.15, 0.025, t.z + r * 0.1);
+      add(t.x, t.z, this.contactShadowMat, d);
+    }
+  }
+
+  /** Merge collected instance geometries into one mesh per material. */
+  private buildCellMeshes(cells: Iterable<{ geos: THREE.BufferGeometry[]; material: THREE.Material }>): THREE.Mesh[] {
+    const out: THREE.Mesh[] = [];
+    for (const cell of cells) {
+      const geo = mergeGeometries(cell.geos);
+      for (const g of cell.geos) g.dispose();
+      if (!geo) continue;
+      geo.computeBoundingSphere();
+      const mesh = new THREE.Mesh(geo, cell.material);
+      if (cell.material === this.contactShadowMat) mesh.renderOrder = 1;
+      mesh.castShadow = cell.material !== this.contactShadowMat;
+      mesh.receiveShadow = true;
+      mesh.name = 'decor-cell';
+      out.push(mesh);
+    }
+    return out;
+  }
+
+  // ------------------------------------------------------------ streaming
+  /**
+   * Naive chunk streaming (stress test baseline for the 2a decision gate):
+   * cells around the player are scattered, baked and merged on the main
+   * thread the moment they are needed; cells that fall out of range are
+   * disposed. The real chunk system moves this work to workers + budgets.
+   */
+  readonly stream: StreamOptions | null;
+  readonly streamStats = { loads: 0, unloads: 0, totalMs: 0, maxMs: 0, lastMs: 0 };
+  private dry: (x: number, z: number) => boolean = () => true;
+  private clear: (x: number, z: number) => boolean = () => true;
+  private streamCells = new Map<string, THREE.Mesh[]>();
+  private density = 1;
+
+  private loadCell(cx: number, cz: number): THREE.Mesh[] {
+    const S = this.stream!;
+    const rng = new Rng(((cx * 73856093) ^ (cz * 19349663) ^ 0x5bd1e995) >>> 0 || 1);
+    const x0 = cx * S.cell;
+    const z0 = cz * S.cell;
+    const cells = new Map<string, { geos: THREE.BufferGeometry[]; material: THREE.Material }>();
+    const add = (_x: number, _z: number, material: THREE.Material, g: THREE.BufferGeometry) => {
+      let c = cells.get(material.uuid);
+      if (!c) cells.set(material.uuid, (c = { geos: [], material }));
+      c.geos.push(g);
+    };
+    const area = S.cell * S.cell;
+    for (const d of this.theme.decor) {
+      const model = models.getDecor(d.id);
+      if (!model) continue;
+      // Theme counts are per arena (~5000 u^2). Forest-edge entries count less
+      // so the meadow stays a meadow, just a very dense one.
+      const weight = d.zone === 'outside' || d.zone === 'edge' ? 0.3 : 1;
+      const expected = (d.count * S.mul * this.density * weight * area) / 5000;
+      let n = Math.floor(expected) + (rng.next() < expected % 1 ? 1 : 0);
+      const cluster = d.cluster;
+      let cxp = x0 + rng.range(0, S.cell);
+      let czp = z0 + rng.range(0, S.cell);
+      for (let i = 0; i < n * 2 && n > 0; i++) {
+        let x: number;
+        let z: number;
+        if (cluster && i % Math.max(1, Math.round(cluster.size[1])) !== 0) {
+          const a = rng.range(0, Math.PI * 2);
+          const r = cluster.radius * Math.sqrt(rng.next());
+          x = cxp + Math.cos(a) * r;
+          z = czp + Math.sin(a) * r;
+        } else {
+          x = cxp = x0 + rng.range(0, S.cell);
+          z = czp = z0 + rng.range(0, S.cell);
+        }
+        if (x < x0 || z < z0 || x >= x0 + S.cell || z >= z0 + S.cell) continue;
+        if (!this.dry(x, z) || (!d.inClearings && !this.clear(x, z))) continue;
+        this.bakeInstance(model, { x, z, rot: rng.range(0, Math.PI * 2), scale: rng.range(d.scale[0], d.scale[1]) }, rng, d.shadow, add);
+        n--;
+      }
+    }
+    const meshes = this.buildCellMeshes(cells.values());
+    for (const m of meshes) this.group.add(m);
+    return meshes;
+  }
+
+  /** Call every frame with the player's position (stream mode only). */
+  updateStream(px: number, pz: number): void {
+    const S = this.stream;
+    if (!S) return;
+    const pcx = Math.floor(px / S.cell);
+    const pcz = Math.floor(pz / S.cell);
+    const want = new Set<string>();
+    for (let dz = -S.radius; dz <= S.radius; dz++)
+      for (let dx = -S.radius; dx <= S.radius; dx++) {
+        const key = `${pcx + dx},${pcz + dz}`;
+        want.add(key);
+        if (this.streamCells.has(key)) continue;
+        const t0 = performance.now();
+        this.streamCells.set(key, this.loadCell(pcx + dx, pcz + dz));
+        const ms = performance.now() - t0;
+        const st = this.streamStats;
+        st.loads++;
+        st.totalMs += ms;
+        st.lastMs = ms;
+        st.maxMs = Math.max(st.maxMs, ms);
+      }
+    for (const [key, meshes] of this.streamCells) {
+      if (want.has(key)) continue;
+      for (const m of meshes) {
+        this.group.remove(m);
+        m.geometry.dispose();
+      }
+      this.streamCells.delete(key);
+      this.streamStats.unloads++;
+    }
+  }
+
   update(dt: number): void {
     this.glowUniforms.uTime.value += dt;
   }
 
   dispose(): void {
+    this.contactShadowMat.dispose();
     this.group.traverse((o) => {
       const mesh = o as THREE.Mesh;
       if (mesh.name === 'decor-cell') mesh.geometry.dispose();
