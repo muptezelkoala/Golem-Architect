@@ -14,7 +14,7 @@ import { StaticGrid } from './collision';
 import type { StaticColliders } from '../world/colliders';
 
 export interface WorldSnapshot {
-  version: 5;
+  version: 6;
   halfSize: number;
   walkHalf?: number;
   tick: number;
@@ -37,6 +37,14 @@ export interface CampSlot {
 
 export interface CampState {
   id: string;
+  /** Camp center and sleep radii (see campSystem). */
+  x: number;
+  z: number;
+  wake: number;
+  sleep: number;
+  /** World tick when the camp fell asleep (-1 = awake). Sleeping members live here, not in `World.entities`. */
+  sleptAt: number;
+  asleep: Entity[];
   notice?: number;
   leash: number;
   respawnTicks: number;
@@ -90,6 +98,9 @@ export class World {
       }
     return { x, z };
   }
+
+  /** Camps sleep while no golem is near (step 3b). Off = every camp always simulates (tests). */
+  campSleep = true;
 
   /** Enemy camps (see spawnCamps). Part of snapshots. */
   camps: CampState[] = [];
@@ -226,6 +237,12 @@ export class World {
         }
       const camp: CampState = {
         id: def.id,
+        x: def.x,
+        z: def.z,
+        wake: def.wake ?? CAMPS.defaults.wake,
+        sleep: Math.max(def.sleep ?? CAMPS.defaults.sleep, def.wake ?? CAMPS.defaults.wake),
+        sleptAt: -1,
+        asleep: [],
         notice: def.notice,
         leash: def.leash ?? CAMPS.defaults.leash,
         respawnTicks: secondsToTicks(def.respawn ?? CAMPS.defaults.respawn),
@@ -248,7 +265,11 @@ export class World {
       notice: camp.notice ?? ENEMIES[slot.enemy].notice ?? CAMPS.defaults.notice,
       leash: camp.leash,
     };
-    if (instant) e.spawnTicks = 0;
+    if (instant) {
+      e.spawnTicks = 0;
+      const last = this.events[this.events.length - 1];
+      if (last?.type === 'spawn' && last.id === e.id) this.events.pop(); // already standing: no rise animation
+    }
     slot.entityId = e.id;
     slot.timer = 0;
     return e;
@@ -381,7 +402,7 @@ export class World {
 
   serialize(): WorldSnapshot {
     return {
-      version: 5,
+      version: 6,
       halfSize: this.halfSize,
       walkHalf: this.walkLimit,
       tick: this.tick,
@@ -401,6 +422,10 @@ export class World {
     w.walkHalf = s.walkHalf ?? 0;
     for (const e of structuredClone(s.entities)) w.entities.set(e.id, e);
     w.camps = structuredClone(s.camps ?? []);
+    for (const c of w.camps) {
+      c.asleep ??= [];
+      c.sleptAt ??= -1;
+    }
     return w;
   }
 }

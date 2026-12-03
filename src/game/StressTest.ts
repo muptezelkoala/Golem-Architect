@@ -33,6 +33,14 @@ export class StressDriver {
   private spawnIdx = 0;
   private readonly follower = new RouteFollower(STRESS_ROUTE, STRESS.runSpeed, TICK_RATE);
   private readonly dir: [number, number] = [0, 0];
+  /** Camp sleep bookkeeping (3b): camp-ticks asleep, sleep/wake transitions, enemy position jumps. */
+  private sleepTicks = 0;
+  private campTicks = 0;
+  private transitions = 0;
+  private jumps = 0;
+  private wasAsleep: boolean[] = [];
+  private readonly lastPos = new Map<EntityId, [number, number]>();
+  private ticks = 0;
 
   constructor(private readonly playerId: EntityId) {}
 
@@ -54,12 +62,13 @@ export class StressDriver {
     emit({ type: 'Attack', entityId: p.id, targetId: 0 });
     if (p.skills[0]?.cooldownTicks === 0) emit({ type: 'UseSkill', entityId: p.id, slot: 0 });
 
-    // Keep the pack around the golem.
+    this.trackSleep(world);
+    // Keep the pack around the golem (camp members count as part of it and are never despawned).
     let alive = 0;
     for (const e of world.entities.values()) {
       if (e.kind !== 'enemy' || e.deadTicks > 0) continue;
       const far = Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z);
-      if (far > 17) {
+      if (far > 17 && !e.camp) {
         world.despawn(e.id);
         continue;
       }
@@ -77,6 +86,37 @@ export class StressDriver {
       e.spawnTicks = Math.min(e.spawnTicks, 12);
     }
   }
+
+  /** Sleep statistics + enemy jump detection (an enemy moving > 2 u in one tick = teleport / pop). */
+  private trackSleep(world: World): void {
+    this.ticks++;
+    world.camps.forEach((c, i) => {
+      const asleep = c.sleptAt >= 0;
+      if (asleep) this.sleepTicks++;
+      if (this.wasAsleep[i] !== undefined && this.wasAsleep[i] !== asleep) this.transitions++;
+      this.wasAsleep[i] = asleep;
+      this.campTicks++;
+    });
+    for (const e of world.entities.values()) {
+      if (e.kind !== 'enemy') continue;
+      const prev = this.lastPos.get(e.id);
+      if (prev) {
+        if (Math.hypot(e.pos.x - prev[0], e.pos.z - prev[1]) > 2) this.jumps++;
+        prev[0] = e.pos.x;
+        prev[1] = e.pos.z;
+      } else this.lastPos.set(e.id, [e.pos.x, e.pos.z]);
+    }
+    if (this.lastPos.size > 600) this.lastPos.clear();
+  }
+
+  /** One report line: how much of the camp time was spent asleep. */
+  sleepInfo(world: World | undefined): string {
+    const total = world?.camps.length ?? 0;
+    if (total === 0) return 'kamp yok';
+    const pct = this.campTicks ? (this.sleepTicks / this.campTicks) * 100 : 0;
+    return `${total} kamp · zamanın %${pct.toFixed(0)}'inde uykuda · ${this.transitions} uyku/uyanma geçişi · düşman sıçraması ${this.jumps}`;
+  }
+
 }
 
 export interface StressReport {

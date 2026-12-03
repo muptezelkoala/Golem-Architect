@@ -231,6 +231,7 @@ export class Game {
       world.walkHalf = STRESS.halfSize;
       world.profile = { ms: 0, max: 0, ticks: 0 };
       world.spawnPlayer(this.loadout);
+      world.spawnCamps(); // the real camps: the bot passes them, so they fall asleep and wake during the run
       return world;
     }, true);
   }
@@ -249,6 +250,7 @@ export class Game {
         'Düşman sayısı': STRESS.enemies,
         Arazi: 'tepe + yol + dere + köprü, 200×200, 3× ağaç/çim',
         Çarpışma: collisionInfo(this.sim?.world),
+        'Kamp uykusu': st.driver.sleepInfo(this.sim?.world),
         Sürüm: `v${__APP_VERSION__} · ${__BUILD_ID__}`,
         ...deviceInfo(r.renderer.domElement, r.renderer.getContext()),
       },

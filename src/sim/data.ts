@@ -68,6 +68,8 @@ export interface CampDef {
   notice?: number;
   leash?: number;
   respawn?: number;
+  wake?: number;
+  sleep?: number;
 }
 
 export interface CampsData {
@@ -82,6 +84,10 @@ export interface CampsData {
     respawnClear: number;
     /** Share of max HP regained per second while walking home (full HP on arrival). */
     regenPerSec: number;
+    /** The camp simulates while a golem is within this distance of its center (sim sleep, step 3b). */
+    wake: number;
+    /** ...and sleeps once every golem is farther than this and all members are calm at home (> wake: hysteresis). */
+    sleep: number;
   };
   camps: CampDef[];
 }

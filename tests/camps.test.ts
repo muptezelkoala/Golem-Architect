@@ -14,6 +14,7 @@ const def = CAMPS.camps[0];
 const mk = () => {
   const world = new World(3);
   world.halfSize = 150;
+  world.campSleep = false; // these cases are about notice / leash / refill; sleep has its own test (camp-sleep.test.ts)
   world.spawnCamps([{ ...def, members: [{ enemy: 'minion', count: 3 }] }]);
   const sim = new Simulation(world);
   const members = () => [...world.entities.values()].filter((e) => e.kind === 'enemy');

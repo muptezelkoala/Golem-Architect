@@ -1,11 +1,13 @@
 {
-  "_doc": "notice: düşmanın golemi fark etme mesafesi (enemies.json notice kamp/varsayılanı geçersiz kılar); leash: kamp noktasından bu kadar uzaklaşınca eve dönüş; respawn: ceset kalktıktan sonra yeniden doğma (sn); respawnClear: golem bu mesafedeyse doğmaz; regenPerSec: dönerken saniyelik can yenilenmesi. Kamp başına notice/leash/respawn ile geçersiz kılınır.",
+  "_doc": "notice: düşmanın golemi fark etme mesafesi (enemies.json notice kamp/varsayılanı geçersiz kılar); leash: kamp noktasından bu kadar uzaklaşınca eve dönüş; respawn: ceset kalktıktan sonra yeniden doğma (sn); respawnClear: golem bu mesafedeyse doğmaz; regenPerSec: dönerken saniyelik can yenilenmesi. Kamp başına notice/leash/respawn ile geçersiz kılınır. wake/sleep: simülasyon uykusu (3b) — kamp merkezi golemin wake mesafesindeyse uyanık, sleep mesafesinden uzaksa (ve herkes evinde sakinse) uyur: AI/animasyon/çarpışma çalışmaz, durum saklanır, yeniden doğma sayaçları zaman damgasıyla ilerler. wake, görüş kırpma mesafesinden (26) büyük olmalı.",
   "defaults": {
     "notice": 9,
     "leash": 20,
     "respawn": 60,
     "respawnClear": 16,
-    "regenPerSec": 0.35
+    "regenPerSec": 0.35,
+    "wake": 34,
+    "sleep": 42
   },
   "camps": [
     {
