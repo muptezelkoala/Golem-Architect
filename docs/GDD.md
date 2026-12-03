@@ -7,7 +7,7 @@ Golem Architect, izometrik bakış açılı, açık dünyada geçen, RPG öğele
 - Tüm geliştirme ve test Samsung Galaxy Tab S10 FE üzerinden yapılıyor. PC yok.
 - Teknoloji: TypeScript + Vite + Three.js, Capacitor ile Android paketi.
 - Android derlemesi GitHub Actions'ta: test için APK, yayın için imzalı AAB.
-- Hızlı test için web sürümü GitHub Pages'te.
+- Asıl hedef Android. Web sürümü sadece hızlı test içindir ve her push'ta GitHub Pages'e otomatik yayınlanır.
 - Yatay ekran, tam ekran. Grafik kalite ayarı: Düşük / Orta / Yüksek. Hedef 60 FPS.
 - Uygulama arka plana alınınca oyun durur.
 
@@ -22,8 +22,12 @@ Golem Architect, izometrik bakış açılı, açık dünyada geçen, RPG öğele
 
 ## Kamera ve kontroller
 - Kamera izometrik açıda ve karaktere kilitli.
-- Dokunmatik: yere dokununca yürü, düşmana dokununca saldır, NPC'ye dokununca konuş. Ekranda skill butonları ve dodge butonu.
-- Mouse: sağ tıkla yürü/saldır/konuş. Klavye: Q/W/E/R skiller, Space dodge.
+- Tamamen dokunmatik:
+  - Solda sanal joystick: hareket.
+  - Sağda başparmak bölgesinde butonlar: saldırı, 4 skill ve dodge. Bekleme süreleri butonların üzerinde görünür.
+  - Düşmana dokununca: golem o düşmanı hedefler, yanına gider ve saldırır.
+  - NPC'ye dokununca: golem NPC'ye gider ve konuşma başlar.
+- Mouse ve klavye desteği şimdilik yok.
 
 ## Açık dünya
 - Dünya bölgelerden oluşur. Örnek: başlangıç çayırı, orman, göl kıyısı, tepeler, eski harabeler.
@@ -87,19 +91,60 @@ Golem Architect, izometrik bakış açılı, açık dünyada geçen, RPG öğele
 ## Mimari (multiplayer'a hazırlık)
 - Oyun mantığı (simulation) görselleştirmeden (rendering) ayrı.
 - Sabit tick rate ile simülasyon.
-- Inputlar komut nesnelerine çevrilir (MoveTo, Attack, UseSkill, Interact).
+- Inputlar komut nesnelerine çevrilir (MoveDir, MoveTo, Attack, UseSkill, Dodge, Interact).
 - Entity'ler ID ile yönetilir, state serialize edilebilir.
 - Şimdilik multiplayer yazılmaz.
 
+## Teknik kararlar
+
+### Chunk ve performans
+- Ağaç, kaya, bina gibi statik objelerin chunk geometrisi derleme sırasında önceden hazırlanır (pre-bake).
+- Çalışma anında gereken geometri işleri ana thread'de yapılmaz. 2–4 worker'lık bir Web Worker havuzu kurulur; chunk işleri bu havuza sırayla dağıtılır, veriler transferable ArrayBuffer ile aktarılır.
+- GPU'ya yükleme ana thread'de, kare başına bir zaman bütçesiyle birkaç kareye yayılarak yapılır.
+- Chunk'lar kaldırılırken geometri, doku ve materyaller dispose edilir.
+- Ayarlarda "30 FPS sınırı" seçeneği bulunur.
+- Bu altyapı 2a adımında kurulur; 1. aşamada sadece mimari buna uygun tutulur.
+
 ## Geliştirme aşamaları
-1. Yeni görsel tarz: parlak palet, ışıklandırma, gökyüzü, mevcut golem ve efektlerin uyarlanması.
-2. Açık dünya temeli: chunk yükleme, tek bir başlangıç bölgesi (çayır + bir köy), çarpışma, ortam canlıları ve sesler.
-3. Düşman kampları ve yeniden doğma, XP ve seviye sistemi.
-4. Köy, NPC'ler, diyalog ve görev sistemi.
-5. Skill sistemi: skill ağacı, skill puanı, kullanımla tecrübe kazanma.
-6. Envanter, drop, tüccar ve golem ustası.
-7. Harita, mini harita ve kayıt sistemi.
-8. İlk bölge bossu.
+1. Yeni görsel tarz
+   - 1a. Aydınlık atmosfer: gökyüzü, sıcak güneş ışığı, açık sis; düz bir test çayırı.
+   - 1b. Golem, nadirlik parıltıları, efektler ve arayüzün yeni palete uyarlanması.
+   - 1c. CC0 doğa asset paketlerinin seçimi ve asset hattına eklenmesi (APK boyutu raporu).
+   - 1d. Rüzgarda sallanan çimen/ağaç shader'ı, su shader'ı.
+2. Açık dünya temeli
+   - 2a. Dünya veri formatı ve chunk ızgarası; chunk yükleme/kaldırma, worker havuzu, kare bütçeli GPU yükleme, dispose, 30 FPS sınırı.
+   - 2b. Arazi: hafif tepeler, yollar, dereler.
+   - 2c. Simülasyonda statik çarpışma (mekânsal ızgara).
+   - 2d. Köy yerleşimi.
+   - 2e. Ortam canlıları (kuş, kelebek) ve ses sistemi (ortam, müzik, ayrı savaş sesi ayarı).
+   - 2f. Düşmana / NPC'ye dokunarak hedefleme ve Interact komutu.
+3. Düşman kampları, XP ve temel kayıt
+   - 3a. Kamp sistemi: kamplar, fark etme/kampa dönme, yeniden doğma.
+   - 3b. Simülasyonun sadece oyuncu çevresinde çalışması (uzak kamplar uyur).
+   - 3c. XP ve seviye sistemi, XP barı.
+   - 3d. Temel kayıt: konum, seviye, XP, takılı uzuvlar.
+4. Köy, NPC'ler, diyalog ve görev sistemi
+   - 4a. NPC'ler, güvenli bölge, ünlem işaretleri.
+   - 4b. Diyalog sistemi.
+   - 4c. Görev sistemi, görev takibi ve günlüğü.
+   - 4d. Köy ambiyansı.
+5. Skill sistemi
+   - 5a. Skill'lerin data'ya taşınması.
+   - 5b. Skill puanı, skill ağacı ekranı, 4 aktif slot.
+   - 5c. Kullanımla skill tecrübesi ve seviye atlatma.
+   - 5d. Uzuvlardan gelen skill'ler.
+6. Envanter ve ekonomi
+   - 6a. Item instance'ları ve affix'ler.
+   - 6b. Drop ve ganimet toplama.
+   - 6c. Envanter ekranı (karşılaştırma, Tak / Sat / Parçala).
+   - 6d. Para, tüccar, golem ustası.
+7. Harita ve kayıt
+   - 7a. Keşif sisi.
+   - 7b. Mini harita ve büyük harita.
+   - 7c. Tam kayıt sistemi (otomatik kayıt, buluta taşınabilir format).
+8. İlk bölge bossu
+   - 8a. Data-driven boss state machine altyapısı.
+   - 8b. İlk boss: telegraph'lı mekanikler ve faz sistemi.
 9. Yeni bölgeler ve içerik.
 10. Play Store hazırlığı.
 

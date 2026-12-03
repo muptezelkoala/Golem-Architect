@@ -56,6 +56,7 @@ npx cap sync android
 
 | Workflow | Tetik | Çıktı |
 |---|---|---|
+| `web.yml` | main'e push | Hızlı test için web sürümü (GitHub Pages) |
 | `android.yml` | her push | İmzalı APK (artifact + `dev-latest` release) |
 | `android.yml` | `v*` tag veya manuel | Play Store AAB |
 | `keystore.yml` | manuel, tek sefer | Şifreli upload key |
