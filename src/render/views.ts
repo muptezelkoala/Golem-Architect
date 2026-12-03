@@ -110,6 +110,10 @@ export class PlayerView implements View {
 
 const ANIM_FALLBACK = { idle: 'Idle', walk: 'Walking_D_Skeletons', attack: '1H_Melee_Attack_Chop', hit: 'Hit_A', death: 'Death_C_Skeletons', spawn: 'Spawn_Ground_Skeletons' };
 
+/** Enemies farther than this from the golem are not drawn or animated (view corner ~17 u). */
+const ENEMY_CULL = 26;
+const ENEMY_CULL_LOW = 21;
+
 /** Animated skeleton enemy (KayKit GLB) with hit flash, death and spawn. */
 export class EnemyView implements View {
   readonly root = new THREE.Group();
@@ -134,7 +138,7 @@ export class EnemyView implements View {
   constructor(private defId: string, private fx: FxContext) {
     const def = ENEMIES[defId];
     this.names = { ...ANIM_FALLBACK, ...(def as unknown as { anims?: Partial<typeof ANIM_FALLBACK> }).anims };
-    this.model = models.cloneCharacter(def.visual) ?? new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.6, 0.6), new THREE.MeshLambertMaterial({ color: 0xaa4444 }));
+    this.model = (fx.level === 0 ? models.cloneCharacter(`${def.visual}_lo`) : null) ?? models.cloneCharacter(def.visual) ?? new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.6, 0.6), new THREE.MeshLambertMaterial({ color: 0xaa4444 }));
     this.model.scale.setScalar(def.scale * 0.72);
     this.root.add(this.model);
     this.model.updateMatrixWorld(true);
@@ -251,6 +255,17 @@ export class EnemyView implements View {
     // Animation LOD: full rate near the golem, every 2nd / 4th frame further
     // out (they are small on screen), and half of that again on Low quality.
     const d = this.root.position.distanceTo(this.fx.focus);
+    // Far outside the camera view (the view corner is ~17 u away): no draw call, no skinning,
+    // no animation. A long hidden stretch is caught up in one short step when it comes back.
+    const hide = d > (this.fx.level === 0 ? ENEMY_CULL_LOW : ENEMY_CULL);
+    this.root.visible = !hide;
+    if (hide) {
+      this.acc = Math.min(this.acc + dt, 0.5);
+      this.flash = this.flashT > 0 ? 1 : 0;
+      this.flashT = Math.max(0, this.flashT - dt);
+      if (this.deadT >= 0) this.deadT += dt;
+      return;
+    }
     let every = d < 9 ? 1 : d < 14 ? 2 : 4;
     if (this.fx.level === 0) every *= 2;
     if (this.oneShot && d < 14) every = Math.min(every, 2); // keep swings readable

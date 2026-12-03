@@ -1,0 +1,63 @@
+{
+  "defaults": {
+    "notice": 9,
+    "leash": 20,
+    "respawn": 60,
+    "respawnClear": 16,
+    "regenPerSec": 0.35
+  },
+  "camps": [
+    {
+      "id": "west",
+      "name": "Batı Kampı",
+      "x": -21,
+      "z": 16,
+      "spread": 3,
+      "members": [
+        {
+          "enemy": "minion",
+          "count": 4
+        },
+        {
+          "enemy": "rogue",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "east",
+      "name": "Doğu Kampı",
+      "x": 23,
+      "z": 21,
+      "spread": 3,
+      "members": [
+        {
+          "enemy": "warrior",
+          "count": 1
+        },
+        {
+          "enemy": "minion",
+          "count": 3
+        }
+      ],
+      "respawn": 90
+    },
+    {
+      "id": "southwest",
+      "name": "Güneybatı Kampı",
+      "x": -25,
+      "z": -10,
+      "spread": 3,
+      "members": [
+        {
+          "enemy": "mage",
+          "count": 2
+        },
+        {
+          "enemy": "minion",
+          "count": 3
+        }
+      ]
+    }
+  ]
+}

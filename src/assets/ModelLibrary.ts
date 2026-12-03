@@ -12,7 +12,7 @@ import { applyWindWeights, withWind } from '../render/wind';
  * changing the files + manifest, not game code.
  */
 const FILES = {
-  enemies: ['enemy_minion', 'enemy_warrior', 'enemy_rogue', 'enemy_mage'],
+  enemies: ['enemy_minion', 'enemy_warrior', 'enemy_rogue', 'enemy_mage', 'enemy_minion_lo', 'enemy_warrior_lo', 'enemy_rogue_lo', 'enemy_mage_lo'], // *_lo: ~40% triangles, used on Low quality
   anims: 'skeleton_anims',
   decor: ['decor_nature', 'decor_town'],
 };

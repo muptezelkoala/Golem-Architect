@@ -1,7 +1,7 @@
 // Headless simulation check: the open world with its encounter packs, a
 // scripted player that hunts them down, death + respawn, and determinism.
 import { STRESS_HALF, STRESS_ROUTE } from '../src/game/stressRoute';
-import { DEFAULT_LOADOUT, LIMBS, TERRAIN, WORLD } from '../src/sim/data';
+import { CAMPS, DEFAULT_LOADOUT, LIMBS, TERRAIN, WORLD } from '../src/sim/data';
 import { Simulation } from '../src/sim/Simulation';
 import { World } from '../src/sim/World';
 
@@ -12,7 +12,8 @@ function run(seed: number, strong: boolean) {
     ? (Object.fromEntries(LIMBS.filter((l) => l.rarity === 'legendary').map((l) => [l.slot, l.id])) as typeof DEFAULT_LOADOUT)
     : DEFAULT_LOADOUT;
   const p = world.spawnPlayer(loadout, WORLD.spawn.x, WORLD.spawn.z);
-  world.spawnEncounters(WORLD.encounters);
+  world.spawnCamps();
+  for (const c of world.camps) c.respawnTicks = 1e9; // this test hunts every pack down
   const total = [...world.entities.values()].filter((e) => e.kind === 'enemy').length;
   const sim = new Simulation(world);
   const counts: Record<string, number> = {};
@@ -96,7 +97,7 @@ if (w.deaths > 0 && !w.counts.respawn) process.exit(1);
   };
   dry('spawn', WORLD.spawn.x, WORLD.spawn.z);
   dry('respawn', WORLD.respawn.x, WORLD.respawn.z);
-  for (const e of WORLD.encounters) dry(`encounter ${e.enemy}`, e.x, e.z);
+  for (const c of CAMPS.camps) dry(`camp ${c.id}`, c.x, c.z);
 
   // Every road is dry end to end except where the river runs under the bridge, and ends inside the world.
   for (const r of TERRAIN.roads) {

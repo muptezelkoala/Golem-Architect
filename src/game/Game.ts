@@ -214,7 +214,7 @@ export class Game {
       world.halfSize = WORLD.halfSize;
       world.walkHalf = WORLD.walkHalf ?? WORLD.halfSize;
       world.spawnPlayer(this.loadout, WORLD.spawn.x, WORLD.spawn.z);
-      world.spawnEncounters(WORLD.encounters);
+      world.spawnCamps();
       return world;
     }, false);
   }
@@ -368,6 +368,7 @@ export class Game {
         anim: this.tickAnimMs + r.prepMs + Math.max(0, hudMs),
         submit: r.submitMs,
         res: r.dynRes.ratio,
+        loads: r.chunkStats?.loads ?? 0,
       });
       this.tickSimMs = this.tickAnimMs = 0;
       st.uiAcc += dt;

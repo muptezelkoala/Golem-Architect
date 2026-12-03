@@ -38,7 +38,7 @@ Golem Architect, izometrik bakış açılı, açık dünyada geçen, RPG öğele
 - Kapalı bölge geçişleri: her yolun harita kenarındaki ucu bir engelle kapalıdır (devrilmiş ağaç, kaya yığını, kütük yığını); ötesi yoğun orman. Engelleme 2c'de yapıldı: her yol ucunda görünmez bir duvar + `walkHalf` sınırı (`world.json`).
 - Ağaç, kaya, bina, çit, kuyu, kütük çarpışır (daire/kutu, model başına `src/data/colliders.json`, bake'te dünya uzayına çevrilir, sim'de 8 u'luk ızgara). Gölet/dere yürünemez, köprü yürünür. Gövdeler engel kenarından kayar; düşman 10 tickte ilerleyemezse ~70° yana sapar (yol bulma yok).
 - Joystick hızı: ekranda her yönde aynıdır (iso kamera dikeyi 0,577 kısalttığı için dünya hızı dikey eksende 1,73× artar; ölçek 0,8 → dünya hızı 0,8×..1,39× `moveSpeed`).
-- Düşmanlar belirli alanlarda kamplar ve gruplar halinde bulunur. Öldürülünce belirli süre sonra yeniden doğarlar.
+- Düşmanlar kamplarda durur (`src/data/camps.json`). Bekleyen düşman golem `notice` mesafesine (düşman türüne göre 7–11 u, kampta geçersiz kılınabilir) girince ya da vurulunca uyanır ve kampın tamamı kovalar. Yuvadan `leash` (20 u) uzaklaşırsa ya da hedefi kaybederse oyuncuyu yok sayıp eve yürür, yolda iyileşir, varınca tam canla bekler. Ölen yuva, ceset kalktıktan `respawn` sn (60; kamp başına değişir) sonra, golem yuvaya 16 u'dan yakın değilse yeniden doğar.
 - Haritada keşfedilmeyen alanlar kapalı görünür. Mini harita ve büyük harita ekranı olur.
 
 ## Köyler ve NPC'ler
@@ -171,7 +171,7 @@ Sonuç: Hedef cihazda (Tab S10 FE) ölçüt rahatça sağlandı; Three.js + Capa
    - 2e. Ortam canlıları (kuş, kelebek) ve ses sistemi (ortam, müzik, ayrı savaş sesi ayarı).
    - 2f. Düşmana / NPC'ye dokunarak hedefleme ve Interact komutu.
 3. Düşman kampları, XP ve temel kayıt
-   - 3a. Kamp sistemi: kamplar, fark etme/kampa dönme, yeniden doğma.
+   - 3a. Kamp sistemi: kamplar, fark etme/kampa dönme, yeniden doğma. (yapıldı)
    - 3b. Simülasyonun sadece oyuncu çevresinde çalışması (uzak kamplar uyur).
    - 3c. XP ve seviye sistemi, XP barı.
    - 3d. Temel kayıt: konum, seviye, XP, takılı uzuvlar.

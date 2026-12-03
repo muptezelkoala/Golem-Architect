@@ -57,6 +57,22 @@ export interface ProjectileState {
   sourceId: EntityId;
 }
 
+/** Camp brain modes. */
+export const CAMP_IDLE = 0;
+export const CAMP_CHASE = 1;
+export const CAMP_RETURN = 2;
+
+export interface CampMember {
+  id: string;
+  slot: number;
+  /** Home spot (where the slot spawns and where the enemy returns to). */
+  hx: number;
+  hz: number;
+  mode: 0 | 1 | 2;
+  notice: number;
+  leash: number;
+}
+
 /**
  * Entities are plain, JSON-serializable data. No class instances, no references
  * to other objects (only IDs). Behaviour lives in systems.
@@ -90,6 +106,8 @@ export interface Entity {
   spawnTicks: number;
   /** Obstacle detour state of chasing enemies (see ai.ts). */
   nav?: { x: number; z: number; t: number; detour: number; sign: number };
+  /** Camp membership of an enemy (undefined = free enemy: always hunts the nearest golem). */
+  camp?: CampMember;
   projectile?: ProjectileState;
   ownerId?: number;
 }

@@ -1,5 +1,5 @@
-import { ENEMIES } from '../data';
-import type { Entity } from '../entity';
+import { CAMPS, ENEMIES } from '../data';
+import { CAMP_CHASE, CAMP_IDLE, CAMP_RETURN, type Entity } from '../entity';
 import { DT } from '../constants';
 import { quantize } from '../math';
 import type { World } from '../World';
@@ -18,6 +18,24 @@ export function aiSystem(world: World): void {
     e.move.dir.x = e.move.dir.z = 0;
     if (e.spawnTicks > 0 || e.attack.windupTicks > 0) continue;
 
+    const camp = e.camp;
+    if (camp && camp.mode === CAMP_RETURN) {
+      // Walking home: ignores golems, heals on the way, full HP when it arrives.
+      const hx = camp.hx - e.pos.x, hz = camp.hz - e.pos.z;
+      const hd = Math.hypot(hx, hz);
+      e.hp = Math.min(e.maxHp, e.hp + e.maxHp * CAMPS.defaults.regenPerSec * DT);
+      if (hd <= HOME_ARRIVE) {
+        camp.mode = CAMP_IDLE;
+        e.hp = e.maxHp;
+        e.nav = undefined;
+      } else {
+        e.move.dir.x = quantize(hx / hd);
+        e.move.dir.z = quantize(hz / hd);
+        steer(e);
+      }
+      continue;
+    }
+
     let target: Entity | null = null;
     let best = Infinity;
     for (const p of players) {
@@ -25,6 +43,17 @@ export function aiSystem(world: World): void {
       if (d < best) {
         best = d;
         target = p;
+      }
+    }
+    if (camp) {
+      if (camp.mode === CAMP_IDLE) {
+        // Wakes up when a golem comes close or when something hurts it (ranged attackers).
+        if (!target || (best > camp.notice && e.hp >= e.maxHp)) continue;
+        alertCamp(world, e);
+      } else if (!target || Math.hypot(camp.hx - e.pos.x, camp.hz - e.pos.z) > camp.leash) {
+        camp.mode = CAMP_RETURN; // lost its prey / too far from home
+        e.nav = undefined;
+        continue;
       }
     }
     if (!target) continue;
@@ -58,6 +87,16 @@ export function aiSystem(world: World): void {
     e.move.dir.x = quantize(dx / d);
     e.move.dir.z = quantize(dz / d);
     steer(e);
+  }
+}
+
+const HOME_ARRIVE = 0.7;
+
+/** One camp member noticed a golem: the rest of the camp joins in (those still calm). */
+function alertCamp(world: World, e: Entity): void {
+  const id = e.camp!.id;
+  for (const o of world.entities.values()) {
+    if (o.kind === 'enemy' && o.camp && o.camp.id === id && o.camp.mode === CAMP_IDLE && world.isAlive(o)) o.camp.mode = CAMP_CHASE;
   }
 }
 

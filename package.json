@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "cap:sync": "npm run build && cap sync android",
     "assets": "node tools/assets/build.mjs",
-    "test": "tsx tests/sim.test.ts && tsx tests/collision.test.ts && tsx tests/dynres.test.ts",
+    "test": "tsx tests/sim.test.ts && tsx tests/collision.test.ts && tsx tests/dynres.test.ts && tsx tests/camps.test.ts",
     "world": "tsx tools/world/bake.ts",
     "predev": "npm run world",
     "prebuild": "npm run world"

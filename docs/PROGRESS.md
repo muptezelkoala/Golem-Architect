@@ -33,20 +33,22 @@ Her adım sonunda güncelle. Tasarım: `docs/GDD.md` (adım numaraları oradaki 
 - Stres testi sonucu 2c'den sonra ilk Realme 8 ölçümü: Düşük 41,3 ort FPS (eski 53,2, çarpışma öncesi); çarpışma tick maliyeti ort 0,33 ms, en uzun 4,7 ms → zayıf cihaz performansı ayrı adım gerek
 - 2c sonrası düzeltmeler (cihaz testi: ekran sığıyor, köprü iyi, sıkışma yok): ev bacaları tüm evlerden kaldırıldı (`manifest.json` + `npm run assets`). Köprü korkulukları yan kenarlarda çarpışır (`bridgeRailBoxes`, uçlar açık; `collision.test.ts`). Stres raporu: `.report` seçici hatası düzeltildi (Ekran bilgisi paneli eklenince rapor hiç açılmıyordu); rapor kaydırılır, Kopyala/Tekrar/Kapat altta sabit; canlı panel ≤420 px yükseklikte küçük
 - Performans araçları: stres raporuna kare süresi dökümü (simülasyon / animasyon / render gönderimi / bekleme-GPU) + "Darboğaz tahmini: CPU/GPU" (CPU < kare süresinin %65'i → GPU) + çözünürlük çarpanı ort/min. Dinamik çözünürlük (`render/DynamicResolution.ts`, Ayarlar > Dinamik çözünürlük, varsayılan açık): hedef 60 (30 sınırında 30), 0,5 s pencere, 2 kötü pencerede −0,05, uzun iyi seride +0,05, geri alınan artışta bekleme 4→30 sn (histerezis), alt sınır 0,5, üst sınır kalite profili. `tests/dynres.test.ts`
-- Düşük kalite azaltma planı yazıldı (`docs/PERF_PLAN.md`), UYGULANMADI; Realme 8 yeni ölçümü bekleniyor
+- Realme 8 Düşük ölçümü (dinamik çözünürlük açık 54,0/42,6, kapalı 53,2/44,6 FPS, ikisi GEÇTİ): darboğaz GPU ama piksel değil (çarpan 0,51↔0,70 FPS'i değiştirmedi); yük üçgen (32 düşman × ~6k) + %3 takılma. `docs/PERF_PLAN.md` ölçüme göre yeniden sıralandı. Yapıldı: Düşükte düşük poligon düşman (`enemy_*_lo.glb`, `tools/assets/enemy-lod.mjs`, üçgen −%60), Düşük dekor yoğunluğu 0,45→0,32, görüş dışı düşman çizilmez/animasyonlanmaz, dinamik çözünürlük alt sınırı 0,5→0,6, stres ölçütü ort ≥ 45 / min ≥ 30, raporda "takılma–chunk yükleme çakışması". Yeni sürümle Realme 8 ölçümü bekleniyor
+- 3a kamp sistemi: `src/data/camps.json` (varsayılanlar + kamplar: konum, yayılma, üyeler, notice/leash/respawn geçersiz kılma), `enemies.json` `notice` (minion 8, rogue 10, warrior 7, mage 11). `world.json` `encounters` kaldırıldı. Sim: `Entity.camp` (home, mod: bekle/kovala/dön), `World.camps` + `spawnCamps`, `systems/camps.ts` (yeniden doğma), `ai.ts` (fark etme mesafesi, vurulunca uyanma, kamp arkadaşlarını uyarma, tasma mesafesinde eve dönüş, dönerken yenilenme ve tam can, dönerken oyuncuyu yok sayma). Yeniden doğma: ceset kalkınca sayaç (varsayılan 60 sn, doğu 90 sn), golem 16 u içindeyse bekler. Kampsız düşman (stres botu) eski davranış. Snapshot v5. `tests/camps.test.ts` (`npm test`)
 
 ## Sıradaki adım
-- Realme 8 Düşük stres testini yeni sürümle ölç (dinamik çözünürlük açık ve kapalı); raporu paylaş → `docs/PERF_PLAN.md` sırası kesinleşir. Sonra 3a.
-- 3a: düşman kampları (spawn noktaları arazi/yol/çarpışma bilir). Önce 2c'yi cihazda gör (ağaç/ev/su/köprü/yol ucu hissi, düşman takılması) ve stres testini Tab S10 FE + Realme 8'de tekrar ölç (Çarpışma satırı raporda).
+- Realme 8 Düşük stres testini bu sürümle tekrar ölç (rapordaki "chunk çakışması" satırı takılma nedenini söyler) + normal oyun FPS (köy meydanı, 5–8 düşmanla dövüş). Kampları cihazda dene (fark etme mesafesi, eve dönüş, yeniden doğma süreleri hissi → `camps.json` değerleri ayarlanır).
+- 3b: simülasyonun yalnız oyuncu çevresinde çalışması (uzak kamplar uyur).
+- Kampları görsel olarak işaretlemek (kamp ateşi/çadır dekoru) için `layout.ts`'e kamp ögeleri eklemek 2d (köy) ile birlikte düşünülecek.
 
 ## Bilinen hatalar / sınırlar
 - Realme 8 kenar pürüzü: Düşük çözünürlük 0,7'ye çıkarıldı, cihazda tekrar bakılacak; tepeler için eğim gölgesi eklendi, cihazda tekrar bakılacak
 - Çarpışma yarıçapları elle ayarlı (`colliders.json`); cihazda ağaç gövdesi/ev kutusu hissi kontrol edilecek. Dar aralık: gövdenin %70'i ile geçilir, daha dar yer geçilmez (cihazda hissi kontrol edilecek)
 - Ev bacası ve köprü düzeltildi (cihazda doğrulanacak). Kalan: Realme 8'de kenar pürüzü (antialias yok, çözünürlük 0,7)
 - Realme 8 stres (sürüm 13666e0, Düşük): KALDI, ort 50,0 / min 19,0 FPS, takılma %6,3, 228 draw call, 284k üçgen (çarpışmadan önce)
-- Düşman grupları ve spawn noktaları arazi/yol bilmiyor; stres botu düşmanları rastgele yere (suya da) doğurabilir
+- Stres botu düşmanları rastgele yere (suya da) doğurabilir; kamp yuvaları kuru yere (`nearestDry`) oturtulur
 - Fener cam başlığı dışında evlerin renk uyumu kullanıcı tarafından tekrar kontrol edilecek
-- Düşman grupları `world.json`'da sabit ve geçici (kamplar 3a)
+- Kamp konumları elle seçildi (`camps.json`); düşman yol bulmuyor (tasma mesafesinde eve dönerken engele takılırsa sapma mantığı kullanılır). Yeniden doğma sayacı kapalıyken (oyun duraklatılmış) ilerlemez; kayıt (3d) kampları saklamaz
 - Stres testi dünyası (`meadow_stress.json`, ~0,9 MB) ve butonu geçici; test bitince kaldırılacak
 - Realme 8 Düşük hâlâ KALDI (eski, sürüm 0449f13: ort 46,6 FPS sınırsız, 29,5 FPS sınırlı; takılma %11). Tab S10 FE Orta geçti. Zayıf cihaz iyileştirmesi sonraya; 2b'nin zemin ağı bu ölçümden sonra eklendi
 

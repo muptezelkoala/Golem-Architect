@@ -1,3 +1,4 @@
+import campsJson from '../data/camps.json';
 import enemiesJson from '../data/enemies.json';
 import limbsJson from '../data/limbs.json';
 import worldJson from '../data/world.json';
@@ -40,6 +41,8 @@ export interface EnemyDef {
   radius: number;
   armor: number;
   scale: number;
+  /** Camp enemies notice a golem within this distance (center to center); camps can override. */
+  notice?: number;
   attack: {
     kind: 'melee' | 'ranged';
     damage: number;
@@ -53,12 +56,34 @@ export interface EnemyDef {
   };
 }
 
-export interface EncounterDef {
-  enemy: string;
+export interface CampDef {
+  id: string;
+  name: string;
   x: number;
   z: number;
-  count: number;
+  /** Members stand on a circle of this radius around the camp center. */
   spread: number;
+  members: { enemy: string; count: number }[];
+  /** Overrides of the defaults (and of the enemy's own `notice`). */
+  notice?: number;
+  leash?: number;
+  respawn?: number;
+}
+
+export interface CampsData {
+  defaults: {
+    /** Fallback notice distance when neither the camp nor the enemy sets one. */
+    notice: number;
+    /** A chaser gives up and walks home when it is this far from its camp spot. */
+    leash: number;
+    /** Seconds from a corpse disappearing until the slot refills. */
+    respawn: number;
+    /** A slot does not refill while a golem is closer than this to it. */
+    respawnClear: number;
+    /** Share of max HP regained per second while walking home (full HP on arrival). */
+    regenPerSec: number;
+  };
+  camps: CampDef[];
 }
 
 export interface WorldDef {
@@ -73,10 +98,10 @@ export interface WorldDef {
   chunkSize: number;
   loadRadius: number;
   terrain: TerrainDef;
-  encounters: EncounterDef[];
 }
 
 export const ENEMIES = enemiesJson as unknown as Record<string, EnemyDef>;
+export const CAMPS = campsJson as unknown as CampsData;
 export const LIMB_BASE = limbsJson.base as GolemStats;
 export const LIMBS = limbsJson.items as unknown as LimbDef[];
 export const LIMBS_BY_ID = new Map(LIMBS.map((l) => [l.id, l]));

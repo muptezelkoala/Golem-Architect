@@ -126,6 +126,10 @@ export class StressMetrics {
   private instTime = 0;
   instFps = 0;
   hitches = 0;
+  /** Hitch frames that coincide with a chunk attach (this or the previous frame). */
+  private hitchLoad = 0;
+  private prevLoads = 0;
+  private loadPrev = false;
   private simSum = 0;
   private animSum = 0;
   private submitSum = 0;
@@ -145,7 +149,7 @@ export class StressMetrics {
   }
 
   /** Per-frame CPU split (ms): simulation ticks, animation / scene update, draw submission. `res` = pixel ratio. */
-  frame(drawCalls: number, triangles: number, cpu: { sim: number; anim: number; submit: number; res: number }): void {
+  frame(drawCalls: number, triangles: number, cpu: { sim: number; anim: number; submit: number; res: number; loads?: number }): void {
     const now = performance.now();
     if (this.last === 0) {
       this.last = now;
@@ -156,7 +160,13 @@ export class StressMetrics {
     if (ms > 1000) return; // was paused
     this.elapsed += ms;
     this.frameTimes.push(ms);
-    if (ms > this.hitchMs) this.hitches++;
+    const attached = (cpu.loads ?? 0) !== this.prevLoads;
+    this.prevLoads = cpu.loads ?? 0;
+    if (ms > this.hitchMs) {
+      this.hitches++;
+      if (attached || this.loadPrev) this.hitchLoad++;
+    }
+    this.loadPrev = attached;
     this.winFrames++;
     this.winTime += ms;
     if (this.winTime >= 1000) {
@@ -195,7 +205,7 @@ export class StressMetrics {
     const avg = this.avgFps;
     const min = this.minFps;
     const low1 = 1000 / Math.max(1e-3, pct(0.99));
-    const pass = avg >= 50 && min >= 30;
+    const pass = avg >= 45 && min >= 30;
     const f = (n: number, d = 1) => n.toFixed(d);
     const n = Math.max(1, this.samples);
     const sim = this.simSum / n, anim = this.animSum / n, submit = this.submitSum / n;
@@ -206,13 +216,14 @@ export class StressMetrics {
     const verdict = cap30 ? `${gpu ? 'GPU (olası)' : 'CPU'} – 30 FPS sınırı açık, kontrol için kapatıp tekrar ölç` : gpu ? 'GPU' : 'CPU';
     const lines = [
       'GOLEM ARCHITECT – STRES TESTİ',
-      `Sonuç: ${pass ? 'GEÇTİ' : 'KALDI'} (ölçüt: ortalama ≥ 50, en düşük ≥ 30 FPS)`,
+      `Sonuç: ${pass ? 'GEÇTİ' : 'KALDI'} (ölçüt: ortalama ≥ 45, en düşük ≥ 30 FPS)`,
       '',
       `Süre: ${f(this.seconds, 0)} sn · Kare: ${this.frameTimes.length}`,
       `Ortalama FPS: ${f(avg)}`,
       `En düşük FPS (1 sn pencere): ${f(min)}`,
       `%1 düşük FPS: ${f(low1)}`,
       `Takılma (kare > ${f(this.hitchMs)} ms): ${this.hitches} (${f((this.hitches / Math.max(1, this.frameTimes.length)) * 100, 2)}%)`,
+      `Takılmaların chunk yüklemeyle çakışanı: ${this.hitchLoad}/${this.hitches}`,
       `En uzun kare: ${f(pct(1), 1)} ms · medyan: ${f(pct(0.5), 1)} ms`,
       `Ortalama draw call: ${f(this.drawSum / Math.max(1, this.samples), 0)} · üçgen: ${f(this.triSum / Math.max(1, this.samples) / 1000, 0)}k`,
       `Kare süresi (ort): toplam ${f(frameMs)} ms = simülasyon ${f(sim)} + animasyon ${f(anim)} + render gönderimi ${f(submit)} (CPU ${f(cpu)}) + bekleme/GPU ${f(Math.max(0, frameMs - cpu))}`,

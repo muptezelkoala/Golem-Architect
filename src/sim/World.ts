@@ -1,11 +1,12 @@
 import type { Command } from './commands';
 import { ARENA_HALF_SIZE, DODGE, MOVE_DIR_MAX, TICK_RATE } from './constants';
-import { computeStats, ENEMIES, TERRAIN, type Loadout } from './data';
-import type { Entity, EntityId, Team } from './entity';
+import { CAMPS, computeStats, ENEMIES, TERRAIN, type CampDef, type Loadout } from './data';
+import { CAMP_IDLE, type Entity, type EntityId, type Team } from './entity';
 import type { SimEvent } from './events';
 import { clamp, quantize } from './math';
 import { Rng } from './rng';
 import { aiSystem } from './systems/ai';
+import { campSystem } from './systems/camps';
 import { applyAttackCommand, applySkillCommand, attackSystem, projectileSystem } from './systems/combat';
 import { collisionSystem } from './systems/collision';
 import { movementSystem, separationSystem } from './systems/movement';
@@ -13,17 +14,37 @@ import { StaticGrid } from './collision';
 import type { StaticColliders } from '../world/colliders';
 
 export interface WorldSnapshot {
-  version: 4;
+  version: 5;
   halfSize: number;
   walkHalf?: number;
   tick: number;
   nextId: number;
   rngState: number;
   entities: Entity[];
+  camps: CampState[];
+}
+
+/** One enemy position of a camp: which enemy, where, who lives there now, when it refills. */
+export interface CampSlot {
+  enemy: string;
+  x: number;
+  z: number;
+  /** Entity currently filling the slot (0 = empty). */
+  entityId: EntityId;
+  /** Ticks until the empty slot refills. */
+  timer: number;
+}
+
+export interface CampState {
+  id: string;
+  notice?: number;
+  leash: number;
+  respawnTicks: number;
+  slots: CampSlot[];
 }
 
 /** Ticks a dead enemy stays in the world (death animation), then it is removed. */
-const CORPSE_TICKS = TICK_RATE * 2;
+export const CORPSE_TICKS = TICK_RATE * 2;
 
 const secondsToTicks = (s: number) => Math.max(1, Math.round(s * TICK_RATE));
 
@@ -69,6 +90,9 @@ export class World {
       }
     return { x, z };
   }
+
+  /** Enemy camps (see spawnCamps). Part of snapshots. */
+  camps: CampState[] = [];
 
   /** Events produced by the most recent step(). */
   events: SimEvent[] = [];
@@ -188,14 +212,46 @@ export class World {
     return e;
   }
 
-  /** Spawn the world's fixed encounter packs (temporary until camps in 3a). */
-  spawnEncounters(list: readonly { enemy: string; x: number; z: number; count: number; spread: number }[]): void {
-    for (const g of list)
-      for (let i = 0; i < g.count; i++) {
-        const a = (i / Math.max(1, g.count)) * Math.PI * 2;
-        const e = this.spawnEnemy(g.enemy, quantize(g.x + Math.cos(a) * g.spread), quantize(g.z + Math.sin(a) * g.spread));
-        e.spawnTicks = 0;
-      }
+  /** Create the camps: their members stand at home from the start; later they refill by timer (campSystem). */
+  spawnCamps(defs: readonly CampDef[] = CAMPS.camps): void {
+    for (const def of defs) {
+      const slots: CampSlot[] = [];
+      const total = def.members.reduce((n, m) => n + m.count, 0);
+      for (const m of def.members)
+        for (let i = 0; i < m.count; i++) {
+          const a = (slots.length / Math.max(1, total)) * Math.PI * 2;
+          const r = ENEMIES[m.enemy]?.radius ?? 0.5;
+          const home = this.nearestDry(def.x + Math.cos(a) * def.spread, def.z + Math.sin(a) * def.spread, r);
+          slots.push({ enemy: m.enemy, x: quantize(home.x), z: quantize(home.z), entityId: 0, timer: 0 });
+        }
+      const camp: CampState = {
+        id: def.id,
+        notice: def.notice,
+        leash: def.leash ?? CAMPS.defaults.leash,
+        respawnTicks: secondsToTicks(def.respawn ?? CAMPS.defaults.respawn),
+        slots,
+      };
+      this.camps.push(camp);
+      for (const slot of slots) this.spawnCampMember(camp, slot, true);
+    }
+  }
+
+  /** Put a slot's enemy into the world (`instant`: already standing, no rise animation). */
+  spawnCampMember(camp: CampState, slot: CampSlot, instant: boolean): Entity {
+    const e = this.spawnEnemy(slot.enemy, slot.x, slot.z);
+    e.camp = {
+      id: camp.id,
+      slot: camp.slots.indexOf(slot),
+      hx: slot.x,
+      hz: slot.z,
+      mode: CAMP_IDLE,
+      notice: camp.notice ?? ENEMIES[slot.enemy].notice ?? CAMPS.defaults.notice,
+      leash: camp.leash,
+    };
+    if (instant) e.spawnTicks = 0;
+    slot.entityId = e.id;
+    slot.timer = 0;
+    return e;
   }
 
   despawn(id: EntityId): void {
@@ -215,6 +271,7 @@ export class World {
   step(commands: readonly Command[]): void {
     this.events = [];
     for (const c of commands) this.apply(c);
+    campSystem(this);
     aiSystem(this);
     attackSystem(this);
     projectileSystem(this);
@@ -324,13 +381,14 @@ export class World {
 
   serialize(): WorldSnapshot {
     return {
-      version: 4,
+      version: 5,
       halfSize: this.halfSize,
       walkHalf: this.walkLimit,
       tick: this.tick,
       nextId: this.nextId,
       rngState: this.rng.state,
       entities: structuredClone([...this.entities.values()]),
+      camps: structuredClone(this.camps),
     };
   }
 
@@ -342,6 +400,7 @@ export class World {
     w.halfSize = s.halfSize;
     w.walkHalf = s.walkHalf ?? 0;
     for (const e of structuredClone(s.entities)) w.entities.set(e.id, e);
+    w.camps = structuredClone(s.camps ?? []);
     return w;
   }
 }

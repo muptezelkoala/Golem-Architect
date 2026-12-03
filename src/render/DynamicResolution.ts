@@ -7,7 +7,7 @@
  *    around the limit; it relaxes again after a calm stretch.
  * Bounds: MIN_RATIO .. max (the quality profile's pixel ratio, capped by the device).
  */
-export const MIN_RATIO = 0.5;
+export const MIN_RATIO = 0.6; // Realme 8: ratio 0.51 vs 0.70 gave the same FPS, so going lower only blurs
 const STEP = 0.05;
 const WINDOW = 0.5;
 const DOWN_BELOW = 0.92;

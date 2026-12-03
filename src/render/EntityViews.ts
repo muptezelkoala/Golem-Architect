@@ -76,7 +76,7 @@ export class EntityViews {
   }
 
   private key(e: Entity): string {
-    return e.kind === 'enemy' ? `enemy:${e.defId}` : e.kind;
+    return e.kind === 'enemy' ? `enemy:${e.defId}${this.fx.level === 0 ? ':lo' : ''}` : e.kind;
   }
 
   private create(e: Entity): View {
