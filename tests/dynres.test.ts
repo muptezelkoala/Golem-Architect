@@ -1,5 +1,5 @@
 // Dynamic resolution: drops under load, stays put, recovers slowly, does not flicker, respects bounds.
-import { DynamicResolution, MIN_RATIO } from '../src/render/DynamicResolution';
+import { COOLDOWN_SEC, DynamicResolution, MIN_RATIO } from '../src/render/DynamicResolution';
 
 const ok = (c: boolean, m: string) => {
   console.log(`${c ? 'ok  ' : 'FAIL'} dynres: ${m}`);
@@ -38,3 +38,29 @@ const d4 = new DynamicResolution();
 d4.setMax(1);
 d4.setEnabled(false);
 ok(run(d4, 20, () => 10) === 0 && d4.ratio === 1, 'disabled: never changes');
+// Discrete steps, one at a time, a cooldown between changes.
+{
+  const d5 = new DynamicResolution();
+  d5.setMax(1.25);
+  const seen: number[] = [];
+  let lastT = -99;
+  let minGap = 99;
+  let t = 0;
+  let maxJump = 0;
+  for (let i = 0; i < 60 * 120; i++) {
+    const dt = 1 / (i % 1200 < 600 ? 25 : 60); // alternating heavy / light minutes
+    const prev = d5.level();
+    const r = d5.update(dt, 60);
+    t += dt;
+    if (r !== null) {
+      seen.push(r);
+      minGap = Math.min(minGap, t - lastT);
+      lastT = t;
+      maxJump = Math.max(maxJump, Math.abs(d5.level() - prev));
+    }
+  }
+  ok(seen.length > 0 && seen.every((r) => d5.levels.includes(r)), `only discrete levels ${d5.levels.join('/')} (${[...new Set(seen)].join(',')})`);
+  ok(maxJump === 1, `one step at a time (max jump ${maxJump})`);
+  ok(minGap >= COOLDOWN_SEC - 1e-6, `cooldown >= ${COOLDOWN_SEC} s between changes (min ${minGap.toFixed(2)} s)`);
+  ok(d5.levels[0] === 1.25 && d5.levels.every((r) => r >= MIN_RATIO), 'levels start at max, never below MIN_RATIO');
+}

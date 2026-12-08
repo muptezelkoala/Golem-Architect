@@ -48,6 +48,7 @@ Son güncelleme: 2026-12-08, son biten adım 2d (köy yerleşimi).
 - Köyün kameraya yakın evleri arkalarındaki pazarı kısmen örtüyor (çatı saydamlaştırma yok).
 - Realme 8'de kenar pürüzü (Düşük çözünürlük çarpanı 0,7), cihazda tekrar bakılacak.
 - JS paketi ~850 KB (gzip ~230 KB), henüz bölünmedi.
+- Dinamik çözünürlükte siyah kare (resize çizimden sonra) düzeltildi; resize yine 13–30 ms sürüyor, ayrık basamak + 2,5 sn bekleme ile seyrek. Realme 8'de doğrulanmadı.
 
 ## 6. Grafik / asset durumu
 - Tarz: aydınlık, pastel, low-poly; bulut gölgeleri, rüzgarda sallanan çimen/ağaç, gölet shader'ı.

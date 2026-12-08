@@ -191,6 +191,11 @@ export class ChunkManager {
     });
   }
 
+  /** Finished chunks waiting for their main-thread attach (the next update() attaches some). */
+  get readyCount(): number {
+    return this.ready.length;
+  }
+
   /** Call every frame with the player position. */
   update(px: number, pz: number): void {
     const cs = this.layout.chunkSize;

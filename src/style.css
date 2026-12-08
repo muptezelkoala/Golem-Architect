@@ -389,6 +389,7 @@ button.big:active { transform: translateY(2px); }
   font-size: 16px;
 }
 .seg button.on { background: rgba(255, 181, 71, 0.18); border-color: var(--accent); }
+#bench-reps, #bench-dyn { margin-bottom: 8px; }
 .row { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; }
 .row input { width: 22px; height: 22px; accent-color: var(--accent); }
 

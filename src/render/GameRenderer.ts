@@ -73,6 +73,7 @@ export class GameRenderer {
     this.numbers = new DamageNumbers(container);
 
     this.setQuality(quality);
+    this.flushResize();
   }
 
   /** World to show: theme (lights, ground) + pre-baked chunk layout. */
@@ -111,7 +112,7 @@ export class GameRenderer {
     this.quality = q;
     const prof = QUALITY_PROFILES[q];
     this.dynRes.setMax(Math.min(window.devicePixelRatio || 1, prof.maxPixelRatio));
-    this.renderer.setPixelRatio(this.dynRes.ratio);
+    this.applyRatio(this.dynRes.ratio, 'quality');
     this.renderer.shadowMap.enabled = prof.shadows;
     this.sun.castShadow = prof.shadows;
     if (prof.shadows) {
@@ -133,7 +134,6 @@ export class GameRenderer {
       const m = (o as THREE.Mesh).material as THREE.Material | undefined;
       if (m && 'needsUpdate' in m) m.needsUpdate = true;
     });
-    this.resize();
   }
 
   /** Dynamic resolution (settings toggle): called once per played frame with the real frame time. */
@@ -142,24 +142,110 @@ export class GameRenderer {
   updateDynRes(dtSec: number, targetFps: number): void {
     if (!this.dynRes.enabled) return;
     const r = this.dynRes.update(dtSec, targetFps);
-    if (r !== null) {
-      this.renderer.setPixelRatio(r);
-      this.resize();
-    }
+    if (r !== null) this.applyRatio(r, 'dynres');
   }
 
   /** New run: back to full resolution with fresh windows. */
   resetDynRes(): void {
     this.dynRes.setEnabled(this.dynRes.enabled);
-    this.renderer.setPixelRatio(this.dynRes.ratio);
-    this.resize();
+    this.applyRatio(this.dynRes.ratio, 'reset');
   }
 
   setDynRes(on: boolean): void {
     if (this.dynRes.enabled === on) return;
     this.dynRes.setEnabled(on);
-    this.renderer.setPixelRatio(this.dynRes.ratio);
-    this.resize();
+    this.applyRatio(this.dynRes.ratio, 'setting');
+  }
+
+  // ---------------------------------------------------------------- resize measurement
+
+  /** Every canvas resize (measurement: benchmark JSON). */
+  onResize: ((e: ResizeRecord) => void) | null = null;
+  /** A frame was drawn since the last endFrame(): a resize now clears it before it is shown. */
+  private drewThisFrame = false;
+  private inApply = false;
+
+  /** Call at the end of each animation frame (after everything that may resize). */
+  endFrame(): void {
+    this.drewThisFrame = false;
+  }
+
+  /**
+   * Resizing the canvas clears its drawing buffer. Done after the frame's draw, the
+   * browser shows that cleared buffer (black flash), so every size / ratio change is
+   * only queued here and applied at the start of the next render(), before drawing.
+   */
+  private pendingRatio: { ratio: number; source: ResizeRecord['source'] } | null = null;
+  private sizeDirty = false;
+  /** Frames a dynamic-resolution change has waited for a frame without chunk work. */
+  private deferFrames = 0;
+  private loadsSeen = 0;
+
+  private applyRatio(ratio: number, source: ResizeRecord['source']): void {
+    this.pendingRatio = { ratio, source };
+  }
+
+  /** Canvas follows the container: queued, applied before the next draw. */
+  resize(): void {
+    this.sizeDirty = true;
+  }
+
+  /**
+   * Apply queued size / ratio changes now. A dynamic-resolution step waits (at most
+   * MAX_DEFER_FRAMES) while streamed chunks are being attached this frame or were
+   * attached last frame, so the two costs do not land on the same frame.
+   */
+  flushResize(force = true): void {
+    const loads = this.env?.chunkStats?.loads ?? 0;
+    const chunkBusy = (this.env?.chunks.readyCount ?? 0) > 0 || loads !== this.loadsSeen;
+    this.loadsSeen = loads;
+    const p = this.pendingRatio;
+    if (p && (force || p.source !== 'dynres' || !chunkBusy || this.deferFrames >= MAX_DEFER_FRAMES)) {
+      this.pendingRatio = null;
+      this.sizeDirty = false;
+      this.deferFrames = 0;
+      this.inApply = true;
+      const rec = this.beginResize(p.source);
+      this.renderer.setPixelRatio(p.ratio);
+      this.applySize();
+      this.inApply = false;
+      this.endResize(rec);
+      return;
+    }
+    if (p) this.deferFrames++;
+    if (this.sizeDirty) {
+      this.sizeDirty = false;
+      this.applySize();
+    }
+  }
+
+  private beginResize(source: ResizeRecord['source']): ResizeRecord {
+    const c = this.renderer.domElement;
+    return {
+      source,
+      at: performance.now(),
+      oldRatio: this.renderer.getPixelRatio(),
+      newRatio: 0,
+      oldW: c.width,
+      oldH: c.height,
+      newW: 0,
+      newH: 0,
+      cssW: 0,
+      cssH: 0,
+      ms: 0,
+      afterDraw: this.drewThisFrame,
+    };
+  }
+
+  private endResize(rec: ResizeRecord): void {
+    const c = this.renderer.domElement;
+    rec.ms = performance.now() - rec.at;
+    rec.newRatio = this.renderer.getPixelRatio();
+    rec.newW = c.width;
+    rec.newH = c.height;
+    rec.cssW = this.container.clientWidth;
+    rec.cssH = this.container.clientHeight;
+    if (rec.newW !== rec.oldW || rec.newH !== rec.oldH || rec.newRatio !== rec.oldRatio) this.onResize?.(rec);
   }
 
   /** Cloud shadows: theme strength, a bit softer on low quality. */
@@ -168,7 +254,8 @@ export class GameRenderer {
     cloudUniforms.uCloudStrength.value = this.quality === 'low' ? 0 : k;
   }
 
-  resize(): void {
+  private applySize(): void {
+    const rec = this.inApply ? null : this.beginResize('viewport');
     const w = this.container.clientWidth;
     const h = this.container.clientHeight;
     this.renderer.setSize(w, h, false);
@@ -178,6 +265,7 @@ export class GameRenderer {
     this.fx.add.setScale(pxPerUnit);
     this.fx.norm.setScale(pxPerUnit);
     if (this.env) this.env.glowUniforms.uScale.value = pxPerUnit;
+    if (rec) this.endResize(rec);
   }
 
   /** Fresh run: drop old views; the player golem is built from this loadout. */
@@ -281,6 +369,7 @@ export class GameRenderer {
   submitMs = 0;
 
   render(alpha: number, dt: number, focusId: EntityId | null): void {
+    this.flushResize(false); // before anything is drawn this frame
     const t0 = performance.now();
     shaderTime.value += dt;
     if (focusId !== null) this.views.positionOf(focusId, alpha, this.fx.focus);
@@ -308,6 +397,7 @@ export class GameRenderer {
     }
     const t1 = performance.now();
     this.renderer.render(this.scene, this.iso.camera);
+    this.drewThisFrame = true;
     const t2 = performance.now();
     this.prepMs = t1 - t0;
     this.submitMs = t2 - t1;
@@ -346,6 +436,7 @@ export class GameRenderer {
     // A real render too: uploads geometry and builds shadow-map programs.
     this.camY = at.y;
     this.iso.follow(at.x, at.y, at.z, 0);
+    this.flushResize();
     this.renderer.render(this.scene, this.iso.camera);
     this.scene.remove(golem.root);
     release();
@@ -355,6 +446,7 @@ export class GameRenderer {
   renderShowroom(dt: number): void {
     if (!this.showroom) return;
     shaderTime.value += dt;
+    this.flushResize();
     this.showroom.update(dt);
     this.renderer.render(this.showroom.scene, this.showroom.camera);
   }
@@ -398,4 +490,25 @@ export class GameRenderer {
   get triangles(): number {
     return this.renderer.info.render.triangles;
   }
+}
+
+/** One canvas resize (benchmark measurement). Sizes are drawing-buffer pixels; css = container size. */
+const MAX_DEFER_FRAMES = 30;
+
+export interface ResizeRecord {
+  source: 'dynres' | 'viewport' | 'quality' | 'reset' | 'setting';
+  /** performance.now() when it started. */
+  at: number;
+  oldRatio: number;
+  newRatio: number;
+  oldW: number;
+  oldH: number;
+  newW: number;
+  newH: number;
+  cssW: number;
+  cssH: number;
+  /** setPixelRatio + setSize (+ dependent uniform updates) on the main thread. */
+  ms: number;
+  /** The canvas was resized after this frame's draw: that frame is shown cleared (black). */
+  afterDraw: boolean;
 }

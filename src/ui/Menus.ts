@@ -10,7 +10,7 @@ export interface MenuCallbacks {
   onMainMenu(): void;
   onStress(): void;
   /** 60-second benchmark at a quality level (stress route + enemies, measurement only). */
-  onBenchmark(q: Quality): void;
+  onBenchmark(q: Quality, opts: { repeats: number; dynRes: 'setting' | 'on' | 'off' }): void;
   /** Result screen "Tekrar": the same stress test / benchmark again. */
   onRepeat(): void;
   /** Result screen "JSON indir": the last benchmark result as a file. */
@@ -47,6 +47,13 @@ export class Menus {
   private root: HTMLElement;
   private screen: Screen = 'none';
   private back: Screen[] = [];
+  /** Benchmark options (this session only). */
+  private readonly benchOpts: { repeats: number; dynRes: 'setting' | 'on' | 'off' } = { repeats: 1, dynRes: 'setting' };
+
+  private refreshBenchOpts(): void {
+    this.root.querySelectorAll<HTMLButtonElement>('#bench-reps button').forEach((b) => b.classList.toggle('on', Number(b.dataset.v) === this.benchOpts.repeats));
+    this.root.querySelectorAll<HTMLButtonElement>('#bench-dyn button').forEach((b) => b.classList.toggle('on', b.dataset.v === this.benchOpts.dynRes));
+  }
 
   constructor(parent: HTMLElement, private settings: Settings, private loadout: Loadout, private cb: MenuCallbacks) {
     parent.insertAdjacentHTML(
@@ -105,10 +112,16 @@ export class Menus {
             </div>
             <p class="sub small">Geçici: köyü onarma (4. aşama) gelene kadar iki görünümü denemek için. Kayda yazılır.</p>
             <h3>Benchmark (60 sn)</h3>
+            <div class="seg" id="bench-reps">
+              <button data-v="1">1 koşu</button><button data-v="3">3 koşu</button><button data-v="5">5 koşu</button>
+            </div>
+            <div class="seg" id="bench-dyn">
+              <button data-v="setting">Dinamik çöz.: ayar</button><button data-v="on">Açık</button><button data-v="off">Kapalı</button>
+            </div>
             <div class="seg" id="bench">
               ${(['low', 'medium', 'high'] as Quality[]).map((q) => `<button data-q="${q}">${QUALITY_LABELS[q]}</button>`).join('')}
             </div>
-            <p class="sub small">Stres testi rotası ve düşman sayısıyla, seçilen kalitede otomatik koşu. Sonuç tablo + JSON (indirilir, cihazda saklanır). Bitince kalite ayarın geri döner.</p>
+            <p class="sub small">Önce koşu sayısını ve dinamik çözünürlüğü seç, sonra kaliteye bas. Stres testi rotası ve düşman sayısıyla otomatik koşu; birden çok koşuda medyan. Sonuç tablo + JSON (indirilir, cihazda saklanır). Bitince kalite ve dinamik çözünürlük ayarın geri döner.</p>
           </div>
         </div>
 
@@ -161,7 +174,16 @@ export class Menus {
     on('stress', () => cb.onStress());
     on('repeat', () => cb.onRepeat());
     on('bench-dl', () => cb.onBenchDownload());
-    this.root.querySelectorAll<HTMLButtonElement>('#bench button').forEach((b) => b.addEventListener('click', () => cb.onBenchmark(b.dataset.q as Quality)));
+    this.root.querySelectorAll<HTMLButtonElement>('#bench button').forEach((b) => b.addEventListener('click', () => cb.onBenchmark(b.dataset.q as Quality, { ...this.benchOpts })));
+    for (const id of ['bench-reps', 'bench-dyn'] as const)
+      this.root.querySelectorAll<HTMLButtonElement>(`#${id} button`).forEach((b) =>
+        b.addEventListener('click', () => {
+          if (id === 'bench-reps') this.benchOpts.repeats = Number(b.dataset.v);
+          else this.benchOpts.dynRes = b.dataset.v as 'setting' | 'on' | 'off';
+          this.refreshBenchOpts();
+        }),
+      );
+    this.refreshBenchOpts();
     const copyFrom = (sel: string, btnAct: string) => () => {
       const ta = this.root.querySelector<HTMLTextAreaElement>(sel)!;
       const btn = this.root.querySelector<HTMLButtonElement>(`[data-act="${btnAct}"]`)!;

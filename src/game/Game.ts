@@ -1,7 +1,7 @@
 import { models } from '../assets/ModelLibrary';
 import { LayoutEditor } from '../ui/LayoutEditor';
 import { TouchInput } from '../input/TouchInput';
-import { installLifecycle, minimizeApp } from '../platform/lifecycle';
+import { installLifecycle, isNative, minimizeApp } from '../platform/lifecycle';
 import { onViewportChange, screenReport } from '../platform/viewport';
 import { GameRenderer } from '../render/GameRenderer';
 import { Showroom } from '../render/Showroom';
@@ -20,7 +20,7 @@ import { GameLoop } from './GameLoop';
 import { ChunkManager, loadLayout } from '../render/chunks/ChunkManager';
 import { applyVillageState, type VillageState, type WorldLayout } from '../world/layout';
 import { deviceInfo, STRESS, StressDriver, StressMetrics } from './StressTest';
-import { BENCH, buildResult, downloadResult, QUALITY_NAMES, resultTable, storeResult, type BenchmarkResult } from './Benchmark';
+import { BENCH, buildRun, buildSeries, downloadResult, QUALITY_NAMES, resultTable, storeResult, type BenchmarkRun, type BenchmarkSeries, type BenchOptions } from './Benchmark';
 import { PerfMonitor, type PerfWindow } from './PerfMonitor';
 
 const LOADOUT_KEY = 'golem.loadout.v1';
@@ -79,11 +79,14 @@ export class Game {
   /** Performance overlay: rolling frame times (measurement only). */
   private readonly perf = new PerfMonitor();
   private readonly perfWin: PerfWindow = { avgFps: 0, low1Fps: 0, avgMs: 0, maxMs: 0, frames: 0 };
-  /** Benchmark run in progress (a stress run at a forced quality; the setting is restored afterwards). */
-  private bench: { quality: Quality; prevQuality: Quality; startedAt: number } | null = null;
+  /**
+   * Benchmark series in progress: stress runs at a forced quality / dynamic-resolution
+   * setting, repeated `opts.repeats` times; both settings are restored afterwards.
+   */
+  private bench: { quality: Quality; opts: BenchOptions; prevQuality: Quality; prevDynRes: boolean; startedAt: number; runs: BenchmarkRun[] } | null = null;
   /** What the result screen's "Tekrar" repeats. */
-  private lastRun: { kind: 'stress' } | { kind: 'bench'; quality: Quality } = { kind: 'stress' };
-  private lastBench: BenchmarkResult | null = null;
+  private lastRun: { kind: 'stress' } | { kind: 'bench'; quality: Quality; opts: BenchOptions } = { kind: 'stress' };
+  private lastBench: BenchmarkSeries | null = null;
   private menuRaf = 0;
   /** Temporary stress test run (2a decision gate). */
   private stress: { driver: StressDriver; metrics: StressMetrics; uiAcc: number } | null = null;
@@ -97,8 +100,8 @@ export class Game {
       onResume: () => this.resume(),
       onMainMenu: () => this.toMainMenu(),
       onStress: () => this.startStress(),
-      onBenchmark: (q) => this.startBenchmark(q),
-      onRepeat: () => (this.lastRun.kind === 'bench' ? this.startBenchmark(this.lastRun.quality) : this.startStress()),
+      onBenchmark: (q, opts) => this.startBenchmark(q, opts),
+      onRepeat: () => (this.lastRun.kind === 'bench' ? this.startBenchmark(this.lastRun.quality, this.lastRun.opts) : this.startStress()),
       onBenchDownload: () => this.lastBench && downloadResult(this.lastBench),
       onQuality: (q) => {
         this.renderer?.setQuality(q);
@@ -142,6 +145,9 @@ export class Game {
     this.renderer = new GameRenderer(this.root, this.settings.quality);
     this.renderer.dynRes.enabled = this.settings.dynRes;
     this.renderer.showroom = new Showroom(this.loadout);
+    this.renderer.onResize = (e) => {
+      if (this.mode === 'playing') this.stress?.metrics.resizeEvent(e);
+    };
     this.hud = new Hud(this.root, () => this.pause());
     this.root.appendChild(document.getElementById('menus')!); // keep menus above canvas + HUD
     this.hud.stats.style.display = this.settings.showStats ? '' : 'none';
@@ -234,7 +240,11 @@ export class Game {
       this.deathTicks = -1;
       this.hud.setFade(0, 0, '');
       this.input.resetState();
-      if (this.bench) this.hud.showBanner(`Benchmark · ${QUALITY_NAMES[this.bench.quality]}`, `${BENCH.durationSec} sn · dokunmana gerek yok`);
+      if (this.bench)
+        this.hud.showBanner(
+          `Benchmark · ${QUALITY_NAMES[this.bench.quality]}`,
+          `${this.bench.opts.repeats > 1 ? `koşu ${this.bench.runs.length + 1}/${this.bench.opts.repeats} · ` : ''}${BENCH.durationSec} sn · dokunmana gerek yok`,
+        );
       else if (stress) this.hud.showBanner('Stres Testi', '2 dakika · dokunmana gerek yok');
       else this.hud.showBanner('Başlangıç Çayırı', '');
       this.stopMenuLoop();
@@ -322,22 +332,30 @@ export class Game {
     this.enterStressWorld();
   }
 
-  /** Settings > Benchmark: the stress run for BENCH.durationSec at quality `q` (measurement only). */
-  private startBenchmark(q: Quality): void {
+  /** Settings > Benchmark: `opts.repeats` stress runs of BENCH.durationSec at quality `q` (measurement only). */
+  private startBenchmark(q: Quality, opts: BenchOptions): void {
     if (this.starting) return;
     if (this.sim && !this.stress) this.saveNow(); // leaving a normal run: keep the spot, as "Ana menü" does
     const prevQuality = this.bench?.prevQuality ?? this.settings.quality;
-    this.bench = { quality: q, prevQuality, startedAt: performance.now() };
-    this.lastRun = { kind: 'bench', quality: q };
+    const prevDynRes = this.bench?.prevDynRes ?? this.settings.dynRes;
+    this.bench = { quality: q, opts: { ...opts }, prevQuality, prevDynRes, startedAt: performance.now(), runs: [] };
+    this.lastRun = { kind: 'bench', quality: q, opts: { ...opts } };
+    // In memory only: restored (and saved) by endBenchmark.
     if (this.settings.quality !== q) {
-      this.settings.quality = q; // in memory only: restored (and saved) by endBenchmark
+      this.settings.quality = q;
       this.renderer.setQuality(q);
     }
+    // Web: measure the whole screen, not the area left by the address bar (runs comparable).
+    // The tap on the start button is the user gesture fullscreen needs.
+    if (!isNative && !document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => undefined);
+    const dyn = opts.dynRes === 'setting' ? prevDynRes : opts.dynRes === 'on';
+    this.settings.dynRes = dyn;
+    this.renderer.setDynRes(dyn);
     ChunkManager.logToConsole = true;
     this.enterStressWorld();
   }
 
-  /** Put the quality setting back after a benchmark. */
+  /** Put the quality and dynamic-resolution settings back after a benchmark. */
   private endBenchmark(): void {
     const b = this.bench;
     if (!b) return;
@@ -346,7 +364,9 @@ export class Game {
       this.settings.quality = b.prevQuality;
       this.renderer.setQuality(b.prevQuality);
     }
-    saveSettings(this.settings); // in case another setting was saved while the forced quality was in memory
+    this.settings.dynRes = b.prevDynRes;
+    this.renderer.setDynRes(b.prevDynRes);
+    saveSettings(this.settings); // in case another setting was saved while the forced values were in memory
     ChunkManager.logToConsole = this.settings.showStats;
   }
 
@@ -373,22 +393,33 @@ export class Game {
     this.hud.visible = false;
     const r = this.renderer;
     if (this.bench) {
-      const res = buildResult({
-        quality: this.bench.quality,
-        fps30: this.settings.fps30,
-        dynRes: this.settings.dynRes,
-        metrics: st.metrics.summary(),
-        chunks: r.chunkStats,
-        startedAt: this.bench.startedAt,
-        canvas: r.renderer.domElement,
-        gl: r.renderer.getContext(),
-        build: `v${__APP_VERSION__} · ${__BUILD_ID__}`,
-      });
+      const b = this.bench;
+      b.runs.push(
+        buildRun({
+          quality: b.quality,
+          fps30: this.settings.fps30,
+          dynRes: r.dynRes.enabled, // what actually ran
+          metrics: st.metrics.summary(),
+          resizes: st.metrics.resizes,
+          spikes: st.metrics.spikes,
+          chunks: r.chunkStats,
+          startedAt: b.startedAt,
+          canvas: r.renderer.domElement,
+          css: [this.root.clientWidth, this.root.clientHeight],
+          fullscreen: isNative || !!document.fullscreenElement || matchMedia('(display-mode: fullscreen)').matches,
+        }),
+      );
+      if (b.runs.length < b.opts.repeats) {
+        b.startedAt = performance.now();
+        this.enterStressWorld(); // next run: same seed, same route
+        return;
+      }
+      const res = buildSeries({ quality: b.quality, opts: b.opts, runs: b.runs, gl: r.renderer.getContext(), build: `v${__APP_VERSION__} · ${__BUILD_ID__}` });
       storeResult(res);
       this.lastBench = res;
       console.info('[benchmark]', res);
       const text = `${resultTable(res)}\n\nJSON (localStorage "${BENCH.storageKey}", "JSON indir" ile dosya):\n${JSON.stringify(res)}`;
-      this.menus.showReport(text, true, { title: `Benchmark: ${QUALITY_NAMES[res.settings.quality]}` });
+      this.menus.showReport(text, true, { title: `Benchmark: ${QUALITY_NAMES[res.quality]}${res.repeats > 1 ? ` · ${res.repeats} koşu` : ''}` });
       this.renderOnce();
       this.endBenchmark();
       return;
@@ -595,6 +626,7 @@ export class Game {
         this.statAcc = 0;
       }
     }
+    this.renderer.endFrame();
   }
 
   /** HUD reads (never writes) simulation state. */
@@ -622,6 +654,7 @@ export class Game {
 
   private renderOnce(): void {
     if (this.sim) this.renderer.render(1, 0, this.playerId);
+    this.renderer.endFrame();
   }
 
   private startMenuLoop(): void {

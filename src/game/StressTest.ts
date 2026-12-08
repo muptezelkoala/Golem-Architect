@@ -4,6 +4,7 @@ import type { EntityId } from '../sim/entity';
 import type { World } from '../sim/World';
 import { RouteFollower, STRESS_HALF, STRESS_ROUTE } from './stressRoute';
 import type { ChunkStats } from '../render/chunks/ChunkManager';
+import type { ResizeRecord } from '../render/GameRenderer';
 
 /** Temporary (2a decision gate): worst-case scene driver + frame metrics. */
 export const STRESS = {
@@ -137,6 +138,58 @@ export interface MetricsSummary {
   hitches: number;
   slowFramesDuringChunkLoad: number;
   avgResolutionScale: number;
+  /** A spike is a frame longer than this (ms). */
+  spikeMs: number;
+  /** A hitch is a frame longer than this (ms): 1000/30 + 1.5, or 1.5 x 33.3 with the 30 FPS cap. */
+  hitchMs: number;
+  spikeCount: number;
+  spikesWithResize: number;
+  spikesWithChunk: number;
+  spikesWithGc: number;
+  /** Spikes with none of the known causes. */
+  spikesUnknown: number;
+  /** How GC is detected: a drop of the JS heap (Chrome performance.memory) between frames, or not at all. */
+  gcDetection: 'heap-drop' | 'unavailable';
+  /** Frames shown after a resize had cleared the drawn canvas. */
+  clearedFrames: number;
+  resizeCount: number;
+  /** Largest |canvas aspect - container aspect| / container aspect over all resizes (%). */
+  maxAspectErrorPct: number;
+}
+
+export const SPIKE_MS = 33;
+const SPIKE_LOG_MAX = 1000;
+const RESIZE_LOG_MAX = 200;
+const RESIZE_FOLLOW = 5;
+/** The JS heap shrinking by more than this between two frames counts as a GC. */
+const GC_DROP_BYTES = 512 * 1024;
+const round2 = (n: number) => Math.round(n * 100) / 100;
+export const aspectError = (w: number, h: number, cw: number, ch: number): number =>
+  w > 0 && h > 0 && cw > 0 && ch > 0 ? Math.abs(w / h - cw / ch) / (cw / ch) : 0;
+
+export type SpikeTag = 'resize' | 'chunk' | 'gc' | 'unknown';
+export interface Spike {
+  /** Seconds into the run. */
+  t: number;
+  ms: number;
+  tags: SpikeTag[];
+}
+export interface ResizeEvent {
+  t: number;
+  source: ResizeRecord['source'];
+  oldScale: number;
+  newScale: number;
+  oldCanvas: [number, number];
+  newCanvas: [number, number];
+  /** Container size in CSS pixels. */
+  css: [number, number];
+  aspectErrorPct: number;
+  /** setPixelRatio + setSize call time on the main thread (ms). */
+  callMs: number;
+  /** Resized after the frame was drawn: that frame was presented cleared. */
+  afterDraw: boolean;
+  /** The next RESIZE_FOLLOW frame intervals (ms); the first one includes the resize. */
+  nextFrames: number[];
 }
 
 export interface StressReport {
@@ -147,7 +200,7 @@ export interface StressReport {
 /** Frame-time statistics, measured with performance.now (real frame intervals). */
 export class StressMetrics {
   private frameTimes: number[] = [];
-  constructor(private readonly hitchMs: number = STRESS.hitchMs) {}
+  constructor(readonly hitchMs: number = STRESS.hitchMs) {}
   private last = 0;
   private elapsed = 0;
   private winFrames = 0;
@@ -172,6 +225,37 @@ export class StressMetrics {
   private samples = 0;
   /** Frames over SLOW_FRAME_MS while chunks were loading (queued / in a worker / attached this or last frame). */
   slowDuringLoad = 0;
+  /** Canvas resizes during the run, each with the next RESIZE_FOLLOW frame times. */
+  readonly resizes: ResizeEvent[] = [];
+  /** Frames over SPIKE_MS with what happened around them. */
+  readonly spikes: Spike[] = [];
+  /** Frames presented after the canvas had been cleared by a resize (black frame). */
+  clearedFrames = 0;
+  private resizedNow = false;
+  private resizedPrev = false;
+  private heapPrev = 0;
+  private readonly heapAvailable = typeof (performance as unknown as { memory?: unknown }).memory === 'object';
+
+  /** The renderer resized the canvas (called before this frame's frame()). */
+  resizeEvent(r: ResizeRecord): void {
+    if (this.last === 0) return; // not measuring yet (loading)
+    this.resizedNow = true;
+    if (r.afterDraw) this.clearedFrames++;
+    if (this.resizes.length >= RESIZE_LOG_MAX) return;
+    this.resizes.push({
+      t: round2(this.elapsed / 1000),
+      source: r.source,
+      oldScale: round2(r.oldRatio),
+      newScale: round2(r.newRatio),
+      oldCanvas: [r.oldW, r.oldH],
+      newCanvas: [r.newW, r.newH],
+      css: [r.cssW, r.cssH],
+      aspectErrorPct: round2(aspectError(r.newW, r.newH, r.cssW, r.cssH) * 100),
+      callMs: round2(r.ms),
+      afterDraw: r.afterDraw,
+      nextFrames: [],
+    });
+  }
 
   get seconds(): number {
     return this.elapsed / 1000;
@@ -201,6 +285,24 @@ export class StressMetrics {
       if (attached || this.loadPrev) this.hitchLoad++;
     }
     if (ms > SLOW_FRAME_MS && (attached || this.loadPrev || (cpu.pending ?? 0) > 0)) this.slowDuringLoad++;
+    // Spikes: tag what happened this frame or the one before (GPU work can land a frame late).
+    let gc = false;
+    if (this.heapAvailable) {
+      const heap = (performance as unknown as { memory: { usedJSHeapSize: number } }).memory.usedJSHeapSize;
+      gc = this.heapPrev > 0 && heap < this.heapPrev - GC_DROP_BYTES;
+      this.heapPrev = heap;
+    }
+    if (ms > SPIKE_MS && this.spikes.length < SPIKE_LOG_MAX) {
+      const tags: SpikeTag[] = [];
+      if (this.resizedNow || this.resizedPrev) tags.push('resize');
+      if (attached || this.loadPrev) tags.push('chunk');
+      if (gc) tags.push('gc');
+      if (!tags.length) tags.push('unknown');
+      this.spikes.push({ t: round2(this.elapsed / 1000), ms: round2(ms), tags });
+    }
+    for (const r of this.resizes) if (r.nextFrames.length < RESIZE_FOLLOW) r.nextFrames.push(round2(ms));
+    this.resizedPrev = this.resizedNow;
+    this.resizedNow = false;
     this.loadPrev = attached;
     this.winFrames++;
     this.winTime += ms;
@@ -252,6 +354,17 @@ export class StressMetrics {
       hitches: this.hitches,
       slowFramesDuringChunkLoad: this.slowDuringLoad,
       avgResolutionScale: this.resSum / n,
+      spikeMs: SPIKE_MS,
+      hitchMs: this.hitchMs,
+      spikeCount: this.spikes.length,
+      spikesWithResize: this.spikes.filter((x) => x.tags.includes('resize')).length,
+      spikesWithChunk: this.spikes.filter((x) => x.tags.includes('chunk')).length,
+      spikesWithGc: this.spikes.filter((x) => x.tags.includes('gc')).length,
+      spikesUnknown: this.spikes.filter((x) => x.tags[0] === 'unknown').length,
+      gcDetection: this.heapAvailable ? 'heap-drop' : 'unavailable',
+      clearedFrames: this.clearedFrames,
+      resizeCount: this.resizes.length,
+      maxAspectErrorPct: this.resizes.reduce((m, r) => Math.max(m, r.aspectErrorPct), 0),
     };
   }
 
