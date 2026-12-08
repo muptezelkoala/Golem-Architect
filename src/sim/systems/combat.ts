@@ -3,6 +3,7 @@ import type { Entity } from '../entity';
 import { angleDelta, quantize } from '../math';
 import type { World } from '../World';
 import { grantKillXp } from './xp';
+import { rollDrop } from './loot';
 
 /** Player auto-targets the nearest enemy within this distance. */
 const AUTO_TARGET_RANGE = 7;
@@ -74,7 +75,10 @@ export function dealDamage(world: World, src: Entity, target: Entity, raw: numbe
     target.move.dir.x = target.move.dir.z = 0;
     world.events.push({ type: 'death', id: target.id, x: target.pos.x, z: target.pos.z });
     if (target.kind === 'player') world.events.push({ type: 'playerDied', id: target.id });
-    else if (target.kind === 'enemy' && src.team !== target.team) grantKillXp(world, target);
+    else if (target.kind === 'enemy' && src.team !== target.team) {
+      grantKillXp(world, target);
+      rollDrop(world, target);
+    }
   }
 }
 

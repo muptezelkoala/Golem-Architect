@@ -9,7 +9,7 @@ import { windUniforms } from '../render/wind';
 import { loadSettings, saveSettings, type Quality } from '../settings/Settings';
 import type { Command } from '../sim/commands';
 import { TICK_RATE } from '../sim/constants';
-import { deathRespawnAt, DEFAULT_LOADOUT, LIMBS_BY_ID, SLOTS, TERRAIN, WORLD, xpToNext, type Loadout } from '../sim/data';
+import { deathRespawnAt, DEFAULT_LOADOUT, LIMBS, LIMBS_BY_ID, SLOTS, TERRAIN, WORLD, xpToNext, type Loadout } from '../sim/data';
 import { loadSave, makeSave, villageEdge, writeSave, type SaveData } from '../save/save';
 import type { EntityId } from '../sim/entity';
 import { Simulation } from '../sim/Simulation';
@@ -22,8 +22,19 @@ import { applyVillageState, type VillageState, type WorldLayout } from '../world
 import { deviceInfo, spikeMsFor, STRESS, StressDriver, StressMetrics } from './StressTest';
 import { autoBenchFromUrl, BENCH, benchEnvironment, buildRun, buildSeries, downloadResult, postAutoResult, QUALITY_NAMES, resultTable, storeResult, type BenchmarkRun, type BenchmarkSeries, type BenchOptions } from './Benchmark';
 import { PerfMonitor, type PerfWindow } from './PerfMonitor';
+import { addToInventory, sanitizeInventory } from '../sim/inventory';
 
 const LOADOUT_KEY = 'golem.loadout.v1';
+/** Inventory before the first save exists (afterwards it lives in the save). */
+const INVENTORY_KEY = 'golem.inventory.v1';
+
+function loadInventory(): string[] {
+  try {
+    return sanitizeInventory(JSON.parse(localStorage.getItem(INVENTORY_KEY) ?? '[]'));
+  } catch {
+    return [];
+  }
+}
 
 function loadLoadout(): Loadout {
   const l = { ...DEFAULT_LOADOUT };
@@ -51,6 +62,8 @@ export class Game {
   /** Last save (3d): where "Oyna" continues from. */
   private save: SaveData | null = loadSave();
   private readonly loadout = this.save ? { ...this.save.golem.loadout } : loadLoadout();
+  /** Unequipped limbs (step 6). Shared with the golem screen; the run's golem carries a copy. */
+  private readonly inventory: string[] = devLoot(this.save ? [...this.save.golem.inventory] : loadInventory());
   /** Golem level and XP, carried into the next run; saved on entering the village. */
   private readonly progress = devProgress(this.save);
   /** Golem inside the village (autosave on entry). */
@@ -97,7 +110,7 @@ export class Game {
   private editor: LayoutEditor | null = null;
 
   constructor(private readonly root: HTMLElement) {
-    this.menus = new Menus(root, this.settings, this.loadout, {
+    this.menus = new Menus(root, this.settings, this.loadout, this.inventory, {
       onPlay: () => this.startWorld(),
       onResume: () => this.resume(),
       onMainMenu: () => this.toMainMenu(),
@@ -128,12 +141,13 @@ export class Game {
         this.renderer?.showroom?.setLimb(slot, id);
         try {
           localStorage.setItem(LOADOUT_KEY, JSON.stringify(this.loadout));
+          localStorage.setItem(INVENTORY_KEY, JSON.stringify(this.inventory));
         } catch {
           /* ignore */
         }
         if (this.save) {
           // Limbs are part of the save: keep it in step with the golem screen.
-          this.save = { ...this.save, golem: { ...this.save.golem, loadout: { ...this.loadout } } };
+          this.save = { ...this.save, golem: { ...this.save.golem, loadout: { ...this.loadout }, inventory: [...this.inventory] } };
           writeSave(this.save);
         }
       },
@@ -214,6 +228,8 @@ export class Game {
       setTimeout(() => {
         this.autoBenchId = a.id;
         document.title = `bench-running ${a.id}`;
+        // A later reload of this tab (e.g. the dev server reloading after an edit) must not start it again.
+        history.replaceState(null, '', location.pathname);
         this.startBenchmark(a.quality, a.opts);
       }, 1500);
     };
@@ -257,7 +273,7 @@ export class Game {
         ? { driver: new StressDriver(p.id), metrics: new StressMetrics(this.settings.fps30 ? STRESS.hitchMsCapped : STRESS.hitchMs, spikeMsFor(this.settings.fps30 ? 30 : 60)), uiAcc: 0 }
         : null;
       if (!stress) this.hud.setStress(null);
-      this.renderer.startRun(this.loadout);
+      this.renderer.startRun(stress && this.autoBenchId ? DEFAULT_LOADOUT : this.loadout); // same limbs as the sim golem (see enterStressWorld)
       this.renderer.resetDynRes();
       this.renderer.sync(world);
       await this.renderer.primeChunks(p.pos.x, p.pos.z);
@@ -291,7 +307,7 @@ export class Game {
       world.halfSize = WORLD.halfSize;
       world.walkHalf = WORLD.walkHalf ?? WORLD.halfSize;
       const at = this.startPos(world.walkHalf);
-      const p = world.spawnPlayer(this.loadout, at.x, at.z, 0, this.progress);
+      const p = world.spawnPlayer(this.loadout, at.x, at.z, 0, this.progress, this.inventory);
       this.inVillage = villageEdge(false, p.pos.x, p.pos.z, WORLD.village); // starting inside is not an "entry"
       world.spawnCamps();
       return world;
@@ -335,7 +351,7 @@ export class Game {
   private saveNow(): void {
     const p = this.playerId !== null ? this.sim?.world.get(this.playerId) : undefined;
     if (!p || this.stress || p.deadTicks > 0 || this.respawnTimer > 0) return;
-    this.save = makeSave({ level: p.level, xp: p.xp ?? 0, loadout: this.loadout, x: p.pos.x, z: p.pos.z }, this.villageState);
+    this.save = makeSave({ level: p.level, xp: p.xp ?? 0, loadout: this.loadout, inventory: p.inventory ?? this.inventory, x: p.pos.x, z: p.pos.z }, this.villageState);
     writeSave(this.save);
   }
 
@@ -345,7 +361,7 @@ export class Game {
     if (!p || this.stress || p.deadTicks > 0) return;
     const inside = villageEdge(this.inVillage, p.pos.x, p.pos.z, WORLD.village);
     if (inside && !this.inVillage) {
-      this.save = makeSave({ level: p.level, xp: p.xp ?? 0, loadout: this.loadout, x: p.pos.x, z: p.pos.z }, this.villageState);
+      this.save = makeSave({ level: p.level, xp: p.xp ?? 0, loadout: this.loadout, inventory: p.inventory ?? this.inventory, x: p.pos.x, z: p.pos.z }, this.villageState);
       writeSave(this.save);
       this.hud.showBanner(WORLD.village.name, 'Oyun kaydedildi');
     }
@@ -414,7 +430,9 @@ export class Game {
       world.halfSize = STRESS.halfSize;
       world.walkHalf = STRESS.halfSize;
       world.profile = { ms: 0, max: 0, ticks: 0 };
-      world.spawnPlayer(this.loadout);
+      // Automatic benchmark: always the default limbs, so equipped loot (epic/legendary
+      // limbs carry extra meshes) does not change what is measured between runs.
+      world.spawnPlayer(this.autoBenchId ? DEFAULT_LOADOUT : this.loadout);
       world.spawnCamps(); // the real camps: the bot passes them, so they fall asleep and wake during the run
       return world;
     }, true);
@@ -680,6 +698,11 @@ export class Game {
       // Kept between runs of this session (saved to storage in step 3d).
       this.progress.level = level;
       this.progress.xp = xp;
+      // Picked-up limbs (the run's golem only gains them; equipping happens on the golem screen).
+      if (p.inventory && p.inventory.length !== this.inventory.length) {
+        this.inventory.length = 0;
+        this.inventory.push(...p.inventory);
+      }
     }
     const b = this.input.buttons;
     const d = p.dodge;
@@ -758,6 +781,14 @@ function collisionInfo(w: World | undefined): string {
 }
 
 /** Level and XP from the save; dev builds: `?lvl=3&xp=110` overrides it (device testing). */
+/** Dev only: `?loot=N` fills the inventory with N limbs (golem screen checks without farming). */
+function devLoot(inv: string[]): string[] {
+  if (!import.meta.env.DEV) return inv;
+  const n = Number(new URLSearchParams(location.search).get('loot')) || 0;
+  for (let i = 0; i < n; i++) addToInventory(inv, LIMBS[(i * 7 + 3) % LIMBS.length].id);
+  return inv;
+}
+
 function devProgress(save: SaveData | null): { level: number; xp: number } {
   const p = { level: save?.golem.level ?? 1, xp: save?.golem.xp ?? 0 };
   if (!import.meta.env.DEV) return p;

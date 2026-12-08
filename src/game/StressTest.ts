@@ -5,6 +5,8 @@ import type { World } from '../sim/World';
 import { RouteFollower, STRESS_HALF, STRESS_ROUTE } from './stressRoute';
 import type { ChunkStats } from '../render/chunks/ChunkManager';
 import type { ResizeRecord } from '../render/GameRenderer';
+import { LIMBS, LOOT } from '../sim/data';
+import { spawnPickup } from '../sim/systems/loot';
 
 /** Temporary (2a decision gate): worst-case scene driver + frame metrics. */
 export const STRESS = {
@@ -12,6 +14,8 @@ export const STRESS = {
   durationSec: Number(new URLSearchParams(location.search).get('stress')) || 120,
   /** `?enemies=64` in the URL raises it (benchmark matrix: finding the limit). */
   enemies: Number(new URLSearchParams(location.search).get('enemies')) || 32,
+  /** `?pickups=20`: keep this many limbs on the ground near the golem (pickup render cost). */
+  pickups: Math.max(0, Number(new URLSearchParams(location.search).get('pickups')) || 0),
   /** World: public/world/meadow_stress.json (3x the meadow scatter, baked at build time). */
   /** Golem runs slower than usual so the pack keeps up and keeps fighting. */
   runSpeed: 3.4,
@@ -65,6 +69,7 @@ export class StressDriver {
     if (p.skills[0]?.cooldownTicks === 0) emit({ type: 'UseSkill', entityId: p.id, slot: 0 });
 
     this.trackSleep(world);
+    if (STRESS.pickups > 0 && world.tick % 10 === 0) this.keepPickups(world, p.pos.x, p.pos.z, Math.atan2(dz, dx));
     // Keep the pack around the golem (camp members count as part of it and are never despawned).
     let alive = 0;
     for (const e of world.entities.values()) {
@@ -86,6 +91,19 @@ export class StressDriver {
       const z = Math.max(-lim, Math.min(lim, p.pos.z + Math.sin(a) * r));
       const e = world.spawnEnemy(ENEMY_MIX[this.spawnIdx++ % ENEMY_MIX.length], x, z);
       e.spawnTicks = Math.min(e.spawnTicks, 12);
+    }
+  }
+
+  /** `?pickups=N`: N limbs on the ground ahead of the golem (refilled; far ones removed). */
+  private keepPickups(world: World, px: number, pz: number, heading: number): void {
+    for (let i = world.pickups.length - 1; i >= 0; i--) {
+      const k = world.pickups[i];
+      if (Math.hypot(k.x - px, k.z - pz) > 16) world.pickups.splice(i, 1);
+    }
+    while (world.pickups.length < Math.min(STRESS.pickups, LOOT.pickup.maxOnGround)) {
+      const a = heading + (world.rng.next() - 0.5) * Math.PI * 1.8;
+      const r = 3 + world.rng.next() * 7;
+      spawnPickup(world, LIMBS[this.spawnIdx++ % LIMBS.length].id, px + Math.cos(a) * r, pz + Math.sin(a) * r);
     }
   }
 

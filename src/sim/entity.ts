@@ -110,6 +110,8 @@ export interface Entity {
   level: number;
   /** Golem XP toward the next level (players only). */
   xp?: number;
+  /** Unequipped limbs (limb ids, newest last; players only, see sim/inventory.ts). */
+  inventory?: string[];
   /** Camp membership of an enemy (undefined = free enemy: always hunts the nearest golem). */
   camp?: CampMember;
   projectile?: ProjectileState;

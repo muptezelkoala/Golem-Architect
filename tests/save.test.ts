@@ -25,7 +25,7 @@ for (const s of SLOTS) loadout[s] = (LIMBS.find((l) => l.slot === s && l.id !== 
   writeSave(s, st);
   const raw = st.data.get(SAVE_KEY)!;
   const back = loadSave(st)!;
-  ok(JSON.parse(raw).version === SAVE_VERSION && back.version === 1, `versioned (v${SAVE_VERSION})`);
+  ok(JSON.parse(raw).version === SAVE_VERSION && back.version === SAVE_VERSION, `versioned (v${SAVE_VERSION})`);
   ok(back.golem.level === 4 && back.golem.xp === 57 && back.golem.pos.x === 12.35 && back.golem.pos.z === -8.9, 'position, level, XP kept');
   ok(SLOTS.every((sl) => back.golem.loadout[sl] === loadout[sl]), 'equipped limbs kept');
   ok(back.savedAt === '2026-12-08T12:00:00.000Z', 'save time kept');

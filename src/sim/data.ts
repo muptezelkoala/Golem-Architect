@@ -2,6 +2,7 @@ import campsJson from '../data/camps.json';
 import enemiesJson from '../data/enemies.json';
 import levelsJson from '../data/levels.json';
 import limbsJson from '../data/limbs.json';
+import lootJson from '../data/loot.json';
 import worldJson from '../data/world.json';
 import { Terrain, type TerrainDef } from '../world/terrain';
 import type { TelegraphShape } from './entity';
@@ -173,6 +174,29 @@ export const CAMPS = campsJson as unknown as CampsData;
 export const LIMB_BASE = limbsJson.base as GolemStats;
 export const LIMBS = limbsJson.items as unknown as LimbDef[];
 export const LIMBS_BY_ID = new Map(LIMBS.map((l) => [l.id, l]));
+export const LIMBS_BY_RARITY = new Map<Rarity, LimbDef[]>();
+for (const l of LIMBS) {
+  const list = LIMBS_BY_RARITY.get(l.rarity) ?? [];
+  list.push(l);
+  LIMBS_BY_RARITY.set(l.rarity, list);
+}
+
+/** loot.json: drop tables per enemy type, inventory and ground limits (step 6). */
+export interface LootDef {
+  /** Inventory slots of a golem (unequipped limbs). */
+  inventoryCapacity: number;
+  pickup: {
+    /** At most this many limbs on the ground at once (oldest is auto-collected / removed). */
+    maxOnGround: number;
+    /** A golem collects a limb within this distance (center to pickup). */
+    collectRadius: number;
+    /** Drops land within +-scatter/2 of the dead enemy. */
+    scatter: number;
+  };
+  /** Per enemy id: drop chance (0..1) and rarity weights of the dropped limb. */
+  drops: Record<string, { chance: number; rarity: Partial<Record<Rarity, number>> }>;
+}
+export const LOOT = lootJson as unknown as LootDef;
 export const WORLD = worldJson as unknown as WorldDef;
 /** Ground height model shared by sim, bake, workers and renderer (static world data). */
 export const TERRAIN = new Terrain(WORLD.terrain);

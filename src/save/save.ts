@@ -1,20 +1,23 @@
-// Basic save (step 3d): golem position, level, XP and equipped limbs.
+// Basic save (step 3d): golem position, level, XP and equipped limbs; v2 (step 6): + inventory.
 // Plain versioned JSON (no class instances, no references) so it can move to a
 // cloud store later: the storage is an interface, localStorage is one backend.
 import { DEFAULT_LOADOUT, LIMBS_BY_ID, MAX_LEVEL, SLOTS, type Loadout } from '../sim/data';
+import { sanitizeInventory } from '../sim/inventory';
 import { VILLAGE_STATES, type VillageState } from '../world/layout';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 export const SAVE_KEY = 'golem.save';
 
-export interface SaveV1 {
-  version: 1;
+export interface SaveV2 {
+  version: 2;
   /** ISO time of the save (shown later in a load screen / used to pick the newer of local and cloud). */
   savedAt: string;
   golem: {
     level: number;
     xp: number;
     loadout: Loadout;
+    /** Unequipped limbs (ids, newest last). v1 files have none: empty. */
+    inventory: string[];
     pos: { x: number; z: number };
   };
   /** World state. Optional in v1 files written before 2d (missing = defaults). */
@@ -23,7 +26,7 @@ export interface SaveV1 {
     village: VillageState;
   };
 }
-export type SaveData = SaveV1;
+export type SaveData = SaveV2;
 
 /** Where saves live. localStorage now; a cloud backend implements the same two calls. */
 export interface SaveStorage {
@@ -48,11 +51,11 @@ export const localStore: SaveStorage = {
   },
 };
 
-export function makeSave(g: { level: number; xp: number; loadout: Loadout; x: number; z: number }, village: VillageState = 'clean', now = new Date()): SaveData {
+export function makeSave(g: { level: number; xp: number; loadout: Loadout; inventory?: readonly string[]; x: number; z: number }, village: VillageState = 'clean', now = new Date()): SaveData {
   return {
     version: SAVE_VERSION,
     savedAt: now.toISOString(),
-    golem: { level: g.level, xp: g.xp, loadout: { ...g.loadout }, pos: { x: round(g.x), z: round(g.z) } },
+    golem: { level: g.level, xp: g.xp, loadout: { ...g.loadout }, inventory: [...(g.inventory ?? [])], pos: { x: round(g.x), z: round(g.z) } },
     world: { village },
   };
 }
@@ -77,7 +80,7 @@ export function parseSave(raw: string | null): SaveData | null {
   const s = o as { version?: unknown; savedAt?: unknown; golem?: Record<string, unknown> };
   if (typeof s.version !== 'number' || s.version < 1) return null;
   if (s.version > SAVE_VERSION) return null; // written by a newer game: don't guess
-  // (future) migrations go here: if (s.version === 1) s = migrate1to2(s) ...
+  // v1 -> v2: no inventory yet (read below as missing -> empty).
   const g = s.golem;
   if (!g || typeof g !== 'object') return null;
   const loadout = { ...DEFAULT_LOADOUT };
@@ -90,12 +93,13 @@ export function parseSave(raw: string | null): SaveData | null {
   const w = ((s as { world?: unknown }).world ?? {}) as Record<string, unknown>;
   const village = VILLAGE_STATES.includes(w.village as VillageState) ? (w.village as VillageState) : 'clean';
   return {
-    version: 1,
+    version: 2,
     savedAt: typeof s.savedAt === 'string' ? s.savedAt : '',
     golem: {
       level: Math.max(1, Math.min(MAX_LEVEL, Math.floor(num(g.level, 1)))),
       xp: Math.max(0, Math.floor(num(g.xp, 0))),
       loadout,
+      inventory: sanitizeInventory(g.inventory),
       pos: { x: num(pos.x, NaN), z: num(pos.z, NaN) },
     },
     world: { village },

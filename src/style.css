@@ -598,3 +598,29 @@ button.big:active { transform: translateY(2px); }
 #ui-edit input[type=range] { width: 110px; }
 #ui-edit span { min-width: 36px; color: var(--muted); }
 #ui-edit button { padding: 8px 12px; border-radius: 10px; border: 1px solid var(--panel-edge); background: rgba(255, 181, 71, 0.18); color: var(--text); font: inherit; }
+
+/* Golem screen inventory (step 6) */
+.slot.filter-on { outline: 3px solid var(--accent); outline-offset: 1px; }
+.slot.item.sel { outline: 3px solid var(--accent); outline-offset: 1px; }
+.inv-head { display: flex; justify-content: space-between; align-items: baseline; margin: 4px 0 0; }
+.inv-count { font-size: 13px; color: var(--muted); font-weight: 600; }
+.inv-filter { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+.inv-filter button { min-height: 36px; padding: 4px 8px; border-radius: 8px; font-size: 13px; border: 1px solid var(--panel-edge); background: rgba(255, 255, 255, 0.5); }
+.inv-filter button.on { border-color: var(--accent); background: rgba(217, 134, 30, 0.16); }
+.inv-filter small { opacity: 0.6; }
+.inv-list .slot { min-height: 60px; }
+.inv-empty { grid-column: 1 / -1; margin: 4px 0; }
+.inv-preview { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.12); display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 10px; border: 2px solid var(--accent); background: rgba(255, 252, 245, 0.97); }
+.inv-preview[hidden] { display: none; }
+.inv-preview .pv-names { font-size: 14px; }
+.inv-preview .pv-names s { opacity: 0.7; }
+.inv-preview .pv-diff { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; font-weight: 700; }
+.inv-preview button.big { min-height: 44px; }
+.up { color: #2f8a46; }
+.down { color: #c2412f; }
+
+.dmg.loot { color: #fff; font-size: 17px; white-space: nowrap; }
+.dmg.loot.rarity-common { color: #d8ecff; }
+.dmg.loot.rarity-rare { color: #8cc4ff; }
+.dmg.loot.rarity-epic { color: #e0a8ff; }
+.dmg.loot.rarity-legendary { color: #ffd36a; }

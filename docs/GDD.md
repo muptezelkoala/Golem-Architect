@@ -90,6 +90,7 @@ Golem Architect, izometrik bakış açılı, açık dünyada geçen, RPG öğele
   - Göğüs: can, zırh.
 - Uzuv kaynakları: düşman ve boss drop'ları, görev ödülleri, tüccarlar.
 - Envanter ekranı: uzva dokununca detay kartı ve takılı uzuvla karşılaştırma. "Tak", "Sat", "Parçala" seçenekleri.
+- Dikey dilim (6b'nin ilk hali): `src/data/loot.json` düşman türü başına drop şansı + nadirlik ağırlıkları, envanter kapasitesi (24), yerde en çok 24 uzuv (aşılırsa en eskisi en yakın golemin envanterine, yer yoksa kaybolur), toplama yarıçapı 1,3. Drop'lar sim'de ayrı seed'li RNG ile (`world.lootRng`), savaş rastgeleliğini kaydırmaz. Uzuv şimdilik tanım id'si (aynı uzuvdan birkaç tane olabilir); instance/affix 6a'da. Tak yalnız ana menüdeki golem ekranında; eski uzuv envantere döner. Envanter doluysa uzuv yerde kalır, bir kez "Envanter dolu".
 
 ## Bosslar
 - Dünyada belirli noktalarda bölge bossları bulunur. Ayrıca zindanların sonunda bosslar olur.
@@ -100,7 +101,7 @@ Golem Architect, izometrik bakış açılı, açık dünyada geçen, RPG öğele
 - Kaydedilenler: golem seviyesi, XP, skill'ler, envanter, görev durumu, keşfedilen harita, konum.
 - Otomatik kayıt: köye girerken ve görev tamamlanınca.
 - Kayıt formatı ileride buluta taşınabilecek şekilde tasarlanır.
-- 3d (temel kayıt): sürümlü düz JSON (`src/save/save.ts`, `version` + `savedAt`), değiştirilebilir depolama arayüzü (şimdi localStorage). Golem seviyesi, XP, takılı uzuvlar ve konum saklanır; köye girerken (`world.json` `village`), ana menüye dönerken ve uygulama arka plana geçince otomatik kayıt; "Oyna" kayıttan devam eder. Bozuk veri oyunu bozmaz (güvenli varsayılanlar).
+- 3d (temel kayıt): sürümlü düz JSON (`src/save/save.ts`, `version` + `savedAt`), değiştirilebilir depolama arayüzü (şimdi localStorage). Golem seviyesi, XP, takılı uzuvlar ve konum saklanır; köye girerken (`world.json` `village`), ana menüye dönerken ve uygulama arka plana geçince otomatik kayıt; "Oyna" kayıttan devam eder. Bozuk veri oyunu bozmaz (güvenli varsayılanlar). v2: envanter (uzuv id listesi) da saklanır; v1 kayıtlar boş envanterle açılır.
 
 ## Mimari (multiplayer'a hazırlık)
 - Oyun mantığı (simulation) görselleştirmeden (rendering) ayrı.
@@ -190,7 +191,7 @@ Sonuç: Hedef cihazda (Tab S10 FE) ölçüt rahatça sağlandı; Three.js + Capa
    - 5d. Uzuvlardan gelen skill'ler.
 6. Envanter ve ekonomi
    - 6a. Item instance'ları ve affix'ler.
-   - 6b. Drop ve ganimet toplama.
+   - 6b. Drop ve ganimet toplama. (Dikey dilim yapıldı: tablo bazlı drop, yerde toplama, envanter, Tak + stat farkı; uzuv = tanım id'si, affix yok.)
    - 6c. Envanter ekranı (karşılaştırma, Tak / Sat / Parçala).
    - 6d. Para, tüccar, golem ustası.
 7. Harita ve kayıt

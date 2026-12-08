@@ -102,6 +102,8 @@ export interface BenchmarkSeries {
     fullscreen: boolean;
     build: string;
     enemies: number;
+    /** `?pickups=N`: limbs kept on the ground near the golem during the run (0 = only real drops). */
+    pickups: number;
     durationSec: number;
     repeats: number;
   };
@@ -230,6 +232,7 @@ export function buildSeries(a: {
       fullscreen: a.runs.every((r) => r.viewport.fullscreen),
       build: a.build,
       enemies: BENCH.enemies,
+      pickups: STRESS.pickups,
       durationSec: a.runs[0]?.run.durationSec ?? 0,
       repeats: a.runs.length,
     },

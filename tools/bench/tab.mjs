@@ -3,6 +3,8 @@
 //
 //   npm run bench:tab              full matrix (~35 min)
 //   npm run bench:tab -- --quick   smoke test: 10 s runs, 5 s pauses, 2 configs
+//   npm run bench:tab -- --only q=medium,dr=off,enemies=32,reps=3[,pickups=20] [--only ...] --tag before
+//                                  just these configs; --tag names the files (<date>-<tag>-...)
 //
 // How it works: the Vite dev server runs here (proot on the tablet); Chrome on the
 // same tablet opens http://localhost:5173/?auto=1&... through adb. The game starts the
@@ -19,14 +21,26 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const DATA = join(ROOT, 'docs', 'perf', 'data');
 const QUICK = process.argv.includes('--quick');
+const argv = process.argv.slice(2);
+const TAG = argv.includes('--tag') ? argv[argv.indexOf('--tag') + 1].replace(/[^\w-]/g, '_') : '';
+/** --only q=..,dr=..,enemies=..,reps=..,pickups=.. (repeatable). */
+const ONLY = argv
+  .map((a, i) => (a === '--only' ? argv[i + 1] : null))
+  .filter(Boolean)
+  .map((spec) => {
+    const o = Object.fromEntries(spec.split(',').map((kv) => kv.split('=')));
+    return { q: o.q ?? 'medium', dr: o.dr ?? 'off', enemies: Number(o.enemies ?? 32), reps: Number(o.reps ?? 1), pickups: Number(o.pickups ?? 0) };
+  });
 const PORT = 5173;
 const RUN_SEC = QUICK ? 10 : 60;
 const PAUSE_SEC = QUICK ? 5 : 60;
 const TAP = [1800, 1300]; // empty part of the main menu (golem preview): only triggers fullscreen
-const today = new Date().toISOString().slice(0, 10);
+const today = new Date().toISOString().slice(0, 10) + (TAG ? `-${TAG}` : '');
 
 /** The matrix, in order. */
-const MATRIX = QUICK
+const MATRIX = ONLY.length
+  ? ONLY
+  : QUICK
   ? [
       { q: 'low', dr: 'off', enemies: 32, reps: 1 },
       { q: 'high', dr: 'on', enemies: 32, reps: 1 },
@@ -77,6 +91,15 @@ function readSensors() {
   return out;
 }
 
+function stopServer(p) {
+  if (!p) return;
+  try {
+    process.kill(-p.pid, 'SIGTERM');
+  } catch {
+    p.kill();
+  }
+}
+
 async function serverUp() {
   try {
     const r = await fetch(`http://127.0.0.1:${PORT}/`);
@@ -89,7 +112,8 @@ async function serverUp() {
 async function ensureServer() {
   if (await serverUp()) return null;
   log('starting the Vite dev server');
-  const p = spawn('npx', ['vite', '--port', String(PORT), '--host', '127.0.0.1', '--strictPort'], { cwd: ROOT, stdio: 'ignore', detached: false });
+  // Own process group: stopServer() kills npx and the vite child together.
+  const p = spawn('npx', ['vite', '--port', String(PORT), '--host', '127.0.0.1', '--strictPort'], { cwd: ROOT, stdio: 'ignore', detached: true });
   for (let i = 0; i < 90; i++) {
     await sleep(1);
     if (await serverUp()) return p;
@@ -99,10 +123,10 @@ async function ensureServer() {
 
 /** One benchmark run; resolves with the JSON or throws. */
 async function runOne(cfg, rep) {
-  const id = `${today}-${cfg.q}-dr${cfg.dr}-e${cfg.enemies}-r${rep}`;
+  const id = `${today}-${cfg.q}-dr${cfg.dr}-e${cfg.enemies}${cfg.pickups ? `-p${cfg.pickups}` : ''}-r${rep}`;
   const file = join(DATA, `${id}.json`);
   if (existsSync(file)) execFileSync('rm', ['-f', file]);
-  const url = `http://localhost:${PORT}/?auto=1&id=${id}&q=${cfg.q}&dr=${cfg.dr}&reps=1&bench=${RUN_SEC}&enemies=${cfg.enemies}&fps30=0`;
+  const url = `http://localhost:${PORT}/?auto=1&id=${id}&q=${cfg.q}&dr=${cfg.dr}&reps=1&bench=${RUN_SEC}&enemies=${cfg.enemies}&fps30=0${cfg.pickups ? `&pickups=${cfg.pickups}` : ''}`;
   const before = readSensors();
   adb('shell', 'input', 'keyevent', 'KEYCODE_WAKEUP');
   // The same app id makes Chrome reuse one tab instead of opening a new one per run.
@@ -172,16 +196,16 @@ function summarize(results, failures, startedAt) {
     `Cihaz: ${s0?.device.gpu ?? '?'} · ekran ${s0?.device.screen.width}×${s0?.device.screen.height} css · dpr ${s0?.device.devicePixelRatio}.`,
     `Değerler: tekrarlı konfigürasyonlarda koşuların medyanı. Hitch: kare > ${s0?.runs[0]?.thresholds.hitchMs} ms. Spike: kare > ${s0?.runs[0]?.thresholds.spikeMs} ms (1,5 × kare aralığı). GC tespiti: ${s0?.runs[0]?.thresholds.gcDetection}.`,
     '',
-    '| Kalite | DR | Düşman | Koşu | Ort FPS | %1 low | Hitch | En uzun kare (ms) | Üçgen (k) | Draw call | Çöz. ölçeği | Resize | Resize ms | Spike | Tam ekran | SoC °C (baş→son) | Pil °C |',
-    '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|',
+    '| Kalite | DR | Düşman | Pickup | Koşu | Ort FPS | %1 low | Hitch | En uzun kare (ms) | Üçgen (k) | Draw call | Çöz. ölçeği | Resize | Resize ms | Spike | Tam ekran | SoC °C (baş→son) | Pil °C |',
+    '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|',
     ...rows.map(
       (r) =>
-        `| ${QN[r.cfg.q]} | ${r.cfg.dr === 'on' ? 'açık' : 'kapalı'} | ${r.cfg.enemies} | ${r.n} | ${fmt(r.fps)} | ${fmt(r.low1)} | ${fmt(r.hitches, 0)} | ${fmt(r.maxMs)} | ${fmt(r.tris / 1000, 0)} | ${fmt(r.draws, 0)} | ${fmt(r.scale, 2)} | ${fmt(r.resizes, 0)} | ${fmt(r.resizeMs)} | ${fmt(r.spikes, 0)} | ${r.fullscreen ? 'evet' : 'HAYIR'} | ${r.soc} | ${r.batt} |`,
+        `| ${QN[r.cfg.q]} | ${r.cfg.dr === 'on' ? 'açık' : 'kapalı'} | ${r.cfg.enemies} | ${r.cfg.pickups ?? 0} | ${r.n} | ${fmt(r.fps)} | ${fmt(r.low1)} | ${fmt(r.hitches, 0)} | ${fmt(r.maxMs)} | ${fmt(r.tris / 1000, 0)} | ${fmt(r.draws, 0)} | ${fmt(r.scale, 2)} | ${fmt(r.resizes, 0)} | ${fmt(r.resizeMs)} | ${fmt(r.spikes, 0)} | ${r.fullscreen ? 'evet' : 'HAYIR'} | ${r.soc} | ${r.batt} |`,
     ),
     '',
     'Koşu başına (ort FPS / %1 low / hitch):',
     '',
-    ...rows.map((r) => `- ${QN[r.cfg.q]}, DR ${r.cfg.dr === 'on' ? 'açık' : 'kapalı'}, ${r.cfg.enemies} düşman: ${r.perRun}`),
+    ...rows.map((r) => `- ${QN[r.cfg.q]}, DR ${r.cfg.dr === 'on' ? 'açık' : 'kapalı'}, ${r.cfg.enemies} düşman${r.cfg.pickups ? `, ${r.cfg.pickups} pickup` : ''}: ${r.perRun}`),
     '',
     failures.length ? '## Koşmayan / hata veren' : '## Koşmayan / hata veren: yok',
     ...failures.map((f) => `- ${QN[f.cfg.q]}, DR ${f.cfg.dr}, ${f.cfg.enemies} düşman, tekrar ${f.rep}: ${f.error}`),
@@ -225,7 +249,7 @@ async function main() {
   const { md } = summarize(results, failures, startedAt);
   log(`summary: ${md}`);
   log(`done: ${results.length}/${total} runs, ${failures.length} failed`);
-  server?.kill();
+  stopServer(server);
   process.exit(failures.length ? 1 : 0);
 }
 

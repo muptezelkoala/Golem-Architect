@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Pickups } from './Pickups';
 import { QUALITY_PROFILES, type Quality } from '../settings/Settings';
 import type { Loadout } from '../sim/data';
 import type { EntityId } from '../sim/entity';
@@ -7,12 +8,12 @@ import type { World } from '../sim/World';
 import { EntityViews } from './EntityViews';
 import { Environment, THEMES } from './Environment';
 import type { WorldLayout } from '../world/layout';
-import { TERRAIN, WORLD } from '../sim/data';
+import { LIMBS_BY_ID, TERRAIN, WORLD } from '../sim/data';
 import { groundY } from './ground';
 import { DamageNumbers } from './fx/DamageNumbers';
 import { ParticlePool } from './fx/Particles';
 import { Shockwaves, Telegraphs } from './fx/Telegraphs';
-import { shaderTime } from './golem/materials';
+import { RARITY_COLORS, shaderTime } from './golem/materials';
 import { cloudUniforms } from './atmosphere';
 import { windUniforms } from './wind';
 import { waterUniforms } from './Water';
@@ -68,7 +69,7 @@ export class GameRenderer {
     this.scene.add(this.hemi, this.sun, this.sun.target);
 
     this.fx = { add: new ParticlePool(1200, true), norm: new ParticlePool(900, false), level: 1, focus: new THREE.Vector3() };
-    this.scene.add(this.fx.add.points, this.fx.norm.points, this.telegraphs.group, this.shockwaves.group);
+    this.scene.add(this.fx.add.points, this.fx.norm.points, this.telegraphs.group, this.shockwaves.group, this.pickups.mesh);
     this.views = new EntityViews(this.scene, this.fx);
     this.numbers = new DamageNumbers(container);
 
@@ -274,9 +275,13 @@ export class GameRenderer {
     this.views.loadout = loadout;
   }
 
+  /** Limbs on the ground (step 6): one instanced mesh. */
+  readonly pickups = new Pickups();
+
   /** Call after each simulation tick. */
   sync(world: World): void {
     this.views.sync(world);
+    this.pickups.sync(world.pickups);
   }
 
   /** Turn simulation events into feedback. */
@@ -326,6 +331,26 @@ export class GameRenderer {
           this.iso.shake(0.45);
           break;
         }
+        case 'drop': {
+          const limb = LIMBS_BY_ID.get(ev.limbId);
+          const col = RARITY_COLORS[limb?.rarity ?? 'common'];
+          fx.add.burst(fx.level > 0 ? 14 : 6, { x: ev.x, y: gy + 0.6, z: ev.z, speed: 1.6, up: 3.5, life: 0.7, size: 0.22, color: col, gravity: 3, spread: 0.4 });
+          break;
+        }
+        case 'pickup':
+          if (ev.id === playerId) {
+            const limb = LIMBS_BY_ID.get(ev.limbId);
+            const e = world.get(ev.id);
+            if (e && limb) this.numbers.show(e.pos.x, e.y + 3.6, e.pos.z, `+ ${limb.name}`, 'loot', `rarity-${limb.rarity}`);
+            if (!ev.auto) fx.add.burst(fx.level > 0 ? 10 : 5, { x: ev.x, y: gy + 0.6, z: ev.z, speed: 2, up: 2, life: 0.45, size: 0.2, color: RARITY_COLORS[limb?.rarity ?? 'common'], gravity: 0, spread: 0.3 });
+          }
+          break;
+        case 'inventoryFull':
+          if (ev.id === playerId) {
+            const e = world.get(ev.id);
+            if (e) this.numbers.show(e.pos.x, e.y + 3.6, e.pos.z, 'Envanter dolu', 'hurt');
+          }
+          break;
         case 'xp':
           if (ev.id === playerId) {
             const e = world.get(ev.id);
@@ -377,6 +402,7 @@ export class GameRenderer {
     this.fx.add.update(dt);
     this.fx.norm.update(dt);
     this.telegraphs.update(dt);
+    this.pickups.update(dt);
     this.shockwaves.update(dt);
     this.env?.update(dt);
     if (focusId !== null && this.views.positionOf(focusId, alpha, this.tmp)) this.env?.chunks.update(this.tmp.x, this.tmp.z);
@@ -424,6 +450,7 @@ export class GameRenderer {
     golem.root.position.copy(at);
     this.scene.add(golem.root);
     golem.prewarmShards();
+    const hidePickups = this.pickups.prewarm(at.x, at.y, at.z);
     // Every first-use path of a fight, here and not in the first fight: all telegraph shapes, damage numbers, pools.
     this.telegraphs.show(-1, { shape: 'cone', radius: 2, angle: 90 }, at.x, at.z, 0, 0.01);
     this.telegraphs.show(-2, { shape: 'circle', radius: 2 }, at.x, at.z, 0, 0.01);
@@ -440,6 +467,7 @@ export class GameRenderer {
     this.renderer.render(this.scene, this.iso.camera);
     this.scene.remove(golem.root);
     release();
+    hidePickups();
   }
 
   /** Menu background: the character showroom. */

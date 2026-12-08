@@ -10,11 +10,12 @@ import { campSystem } from './systems/camps';
 import { applyAttackCommand, applySkillCommand, attackSystem, projectileSystem } from './systems/combat';
 import { collisionSystem } from './systems/collision';
 import { movementSystem, separationSystem } from './systems/movement';
+import { pickupSystem, type Pickup } from './systems/loot';
 import { StaticGrid } from './collision';
 import type { StaticColliders } from '../world/colliders';
 
 export interface WorldSnapshot {
-  version: 7;
+  version: 7 | 8;
   halfSize: number;
   walkHalf?: number;
   tick: number;
@@ -22,6 +23,9 @@ export interface WorldSnapshot {
   rngState: number;
   entities: Entity[];
   camps: CampState[];
+  /** v8: limbs on the ground + the loot RNG (step 6). */
+  pickups?: Pickup[];
+  lootRngState?: number;
 }
 
 /** One enemy position of a camp: which enemy, where, who lives there now, when it refills. */
@@ -110,8 +114,19 @@ export class World {
   /** Events produced by the most recent step(). */
   events: SimEvent[] = [];
 
+  /** Limbs on the ground, oldest first (step 6; see systems/loot.ts). Part of snapshots. */
+  pickups: Pickup[] = [];
+  /** Drop rolls: a seeded stream of its own so loot does not shift combat / AI rolls. */
+  readonly lootRng: Rng;
+
   constructor(seed = 1) {
     this.rng = new Rng(seed);
+    this.lootRng = new Rng((seed ^ 0x9e3779b9) | 0);
+  }
+
+  /** Next id from the shared entity counter (pickups use it too). */
+  allocId(): number {
+    return this.nextId++;
   }
 
   private base(kind: Entity['kind'], team: Team, visual: string, x: number, z: number): Entity {
@@ -152,7 +167,7 @@ export class World {
   }
 
   /** Golem with the stats of its limbs plus `level - 1` level-ups (levels.json perLevel). */
-  spawnPlayer(loadout: Loadout, x = 0, z = 0, ownerId = 0, progress: { level: number; xp: number } = { level: 1, xp: 0 }): Entity {
+  spawnPlayer(loadout: Loadout, x = 0, z = 0, ownerId = 0, progress: { level: number; xp: number } = { level: 1, xp: 0 }, inventory: readonly string[] = []): Entity {
     const s = computeStats(loadout);
     const level = Math.max(1, Math.min(MAX_LEVEL, Math.floor(progress.level)));
     const g = LEVELS.perLevel;
@@ -181,6 +196,7 @@ export class World {
     e.skills = [{ id: 'slam', cooldownTotal: secondsToTicks(6), cooldownTicks: 0 }];
     e.level = level;
     e.xp = Math.max(0, Math.floor(progress.xp));
+    e.inventory = [...inventory];
     this.entities.set(e.id, e);
     return e;
   }
@@ -320,6 +336,7 @@ export class World {
       this.profile.ticks++;
     } else collisionSystem(this);
     this.groundSystem();
+    pickupSystem(this);
     this.cleanup();
     this.tick++;
   }
@@ -415,7 +432,7 @@ export class World {
 
   serialize(): WorldSnapshot {
     return {
-      version: 7,
+      version: 8,
       halfSize: this.halfSize,
       walkHalf: this.walkLimit,
       tick: this.tick,
@@ -423,6 +440,8 @@ export class World {
       rngState: this.rng.state,
       entities: structuredClone([...this.entities.values()]),
       camps: structuredClone(this.camps),
+      pickups: structuredClone(this.pickups),
+      lootRngState: this.lootRng.state,
     };
   }
 
@@ -438,6 +457,8 @@ export class World {
       w.entities.set(e.id, e);
     }
     w.camps = structuredClone(s.camps ?? []);
+    w.pickups = structuredClone(s.pickups ?? []);
+    if (typeof s.lootRngState === 'number') w.lootRng.state = s.lootRngState;
     for (const c of w.camps) {
       c.asleep ??= [];
       c.sleptAt ??= -1;
