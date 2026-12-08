@@ -1,3 +1,4 @@
+import type { QuestLog } from './quests';
 import type { Vec2 } from './math';
 import type { Loadout } from './data';
 
@@ -121,6 +122,8 @@ export interface Entity {
   /** Guarded (Taş Kabuk): ticks left and incoming damage multiplier. */
   guardTicks?: number;
   guardMult?: number;
+  /** Quest log + dialog flags (players only, 5e; see sim/quests.ts). */
+  quests?: QuestLog;
   /** Carried materials: id -> amount (players only; at most MaterialDef.stack each). */
   materials?: Record<string, number>;
   /** Camp membership of an enemy (undefined = free enemy: always hunts the nearest golem). */

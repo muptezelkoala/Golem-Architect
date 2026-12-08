@@ -15,6 +15,7 @@ import { pickupSystem, type Pickup } from './systems/loot';
 import { StaticGrid } from './collision';
 import { craft } from './craft';
 import { nearestInteractable, type PlacedInteractable, type SafeZone } from './interact';
+import { applyDialogAction, questSystem } from './quests';
 import type { StaticColliders } from '../world/colliders';
 
 export interface WorldSnapshot {
@@ -329,8 +330,23 @@ export class World {
     } else collisionSystem(this);
     this.groundSystem();
     pickupSystem(this);
+    questSystem(this);
     this.cleanup();
     this.tick++;
+  }
+
+  /**
+   * Apply one command now, between ticks, without advancing time (5e: dialog
+   * choices while the run is paused). Same code path as a command at the start
+   * of the next tick; returns the events it produced.
+   */
+  applyNow(c: Command): SimEvent[] {
+    const keep = this.events;
+    this.events = [];
+    this.apply(c);
+    const out = this.events;
+    this.events = keep;
+    return out;
   }
 
   /** Entities stand on the terrain: y follows the ground height at their position. */
@@ -419,6 +435,13 @@ export class World {
       case 'UseSkill':
         applySkillCommand(this, e, c.slot);
         break;
+      case 'Dialog': {
+        // Only next to that NPC (5e); the quest rules are checked in applyDialogAction.
+        const it = this.interactables.find((i) => i.npc === c.npc);
+        if (e.kind !== 'player' || !it || Math.hypot(e.pos.x - it.wx, e.pos.z - it.wz) > it.range + 1) break;
+        applyDialogAction(this, e, c.npc, c.action);
+        break;
+      }
       case 'Craft': {
         // Only at a craft station (village workshop, 5d); same rules as the craft screen (sim/craft.ts).
         if (e.kind !== 'player' || !nearestInteractable(e.pos.x, e.pos.z, this.interactables, 'craftStation')) {

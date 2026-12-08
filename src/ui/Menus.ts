@@ -4,7 +4,7 @@ import type { Quality, Settings } from '../settings/Settings';
 import { CraftPanel, materialChips } from './CraftPanel';
 import { limbCard, SLOT_NAMES, SLOT_SHORT, STAT_LABELS } from './limbCard';
 
-export type Screen = 'loading' | 'main' | 'golem' | 'settings' | 'screeninfo' | 'pause' | 'report' | 'station' | 'none';
+export type Screen = 'loading' | 'main' | 'golem' | 'settings' | 'screeninfo' | 'pause' | 'report' | 'station' | 'dialog' | 'none';
 
 export interface MenuCallbacks {
   onPlay(): void;
@@ -29,6 +29,9 @@ export interface MenuCallbacks {
   onStationCraft(limbId: string): void;
   /** Village craft station closed: back to the run. */
   onStationClose(): void;
+  /** Dialog (5e): choice `i` of the shown node picked / dialog closed. */
+  onDialogChoice(i: number): void;
+  onDialogClose(): void;
   /** Golem level (stat sheet: level bonus share). */
   golemLevel(): number;
   onScreen(s: Screen): void;
@@ -109,6 +112,14 @@ export class Menus {
             <div class="head"><button class="icon-btn" data-act="station-close">‹</button><h2>Atölye</h2></div>
             <p class="sub small station-sub"></p>
             <div class="station-craft"></div>
+          </div>
+        </div>
+
+        <div class="screen dialog" data-screen="dialog">
+          <div class="dialog-box">
+            <div class="head"><button class="icon-btn" data-act="dialog-close">‹</button><h2 class="dlg-speaker"></h2></div>
+            <p class="dlg-text"></p>
+            <div class="dlg-choices"></div>
           </div>
         </div>
 
@@ -202,6 +213,12 @@ export class Menus {
       this.renderSlots();
     }, 'station');
     on('station-close', () => cb.onStationClose());
+    on('dialog-close', () => cb.onDialogClose());
+    this.root.querySelector('.dlg-choices')!.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-i]');
+      // The "Konuş" prompt reacts on pointerdown: the same touch's click must not pick a choice.
+      if (b && performance.now() - this.dialogShownAt > 400) cb.onDialogChoice(Number(b.dataset.i));
+    });
     this.root.querySelectorAll<HTMLButtonElement>('.golem-tabs [data-tab]').forEach((b) =>
       b.addEventListener('click', () => this.golemTab(b.dataset.tab as 'golem' | 'craft')),
     );
@@ -337,6 +354,20 @@ export class Menus {
   /** Craft screen ("Atölye" tab; a separate component so it can move to a village station). */
   private craft!: CraftPanel;
   private stationCraft!: CraftPanel;
+
+  private dialogShownAt = 0;
+
+  /** Dialog (5e): show one node (the game has paused the run). Choices carry their node index. */
+  showDialog(speaker: string, text: string, choices: { text: string; index: number }[]): void {
+    const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    this.root.querySelector('.dlg-speaker')!.textContent = speaker;
+    this.root.querySelector('.dlg-text')!.textContent = text;
+    this.root.querySelector('.dlg-choices')!.innerHTML = choices.map((c) => `<button class="big alt dlg-choice" data-i="${c.index}">${esc(c.text)}</button>`).join('');
+    if (this.screen !== 'dialog') {
+      this.dialogShownAt = performance.now();
+      this.show('dialog');
+    }
+  }
 
   /** Village craft station (5d): show the in-run craft screen (the game has paused the run). */
   openStation(title: string, sub: string): void {

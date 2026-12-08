@@ -1,3 +1,4 @@
+import { NpcViews } from './NpcViews';
 import * as THREE from 'three';
 import { Pickups } from './Pickups';
 import { QUALITY_PROFILES, type Quality } from '../settings/Settings';
@@ -30,6 +31,8 @@ import type { FxContext } from './views';
  */
 export class GameRenderer {
   readonly renderer: THREE.WebGLRenderer;
+  /** Village NPCs (5e): static baked models. */
+  readonly npcs = new NpcViews();
   readonly scene = new THREE.Scene();
   readonly iso = new IsoCamera();
   readonly views: EntityViews;
@@ -69,7 +72,7 @@ export class GameRenderer {
     this.scene.add(this.hemi, this.sun, this.sun.target);
 
     this.fx = { add: new ParticlePool(1200, true), norm: new ParticlePool(900, false), level: 1, focus: new THREE.Vector3() };
-    this.scene.add(this.fx.add.points, this.fx.norm.points, this.telegraphs.group, this.shockwaves.group, this.pickups.mesh);
+    this.scene.add(this.fx.add.points, this.fx.norm.points, this.telegraphs.group, this.shockwaves.group, this.pickups.mesh, this.npcs.group);
     this.views = new EntityViews(this.scene, this.fx);
     this.numbers = new DamageNumbers(container);
 

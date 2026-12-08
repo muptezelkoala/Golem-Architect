@@ -10,6 +10,8 @@ export interface ButtonState {
   locked: boolean;
   /** Shown on a locked button (e.g. "Sv 5": the level it opens at). */
   lockText?: string;
+  /** Faded but still pressable (5e: in a village where combat is off; a press shows the warning). */
+  blocked?: boolean;
 }
 
 interface Btn {
@@ -74,11 +76,12 @@ export class ActionButtons {
   /** Cheap per-frame update; only touches the DOM when something changed. */
   set(id: ActionId, s: ButtonState): void {
     const b = this.buttons.get(id)!;
-    const key = `${s.locked}|${s.lockText ?? ''}|${s.cooldown.toFixed(2)}|${s.seconds.toFixed(1)}`;
+    const key = `${s.locked}|${s.blocked ? 1 : 0}|${s.lockText ?? ''}|${s.cooldown.toFixed(2)}|${s.seconds.toFixed(1)}`;
     if (key === b.last) return;
     const wasCooling = b.el.classList.contains('cooling');
     b.last = key;
     b.el.classList.toggle('locked', s.locked);
+    b.el.classList.toggle('blocked', !!s.blocked && !s.locked);
     b.el.classList.toggle('cooling', s.cooldown > 0);
     b.sweep.style.setProperty('--cd', String(s.cooldown));
     b.label.textContent = s.locked

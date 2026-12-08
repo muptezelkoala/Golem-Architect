@@ -1,0 +1,68 @@
+{
+  "_doc": "Diyaloglar (5e, taslak metinler). Her diyalog: id, start (ilk düğüm), nodes. Düğüm: speaker (boşsa NPC adı), text, choices [{text, if?, actions?, goto: düğüm id ya da null = kapat}] ya da yönlendirme next [{if?, goto}] (ilk uyan, metin yok). if: koşul listesi (hepsi doğru olmalı): {quest, is: none|active|ready|done}, {hasMaterials: {id: adet}}, {canDeliver: görev id}, {flag, set: true|false}. actions: {startQuest}, {completeQuest}, {deliver: görev id (deliver hedefinin materyallerini harcar)}, {setFlag}.",
+  "dialogs": [
+    {
+      "id": "elder",
+      "start": "root",
+      "nodes": {
+        "root": {
+          "next": [
+            { "if": [{ "quest": "return_goods", "is": "done" }], "goto": "after" },
+            { "if": [{ "quest": "return_goods", "is": "active" }], "goto": "goods" },
+            { "if": [{ "quest": "clear_raiders", "is": "ready" }], "goto": "raiders_done" },
+            { "if": [{ "quest": "clear_raiders", "is": "active" }], "goto": "raiders_wait" },
+            { "goto": "intro" }
+          ]
+        },
+        "intro": {
+          "text": "Taş golem! Demek efsaneler doğruymuş... Yaratıklar köyümüzü yağmaladı, evlerimiz harabe. Bize yardım eder misin?",
+          "choices": [
+            { "text": "Yardım ederim. Ne yapmalıyım?", "if": [{ "flag": "elder_met", "set": false }], "actions": [{ "setFlag": "elder_met" }], "goto": "offer" },
+            { "text": "Yardım ederim.", "if": [{ "flag": "elder_met", "set": true }], "goto": "offer" },
+            { "text": "Şimdi değil.", "goto": null }
+          ]
+        },
+        "offer": {
+          "text": "Köyün çevresindeki yaratıkları dağıt. Sekizini yok edersen geri kalanı korkup kaçar.",
+          "choices": [
+            { "text": "Kabul. (Görev: Yağmacıları temizle)", "actions": [{ "startQuest": "clear_raiders" }], "goto": "accepted" },
+            { "text": "Biraz hazırlanayım.", "goto": null }
+          ]
+        },
+        "accepted": {
+          "text": "Taş kadar sağlam ol! Köyün içinde seni rahatsız edemezler, ama burada savaşamazsın da.",
+          "choices": [{ "text": "Gidiyorum.", "goto": null }]
+        },
+        "raiders_wait": {
+          "text": "Yaratıklar hâlâ çevrede dolaşıyor. Kamplarına bak.",
+          "choices": [{ "text": "Tamam.", "goto": null }]
+        },
+        "raiders_done": {
+          "text": "Görüyorum, yağmacılar dağılmış! Ama çaldıkları eşyalar hâlâ onlarda...",
+          "choices": [
+            { "text": "Eşyaları ben getiririm. (Görev: Yağmalanan eşyaları geri getir)", "actions": [{ "completeQuest": "clear_raiders" }, { "startQuest": "return_goods" }], "goto": "goods_intro" }
+          ]
+        },
+        "goods_intro": {
+          "text": "Evleri onarmak için 10 Tahta, 8 Taş ve 5 Demir Hurdası gerekiyor. Yaratıklar bunları taşıyor.",
+          "choices": [{ "text": "Getireceğim.", "goto": null }]
+        },
+        "goods": {
+          "text": "Eşyaları getirebildin mi? 10 Tahta, 8 Taş, 5 Demir Hurdası.",
+          "choices": [
+            { "text": "Al, hepsi burada. (Teslim et)", "if": [{ "canDeliver": "return_goods" }], "actions": [{ "deliver": "return_goods" }, { "completeQuest": "return_goods" }], "goto": "thanks" },
+            { "text": "Henüz yeterli değil.", "goto": null }
+          ]
+        },
+        "thanks": {
+          "text": "Teşekkürler golem! Köylüler hemen işe koyuluyor. Bak, köyümüz yeniden ayağa kalkıyor!",
+          "choices": [{ "text": "Rica ederim.", "goto": null }]
+        },
+        "after": {
+          "text": "Köy senin sayende yeniden canlandı. Atölyemiz de senin için hep açık.",
+          "choices": [{ "text": "Hoşça kal.", "goto": null }]
+        }
+      }
+    }
+  ]
+}

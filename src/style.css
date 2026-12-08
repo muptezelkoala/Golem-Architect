@@ -217,12 +217,65 @@ button { font: inherit; color: inherit; }
   animation: interact-pulse 1.6s ease-in-out infinite;
 }
 #btn-interact[hidden] { display: none; }
+/* Active quest (5e): one line under the XP bar. */
+#quest {
+  position: absolute;
+  top: calc(var(--sa-top) + var(--ui-pad) + 72px);
+  left: calc(var(--sa-left) + var(--ui-pad) + 4px);
+  max-width: min(46vw, 560px);
+  padding: 4px 12px;
+  border-radius: 14px;
+  background: rgba(30, 24, 16, 0.55);
+  color: #ffe9c4;
+  font-size: 17px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#quest[hidden] { display: none; }
+#quest:not([hidden]) ~ #stats { top: calc(var(--sa-top) + var(--ui-pad) + 110px); }
+/* Short warning (5e: combat off in a village). */
+#toast {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--sa-bottom, 0px) + 28%);
+  transform: translateX(-50%);
+  padding: 8px 20px;
+  border-radius: 20px;
+  background: rgba(40, 30, 20, 0.8);
+  color: #ffe2b0;
+  font-size: 20px;
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+}
+#toast.show { animation: toast 1.4s ease forwards; }
+@keyframes toast { 0% { opacity: 0; } 12% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
+.act.blocked { filter: grayscale(1) brightness(0.6); opacity: 0.35; }
 #btn-interact .key { color: #ffcf7a; margin-right: 10px; font-size: 18px; vertical-align: 3px; }
 @keyframes interact-pulse { 50% { border-color: #fff0c8; } }
 .station-sub { margin: -6px 0 0; }
 /* In a run the world stays visible on the right; the panel itself gets a solid backdrop. */
 #menus .screen.side[data-screen="station"] { background: linear-gradient(90deg, rgba(255, 250, 238, 0.96) 0%, rgba(255, 250, 238, 0.9) 50%, rgba(255, 250, 238, 0.35) 62%, transparent 72%); }
 .golem-tabs[hidden] { display: none; }
+/* Dialog (5e): bottom panel, the world stays visible above it. */
+.screen.dialog { align-items: flex-end; justify-content: center; background: linear-gradient(0deg, rgba(20, 16, 10, 0.35) 0%, transparent 45%); }
+.dialog-box {
+  width: min(980px, 88vw);
+  margin-bottom: calc(var(--sa-bottom) + 18px);
+  padding: 16px 24px 20px;
+  border-radius: 18px;
+  background: rgba(255, 250, 238, 0.96);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.dialog-box .head h2 { margin: 0; }
+.dlg-text { margin: 0; font-size: 22px; line-height: 1.35; color: #3a2e20; }
+.dlg-choices { display: flex; flex-direction: column; gap: 8px; }
+.dlg-choice { text-align: left; font-size: 19px; padding: 12px 18px; }
 
 #btn-pause {
   pointer-events: auto;

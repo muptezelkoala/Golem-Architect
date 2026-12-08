@@ -1,16 +1,18 @@
 // Basic save (step 3d): golem position, level, XP and equipped limbs; v2 (step 6): + limb inventory;
-// v3 (step 6, crafting): + materials; v4 (5d): per-village look (world.villages, default ruined).
+// v3 (step 6, crafting): + materials; v4 (5d): per-village look (world.villages, default ruined);
+// v5 (5e): quest log + dialog flags (progress).
 // Plain versioned JSON (no class instances, no references) so it can move to a
 // cloud store later: the storage is an interface, localStorage is one backend.
-import { DEFAULT_LOADOUT, LIMBS_BY_ID, MAX_LEVEL, SLOTS, VILLAGES, type Loadout } from '../sim/data';
+import { DEFAULT_LOADOUT, LIMBS_BY_ID, MAX_LEVEL, QUESTS_BY_ID, SLOTS, VILLAGES, type Loadout } from '../sim/data';
+import { cloneQuestLog, newQuestLog, type QuestLog } from '../sim/quests';
 import { sanitizeInventory, sanitizeMaterials, type Materials } from '../sim/inventory';
 import { VILLAGE_STATES, type VillageState } from '../world/layout';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 export const SAVE_KEY = 'golem.save';
 
-export interface SaveV4 {
-  version: 4;
+export interface SaveV5 {
+  version: 5;
   /** ISO time of the save (shown later in a load screen / used to pick the newer of local and cloud). */
   savedAt: string;
   golem: {
@@ -32,8 +34,27 @@ export interface SaveV4 {
      */
     villages: Record<string, VillageState>;
   };
+  /** Quest log (quest id -> state + objective counters) and dialog flags (v5, 5e; older saves: empty). */
+  progress: QuestLog;
 }
-export type SaveData = SaveV4;
+export type SaveData = SaveV5;
+
+/** Validate a stored quest log: unknown quests and malformed entries dropped, counters made non-negative integers. */
+export function sanitizeQuestLog(v: unknown): QuestLog {
+  const out = newQuestLog();
+  if (!v || typeof v !== 'object') return out;
+  const o = v as { q?: unknown; flags?: unknown };
+  if (o.q && typeof o.q === 'object')
+    for (const [id, e] of Object.entries(o.q as Record<string, unknown>)) {
+      const def = QUESTS_BY_ID.get(id);
+      const en = e as { s?: unknown; p?: unknown };
+      if (!def || !en || (en.s !== 'active' && en.s !== 'done')) continue;
+      const p = Array.isArray(en.p) ? en.p : [];
+      out.q[id] = { s: en.s, p: def.objectives.map((_, i) => Math.max(0, Math.floor(num(p[i], 0)))) };
+    }
+  if (Array.isArray(o.flags)) out.flags = [...new Set(o.flags.filter((f): f is string => typeof f === 'string' && f.length > 0 && f.length < 64))];
+  return out;
+}
 
 /** Every village at its default look (villages.json `defaultState`), then `given` on top where valid. */
 export function villageStates(given?: unknown): Record<string, VillageState> {
@@ -72,12 +93,13 @@ export const localStore: SaveStorage = {
   },
 };
 
-export function makeSave(g: { level: number; xp: number; loadout: Loadout; inventory?: readonly string[]; materials?: Readonly<Materials>; x: number; z: number }, villages?: Readonly<Record<string, VillageState>>, now = new Date()): SaveData {
+export function makeSave(g: { level: number; xp: number; loadout: Loadout; inventory?: readonly string[]; materials?: Readonly<Materials>; x: number; z: number }, villages?: Readonly<Record<string, VillageState>>, now = new Date(), progress: QuestLog = newQuestLog()): SaveData {
   return {
     version: SAVE_VERSION,
     savedAt: now.toISOString(),
     golem: { level: g.level, xp: g.xp, loadout: { ...g.loadout }, inventory: [...(g.inventory ?? [])], materials: { ...(g.materials ?? {}) }, pos: { x: round(g.x), z: round(g.z) } },
     world: { villages: villageStates(villages) },
+    progress: cloneQuestLog(progress),
   };
 }
 
@@ -116,7 +138,7 @@ export function parseSave(raw: string | null): SaveData | null {
   // v1-v3: the old single `village` look came from a test switch only -> every village at its default.
   const villages = villageStates(s.version >= 4 ? w.villages : undefined);
   return {
-    version: 4,
+    version: 5,
     savedAt: typeof s.savedAt === 'string' ? s.savedAt : '',
     golem: {
       level: Math.max(1, Math.min(MAX_LEVEL, Math.floor(num(g.level, 1)))),
@@ -127,6 +149,8 @@ export function parseSave(raw: string | null): SaveData | null {
       pos: { x: num(pos.x, NaN), z: num(pos.z, NaN) },
     },
     world: { villages },
+    // v1-v4: no quests yet -> empty log.
+    progress: sanitizeQuestLog(s.version >= 5 ? (s as { progress?: unknown }).progress : undefined),
   };
 }
 

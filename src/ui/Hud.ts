@@ -33,7 +33,9 @@ export class Hud {
            <div class="hp-bar"><div class="hp-trail"></div><div class="hp-fill"></div><div class="hp-shine"></div><span class="hp-text"></span></div>
          </div>
          <div id="xp"><span class="lvl"><small>Sv</small><b>1</b></span><div class="xp-bar"><div class="xp-fill"></div><span class="xp-text"></span></div></div>
+         <div id="quest" hidden></div>
          <div id="stats"></div>
+         <div id="toast"></div>
          <div id="banner"></div>
          <button id="btn-interact" hidden></button>
          <div id="stress" class="hidden"></div>
@@ -61,6 +63,29 @@ export class Hud {
       e.stopPropagation();
       this.onInteract();
     });
+  }
+
+  private questShown: string | null = null;
+  private toastT = 0;
+
+  /** Active quest, one line under the XP bar (null hides it). DOM touched only on change. */
+  setQuest(text: string | null): void {
+    if (text === this.questShown) return;
+    this.questShown = text;
+    const el = this.root.querySelector<HTMLElement>('#quest')!;
+    el.hidden = !text;
+    el.textContent = text ?? '';
+  }
+
+  /** Short warning near the bottom (1.4 s); repeats while shown are ignored. */
+  toast(text: string): void {
+    if (this.toastT > 0) return;
+    const el = this.root.querySelector<HTMLElement>('#toast')!;
+    el.textContent = text;
+    el.classList.remove('show');
+    void el.offsetWidth;
+    el.classList.add('show');
+    this.toastT = 1.4;
   }
 
   /** Prompt text (null hides it). Touches the DOM only when it changes. */
@@ -144,6 +169,7 @@ export class Hud {
   }
 
   update(dt: number): void {
+    if (this.toastT > 0) this.toastT -= dt;
     if (this.bannerT > 0) {
       this.bannerT -= dt;
       if (this.bannerT <= 0) this.banner.classList.remove('show');

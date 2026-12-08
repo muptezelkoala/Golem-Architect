@@ -8,6 +8,8 @@ import materialsJson from '../data/materials.json';
 import recipesJson from '../data/recipes.json';
 import worldJson from '../data/world.json';
 import villagesJson from '../data/villages.json';
+import questsJson from '../data/quests.json';
+import dialogsJson from '../data/dialogs.json';
 import { Terrain, type TerrainDef } from '../world/terrain';
 import type { TelegraphShape } from './entity';
 
@@ -309,8 +311,10 @@ export interface VillageDef {
   exitMargin: number;
   /** Look when the save has no entry for this village. */
   defaultState: VillageLook;
+  /** false: a golem inside the safe zone can't attack or use skills (5e). */
+  allowCombatInside?: boolean;
 }
-export type InteractAction = 'openCraft';
+export type InteractAction = 'openCraft' | 'talk';
 export interface InteractableDef {
   id: string;
   type: string;
@@ -323,7 +327,73 @@ export interface InteractableDef {
   action: InteractAction;
   /** Prompt text. */
   label: string;
+  /** NPC id (talk). */
+  npc?: string;
 }
 export const VILLAGES = villagesJson.villages as VillageDef[];
 export const VILLAGES_BY_ID = new Map(VILLAGES.map((v) => [v.id, v]));
 export const INTERACTABLES = villagesJson.interactables as InteractableDef[];
+
+/** villages.json npcs (5e): talking villagers, placed like interactables. */
+export interface NpcDef {
+  id: string;
+  name: string;
+  village: string;
+  x: number;
+  z: number;
+  /** Facing in degrees (0 = +z). */
+  rot: number;
+  dialog: string;
+  range: number;
+  /** Existing character model shown in a static pose. */
+  visual: string;
+}
+export const NPCS = ((villagesJson as unknown as { npcs?: NpcDef[] }).npcs ?? []) as NpcDef[];
+export const NPCS_BY_ID = new Map(NPCS.map((n) => [n.id, n]));
+
+/** quests.json (5e). */
+export type Objective =
+  | { type: 'kill'; enemy: string | null; count: number; label?: string }
+  | { type: 'collect'; material: string; count: number; label?: string }
+  | { type: 'deliver'; materials: Record<string, number>; label?: string }
+  | { type: 'craft'; limb: string | null; count: number; label?: string }
+  | { type: 'reach'; village?: string; x?: number; z?: number; r: number; label?: string };
+export interface QuestDef {
+  id: string;
+  name: string;
+  desc: string;
+  giver: string | null;
+  turnIn: string | null;
+  objectives: Objective[];
+  rewards: { xp?: number; materials?: Record<string, number>; village?: { id: string; state: VillageLook } };
+  next?: string | null;
+}
+export const QUESTS = (questsJson as unknown as { quests: QuestDef[] }).quests;
+export const QUESTS_BY_ID = new Map(QUESTS.map((q) => [q.id, q]));
+
+/** dialogs.json (5e). */
+export type DialogCond =
+  | { quest: string; is: 'none' | 'active' | 'ready' | 'done' }
+  | { hasMaterials: Record<string, number> }
+  | { canDeliver: string }
+  | { flag: string; set: boolean };
+export type DialogAction = { startQuest: string } | { completeQuest: string } | { deliver: string } | { setFlag: string };
+export interface DialogChoice {
+  text: string;
+  if?: DialogCond[];
+  actions?: DialogAction[];
+  goto: string | null;
+}
+export interface DialogNode {
+  speaker?: string;
+  text?: string;
+  choices?: DialogChoice[];
+  next?: { if?: DialogCond[]; goto: string }[];
+}
+export interface DialogDef {
+  id: string;
+  start: string;
+  nodes: Record<string, DialogNode>;
+}
+export const DIALOGS = (dialogsJson as unknown as { dialogs: DialogDef[] }).dialogs;
+export const DIALOGS_BY_ID = new Map(DIALOGS.map((d) => [d.id, d]));

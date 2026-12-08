@@ -138,7 +138,7 @@ const station = PLACED.find((p) => p.type === 'craftStation')!;
 {
   const g = { level: 3, xp: 9, loadout: DEFAULT_LOADOUT, inventory: ['chest_rare'], materials: { wood: 4 }, x: 1, z: 2 };
   const s = makeSave(g);
-  ok(SAVE_VERSION === 4 && s.version === 4 && s.world.villages[V.id] === 'ruined', 'new save: v4, starting village ruined');
+  ok(s.version === SAVE_VERSION && s.world.villages[V.id] === 'ruined', 'new save: current version, starting village ruined');
   const fixed = repairVillage(s, V.id);
   const back = parseSave(JSON.stringify(fixed))!;
   ok(back.world.villages[V.id] === 'clean' && s.world.villages[V.id] === 'ruined', 'repair trigger -> saved -> loaded clean (original untouched)');
@@ -146,9 +146,9 @@ const station = PLACED.find((p) => p.type === 'craftStation')!;
   ok(parseSave(JSON.stringify({ ...fixed, world: { villages: { [V.id]: 'burnt', other: 'clean' } } }))!.world.villages[V.id] === 'ruined', 'bad look -> default; unknown ids dropped');
   const v3 = { ...s, version: 3, world: { village: 'clean' } };
   const m3 = parseSave(JSON.stringify(v3))!;
-  ok(m3.version === 4 && m3.world.villages[V.id] === 'ruined' && m3.golem.level === 3 && m3.golem.inventory[0] === 'chest_rare' && m3.golem.materials.wood === 4, 'v3 save (old test-switch look) -> v4, village ruined, rest kept');
+  ok(m3.version === SAVE_VERSION && m3.world.villages[V.id] === 'ruined' && m3.golem.level === 3 && m3.golem.inventory[0] === 'chest_rare' && m3.golem.materials.wood === 4, 'v3 save (old test-switch look) -> v4, village ruined, rest kept');
   const v1 = parseSave(JSON.stringify({ version: 1, golem: { level: 2, xp: 0, loadout: DEFAULT_LOADOUT, pos: { x: 0, z: 0 } } }))!;
-  ok(v1.version === 4 && v1.world.villages[V.id] === 'ruined', 'v1 save without world -> ruined');
+  ok(v1.version === SAVE_VERSION && v1.world.villages[V.id] === 'ruined', 'v1 save without world -> ruined');
 }
 
 if (bad) process.exit(1);

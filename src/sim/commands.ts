@@ -1,3 +1,4 @@
+import type { DialogAction } from './data';
 import type { EntityId } from './entity';
 
 /**
@@ -14,6 +15,8 @@ export type Command =
   | { type: 'Dodge'; entityId: EntityId }
   /** Craft a limb from carried materials (5d: only within reach of a craft station). */
   | { type: 'Craft'; entityId: EntityId; limbId: string }
+  /** One dialog action while talking to NPC `npc` (5e: start / deliver / complete a quest, set a flag). */
+  | { type: 'Dialog'; entityId: EntityId; npc: string; action: DialogAction }
   /** Bring a dead player back at a location (full health). */
   | { type: 'Respawn'; entityId: EntityId; x: number; z: number };
 

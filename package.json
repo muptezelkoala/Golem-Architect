@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "cap:sync": "npm run build && cap sync android",
     "assets": "node tools/assets/build.mjs",
-    "test": "tsx tests/sim.test.ts && tsx tests/collision.test.ts && tsx tests/dynres.test.ts && tsx tests/camps.test.ts && tsx tests/camp-sleep.test.ts && tsx tests/xp.test.ts && tsx tests/save.test.ts && tsx tests/village.test.ts && tsx tests/loot.test.ts && tsx tests/craft.test.ts && tsx tests/skills.test.ts && tsx tests/interact.test.ts",
+    "test": "tsx tests/sim.test.ts && tsx tests/collision.test.ts && tsx tests/dynres.test.ts && tsx tests/camps.test.ts && tsx tests/camp-sleep.test.ts && tsx tests/xp.test.ts && tsx tests/save.test.ts && tsx tests/village.test.ts && tsx tests/loot.test.ts && tsx tests/craft.test.ts && tsx tests/skills.test.ts && tsx tests/interact.test.ts && tsx tests/quests.test.ts",
     "bench:tab": "node tools/bench/tab.mjs",
     "world": "tsx tools/world/bake.ts",
     "predev": "npm run world",

@@ -2,7 +2,7 @@ import { DT, TICK_RATE } from '../constants';
 import { SKILLS_BY_ID, type SkillDef } from '../data';
 import type { Entity } from '../entity';
 import { angleDelta, quantize } from '../math';
-import { zoneAt } from '../interact';
+import { combatBlockedAt, zoneAt } from '../interact';
 import type { World } from '../World';
 import { grantKillXp } from './xp';
 import { rollDrop } from './loot';
@@ -27,11 +27,19 @@ function nearestEnemy(world: World, from: Entity, maxDist: number): Entity | nul
 export function applyAttackCommand(world: World, e: Entity): void {
   const a = e.attack;
   if (a.cooldownTicks > 0 || a.windupTicks > 0 || e.dodge.activeTicks > 0) return;
+  if (refuseInZone(world, e)) return;
   const t = nearestEnemy(world, e, AUTO_TARGET_RANGE);
   if (t) e.facing = quantize(Math.atan2(t.pos.x - e.pos.x, t.pos.z - e.pos.z));
   a.windupTicks = a.windupTotal;
   a.cooldownTicks = a.cooldownTotal;
   world.events.push({ type: 'windup', id: e.id, ticks: a.windupTotal, x: e.pos.x, z: e.pos.z, facing: e.facing });
+}
+
+/** Golem in a no-combat safe zone (5e): the command is refused (event for the HUD warning). */
+function refuseInZone(world: World, e: Entity): boolean {
+  if (e.kind !== 'player' || !combatBlockedAt(world.safeZones, e.pos.x, e.pos.z)) return false;
+  world.events.push({ type: 'combatBlocked', id: e.id });
+  return true;
 }
 
 /** Is skill `slot` unlocked for this golem (skills.json unlockLevel)? */
@@ -54,6 +62,7 @@ export function applySkillCommand(world: World, e: Entity, slot: number): void {
   const s = e.skills[slot];
   const def = s ? SKILLS_BY_ID.get(s.id) : undefined;
   if (!s || !def || s.cooldownTicks > 0 || e.dodge.activeTicks > 0 || e.level < def.unlockLevel) return;
+  if (refuseInZone(world, e)) return;
   switch (def.kind) {
     case 'slam':
     case 'slowField': {

@@ -25,6 +25,12 @@ export type SimEvent =
   /** Golem `id` collected `count` of a ground stack (auto: the ground was full and the oldest stack was handed over). */
   /** Craft command result (5d): 'ok' or why it was refused. */
   | { type: 'crafted'; id: EntityId; limb: string; result: CraftCheck | 'noStation' }
+  /** Quest log change of golem `id` (5e). */
+  | { type: 'quest'; id: EntityId; quest: string; what: 'start' | 'progress' | 'ready' | 'deliver' | 'done' }
+  /** A quest reward changed a village's look (the game swaps the decor behind a fade). */
+  | { type: 'villageState'; village: string; state: 'clean' | 'ruined' }
+  /** Attack / skill refused: golem `id` is inside a village safe zone without combat (5e). */
+  | { type: 'combatBlocked'; id: EntityId }
   | { type: 'pickup'; id: EntityId; pickupId: number; material: string; count: number; x: number; z: number; auto: boolean }
   /** A ground stack vanished: ground full and no golem had room. */
   | { type: 'pickupLost'; pickupId: number }

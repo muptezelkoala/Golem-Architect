@@ -9,9 +9,12 @@ import { windUniforms } from '../render/wind';
 import { loadSettings, saveSettings, type Quality } from '../settings/Settings';
 import type { Command } from '../sim/commands';
 import { TICK_RATE } from '../sim/constants';
-import { deathRespawnAt, DEFAULT_LOADOUT, LIMBS, LIMBS_BY_ID, MATERIALS, SKILLS, SKILLS_BY_ID, SLOTS, TERRAIN, VILLAGES, VILLAGES_BY_ID, WORLD, xpToNext, type Loadout, type VillageDef } from '../sim/data';
-import { loadSave, makeSave, repairVillage, villageStates, writeSave, type SaveData } from '../save/save';
-import { nearestInteractable, PLACED, runInteraction, safeZonesOf, villageAt, type PlacedInteractable } from '../sim/interact';
+import { deathRespawnAt, DEFAULT_LOADOUT, LIMBS, LIMBS_BY_ID, MATERIALS, SKILLS, SKILLS_BY_ID, SLOTS, TERRAIN, VILLAGES, VILLAGES_BY_ID, WORLD, xpToNext, DIALOGS_BY_ID, NPCS, NPCS_BY_ID, QUESTS_BY_ID, type Loadout, type NpcDef, type VillageDef } from '../sim/data';
+import { loadSave, makeSave, villageStates, writeSave, type SaveData } from '../save/save';
+import { cloneQuestLog, newQuestLog, questSummary, type QuestLog } from '../sim/quests';
+import { resolveNode, visibleChoices } from '../sim/dialog';
+import type { SimEvent } from '../sim/events';
+import { combatBlockedAt, nearestInteractable, PLACED, runInteraction, safeZonesOf, villageAt, type PlacedInteractable } from '../sim/interact';
 import type { EntityId } from '../sim/entity';
 import { Simulation } from '../sim/Simulation';
 import { World } from '../sim/World';
@@ -85,6 +88,16 @@ export class Game {
   private villageLooks: Record<string, VillageState> = villageLookParam(this.save?.world.villages ?? villageStates());
   /** `?village=repaired`: repair the starting village a moment into the run (in-game transition test). */
   private repairAt = -1;
+  /** Quest log + dialog flags kept between runs (5e); the run's golem carries a copy. */
+  private questLog: QuestLog = this.save?.progress ? cloneQuestLog(this.save.progress) : newQuestLog();
+  /** Open dialog (5e): NPC, its tree and the node shown. */
+  private dialog: { npc: NpcDef; node: string } | null = null;
+  /** HUD quest line needs recomputing (quest / material events). */
+  private questDirty = true;
+  /** Village look change behind a black fade (5e): seconds since start, swap done, measurements. */
+  private vfade: { t: number; id: string; state: VillageState; swapped: boolean; maxFrameMs: number } | null = null;
+  /** Last village swap: ms of the decor switch call and the longest frame of the fade (dev state). */
+  private lastSwap: { swapMs: number; maxFrameMs: number } | null = null;
   /** Interactable in reach (prompt shown), null when none. */
   private nearInteract: PlacedInteractable | null = null;
   /** The loaded world layout before the village look is applied. */
@@ -163,6 +176,8 @@ export class Game {
         this.persistGolem();
       },
       onStationClose: () => this.resume(),
+      onDialogChoice: (i) => (i < 0 ? this.closeDialog() : this.dialogChoice(i)),
+      onDialogClose: () => this.closeDialog(),
       golemLevel: () => this.progress.level,
       onScreen: (s) => this.onScreen(s),
     });
@@ -181,6 +196,12 @@ export class Game {
     this.hud.onInteract = () => this.interact();
     if (import.meta.env.DEV) (window as unknown as { golemDev: object }).golemDev = {
         repairVillage: (id?: string) => this.repairVillageNow(id),
+        // Test helpers (dev only): enemies alive, move the golem (between ticks).
+        enemies: () => [...(this.sim?.world.entities.values() ?? [])].filter((e) => e.kind === 'enemy' && e.deadTicks === 0).map((e) => ({ id: e.id, def: e.defId, x: Math.round(e.pos.x), z: Math.round(e.pos.z), hp: e.hp })),
+        teleport: (x: number, z: number) => {
+          const p = this.playerId !== null ? this.sim?.world.get(this.playerId) : undefined;
+          if (p) Object.assign(p.pos, { x, z });
+        },
         state: () => {
           const p = this.playerId !== null ? this.sim?.world.get(this.playerId) : undefined;
           const v = VILLAGES[0];
@@ -190,7 +211,7 @@ export class Game {
               enemies++;
               enemyEdge = Math.min(enemyEdge, Math.hypot(e.pos.x - v.x, e.pos.z - v.z) - e.radius);
             }
-          return { x: p?.pos.x, z: p?.pos.z, hp: p?.hp, mode: this.mode, input: this.input.enabled, near: this.nearInteract?.id ?? null, zones: this.sim?.world.safeZones.length, looks: this.villageLooks, enemies, enemyEdge: Math.round(enemyEdge * 100) / 100, safeRadius: v.safeRadius };
+          return { x: p?.pos.x, z: p?.pos.z, hp: p?.hp, mode: this.mode, input: this.input.enabled, near: this.nearInteract?.id ?? null, zones: this.sim?.world.safeZones.length, looks: this.villageLooks, enemies, enemyEdge: Math.round(enemyEdge * 100) / 100, safeRadius: v.safeRadius, quests: p?.quests, mats: p?.materials, lastSwap: this.lastSwap, draws: this.renderer.drawCalls };
         },
       };
     this.root.appendChild(document.getElementById('menus')!); // keep menus above canvas + HUD
@@ -297,6 +318,7 @@ export class Game {
       this.playerId = p.id;
       this.sim = new Simulation(world);
       this.renderer.setTheme(WORLD.theme, layout);
+      this.renderer.npcs.set(NPCS); // village NPCs (5e), every world (the stress route starts in the village)
       this.stress = stress
         ? { driver: new StressDriver(p.id), metrics: new StressMetrics(this.settings.fps30 ? STRESS.hitchMsCapped : STRESS.hitchMs, spikeMsFor(this.settings.fps30 ? 30 : 60)), uiAcc: 0 }
         : null;
@@ -339,6 +361,8 @@ export class Game {
       this.inVillage = villageAt(null, p.pos.x, p.pos.z, VILLAGES); // starting inside is not an "entry"
       world.safeZones = safeZonesOf(VILLAGES);
       world.interactables = PLACED;
+      p.quests = cloneQuestLog(this.questLog);
+      this.questDirty = true;
       this.repairAt = VILLAGE_PARAM === 'repaired' && this.startLook() === 'ruined' ? TICK_RATE * 5 : -1;
       world.spawnCamps();
       return world;
@@ -350,24 +374,55 @@ export class Game {
     return this.villageLooks[VILLAGES[0].id] ?? VILLAGES[0].defaultState;
   }
 
-  /**
-   * Repair village `id` now (5d test trigger until quests: `?village=repaired`,
-   * dev `golemDev.repairVillage()`): saved, and in a run the decor + colliders
-   * switch from the ruined to the clean layer in place.
-   */
+  /** Test trigger (`?village=repaired`, dev `golemDev.repairVillage()`): same path as the quest reward. */
   repairVillageNow(id: string = VILLAGES[0].id): void {
-    if (this.villageLooks[id] !== 'ruined') return;
-    this.villageLooks = { ...this.villageLooks, [id]: 'clean' };
+    this.changeVillage(id, 'clean');
+  }
+
+  /**
+   * Village look change (5e: quest reward, test trigger). Saved at once; in a
+   * run the decor + colliders switch behind a short black fade (0.25 s out,
+   * swap, 0.35 s in) so the one long frame of the rebuild is not seen.
+   */
+  private changeVillage(id: string, state: VillageState): void {
+    if (this.villageLooks[id] === state) return;
+    this.villageLooks = { ...this.villageLooks, [id]: state };
     if (this.save) {
-      this.save = repairVillage(this.save, id);
+      this.save = { ...this.save, world: { ...this.save.world, villages: { ...this.save.world.villages, [id]: state } } };
       writeSave(this.save);
     }
-    if (this.sim && this.baseLayout && !this.stress && id === VILLAGES[0].id) {
-      const layout = applyVillageState(this.baseLayout, 'clean');
-      this.sim.world.setColliders(layout.colliders);
+    if (this.sim && this.baseLayout && !this.stress && id === VILLAGES[0].id) this.vfade = { t: 0, id, state, swapped: false, maxFrameMs: 0 };
+  }
+
+  private static readonly FADE_OUT = 0.25;
+  private static readonly FADE_IN = 0.35;
+
+  /** Drives the village fade from the frame loop (real time). */
+  private updateVillageFade(dt: number): void {
+    const f = this.vfade;
+    if (!f) return;
+    f.t += dt;
+    if (f.swapped) f.maxFrameMs = Math.max(f.maxFrameMs, dt * 1000);
+    if (!f.swapped && f.t >= Game.FADE_OUT) {
+      this.hud.setFade(1, 0);
+      const t0 = performance.now();
+      const layout = applyVillageState(this.baseLayout!, f.state);
+      this.sim!.world.setColliders(layout.colliders);
       this.renderer.setTheme(WORLD.theme, layout);
       this.renderer.warmup();
-      this.hud.showBanner(`${VILLAGES_BY_ID.get(id)?.name ?? 'Köy'} onarıldı`, 'Test tetikleyicisi');
+      f.swapped = true;
+      f.t = Game.FADE_OUT;
+      this.lastSwap = { swapMs: Math.round(performance.now() - t0), maxFrameMs: 0 };
+      return;
+    }
+    const black = f.swapped ? Math.max(0, 1 - (f.t - Game.FADE_OUT) / Game.FADE_IN) : Math.min(1, f.t / Game.FADE_OUT);
+    this.hud.setFade(black * black * (3 - 2 * black), 0);
+    if (f.swapped && black <= 0) {
+      this.lastSwap = { swapMs: this.lastSwap?.swapMs ?? 0, maxFrameMs: Math.round(f.maxFrameMs) };
+      if (import.meta.env.DEV) console.info(`[village] swap ${this.lastSwap.swapMs} ms, longest frame during fade-in ${this.lastSwap.maxFrameMs} ms`);
+      this.vfade = null;
+      const v = VILLAGES_BY_ID.get(f.id);
+      this.hud.showBanner(`${v?.name ?? 'Köy'} ${f.state === 'clean' ? 'onarıldı' : 'harap'}`, f.state === 'clean' ? 'Köylüler evlerine döndü' : '');
     }
   }
 
@@ -401,8 +456,14 @@ export class Game {
   private saveNow(): void {
     const p = this.playerId !== null ? this.sim?.world.get(this.playerId) : undefined;
     if (!p || this.stress || p.deadTicks > 0 || this.respawnTimer > 0) return;
-    this.save = makeSave({ level: p.level, xp: p.xp ?? 0, loadout: this.loadout, inventory: this.inventory, materials: p.materials ?? this.materials, x: p.pos.x, z: p.pos.z }, this.villageLooks);
+    this.save = makeSave({ level: p.level, xp: p.xp ?? 0, loadout: this.loadout, inventory: this.inventory, materials: p.materials ?? this.materials, x: p.pos.x, z: p.pos.z }, this.villageLooks, new Date(), this.syncQuestLog(p));
     writeSave(this.save);
+  }
+
+  /** Copy the run golem's quest log into the kept one (save). */
+  private syncQuestLog(p: { quests?: QuestLog }): QuestLog {
+    if (p.quests && !this.stress) this.questLog = cloneQuestLog(p.quests);
+    return this.questLog;
   }
 
   /** Entering a village (also after a respawn there): safe-zone notice + autosave. */
@@ -411,7 +472,7 @@ export class Game {
     if (!p || this.stress || p.deadTicks > 0) return;
     const v = villageAt(this.inVillage, p.pos.x, p.pos.z, VILLAGES);
     if (v && v !== this.inVillage) {
-      this.save = makeSave({ level: p.level, xp: p.xp ?? 0, loadout: this.loadout, inventory: this.inventory, materials: p.materials ?? this.materials, x: p.pos.x, z: p.pos.z }, this.villageLooks);
+      this.save = makeSave({ level: p.level, xp: p.xp ?? 0, loadout: this.loadout, inventory: this.inventory, materials: p.materials ?? this.materials, x: p.pos.x, z: p.pos.z }, this.villageLooks, new Date(), this.syncQuestLog(p));
       writeSave(this.save);
       this.hud.showBanner(v.name, 'Köy · güvenli bölge · oyun kaydedildi');
     }
@@ -429,7 +490,77 @@ export class Game {
   private interact(): void {
     const it = this.nearInteract;
     if (!it || this.mode !== 'playing') return;
-    runInteraction(it, { openCraft: (s) => this.openStation(s) });
+    runInteraction(it, { openCraft: (s) => this.openStation(s), talk: (s) => this.openDialog(s) });
+  }
+
+  /** NPC: the run pauses (like the craft station) and the dialog opens at its start node. */
+  private openDialog(it: PlacedInteractable): void {
+    const npc = it.npc ? NPCS_BY_ID.get(it.npc) : undefined;
+    const d = npc ? DIALOGS_BY_ID.get(npc.dialog) : undefined;
+    if (this.mode !== 'playing' || !npc || !d) return;
+    this.mode = 'paused';
+    this.loop.stop();
+    this.input.enabled = false;
+    this.dispatchStop();
+    this.hud.setInteract(null);
+    this.hud.visible = false;
+    this.dialog = { npc, node: d.start };
+    this.showDialogNode();
+    this.renderOnce();
+  }
+
+  private dialogCtx() {
+    const p = this.playerId !== null ? this.sim?.world.get(this.playerId) : undefined;
+    return { log: p?.quests, mats: p?.materials ?? {} };
+  }
+
+  /** Show the current node (routing resolved); nothing to show -> close. */
+  private showDialogNode(): void {
+    const dl = this.dialog;
+    const d = dl ? DIALOGS_BY_ID.get(dl.npc.dialog) : undefined;
+    if (!dl || !d) return this.closeDialog();
+    const ctx = this.dialogCtx();
+    const r = resolveNode(d, dl.node, ctx);
+    if (!r) return this.closeDialog();
+    dl.node = r.id;
+    const choices = visibleChoices(r.node, ctx).map((c) => ({ text: c.choice.text, index: c.index }));
+    this.menus.showDialog(r.node.speaker ?? dl.npc.name, r.node.text ?? '', choices.length ? choices : [{ text: 'Kapat', index: -1 }]);
+  }
+
+  /** A choice: its actions go to the sim now (paused: no tick passes), then the next node or close. */
+  private dialogChoice(i: number): void {
+    const dl = this.dialog;
+    const d = dl ? DIALOGS_BY_ID.get(dl.npc.dialog) : undefined;
+    const c = d?.nodes[dl!.node]?.choices?.[i];
+    if (!dl || !c || !this.sim || this.playerId === null) return this.closeDialog();
+    for (const action of c.actions ?? []) {
+      const evs = this.sim.world.applyNow({ type: 'Dialog', entityId: this.playerId, npc: dl.npc.id, action });
+      this.renderer.handleEvents(evs, this.sim.world, this.playerId);
+      for (const ev of evs) this.onSimEvent(ev);
+    }
+    if (c.actions?.length) this.saveNow();
+    if (c.goto === null) return this.closeDialog();
+    dl.node = c.goto;
+    this.showDialogNode();
+  }
+
+  private closeDialog(): void {
+    this.dialog = null;
+    this.resume();
+  }
+
+  /** Game-side reactions to sim events (tick loop and dialog actions). */
+  private onSimEvent(ev: SimEvent): void {
+    if (ev.type === 'quest' && ev.id === this.playerId) {
+      this.questDirty = true;
+      const q = QUESTS_BY_ID.get(ev.quest);
+      if (!q) return;
+      if (ev.what === 'start') this.hud.showBanner('Yeni görev', q.name);
+      else if (ev.what === 'ready') this.hud.showBanner('Görev hazır', `${q.name} · ${q.turnIn ? `${NPCS_BY_ID.get(q.turnIn)?.name ?? ''} ile konuş` : ''}`);
+      else if (ev.what === 'done') this.hud.showBanner('Görev tamamlandı', q.name);
+    } else if (ev.type === 'villageState') this.changeVillage(ev.village, ev.state);
+    else if (ev.type === 'combatBlocked' && ev.id === this.playerId) this.hud.toast('Köyde savaşamazsın');
+    else if ((ev.type === 'pickup' && ev.id === this.playerId) || (ev.type === 'crafted' && ev.id === this.playerId)) this.questDirty = true;
   }
 
   /** Village craft station: the run pauses (sim stops: the golem is safe) and the craft screen opens. */
@@ -678,6 +809,7 @@ export class Game {
         this.deathTicks = 0;
       }
       if (ev.type === 'levelUp' && ev.id === this.playerId) this.hud.showBanner(`Seviye ${ev.level}`, 'Can doldu · güç arttı');
+      if (!this.stress) this.onSimEvent(ev);
       if (ev.type === 'respawn' && ev.id === this.playerId) {
         this.input.enabled = !this.stress;
         this.renderer.snapCamera(); // the screen is black: no glide across the map
@@ -714,6 +846,7 @@ export class Game {
     const th = this.stress ? performance.now() : 0;
     this.renderer.render(alpha, dt, this.playerId);
     this.updateDeathFade(alpha);
+    this.updateVillageFade(dt);
     this.updateHud(dt);
     this.renderer.updateDynRes(dt, this.settings.fps30 ? 30 : 60);
     const st = this.stress;
@@ -788,6 +921,10 @@ export class Game {
         for (const id in this.materials) if (!(id in pm)) delete this.materials[id];
       }
       this.updateInteract(p);
+      if (this.questDirty) {
+        this.questDirty = false;
+        this.hud.setQuest(questSummary(p.quests, p.materials ?? {}, (id) => NPCS_BY_ID.get(id)?.name ?? id));
+      }
       if (this.repairAt >= 0 && this.runTicks >= this.repairAt) {
         this.repairAt = -1;
         this.repairVillageNow();
@@ -797,7 +934,9 @@ export class Game {
     const d = p.dodge;
     b.set('dodge', { locked: false, cooldown: d.cooldownTicks / d.cooldownTotal, seconds: d.cooldownTicks / TICK_RATE });
     const a = p.attack;
-    b.set('attack', { locked: false, cooldown: a.cooldownTicks / a.cooldownTotal, seconds: 0 });
+    // Village safe zone without combat (5e): attack + skills faded (a press shows the warning).
+    const blocked = combatBlockedAt(this.sim!.world.safeZones, p.pos.x, p.pos.z);
+    b.set('attack', { locked: false, blocked, cooldown: a.cooldownTicks / a.cooldownTotal, seconds: 0 });
     // Four skills (skills.json order): cooldown sweep + seconds; locked below their level ("Sv N").
     for (let i = 0; i < 4; i++) {
       const s = p.skills[i];
@@ -805,7 +944,7 @@ export class Game {
       const id = SKILL_BUTTONS[i];
       if (!s || !def) b.set(id, { locked: true, cooldown: 0, seconds: 0 });
       else if (p.level < def.unlockLevel) b.set(id, { locked: true, cooldown: 0, seconds: 0, lockText: `Sv ${def.unlockLevel}` });
-      else b.set(id, { locked: false, cooldown: s.cooldownTicks / s.cooldownTotal, seconds: s.cooldownTicks / TICK_RATE });
+      else b.set(id, { locked: false, blocked, cooldown: s.cooldownTicks / s.cooldownTotal, seconds: s.cooldownTicks / TICK_RATE });
     }
   }
 
@@ -858,6 +997,9 @@ export class Game {
       case 'pause':
       case 'station':
         this.resume();
+        break;
+      case 'dialog':
+        this.closeDialog();
         break;
       case 'report':
         this.toMainMenu();

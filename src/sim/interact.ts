@@ -1,4 +1,4 @@
-import { INTERACTABLES, VILLAGES_BY_ID, type InteractableDef, type VillageDef } from './data';
+import { INTERACTABLES, NPCS, VILLAGES_BY_ID, type InteractableDef, type NpcDef, type VillageDef } from './data';
 
 /**
  * Interactions and village safe zones (5d). Pure functions over villages.json:
@@ -22,7 +22,11 @@ export function placeInteractables(defs: readonly InteractableDef[] = INTERACTAB
   return out;
 }
 
-export const PLACED = placeInteractables();
+/** NPCs as interactables (5e): "Konuş" prompt, action talk. */
+export const npcInteractables = (npcs: readonly NpcDef[] = NPCS): InteractableDef[] =>
+  npcs.map((n) => ({ id: `npc_${n.id}`, type: 'npc', village: n.village, x: n.x, z: n.z, range: n.range, action: 'talk' as const, label: 'Konuş', npc: n.id }));
+
+export const PLACED = placeInteractables([...INTERACTABLES, ...npcInteractables()]);
 
 /** Closest interactable whose range reaches (x, z), or null. */
 export function nearestInteractable(x: number, z: number, list: readonly PlacedInteractable[] = PLACED, type?: string): PlacedInteractable | null {
@@ -53,8 +57,17 @@ export interface SafeZone {
   x: number;
   z: number;
   r: number;
+  /** villages.json allowCombatInside (5e): false = a golem inside can't attack / use skills. */
+  combat: boolean;
 }
-export const safeZonesOf = (villages: readonly VillageDef[]): SafeZone[] => villages.map((v) => ({ x: v.x, z: v.z, r: v.safeRadius }));
+export const safeZonesOf = (villages: readonly VillageDef[]): SafeZone[] => villages.map((v) => ({ x: v.x, z: v.z, r: v.safeRadius, combat: v.allowCombatInside ?? false }));
+
+/** Golem inside a safe zone that forbids combat (5e). */
+export function combatBlockedAt(zones: readonly SafeZone[], x: number, z: number): boolean {
+  if (zones.length === 0) return false;
+  const i = zoneAt(zones, x, z);
+  return i >= 0 && !zones[i].combat;
+}
 
 /** Index of the zone containing (x, z) (pad widens it), or -1. */
 export function zoneAt(zones: readonly SafeZone[], x: number, z: number, pad = 0): number {
