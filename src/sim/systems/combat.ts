@@ -158,6 +158,11 @@ export function attackSystem(world: World): void {
     if (a.windupTicks <= 0) continue;
     a.windupTicks--;
     if (a.windupTicks > 0) continue;
+    // Swing started outside, golem stepped into a no-combat zone meanwhile (5f): no strike.
+    if (e.kind === 'player' && combatBlockedAt(world.safeZones, e.pos.x, e.pos.z)) {
+      world.events.push({ type: 'combatBlocked', id: e.id });
+      continue;
+    }
 
     world.events.push({ type: 'strike', id: e.id });
     if (a.kind === 'ranged' && a.projectile) {

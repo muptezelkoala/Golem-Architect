@@ -73,6 +73,19 @@ export function collisionSystem(world: World): void {
         }
       }
     }
+    // NPC bodies (5f): only golems are pushed out (enemies walk through, as before).
+    if (e.kind === 'player') {
+      for (const b of world.npcBlockers) {
+        const dx = x - b.x, dz = z - b.z;
+        const min = b.r + rs;
+        const d2 = dx * dx + dz * dz;
+        if (d2 >= min * min) continue;
+        const d = Math.sqrt(d2);
+        // dead centre: push along +x (deterministic)
+        x = d > 1e-6 ? b.x + (dx / d) * min : b.x + min;
+        z = d > 1e-6 ? b.z + (dz / d) * min : b.z;
+      }
+    }
     e.pos.x = quantize(x);
     e.pos.z = quantize(z);
     if (safe) {

@@ -14,7 +14,7 @@ import { movementSystem, separationSystem } from './systems/movement';
 import { pickupSystem, type Pickup } from './systems/loot';
 import { StaticGrid } from './collision';
 import { craft } from './craft';
-import { nearestInteractable, type PlacedInteractable, type SafeZone } from './interact';
+import { nearestInteractable, type Blocker, type PlacedInteractable, type SafeZone } from './interact';
 import { applyDialogAction, questSystem } from './quests';
 import type { StaticColliders } from '../world/colliders';
 
@@ -112,6 +112,8 @@ export class World {
   /** Village safe zones (5d): enemies stay out and never target a golem inside. Config like the colliders: set by the game, not serialized. */
   safeZones: SafeZone[] = [];
   /** Interactables with world positions (5d): the craft command needs a station in reach. */
+  /** Golem-only static circles (5f: NPC bodies). */
+  npcBlockers: Blocker[] = [];
   interactables: PlacedInteractable[] = [];
 
   /** Camps sleep while no golem is near (step 3b). Off = every camp always simulates (tests). */

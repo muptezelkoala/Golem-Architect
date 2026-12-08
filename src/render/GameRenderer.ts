@@ -1,4 +1,5 @@
 import { NpcViews } from './NpcViews';
+import { ZoneRing } from './ZoneRing';
 import * as THREE from 'three';
 import { Pickups } from './Pickups';
 import { QUALITY_PROFILES, type Quality } from '../settings/Settings';
@@ -33,6 +34,8 @@ export class GameRenderer {
   readonly renderer: THREE.WebGLRenderer;
   /** Village NPCs (5e): static baked models. */
   readonly npcs = new NpcViews();
+  /** Safe-zone borders (5f): one mesh per village, shown near the edge. */
+  readonly zoneRings = new ZoneRing();
   readonly scene = new THREE.Scene();
   readonly iso = new IsoCamera();
   readonly views: EntityViews;
@@ -72,7 +75,7 @@ export class GameRenderer {
     this.scene.add(this.hemi, this.sun, this.sun.target);
 
     this.fx = { add: new ParticlePool(1200, true), norm: new ParticlePool(900, false), level: 1, focus: new THREE.Vector3() };
-    this.scene.add(this.fx.add.points, this.fx.norm.points, this.telegraphs.group, this.shockwaves.group, this.pickups.mesh, this.npcs.group);
+    this.scene.add(this.fx.add.points, this.fx.norm.points, this.telegraphs.group, this.shockwaves.group, this.pickups.mesh, this.npcs.group, this.zoneRings.group);
     this.views = new EntityViews(this.scene, this.fx);
     this.numbers = new DamageNumbers(container);
 
@@ -433,7 +436,10 @@ export class GameRenderer {
     this.pickups.update(dt);
     this.shockwaves.update(dt);
     this.env?.update(dt);
-    if (focusId !== null && this.views.positionOf(focusId, alpha, this.tmp)) this.env?.chunks.update(this.tmp.x, this.tmp.z);
+    if (focusId !== null && this.views.positionOf(focusId, alpha, this.tmp)) {
+      this.env?.chunks.update(this.tmp.x, this.tmp.z);
+      this.zoneRings.update(this.tmp.x, this.tmp.z);
+    }
     cloudUniforms.uCloudTime.value += dt;
     windUniforms.uWindTime.value += dt;
     waterUniforms.uWaterTime.value += dt;
@@ -505,6 +511,15 @@ export class GameRenderer {
     this.flushResize();
     this.showroom.update(dt);
     this.renderer.render(this.showroom.scene, this.showroom.camera);
+  }
+
+  /** Screen pixel of a world point (5f: NPC markers). False when behind / outside the view. */
+  screenOf(x: number, y: number, z: number, out: { x: number; y: number }): boolean {
+    this.tmp.set(x, y, z).project(this.iso.camera);
+    if (this.tmp.z > 1 || Math.abs(this.tmp.x) > 1.05 || Math.abs(this.tmp.y) > 1.05) return false;
+    out.x = (this.tmp.x * 0.5 + 0.5) * this.container.clientWidth;
+    out.y = (-this.tmp.y * 0.5 + 0.5) * this.container.clientHeight;
+    return true;
   }
 
   /** World position of an entity this frame (for HUD anchoring). */

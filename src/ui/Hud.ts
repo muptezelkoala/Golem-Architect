@@ -36,6 +36,7 @@ export class Hud {
          <div id="quest" hidden></div>
          <div id="stats"></div>
          <div id="toast"></div>
+         <div id="npc-mark" hidden></div>
          <div id="banner"></div>
          <button id="btn-interact" hidden></button>
          <div id="stress" class="hidden"></div>
@@ -75,6 +76,28 @@ export class Hud {
     const el = this.root.querySelector<HTMLElement>('#quest')!;
     el.hidden = !text;
     el.textContent = text ?? '';
+  }
+
+  private markShown = '';
+  private markX = -1;
+  private markY = -1;
+
+  /** NPC quest marker (5f, "!" / "?"): DOM only, moved with a transform; null hides it. */
+  setMarker(kind: string | null, x = 0, y = 0): void {
+    const el = this.root.querySelector<HTMLElement>('#npc-mark')!;
+    const k = kind ?? '';
+    if (k !== this.markShown) {
+      this.markShown = k;
+      el.hidden = !kind;
+      el.textContent = k;
+      el.classList.toggle('turnin', kind === '?');
+    }
+    if (!kind) return;
+    const rx = Math.round(x), ry = Math.round(y);
+    if (rx === this.markX && ry === this.markY) return;
+    this.markX = rx;
+    this.markY = ry;
+    el.style.transform = `translate(${rx}px, ${ry}px) translate(-50%, -100%)`;
   }
 
   /** Short warning near the bottom (1.4 s); repeats while shown are ignored. */

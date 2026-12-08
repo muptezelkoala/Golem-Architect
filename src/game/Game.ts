@@ -11,10 +11,11 @@ import type { Command } from '../sim/commands';
 import { TICK_RATE } from '../sim/constants';
 import { deathRespawnAt, DEFAULT_LOADOUT, LIMBS, LIMBS_BY_ID, MATERIALS, SKILLS, SKILLS_BY_ID, SLOTS, TERRAIN, VILLAGES, VILLAGES_BY_ID, WORLD, xpToNext, DIALOGS_BY_ID, NPCS, NPCS_BY_ID, QUESTS_BY_ID, type Loadout, type NpcDef, type VillageDef } from '../sim/data';
 import { loadSave, makeSave, villageStates, writeSave, type SaveData } from '../save/save';
-import { cloneQuestLog, newQuestLog, questSummary, type QuestLog } from '../sim/quests';
+import { cloneQuestLog, newQuestLog, npcMarker, questList, questSummary, type NpcMarker, type QuestLog } from '../sim/quests';
 import { resolveNode, visibleChoices } from '../sim/dialog';
 import type { SimEvent } from '../sim/events';
-import { combatBlockedAt, nearestInteractable, PLACED, runInteraction, safeZonesOf, villageAt, type PlacedInteractable } from '../sim/interact';
+import { VillageFade, type FadeReport } from './villageFade';
+import { combatBlockedAt, nearestInteractable, npcBlockers, PLACED, runInteraction, safeZonesOf, villageAt, type PlacedInteractable } from '../sim/interact';
 import type { EntityId } from '../sim/entity';
 import { Simulation } from '../sim/Simulation';
 import { World } from '../sim/World';
@@ -95,9 +96,12 @@ export class Game {
   /** HUD quest line needs recomputing (quest / material events). */
   private questDirty = true;
   /** Village look change behind a black fade (5e): seconds since start, swap done, measurements. */
-  private vfade: { t: number; id: string; state: VillageState; swapped: boolean; maxFrameMs: number } | null = null;
+  private vfade: { id: string; state: VillageState; fade: VillageFade } | null = null;
   /** Last village swap: ms of the decor switch call and the longest frame of the fade (dev state). */
-  private lastSwap: { swapMs: number; maxFrameMs: number } | null = null;
+  private lastSwap: FadeReport | null = null;
+  /** Quest marker per NPC (5f), recomputed on quest / material changes. */
+  private npcMarks = new Map<string, NpcMarker>();
+  private readonly markPt = { x: 0, y: 0 };
   /** Interactable in reach (prompt shown), null when none. */
   private nearInteract: PlacedInteractable | null = null;
   /** The loaded world layout before the village look is applied. */
@@ -178,6 +182,10 @@ export class Game {
       onStationClose: () => this.resume(),
       onDialogChoice: (i) => (i < 0 ? this.closeDialog() : this.dialogChoice(i)),
       onDialogClose: () => this.closeDialog(),
+      questData: () => {
+        const p = this.playerId !== null && this.mode !== 'menu' ? this.sim?.world.get(this.playerId) : undefined;
+        return p?.quests ? questList(p.quests, p.materials ?? {}) : questList(this.questLog, this.materials);
+      },
       golemLevel: () => this.progress.level,
       onScreen: (s) => this.onScreen(s),
     });
@@ -211,7 +219,7 @@ export class Game {
               enemies++;
               enemyEdge = Math.min(enemyEdge, Math.hypot(e.pos.x - v.x, e.pos.z - v.z) - e.radius);
             }
-          return { x: p?.pos.x, z: p?.pos.z, hp: p?.hp, mode: this.mode, input: this.input.enabled, near: this.nearInteract?.id ?? null, zones: this.sim?.world.safeZones.length, looks: this.villageLooks, enemies, enemyEdge: Math.round(enemyEdge * 100) / 100, safeRadius: v.safeRadius, quests: p?.quests, mats: p?.materials, lastSwap: this.lastSwap, draws: this.renderer.drawCalls };
+          return { x: p?.pos.x, z: p?.pos.z, hp: p?.hp, mode: this.mode, input: this.input.enabled, near: this.nearInteract?.id ?? null, zones: this.sim?.world.safeZones.length, looks: this.villageLooks, enemies, enemyEdge: Math.round(enemyEdge * 100) / 100, safeRadius: v.safeRadius, quests: p?.quests, mats: p?.materials, lastSwap: this.lastSwap, draws: this.renderer.drawCalls, rings: this.renderer.zoneRings.shown, marks: Object.fromEntries(this.npcMarks), menu: this.menus.current };
         },
       };
     this.root.appendChild(document.getElementById('menus')!); // keep menus above canvas + HUD
@@ -319,6 +327,7 @@ export class Game {
       this.sim = new Simulation(world);
       this.renderer.setTheme(WORLD.theme, layout);
       this.renderer.npcs.set(NPCS); // village NPCs (5e), every world (the stress route starts in the village)
+      this.renderer.zoneRings.set(world.safeZones); // 5f: border rings of the zones this world uses
       this.stress = stress
         ? { driver: new StressDriver(p.id), metrics: new StressMetrics(this.settings.fps30 ? STRESS.hitchMsCapped : STRESS.hitchMs, spikeMsFor(this.settings.fps30 ? 30 : 60)), uiAcc: 0 }
         : null;
@@ -360,6 +369,7 @@ export class Game {
       const p = world.spawnPlayer(this.loadout, at.x, at.z, 0, this.progress, this.inventory, this.materials);
       this.inVillage = villageAt(null, p.pos.x, p.pos.z, VILLAGES); // starting inside is not an "entry"
       world.safeZones = safeZonesOf(VILLAGES);
+      world.npcBlockers = npcBlockers();
       world.interactables = PLACED;
       p.quests = cloneQuestLog(this.questLog);
       this.questDirty = true;
@@ -391,35 +401,26 @@ export class Game {
       this.save = { ...this.save, world: { ...this.save.world, villages: { ...this.save.world.villages, [id]: state } } };
       writeSave(this.save);
     }
-    if (this.sim && this.baseLayout && !this.stress && id === VILLAGES[0].id) this.vfade = { t: 0, id, state, swapped: false, maxFrameMs: 0 };
+    if (this.sim && this.baseLayout && !this.stress && id === VILLAGES[0].id) this.vfade = { id, state, fade: new VillageFade() };
   }
 
-  private static readonly FADE_OUT = 0.25;
-  private static readonly FADE_IN = 0.35;
-
-  /** Drives the village fade from the frame loop (real time). */
-  private updateVillageFade(dt: number): void {
+  /** Drives the village fade from the frame loop (real time; order and timing in villageFade.ts). */
+  private updateVillageFade(): void {
     const f = this.vfade;
     if (!f) return;
-    f.t += dt;
-    if (f.swapped) f.maxFrameMs = Math.max(f.maxFrameMs, dt * 1000);
-    if (!f.swapped && f.t >= Game.FADE_OUT) {
-      this.hud.setFade(1, 0);
+    const fr = f.fade.frame(performance.now());
+    this.hud.setFade(fr.black, 0);
+    if (fr.swap) {
       const t0 = performance.now();
       const layout = applyVillageState(this.baseLayout!, f.state);
       this.sim!.world.setColliders(layout.colliders);
       this.renderer.setTheme(WORLD.theme, layout);
       this.renderer.warmup();
-      f.swapped = true;
-      f.t = Game.FADE_OUT;
-      this.lastSwap = { swapMs: Math.round(performance.now() - t0), maxFrameMs: 0 };
-      return;
+      f.fade.swapped(performance.now() - t0);
     }
-    const black = f.swapped ? Math.max(0, 1 - (f.t - Game.FADE_OUT) / Game.FADE_IN) : Math.min(1, f.t / Game.FADE_OUT);
-    this.hud.setFade(black * black * (3 - 2 * black), 0);
-    if (f.swapped && black <= 0) {
-      this.lastSwap = { swapMs: this.lastSwap?.swapMs ?? 0, maxFrameMs: Math.round(f.maxFrameMs) };
-      if (import.meta.env.DEV) console.info(`[village] swap ${this.lastSwap.swapMs} ms, longest frame during fade-in ${this.lastSwap.maxFrameMs} ms`);
+    if (fr.done) {
+      this.lastSwap = f.fade.report;
+      if (import.meta.env.DEV) console.info('[village] fade', JSON.stringify(this.lastSwap));
       this.vfade = null;
       const v = VILLAGES_BY_ID.get(f.id);
       this.hud.showBanner(`${v?.name ?? 'Köy'} ${f.state === 'clean' ? 'onarıldı' : 'harap'}`, f.state === 'clean' ? 'Köylüler evlerine döndü' : '');
@@ -458,6 +459,24 @@ export class Game {
     if (!p || this.stress || p.deadTicks > 0 || this.respawnTimer > 0) return;
     this.save = makeSave({ level: p.level, xp: p.xp ?? 0, loadout: this.loadout, inventory: this.inventory, materials: p.materials ?? this.materials, x: p.pos.x, z: p.pos.z }, this.villageLooks, new Date(), this.syncQuestLog(p));
     writeSave(this.save);
+  }
+
+  /** NPC marker (5f): the nearest NPC with a marker, within 18 u and on screen (one DOM element). */
+  private updateMarkers(px: number, pz: number): void {
+    let best: NpcDef | null = null, bestD = 18 * 18, kind: NpcMarker = null;
+    for (const n of NPCS) {
+      const k = this.npcMarks.get(n.id);
+      const v = VILLAGES_BY_ID.get(n.village);
+      if (!k || !v) continue;
+      const dx = v.x + n.x - px, dz = v.z + n.z - pz, d2 = dx * dx + dz * dz;
+      if (d2 < bestD) (best = n), (bestD = d2), (kind = k);
+    }
+    if (best) {
+      const v = VILLAGES_BY_ID.get(best.village)!;
+      const x = v.x + best.x, z = v.z + best.z;
+      if (this.renderer.screenOf(x, TERRAIN.heightAt(x, z) + 2.1, z, this.markPt)) return this.hud.setMarker(kind, this.markPt.x, this.markPt.y);
+    }
+    this.hud.setMarker(null);
   }
 
   /** Copy the run golem's quest log into the kept one (save). */
@@ -846,7 +865,7 @@ export class Game {
     const th = this.stress ? performance.now() : 0;
     this.renderer.render(alpha, dt, this.playerId);
     this.updateDeathFade(alpha);
-    this.updateVillageFade(dt);
+    this.updateVillageFade();
     this.updateHud(dt);
     this.renderer.updateDynRes(dt, this.settings.fps30 ? 30 : 60);
     const st = this.stress;
@@ -924,7 +943,9 @@ export class Game {
       if (this.questDirty) {
         this.questDirty = false;
         this.hud.setQuest(questSummary(p.quests, p.materials ?? {}, (id) => NPCS_BY_ID.get(id)?.name ?? id));
+        for (const n of NPCS) this.npcMarks.set(n.id, npcMarker(n.id, p.quests, p.materials ?? {}));
       }
+      this.updateMarkers(p.pos.x, p.pos.z);
       if (this.repairAt >= 0 && this.runTicks >= this.repairAt) {
         this.repairAt = -1;
         this.repairVillageNow();

@@ -30,6 +30,17 @@ export class CraftPanel {
     readonly where: 'station' | 'menu' = 'menu',
   ) {}
 
+  /** Panel opened again (5f): the last "crafted" note belongs to the previous visit. */
+  open(): void {
+    this.note = '';
+    this.render();
+  }
+
+  /** Last note shown (tests). */
+  get lastNote(): string {
+    return this.note;
+  }
+
   render(): void {
     const full = this.inv.length >= LOOT.inventoryCapacity;
     const recipes = RECIPES.filter((r) => {

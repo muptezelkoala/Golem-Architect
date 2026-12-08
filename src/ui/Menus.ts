@@ -1,10 +1,11 @@
+import type { QuestView } from '../sim/quests';
 import { computeStats, levelBonus, LIMBS_BY_ID, LOOT, SLOTS, type Loadout, type SlotId } from '../sim/data';
 import { equipFromInventory, previewEquip, type Materials } from '../sim/inventory';
 import type { Quality, Settings } from '../settings/Settings';
 import { CraftPanel, materialChips } from './CraftPanel';
 import { limbCard, SLOT_NAMES, SLOT_SHORT, STAT_LABELS } from './limbCard';
 
-export type Screen = 'loading' | 'main' | 'golem' | 'settings' | 'screeninfo' | 'pause' | 'report' | 'station' | 'dialog' | 'none';
+export type Screen = 'loading' | 'main' | 'golem' | 'settings' | 'screeninfo' | 'pause' | 'report' | 'station' | 'dialog' | 'quests' | 'none';
 
 export interface MenuCallbacks {
   onPlay(): void;
@@ -32,6 +33,8 @@ export interface MenuCallbacks {
   /** Dialog (5e): choice `i` of the shown node picked / dialog closed. */
   onDialogChoice(i: number): void;
   onDialogClose(): void;
+  /** Quests screen data (5f): the run golem's log in a run, the saved one from the main menu. */
+  questData(): { active: QuestView[]; done: QuestView[] };
   /** Golem level (stat sheet: level bonus share). */
   golemLevel(): number;
   onScreen(s: Screen): void;
@@ -80,6 +83,7 @@ export class Menus {
             <p class="sub">Golemini inşa et. Savaş. Güçlen.</p>
             <button class="big" data-act="play">Oyna</button>
             <button class="big alt" data-act="golem">Golem</button>
+            <button class="big alt" data-act="quests">Görevler</button>
             <button class="big alt" data-act="settings">Ayarlar</button>
             <button class="big alt stress-btn" data-act="stress">Stres Testi (geçici)</button>
             <p class="ver">v${__APP_VERSION__} · ${__BUILD_ID__}</p>
@@ -120,6 +124,13 @@ export class Menus {
             <div class="head"><button class="icon-btn" data-act="dialog-close">‹</button><h2 class="dlg-speaker"></h2></div>
             <p class="dlg-text"></p>
             <div class="dlg-choices"></div>
+          </div>
+        </div>
+
+        <div class="screen center" data-screen="quests">
+          <div class="panel quests-panel">
+            <div class="head"><button class="icon-btn" data-act="back">‹</button><h2>Görevler</h2></div>
+            <div class="quest-list"></div>
           </div>
         </div>
 
@@ -173,6 +184,7 @@ export class Menus {
           <div class="panel">
             <h2>Duraklatıldı</h2>
             <button class="big" data-act="resume">Devam Et</button>
+            <button class="big alt" data-act="quests">Görevler</button>
             <button class="big alt" data-act="settings">Ayarlar</button>
             <button class="big alt" data-act="main">Ana Menü</button>
           </div>
@@ -223,6 +235,10 @@ export class Menus {
       b.addEventListener('click', () => this.golemTab(b.dataset.tab as 'golem' | 'craft')),
     );
     on('settings', () => this.push('settings'));
+    on('quests', () => {
+      this.renderQuests(cb.questData());
+      this.push('quests');
+    });
     on('back', () => this.goBack());
     on('edit-ui', () => cb.onEditLayout());
     on('resume', () => cb.onResume());
@@ -331,6 +347,20 @@ export class Menus {
     this.back.push(from);
   }
 
+  /** Quests screen (5f): active quests with objective progress, then done ones. */
+  renderQuests(d: { active: QuestView[]; done: QuestView[] }): void {
+    const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const card = (q: QuestView) => `
+      <div class="quest-card ${q.status}">
+        <div class="q-name">${esc(q.name)}<span class="q-state">${q.status === 'done' ? 'Tamamlandı' : q.status === 'ready' ? 'Teslim edilebilir' : 'Aktif'}</span></div>
+        <p class="q-desc">${esc(q.desc)}</p>
+        ${q.objectives.map((o) => `<div class="q-obj ${o.done ? 'ok' : ''}"><span>${esc(o.label)}</span><b>${o.have}/${o.need}</b></div>`).join('')}
+      </div>`;
+    this.root.querySelector('.quest-list')!.innerHTML =
+      (d.active.length ? `<h3>Aktif</h3>${d.active.map(card).join('')}` : '<p class="sub small">Aktif görev yok. Köydeki "!" işaretli kişiyle konuş.</p>') +
+      (d.done.length ? `<h3>Tamamlanan</h3>${d.done.map(card).join('')}` : '');
+  }
+
   /** Returns false when there is no previous screen. */
   goBack(): boolean {
     const prev = this.back.pop();
@@ -373,7 +403,7 @@ export class Menus {
   openStation(title: string, sub: string): void {
     this.root.querySelector('[data-screen="station"] h2')!.textContent = title;
     this.root.querySelector('[data-screen="station"] .station-sub')!.textContent = sub;
-    this.stationCraft.render();
+    this.stationCraft.open();
     this.show('station');
     this.root.querySelector('[data-screen="station"] .side-panel')!.scrollTop = 0;
   }
@@ -382,7 +412,7 @@ export class Menus {
     this.root.querySelectorAll<HTMLButtonElement>('.golem-tabs [data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
     this.root.querySelector<HTMLElement>('.tab-golem')!.hidden = tab !== 'golem';
     this.root.querySelector<HTMLElement>('.tab-craft')!.hidden = tab !== 'craft';
-    if (tab === 'craft') this.craft.render();
+    if (tab === 'craft') this.craft.open();
     else this.renderSlots();
     this.root.querySelector('[data-screen="golem"] .side-panel')!.scrollTop = 0;
   }

@@ -62,6 +62,18 @@ export interface SafeZone {
 }
 export const safeZonesOf = (villages: readonly VillageDef[]): SafeZone[] => villages.map((v) => ({ x: v.x, z: v.z, r: v.safeRadius, combat: v.allowCombatInside ?? false }));
 
+/** Static circle that blocks golems only (5f: NPC bodies). */
+export interface Blocker {
+  x: number;
+  z: number;
+  r: number;
+}
+export const npcBlockers = (npcs: readonly NpcDef[] = NPCS): Blocker[] =>
+  npcs.flatMap((n) => {
+    const v = VILLAGES_BY_ID.get(n.village);
+    return v && (n.radius ?? 0) > 0 ? [{ x: v.x + n.x, z: v.z + n.z, r: n.radius! }] : [];
+  });
+
 /** Golem inside a safe zone that forbids combat (5e). */
 export function combatBlockedAt(zones: readonly SafeZone[], x: number, z: number): boolean {
   if (zones.length === 0) return false;

@@ -347,6 +347,8 @@ export interface NpcDef {
   range: number;
   /** Existing character model shown in a static pose. */
   visual: string;
+  /** Body circle the golem can't walk through (5f; enemies ignore it). */
+  radius?: number;
 }
 export const NPCS = ((villagesJson as unknown as { npcs?: NpcDef[] }).npcs ?? []) as NpcDef[];
 export const NPCS_BY_ID = new Map(NPCS.map((n) => [n.id, n]));

@@ -1,4 +1,4 @@
-import { LEVELS, LIMBS_BY_ID, MATERIALS_BY_ID, QUESTS_BY_ID, VILLAGES_BY_ID, type DialogAction, type Objective, type QuestDef } from './data';
+import { LEVELS, LIMBS_BY_ID, MATERIALS_BY_ID, QUESTS, QUESTS_BY_ID, VILLAGES_BY_ID, type DialogAction, type Objective, type QuestDef } from './data';
 import type { Entity } from './entity';
 import { addMaterial, type Materials } from './inventory';
 import { addXp } from './systems/xp';
@@ -219,3 +219,91 @@ export function questSummary(log: QuestLog | undefined, mats: Readonly<Materials
 
 /** Plain copy of a quest log (save). */
 export const cloneQuestLog = (l: QuestLog): QuestLog => ({ q: Object.fromEntries(Object.entries(l.q).map(([k, v]) => [k, { s: v.s, p: [...v.p] }])), flags: [...l.flags] });
+
+/** Quest that leads to `id` (its `next`), undefined for a chain start. */
+const prevOf = (id: string): QuestDef | undefined => QUESTS.find((q) => q.next === id);
+
+/** Can `id` be offered now: not started and the quest before it in its chain is done. */
+export function questAvailable(log: QuestLog | undefined, id: string): boolean {
+  if (questStatus(log, id) !== 'none') return false;
+  const prev = prevOf(id);
+  return !prev || questStatus(log, prev.id) === 'done';
+}
+
+export type NpcMarker = '!' | '?' | null;
+
+/**
+ * Marker over an NPC (5f): '?' when something can be handed in (a ready quest
+ * it takes, or materials for its open delivery), else '!' when it has a quest to
+ * give, else none.
+ */
+export function npcMarker(npc: string, log: QuestLog | undefined, mats: Readonly<Materials>): NpcMarker {
+  let give = false;
+  for (const q of QUESTS) {
+    if (q.turnIn === npc && log?.q[q.id]?.s === 'active' && (questStatus(log, q.id, mats) === 'ready' || canDeliver(log, q.id, mats))) return '?';
+    if (q.giver === npc && questAvailable(log, q.id)) give = true;
+  }
+  return give ? '!' : null;
+}
+
+export interface QuestObjectiveView {
+  label: string;
+  have: number;
+  need: number;
+  done: boolean;
+}
+export interface QuestView {
+  id: string;
+  name: string;
+  desc: string;
+  status: QuestStatus;
+  /** NPC to talk to (turn-in), null when none. */
+  turnIn: string | null;
+  objectives: QuestObjectiveView[];
+}
+
+/** Label of one objective ("Yaratık öldür", "Tahta teslim et"...). */
+function objectiveLabel(o: Objective): string {
+  if (o.label) return o.label;
+  switch (o.type) {
+    case 'kill':
+      return o.enemy ? `${o.enemy} öldür` : 'Yaratık öldür';
+    case 'collect':
+      return `${MATERIALS_BY_ID.get(o.material)?.name ?? o.material} topla`;
+    case 'deliver':
+      return 'Teslim et';
+    case 'craft':
+      return o.limb ? `${LIMBS_BY_ID.get(o.limb)?.name ?? o.limb} üret` : 'Uzuv üret';
+    case 'reach':
+      return 'Hedefe git';
+  }
+}
+
+/**
+ * Quests screen data (5f): active quests (log order) with each objective's
+ * progress, then done ones. Deliveries list each material (carried / needed).
+ */
+export function questList(log: QuestLog | undefined, mats: Readonly<Materials>): { active: QuestView[]; done: QuestView[] } {
+  const active: QuestView[] = [], done: QuestView[] = [];
+  for (const id in log?.q ?? {}) {
+    const def = QUESTS_BY_ID.get(id);
+    const e = log!.q[id];
+    if (!def) continue;
+    const status = questStatus(log, id, mats);
+    const objectives: QuestObjectiveView[] = [];
+    def.objectives.forEach((o, i) => {
+      const p = e.p[i] ?? 0;
+      if (o.type === 'deliver' && !(p > 0) && e.s !== 'done') {
+        for (const [m, n] of Object.entries(o.materials)) {
+          const have = Math.min(mats[m] ?? 0, n);
+          objectives.push({ label: `${MATERIALS_BY_ID.get(m)?.name ?? m} (teslim)`, have, need: n, done: have >= n });
+        }
+        return;
+      }
+      const [have, need] = e.s === 'done' ? (o.type === 'kill' || o.type === 'craft' || o.type === 'collect' ? [o.count, o.count] : [1, 1]) : objectiveProgress(o, p, mats);
+      objectives.push({ label: objectiveLabel(o), have, need, done: have >= need });
+    });
+    (e.s === 'done' ? done : active).push({ id, name: def.name, desc: def.desc, status, turnIn: def.turnIn, objectives });
+  }
+  return { active, done };
+}

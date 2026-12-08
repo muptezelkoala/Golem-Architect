@@ -1,5 +1,5 @@
 {
-  "_doc": "Köyler (5d). Her köy: merkez (world.json village ile aynı), güvenli bölge yarıçapı (düşman girmez, içerideki golemi hedef almaz), çıkış payı (bildirim tekrar etmesin), varsayılan durum (kayıtta yoksa). interactables: etkileşilebilir nesneler; x/z köy merkezine göre, range: golem merkezinden etkileşim menzili, action: Game'deki eylem (openCraft = oyun içi Atölye). İstasyonun görünümü village.json'daki aynı konumlu dekor (mevcut model). allowCombatInside: false ise golem bölge içindeyken saldırı/skill kullanamaz (5e). npcs (5e): id, ad, köy, köye göre konum, rot (derece, 0 = +z'ye bakar), dialog (dialogs.json id), range (Konuş menzili), visual (mevcut karakter modeli, statik pozda).",
+  "_doc": "Köyler (5d). Her köy: merkez (world.json village ile aynı), güvenli bölge yarıçapı (düşman girmez, içerideki golemi hedef almaz), çıkış payı (bildirim tekrar etmesin), varsayılan durum (kayıtta yoksa). interactables: etkileşilebilir nesneler; x/z köy merkezine göre, range: golem merkezinden etkileşim menzili, action: Game'deki eylem (openCraft = oyun içi Atölye). İstasyonun görünümü village.json'daki aynı konumlu dekor (mevcut model). allowCombatInside: false ise golem bölge içindeyken saldırı/skill kullanamaz (5e). npcs (5e): id, ad, köy, köye göre konum, rot (derece, 0 = +z'ye bakar), dialog (dialogs.json id), range (Konuş menzili), visual (mevcut karakter modeli, statik pozda), radius (5f: golemin geçemediği daire; düşmanlar etkilenmez).",
   "villages": [
     {
       "id": "start",
@@ -34,7 +34,7 @@
       "rot": 40,
       "dialog": "elder",
       "range": 3,
-      "visual": "enemy_mage_lo"
+      "visual": "enemy_mage_lo", "radius": 0.45
     }
   ]
 }

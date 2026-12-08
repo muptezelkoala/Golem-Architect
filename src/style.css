@@ -252,6 +252,31 @@ button { font: inherit; color: inherit; }
 }
 #toast.show { animation: toast 1.4s ease forwards; }
 @keyframes toast { 0% { opacity: 0; } 12% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
+/* Quests screen (5f). */
+.quests-panel { width: min(620px, 92vw); }
+.quest-list h3 { margin: 10px 0 6px; }
+.quest-card { background: rgba(255, 255, 255, 0.06); border-radius: 12px; padding: 10px 14px; margin-bottom: 8px; }
+.quest-card.done { opacity: 0.6; }
+.q-name { font-weight: 700; font-size: 19px; display: flex; justify-content: space-between; gap: 10px; }
+.q-state { font-size: 13px; font-weight: 600; opacity: 0.8; }
+.quest-card.ready .q-state { color: #bfe8ff; opacity: 1; }
+.q-desc { margin: 4px 0 6px; font-size: 15px; opacity: 0.85; }
+.q-obj { display: flex; justify-content: space-between; font-size: 15px; padding: 2px 0; }
+.q-obj.ok { color: #a8e6a0; }
+/* NPC quest marker (5f): "!" gives a quest, "?" takes one in. */
+#npc-mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  font: 900 44px/1 Georgia, serif;
+  color: #ffd25a;
+  text-shadow: 0 2px 0 #7a4a10, 0 0 10px rgba(255, 220, 120, 0.8);
+  animation: npcmark 1.2s ease-in-out infinite alternate;
+}
+#npc-mark.turnin { color: #bfe8ff; text-shadow: 0 2px 0 #2a5a80, 0 0 10px rgba(160, 220, 255, 0.8); }
+#npc-mark[hidden] { display: none; }
+@keyframes npcmark { from { translate: 0 0; } to { translate: 0 -8px; } }
 .act.blocked { filter: grayscale(1) brightness(0.6); opacity: 0.35; }
 #btn-interact .key { color: #ffcf7a; margin-right: 10px; font-size: 18px; vertical-align: 3px; }
 @keyframes interact-pulse { 50% { border-color: #fff0c8; } }
