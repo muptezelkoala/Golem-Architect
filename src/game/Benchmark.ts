@@ -45,6 +45,8 @@ export interface BenchmarkRun {
   frameMs: { median: number; max: number };
   avgTriangles: number;
   avgDrawCalls: number;
+  /** 5g: enemies projected into the view per frame (are they really drawn); absent in older JSON. */
+  enemiesInView?: { avg: number; max: number };
   /** Frames longer than `thresholds.slowFrameMs` while chunks were loading. */
   slowFramesDuringChunkLoad: number;
   hitches: number;
@@ -82,6 +84,8 @@ export interface BenchMedian {
   maxFrameMs: number;
   avgTriangles: number;
   avgDrawCalls: number;
+  /** 5g: median of the runs' average enemies projected into the view. */
+  avgEnemiesInView: number;
   slowFramesDuringChunkLoad: number;
   clearedFrames: number;
   resizes: number;
@@ -170,6 +174,7 @@ export function buildRun(a: {
     frameMs: { median: r2(m.medianFrameMs), max: r1(m.maxFrameMs) },
     avgTriangles: Math.round(m.avgTriangles),
     avgDrawCalls: r1(m.avgDrawCalls),
+    enemiesInView: { avg: r1(m.avgEnemiesInView), max: m.maxEnemiesInView },
     slowFramesDuringChunkLoad: m.slowFramesDuringChunkLoad,
     hitches: m.hitches,
     avgResolutionScale: r2(m.avgResolutionScale),
@@ -266,6 +271,7 @@ export function buildSeries(a: {
       maxFrameMs: med((r) => r.frameMs.max),
       avgTriangles: Math.round(median(a.runs.map((r) => r.avgTriangles))),
       avgDrawCalls: med((r) => r.avgDrawCalls),
+      avgEnemiesInView: med((r) => r.enemiesInView?.avg ?? 0),
       slowFramesDuringChunkLoad: med((r) => r.slowFramesDuringChunkLoad),
       clearedFrames: med((r) => r.clearedFrames),
       resizes: med((r) => r.resizeSummary.count),
@@ -304,6 +310,7 @@ export function resultTable(s: BenchmarkSeries): string {
     ['Chunk yüklerken > 50 ms', (r) => String(r.slowFramesDuringChunkLoad), String(s.median.slowFramesDuringChunkLoad)],
     ['Ort. üçgen (k)', (r) => (r.avgTriangles / 1000).toFixed(0), (s.median.avgTriangles / 1000).toFixed(0)],
     ['Ort. draw call', (r) => String(r.avgDrawCalls), String(s.median.avgDrawCalls)],
+    ['Kadrajda düşman (ort / en çok)', (r) => `${r.enemiesInView?.avg ?? '–'} / ${r.enemiesInView?.max ?? '–'}`, String(s.median.avgEnemiesInView)],
     ['Ort. ölçek', (r) => String(r.avgResolutionScale), ''],
     ['Canvas', (r) => `${r.viewport.canvas[0]}×${r.viewport.canvas[1]}`, ''],
     ['Tam ekran', (r) => (r.viewport.fullscreen ? 'evet' : 'HAYIR'), ''],

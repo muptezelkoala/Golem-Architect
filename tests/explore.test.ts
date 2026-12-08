@@ -119,6 +119,34 @@ function world() {
   ok(vis >= 18, `${vis} intermediate fade-in frames shown`);
 }
 
+// 4b. (5g) After the swap the screen stays black until the world reports ready (chunks streamed + uploaded):
+// the 25 ms upload frames fall in the hold, not in the fade-in; and the hold is capped.
+{
+  const run = (readyAfterMs: number) => {
+    const f = new VillageFade(250, 350, 1500);
+    let t = 0, swapAt = -1, guard = 0;
+    const frames: { t: number; black: number }[] = [];
+    while (guard++ < 400) {
+      const loading = swapAt >= 0 && t - swapAt < readyAfterMs;
+      const fr = f.frame(t, !loading);
+      frames.push({ t, black: fr.black });
+      if (fr.swap) {
+        f.swapped(140);
+        t += 140;
+        swapAt = t;
+      } else t += loading ? 25 : 16.7; // upload frames while the chunks stream in
+      if (fr.done) break;
+    }
+    return { r: f.report!, frames, swapAt };
+  };
+  const a = run(120);
+  ok(a.r.holdMs >= 120 && a.r.holdMs < 170 && a.r.holdFrames >= 4, `held black ${a.r.holdMs} ms (${a.r.holdFrames} frames) while the world loads`);
+  ok(a.frames.filter((x) => x.t >= a.swapAt && x.t < a.swapAt + 120).every((x) => x.black === 1), 'all upload frames are fully black');
+  ok(a.r.fadeInMs >= 350 && a.r.fadeInMs < 380 && a.r.maxFrameMs < 20, `fade-in ${a.r.fadeInMs} ms after the hold, longest frame ${a.r.maxFrameMs} ms (uploads not in it)`);
+  const b = run(1e9);
+  ok(b.r.holdMs >= 1500 && b.r.holdMs < 1540 && b.frames.at(-1)!.black === 0, `never ready: hold capped at ${b.r.holdMs} ms, then fades in anyway`);
+}
+
 // 5. Combat paths in a no-combat zone: command, held (every tick), skill, swing begun outside.
 {
   const w = world();

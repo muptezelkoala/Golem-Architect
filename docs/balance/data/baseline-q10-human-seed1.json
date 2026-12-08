@@ -1,0 +1,493 @@
+{
+  "seed": 1,
+  "profile": "human",
+  "result": "done",
+  "endPhase": "post:farm",
+  "q1StartMin": 0.17,
+  "q1ReadyMin": 0.57,
+  "q1DoneMin": 0.82,
+  "q2CollectMin": 4.14,
+  "totalMin": 5.17,
+  "levelAtQ1": 3,
+  "levelAtEnd": 7,
+  "deaths": 0,
+  "damageTaken": 505,
+  "kills": {
+    "minion": 188,
+    "warrior": 34,
+    "rogue": 28,
+    "mage": 20
+  },
+  "dropsByEnemy": {
+    "minion": {
+      "bone": 126,
+      "wood": 71
+    },
+    "warrior": {
+      "iron": 22,
+      "stone": 31,
+      "leather": 5
+    },
+    "rogue": {
+      "wood": 12,
+      "leather": 23,
+      "cloth": 8
+    },
+    "mage": {
+      "bone": 11,
+      "cloth": 7,
+      "iron": 3
+    }
+  },
+  "collected": {
+    "bone": 78,
+    "stone": 31,
+    "iron": 25,
+    "wood": 83,
+    "cloth": 15,
+    "leather": 28
+  },
+  "carriedAtDelivery": {
+    "bone": 19,
+    "stone": 9,
+    "iron": 5,
+    "wood": 18,
+    "cloth": 1,
+    "leather": 2
+  },
+  "walked": 1987.902614821778,
+  "stuck": [],
+  "stuckCount": 0,
+  "stuckEpisodes": 0,
+  "finalTick": 54000,
+  "finalPos": [
+    22.6,
+    23.8
+  ],
+  "post": {
+    "levelAt": {
+      "1": 0,
+      "2": 0.39,
+      "3": 0.82,
+      "4": 2.52,
+      "5": 5.17,
+      "6": 11.62,
+      "7": 23.42
+    },
+    "crafts": [
+      {
+        "min": 5.63,
+        "level": 5,
+        "limb": "arm_l_rare",
+        "slot": "arm_l",
+        "rarity": "rare",
+        "replaced": "arm_l_common"
+      },
+      {
+        "min": 9.12,
+        "level": 5,
+        "limb": "head_rare",
+        "slot": "head",
+        "rarity": "rare",
+        "replaced": "head_common"
+      },
+      {
+        "min": 10.71,
+        "level": 5,
+        "limb": "leg_l_rare",
+        "slot": "leg_l",
+        "rarity": "rare",
+        "replaced": "leg_l_common"
+      },
+      {
+        "min": 12.39,
+        "level": 6,
+        "limb": "leg_r_rare",
+        "slot": "leg_r",
+        "rarity": "rare",
+        "replaced": "leg_r_common"
+      },
+      {
+        "min": 13.03,
+        "level": 6,
+        "limb": "head_epic",
+        "slot": "head",
+        "rarity": "epic",
+        "replaced": "head_rare"
+      },
+      {
+        "min": 16.55,
+        "level": 6,
+        "limb": "arm_r_rare",
+        "slot": "arm_r",
+        "rarity": "rare",
+        "replaced": "arm_r_common"
+      },
+      {
+        "min": 20.13,
+        "level": 6,
+        "limb": "arm_l_epic",
+        "slot": "arm_l",
+        "rarity": "epic",
+        "replaced": "arm_l_rare"
+      },
+      {
+        "min": 25.25,
+        "level": 7,
+        "limb": "chest_rare",
+        "slot": "chest",
+        "rarity": "rare",
+        "replaced": "chest_common"
+      },
+      {
+        "min": 27.39,
+        "level": 7,
+        "limb": "leg_l_epic",
+        "slot": "leg_l",
+        "rarity": "epic",
+        "replaced": "leg_l_rare"
+      }
+    ],
+    "matsByMin": [
+      {
+        "min": 0,
+        "mats": {}
+      },
+      {
+        "min": 1,
+        "mats": {
+          "bone": 5,
+          "stone": 3,
+          "iron": 2,
+          "wood": 9
+        }
+      },
+      {
+        "min": 2,
+        "mats": {
+          "bone": 12,
+          "stone": 6,
+          "iron": 3,
+          "wood": 12,
+          "cloth": 1,
+          "leather": 1
+        }
+      },
+      {
+        "min": 3,
+        "mats": {
+          "bone": 14,
+          "stone": 6,
+          "iron": 3,
+          "wood": 14,
+          "cloth": 1,
+          "leather": 1
+        }
+      },
+      {
+        "min": 4,
+        "mats": {
+          "bone": 16,
+          "stone": 6,
+          "iron": 3,
+          "wood": 16,
+          "cloth": 1,
+          "leather": 1
+        }
+      },
+      {
+        "min": 5,
+        "mats": {
+          "bone": 19,
+          "stone": 9,
+          "iron": 5,
+          "wood": 18,
+          "cloth": 1,
+          "leather": 2
+        }
+      },
+      {
+        "min": 6,
+        "mats": {
+          "bone": 26,
+          "stone": 1,
+          "wood": 3,
+          "cloth": 1,
+          "leather": 3,
+          "iron": 1
+        }
+      },
+      {
+        "min": 7,
+        "mats": {
+          "bone": 28,
+          "stone": 1,
+          "wood": 3,
+          "cloth": 1,
+          "leather": 3,
+          "iron": 1
+        }
+      },
+      {
+        "min": 8,
+        "mats": {
+          "bone": 33,
+          "stone": 1,
+          "wood": 5,
+          "cloth": 2,
+          "leather": 3,
+          "iron": 2
+        }
+      },
+      {
+        "min": 9,
+        "mats": {
+          "bone": 37,
+          "stone": 1,
+          "wood": 9,
+          "cloth": 3,
+          "leather": 3,
+          "iron": 2
+        }
+      },
+      {
+        "min": 10,
+        "mats": {
+          "bone": 37,
+          "stone": 1,
+          "wood": 22,
+          "leather": 3,
+          "iron": 2,
+          "cloth": 1
+        }
+      },
+      {
+        "min": 11,
+        "mats": {
+          "bone": 42,
+          "stone": 1,
+          "wood": 20,
+          "iron": 2,
+          "cloth": 2
+        }
+      },
+      {
+        "min": 12,
+        "mats": {
+          "bone": 48,
+          "stone": 1,
+          "wood": 22,
+          "iron": 2,
+          "cloth": 4,
+          "leather": 3
+        }
+      },
+      {
+        "min": 13,
+        "mats": {
+          "bone": 51,
+          "stone": 1,
+          "wood": 25,
+          "iron": 4,
+          "cloth": 6
+        }
+      },
+      {
+        "min": 14,
+        "mats": {
+          "bone": 43,
+          "stone": 1,
+          "wood": 28,
+          "iron": 1
+        }
+      },
+      {
+        "min": 15,
+        "mats": {
+          "bone": 47,
+          "stone": 5,
+          "wood": 29,
+          "iron": 3
+        }
+      },
+      {
+        "min": 16,
+        "mats": {
+          "bone": 54,
+          "stone": 5,
+          "wood": 33,
+          "iron": 4,
+          "leather": 1
+        }
+      },
+      {
+        "min": 17,
+        "mats": {
+          "bone": 60,
+          "wood": 37,
+          "iron": 2,
+          "leather": 3
+        }
+      },
+      {
+        "min": 18,
+        "mats": {
+          "bone": 60,
+          "wood": 46,
+          "iron": 4,
+          "leather": 7,
+          "cloth": 1
+        }
+      },
+      {
+        "min": 19,
+        "mats": {
+          "bone": 60,
+          "wood": 46,
+          "iron": 4,
+          "leather": 7,
+          "cloth": 1,
+          "stone": 1
+        }
+      },
+      {
+        "min": 20,
+        "mats": {
+          "bone": 60,
+          "wood": 46,
+          "iron": 6,
+          "leather": 7,
+          "cloth": 1,
+          "stone": 1
+        }
+      },
+      {
+        "min": 21,
+        "mats": {
+          "bone": 60,
+          "wood": 37,
+          "leather": 2,
+          "cloth": 1,
+          "stone": 1
+        }
+      },
+      {
+        "min": 22,
+        "mats": {
+          "bone": 60,
+          "wood": 39,
+          "leather": 2,
+          "cloth": 1,
+          "stone": 6,
+          "iron": 1
+        }
+      },
+      {
+        "min": 23,
+        "mats": {
+          "bone": 60,
+          "wood": 39,
+          "leather": 2,
+          "cloth": 1,
+          "stone": 10,
+          "iron": 1
+        }
+      },
+      {
+        "min": 24,
+        "mats": {
+          "bone": 60,
+          "wood": 39,
+          "leather": 2,
+          "cloth": 1,
+          "stone": 13,
+          "iron": 2
+        }
+      },
+      {
+        "min": 25,
+        "mats": {
+          "bone": 60,
+          "wood": 39,
+          "leather": 3,
+          "cloth": 1,
+          "stone": 13,
+          "iron": 2
+        }
+      },
+      {
+        "min": 26,
+        "mats": {
+          "bone": 60,
+          "wood": 41,
+          "leather": 4,
+          "cloth": 5,
+          "stone": 6,
+          "iron": 2
+        }
+      },
+      {
+        "min": 27,
+        "mats": {
+          "bone": 60,
+          "wood": 45,
+          "leather": 8,
+          "cloth": 6,
+          "stone": 6,
+          "iron": 2
+        }
+      },
+      {
+        "min": 28,
+        "mats": {
+          "bone": 60,
+          "wood": 40,
+          "leather": 1,
+          "cloth": 1,
+          "stone": 6,
+          "iron": 2
+        }
+      },
+      {
+        "min": 29,
+        "mats": {
+          "bone": 60,
+          "wood": 42,
+          "leather": 1,
+          "cloth": 1,
+          "stone": 7,
+          "iron": 2
+        }
+      },
+      {
+        "min": 30,
+        "mats": {
+          "bone": 60,
+          "wood": 47,
+          "leather": 1,
+          "cloth": 1,
+          "stone": 11,
+          "iron": 3
+        }
+      }
+    ],
+    "stay": {
+      "yol": 1.77,
+      "köy": 2.29,
+      "east": 17.09,
+      "west": 5.15,
+      "southwest": 3.7
+    },
+    "deathsAfterChain": 0,
+    "damageAfterChain": 375,
+    "endReason": "time",
+    "loadout": {
+      "head": "head_epic",
+      "chest": "chest_rare",
+      "arm_l": "arm_l_epic",
+      "arm_r": "arm_r_rare",
+      "leg_l": "leg_l_epic",
+      "leg_r": "leg_r_rare"
+    }
+  }
+}

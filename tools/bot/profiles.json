@@ -1,0 +1,19 @@
+{
+  "_doc": "Oynanış botu profilleri (5g). ideal: her tick kusursuz tepki (5f taban ölçümü). human: gerçekçi oyuncu yaklaşımı. reactionMs: gözlemden komuta gecikme (tüm komutlar bu kadar geç uygulanır). targetDelayMs: yeni bir düşmana yönelmeden önce bekleme. skillChance: skill hazır ve işe yarar durumdayken kullanma olasılığı (her fırsatta bir kez zar; tutmazsa skillRetryMs sonra yeniden). dialogSec: NPC ile her konuşmada diyalog ekranında geçen süre. turnInWaitSec: her görev teslimi/tamamlanmasından sonra bekleme. Bot kendi seed'li RNG'sini kullanır (sim RNG'sine dokunmaz).",
+  "ideal": {
+    "reactionMs": 0,
+    "targetDelayMs": 0,
+    "skillChance": 1,
+    "skillRetryMs": 0,
+    "dialogSec": 0,
+    "turnInWaitSec": 0
+  },
+  "human": {
+    "reactionMs": 250,
+    "targetDelayMs": 400,
+    "skillChance": 0.7,
+    "skillRetryMs": 2000,
+    "dialogSec": 5,
+    "turnInWaitSec": 3
+  }
+}

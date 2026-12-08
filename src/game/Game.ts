@@ -9,7 +9,7 @@ import { windUniforms } from '../render/wind';
 import { loadSettings, saveSettings, type Quality } from '../settings/Settings';
 import type { Command } from '../sim/commands';
 import { TICK_RATE } from '../sim/constants';
-import { deathRespawnAt, DEFAULT_LOADOUT, LIMBS, LIMBS_BY_ID, MATERIALS, SKILLS, SKILLS_BY_ID, SLOTS, TERRAIN, VILLAGES, VILLAGES_BY_ID, WORLD, xpToNext, DIALOGS_BY_ID, NPCS, NPCS_BY_ID, QUESTS_BY_ID, type Loadout, type NpcDef, type VillageDef } from '../sim/data';
+import { deathRespawnAt, DEFAULT_LOADOUT, MARKER, LIMBS, LIMBS_BY_ID, MATERIALS, SKILLS, SKILLS_BY_ID, SLOTS, TERRAIN, VILLAGES, VILLAGES_BY_ID, WORLD, xpToNext, DIALOGS_BY_ID, NPCS, NPCS_BY_ID, QUESTS_BY_ID, type Loadout, type NpcDef, type VillageDef } from '../sim/data';
 import { loadSave, makeSave, villageStates, writeSave, type SaveData } from '../save/save';
 import { cloneQuestLog, newQuestLog, npcMarker, questList, questSummary, type NpcMarker, type QuestLog } from '../sim/quests';
 import { resolveNode, visibleChoices } from '../sim/dialog';
@@ -96,12 +96,15 @@ export class Game {
   /** HUD quest line needs recomputing (quest / material events). */
   private questDirty = true;
   /** Village look change behind a black fade (5e): seconds since start, swap done, measurements. */
-  private vfade: { id: string; state: VillageState; fade: VillageFade } | null = null;
+  private vfade: { id: string; state: VillageState; fade: VillageFade; settled: boolean } | null = null;
   /** Last village swap: ms of the decor switch call and the longest frame of the fade (dev state). */
   private lastSwap: FadeReport | null = null;
   /** Quest marker per NPC (5f), recomputed on quest / material changes. */
   private npcMarks = new Map<string, NpcMarker>();
   private readonly markPt = { x: 0, y: 0 };
+  /** Dev measurement (5g): per-frame trace of the village fade. */
+  private fadeTrace: Record<string, number>[] = [];
+  private lastFadeTrace: Record<string, number>[] = [];
   /** Interactable in reach (prompt shown), null when none. */
   private nearInteract: PlacedInteractable | null = null;
   /** The loaded world layout before the village look is applied. */
@@ -203,6 +206,7 @@ export class Game {
     this.hud = new Hud(this.root, () => this.pause());
     this.hud.onInteract = () => this.interact();
     if (import.meta.env.DEV) (window as unknown as { golemDev: object }).golemDev = {
+      fadeTrace: () => this.lastFadeTrace,
         repairVillage: (id?: string) => this.repairVillageNow(id),
         // Test helpers (dev only): enemies alive, move the golem (between ticks).
         enemies: () => [...(this.sim?.world.entities.values() ?? [])].filter((e) => e.kind === 'enemy' && e.deadTicks === 0).map((e) => ({ id: e.id, def: e.defId, x: Math.round(e.pos.x), z: Math.round(e.pos.z), hp: e.hp })),
@@ -401,15 +405,25 @@ export class Game {
       this.save = { ...this.save, world: { ...this.save.world, villages: { ...this.save.world.villages, [id]: state } } };
       writeSave(this.save);
     }
-    if (this.sim && this.baseLayout && !this.stress && id === VILLAGES[0].id) this.vfade = { id, state, fade: new VillageFade() };
+    if (this.sim && this.baseLayout && !this.stress && id === VILLAGES[0].id) this.vfade = { id, state, fade: new VillageFade(), settled: false };
   }
 
   /** Drives the village fade from the frame loop (real time; order and timing in villageFade.ts). */
   private updateVillageFade(): void {
     const f = this.vfade;
     if (!f) return;
-    const fr = f.fade.frame(performance.now());
+    const now = performance.now();
+    // ready: every chunk of the rebuilt world attached and drawn once (the frame after pending hit 0)
+    const pending = this.renderer.chunkStats?.pending ?? 0;
+    const ready = f.settled && pending === 0;
+    f.settled = pending === 0;
+    const fr = f.fade.frame(now, ready);
     this.hud.setFade(fr.black, 0);
+    if (import.meta.env.DEV) {
+      // measurement (5g): what each frame of the fade did (dev only)
+      const cs = this.renderer.chunkStats, info = this.renderer.renderer.info;
+      this.fadeTrace.push({ t: Math.round(now), black: Math.round(fr.black * 100) / 100, loads: cs?.loads ?? 0, pending: cs?.pending ?? 0, loaded: cs?.loaded ?? 0, programs: info.programs?.length ?? 0, geos: info.memory.geometries, tex: info.memory.textures, submit: Math.round(this.renderer.submitMs * 10) / 10, prep: Math.round(this.renderer.prepMs * 10) / 10 });
+    }
     if (fr.swap) {
       const t0 = performance.now();
       const layout = applyVillageState(this.baseLayout!, f.state);
@@ -417,11 +431,13 @@ export class Game {
       this.renderer.setTheme(WORLD.theme, layout);
       this.renderer.warmup();
       f.fade.swapped(performance.now() - t0);
+      f.settled = false;
     }
     if (fr.done) {
       this.lastSwap = f.fade.report;
       if (import.meta.env.DEV) console.info('[village] fade', JSON.stringify(this.lastSwap));
       this.vfade = null;
+      if (import.meta.env.DEV) this.lastFadeTrace = this.fadeTrace.splice(0);
       const v = VILLAGES_BY_ID.get(f.id);
       this.hud.showBanner(`${v?.name ?? 'Köy'} ${f.state === 'clean' ? 'onarıldı' : 'harap'}`, f.state === 'clean' ? 'Köylüler evlerine döndü' : '');
     }
@@ -461,9 +477,9 @@ export class Game {
     writeSave(this.save);
   }
 
-  /** NPC marker (5f): the nearest NPC with a marker, within 18 u and on screen (one DOM element). */
+  /** NPC marker (5f): the nearest NPC with a marker, within MARKER.maxDistance (villages.json) and on screen (one DOM element). */
   private updateMarkers(px: number, pz: number): void {
-    let best: NpcDef | null = null, bestD = 18 * 18, kind: NpcMarker = null;
+    let best: NpcDef | null = null, bestD = MARKER.maxDistance * MARKER.maxDistance, kind: NpcMarker = null;
     for (const n of NPCS) {
       const k = this.npcMarks.get(n.id);
       const v = VILLAGES_BY_ID.get(n.village);
@@ -474,7 +490,7 @@ export class Game {
     if (best) {
       const v = VILLAGES_BY_ID.get(best.village)!;
       const x = v.x + best.x, z = v.z + best.z;
-      if (this.renderer.screenOf(x, TERRAIN.heightAt(x, z) + 2.1, z, this.markPt)) return this.hud.setMarker(kind, this.markPt.x, this.markPt.y);
+      if (this.renderer.screenOf(x, TERRAIN.heightAt(x, z) + MARKER.heightAboveGround, z, this.markPt)) return this.hud.setMarker(kind, this.markPt.x, this.markPt.y);
     }
     this.hud.setMarker(null);
   }
@@ -861,6 +877,18 @@ export class Game {
     this.hud.setFade(black, Math.max(0, Math.min(1, (black - 0.8) / 0.2)), D.text);
   }
 
+  /** Stress/benchmark: living enemies whose body (1 u above the ground) projects into the view. */
+  private enemiesInView(): number {
+    const w = this.sim?.world;
+    if (!w) return 0;
+    let n = 0;
+    for (const e of w.entities.values()) {
+      if (e.kind !== 'enemy' || e.deadTicks > 0) continue;
+      if (this.renderer.screenOf(e.pos.x, TERRAIN.heightAt(e.pos.x, e.pos.z) + 1, e.pos.z, this.markPt)) n++;
+    }
+    return n;
+  }
+
   private frame(alpha: number, dt: number): void {
     const th = this.stress ? performance.now() : 0;
     this.renderer.render(alpha, dt, this.playerId);
@@ -880,6 +908,7 @@ export class Game {
         loads: r.chunkStats?.loads ?? 0,
         pending: r.chunkStats?.pending ?? 0,
       });
+      st.metrics.enemiesInView(this.enemiesInView());
       this.tickSimMs = this.tickAnimMs = 0;
       st.uiAcc += dt;
       if (st.uiAcc >= 0.25) {

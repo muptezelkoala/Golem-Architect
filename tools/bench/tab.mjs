@@ -29,7 +29,7 @@ const ONLY = argv
   .filter(Boolean)
   .map((spec) => {
     const o = Object.fromEntries(spec.split(',').map((kv) => kv.split('=')));
-    return { q: o.q ?? 'medium', dr: o.dr ?? 'off', enemies: Number(o.enemies ?? 32), reps: Number(o.reps ?? 1), pickups: Number(o.pickups ?? 0), skills: Number(o.skills ?? 0), village: Number(o.village ?? 0) };
+    return { q: o.q ?? 'medium', dr: o.dr ?? 'off', enemies: Number(o.enemies ?? 32), reps: Number(o.reps ?? 1), pickups: Number(o.pickups ?? 0), skills: Number(o.skills ?? 0), village: o.village === 'dense' ? 'dense' : Number(o.village ?? 0) };
   });
 const PORT = 5173;
 const RUN_SEC = QUICK ? 10 : 60;
@@ -123,10 +123,10 @@ async function ensureServer() {
 
 /** One benchmark run; resolves with the JSON or throws. */
 async function runOne(cfg, rep) {
-  const id = `${today}-${cfg.q}-dr${cfg.dr}-e${cfg.enemies}${cfg.pickups ? `-p${cfg.pickups}` : ''}${cfg.skills ? '-sk' : ''}${cfg.village ? '-vil' : ''}-r${rep}`;
+  const id = `${today}-${cfg.q}-dr${cfg.dr}-e${cfg.enemies}${cfg.pickups ? `-p${cfg.pickups}` : ''}${cfg.skills ? '-sk' : ''}${cfg.village === 'dense' ? '-dense' : cfg.village ? '-vil' : ''}-r${rep}`;
   const file = join(DATA, `${id}.json`);
   if (existsSync(file)) execFileSync('rm', ['-f', file]);
-  const url = `http://localhost:${PORT}/?auto=1&id=${id}&q=${cfg.q}&dr=${cfg.dr}&reps=1&bench=${RUN_SEC}&enemies=${cfg.enemies}&fps30=0${cfg.pickups ? `&pickups=${cfg.pickups}` : ''}${cfg.skills ? '&skills=1' : ''}${cfg.village ? '&invillage=1' : ''}`;
+  const url = `http://localhost:${PORT}/?auto=1&id=${id}&q=${cfg.q}&dr=${cfg.dr}&reps=1&bench=${RUN_SEC}&enemies=${cfg.enemies}&fps30=0${cfg.pickups ? `&pickups=${cfg.pickups}` : ''}${cfg.skills ? '&skills=1' : ''}${cfg.village === 'dense' ? '&invillage=dense' : cfg.village ? '&invillage=1' : ''}`;
   const before = readSensors();
   adb('shell', 'input', 'keyevent', 'KEYCODE_WAKEUP');
   // The same app id makes Chrome reuse one tab instead of opening a new one per run.
@@ -175,6 +175,8 @@ function summarize(results, failures, startedAt) {
       maxMs: m((r) => r.frameMs.max),
       tris: m((r) => r.avgTriangles),
       draws: m((r) => r.avgDrawCalls),
+      view: runs.every((r) => r.enemiesInView) ? m((r) => r.enemiesInView.avg) : NaN,
+      viewMax: runs.every((r) => r.enemiesInView) ? Math.max(...runs.map((r) => r.enemiesInView.max)) : NaN,
       scale: m((r) => r.avgResolutionScale),
       resizes: m((r) => r.resizeSummary.count),
       resizeMs: m((r) => r.resizeSummary.totalMs),
@@ -196,16 +198,16 @@ function summarize(results, failures, startedAt) {
     `Cihaz: ${s0?.device.gpu ?? '?'} · ekran ${s0?.device.screen.width}×${s0?.device.screen.height} css · dpr ${s0?.device.devicePixelRatio}.`,
     `Değerler: tekrarlı konfigürasyonlarda koşuların medyanı. Hitch: kare > ${s0?.runs[0]?.thresholds.hitchMs} ms. Spike: kare > ${s0?.runs[0]?.thresholds.spikeMs} ms (1,5 × kare aralığı). GC tespiti: ${s0?.runs[0]?.thresholds.gcDetection}.`,
     '',
-    '| Kalite | DR | Düşman | Pickup | Koşu | Ort FPS | %1 low | Hitch | En uzun kare (ms) | Üçgen (k) | Draw call | Çöz. ölçeği | Resize | Resize ms | Spike | Tam ekran | SoC °C (baş→son) | Pil °C |',
-    '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|',
+    '| Kalite | DR | Düşman | Pickup | Koşu | Ort FPS | %1 low | Hitch | En uzun kare (ms) | Üçgen (k) | Draw call | Kadrajda düşman (ort / en çok) | Çöz. ölçeği | Resize | Resize ms | Spike | Tam ekran | SoC °C (baş→son) | Pil °C |',
+    '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|',
     ...rows.map(
       (r) =>
-        `| ${QN[r.cfg.q]} | ${r.cfg.dr === 'on' ? 'açık' : 'kapalı'} | ${r.cfg.enemies} | ${r.cfg.pickups ?? 0} | ${r.n} | ${fmt(r.fps)} | ${fmt(r.low1)} | ${fmt(r.hitches, 0)} | ${fmt(r.maxMs)} | ${fmt(r.tris / 1000, 0)} | ${fmt(r.draws, 0)} | ${fmt(r.scale, 2)} | ${fmt(r.resizes, 0)} | ${fmt(r.resizeMs)} | ${fmt(r.spikes, 0)} | ${r.fullscreen ? 'evet' : 'HAYIR'} | ${r.soc} | ${r.batt} |`,
+        `| ${QN[r.cfg.q]} | ${r.cfg.dr === 'on' ? 'açık' : 'kapalı'} | ${r.cfg.enemies} | ${r.cfg.pickups ?? 0} | ${r.n} | ${fmt(r.fps)} | ${fmt(r.low1)} | ${fmt(r.hitches, 0)} | ${fmt(r.maxMs)} | ${fmt(r.tris / 1000, 0)} | ${fmt(r.draws, 0)} | ${Number.isFinite(r.view) ? `${fmt(r.view)} / ${r.viewMax}` : '–'} | ${fmt(r.scale, 2)} | ${fmt(r.resizes, 0)} | ${fmt(r.resizeMs)} | ${fmt(r.spikes, 0)} | ${r.fullscreen ? 'evet' : 'HAYIR'} | ${r.soc} | ${r.batt} |`,
     ),
     '',
     'Koşu başına (ort FPS / %1 low / hitch):',
     '',
-    ...rows.map((r) => `- ${QN[r.cfg.q]}, DR ${r.cfg.dr === 'on' ? 'açık' : 'kapalı'}, ${r.cfg.enemies} düşman${r.cfg.pickups ? `, ${r.cfg.pickups} pickup` : ''}${r.cfg.skills ? ', tüm skill\'ler' : ''}${r.cfg.village ? ', köy içi' : ''}: ${r.perRun}`),
+    ...rows.map((r) => `- ${QN[r.cfg.q]}, DR ${r.cfg.dr === 'on' ? 'açık' : 'kapalı'}, ${r.cfg.enemies} düşman${r.cfg.pickups ? `, ${r.cfg.pickups} pickup` : ''}${r.cfg.skills ? ', tüm skill\'ler' : ''}${r.cfg.village === 'dense' ? ', köy içi yoğun' : r.cfg.village ? ', köy içi' : ''}: ${r.perRun}`),
     '',
     failures.length ? '## Koşmayan / hata veren' : '## Koşmayan / hata veren: yok',
     ...failures.map((f) => `- ${QN[f.cfg.q]}, DR ${f.cfg.dr}, ${f.cfg.enemies} düşman, tekrar ${f.rep}: ${f.error}`),

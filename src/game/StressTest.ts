@@ -16,6 +16,18 @@ const VILLAGE_LOOP: [number, number][] = Array.from({ length: 10 }, (_, k) => {
   return [Math.round((VILLAGES[0].x + Math.cos(a) * 5) * 10) / 10, Math.round((VILLAGES[0].z + Math.sin(a) * 5) * 10) / 10] as [number, number];
 });
 
+/**
+ * Dense in-village run (5g, `?invillage=dense`): the golem walks an 8 u circle
+ * inside the zone and 32 enemies stand fixed in the 15.5-18 u ring just outside
+ * it (the crowd a player sees from the village when a pack gathers at the edge).
+ */
+const DENSE_LOOP: [number, number][] = Array.from({ length: 12 }, (_, k) => {
+  const a = (k / 12) * Math.PI * 2;
+  return [Math.round((VILLAGES[0].x + Math.cos(a) * 8) * 10) / 10, Math.round((VILLAGES[0].z + Math.sin(a) * 8) * 10) / 10] as [number, number];
+});
+const DENSE_RING: [number, number] = [15.5, 18];
+const villageParam = new URLSearchParams(location.search).get('invillage');
+
 /** Temporary (2a decision gate): worst-case scene driver + frame metrics. */
 export const STRESS = {
   /** 2 minutes; `?stress=20` in the URL shortens it (for quick checks). */
@@ -27,7 +39,9 @@ export const STRESS = {
   /** `?skills=1`: the golem starts at the level that unlocks every skill and the bot uses all four whenever ready. */
   skills: new URLSearchParams(location.search).get('skills') === '1',
   /** `?invillage=1` (5d): the golem circles inside the starting village with the safe zones on; the pack waits outside. */
-  inVillage: new URLSearchParams(location.search).get('invillage') === '1',
+  inVillage: villageParam === '1' || villageParam === 'dense',
+  /** `?invillage=dense` (5g): enemies pinned in the ring just outside the zone (see DENSE_LOOP). */
+  dense: villageParam === 'dense',
   /** World: public/world/meadow_stress.json (3x the meadow scatter, baked at build time). */
   /** Golem runs slower than usual so the pack keeps up and keeps fighting. */
   runSpeed: 3.4,
@@ -49,8 +63,10 @@ const ENEMY_MIX = ['minion', 'minion', 'rogue', 'minion', 'warrior', 'rogue', 'm
 export class StressDriver {
   private t = 0;
   private spawnIdx = 0;
-  private readonly follower = new RouteFollower(STRESS.inVillage ? VILLAGE_LOOP : STRESS_ROUTE, STRESS.runSpeed, TICK_RATE);
-  private readonly route = STRESS.inVillage ? VILLAGE_LOOP : STRESS_ROUTE;
+  private readonly route = STRESS.dense ? DENSE_LOOP : STRESS.inVillage ? VILLAGE_LOOP : STRESS_ROUTE;
+  private readonly follower = new RouteFollower(this.route, STRESS.runSpeed, TICK_RATE);
+  /** Dense run: where each pinned enemy stands. */
+  private readonly anchors = new Map<EntityId, [number, number]>();
   private readonly dir: [number, number] = [0, 0];
   /** Camp sleep bookkeeping (3b): camp-ticks asleep, sleep/wake transitions, enemy position jumps. */
   private sleepTicks = 0;
@@ -83,6 +99,7 @@ export class StressDriver {
     for (let i = 0; i < nSkills; i++) if (p.skills[i]?.cooldownTicks === 0 && skillUnlocked(p, i)) emit({ type: 'UseSkill', entityId: p.id, slot: i });
 
     this.trackSleep(world);
+    if (STRESS.dense) return this.keepRing(world);
     if (STRESS.pickups > 0 && world.tick % 10 === 0) this.keepPickups(world, p.pos.x, p.pos.z, Math.atan2(dz, dx));
     // Keep the pack around the golem (camp members count as part of it and are never despawned).
     let alive = 0;
@@ -112,6 +129,31 @@ export class StressDriver {
       }
       const e = world.spawnEnemy(ENEMY_MIX[this.spawnIdx++ % ENEMY_MIX.length], x, z);
       e.spawnTicks = Math.min(e.spawnTicks, 12);
+    }
+  }
+
+  /** Dense run: STRESS.enemies enemies fixed in the ring around the village (refilled if one ever dies). */
+  private keepRing(world: World): void {
+    const v = VILLAGES[0];
+    for (const [id, [x, z]] of this.anchors) {
+      const e = world.get(id);
+      if (!e || e.deadTicks > 0) {
+        this.anchors.delete(id);
+        continue;
+      }
+      e.pos.x = x;
+      e.pos.z = z;
+      e.moveSpeed = 0;
+      world.lastSafe.delete(id);
+    }
+    for (let i = this.anchors.size; i < STRESS.enemies; i++) {
+      const a = ((this.spawnIdx % STRESS.enemies) / STRESS.enemies) * Math.PI * 2 + (world.rng.next() - 0.5) * 0.15;
+      const r = DENSE_RING[0] + world.rng.next() * (DENSE_RING[1] - DENSE_RING[0]);
+      const x = v.x + Math.cos(a) * r, z = v.z + Math.sin(a) * r;
+      const e = world.spawnEnemy(ENEMY_MIX[this.spawnIdx++ % ENEMY_MIX.length], x, z);
+      e.spawnTicks = Math.min(e.spawnTicks, 12);
+      e.moveSpeed = 0;
+      this.anchors.set(e.id, [e.pos.x, e.pos.z]);
     }
   }
 
@@ -172,6 +214,9 @@ export interface MetricsSummary {
   minFps: number;
   /** FPS of the 99th percentile frame time. */
   low1Fps: number;
+  /** Enemies whose position projects into the view, per frame (5g: are they really drawn). */
+  avgEnemiesInView: number;
+  maxEnemiesInView: number;
   avgTriangles: number;
   avgDrawCalls: number;
   maxFrameMs: number;
@@ -298,10 +343,21 @@ export class StressMetrics {
   /** Sum of all resize call times during the run (ms). */
   resizeMsTotal = 0;
   private heapPrev = 0;
+  private viewSum = 0;
+  private viewMax = 0;
+  private viewN = 0;
   /** Frames where usedJSHeapSize changed: Chrome rounds / caches it, so a stale value means no GC detection. */
   private heapChanges = 0;
   private heapFrames = 0;
   private readonly heapAvailable = typeof (performance as unknown as { memory?: unknown }).memory === 'object';
+
+  /** Enemies in view this frame (call after frame()). */
+  enemiesInView(n: number): void {
+    if (this.last === 0) return;
+    this.viewSum += n;
+    this.viewN++;
+    if (n > this.viewMax) this.viewMax = n;
+  }
 
   /** The renderer resized the canvas (called before this frame's frame()). */
   resizeEvent(r: ResizeRecord): void {
@@ -430,6 +486,8 @@ export class StressMetrics {
       low1Fps: sorted.length ? 1000 / Math.max(1e-3, pct(0.99)) : 0,
       avgTriangles: this.triSum / n,
       avgDrawCalls: this.drawSum / n,
+      avgEnemiesInView: this.viewN ? this.viewSum / this.viewN : 0,
+      maxEnemiesInView: this.viewMax,
       maxFrameMs: pct(1),
       medianFrameMs: pct(0.5),
       hitches: this.hitches,

@@ -108,6 +108,50 @@ export class StaticGrid {
     return depth;
   }
 
+  /** Out of contact(): normal of the deepest overlap, its collider's centre, whether it is a circle, and for boxes the side (+1/-1) of the tangent (-nz, nx) toward the touched face's nearer end. */
+  cnx = 0;
+  cnz = 0;
+  ccx = 0;
+  ccz = 0;
+  cCircle = false;
+  side = 1;
+  /** Way around the touched collider: circles -> its radius, boxes -> distance along the touched face to its nearer end. */
+  edge = 0;
+
+  /** Deepest collider a body (x, z, r) overlaps (see the out fields above). Returns false when nothing overlaps. */
+  contact(x: number, z: number, r: number): boolean {
+    const list = this.cells.get(key(Math.floor(x / CELL), Math.floor(z / CELL)));
+    if (!list) return false;
+    let best = 0, bestId = -1;
+    for (const id of list) {
+      const d = this.depth(id, x, z, r);
+      if (d > best) {
+        best = d;
+        bestId = id;
+        this.cnx = this.nx;
+        this.cnz = this.nz;
+      }
+    }
+    if (bestId < 0) return false;
+    this.cCircle = (bestId & 1) === 0;
+    const src = this.cCircle ? this.circles : this.boxes;
+    const i = (bestId >> 1) * (this.cCircle ? 3 : 6);
+    this.ccx = src[i];
+    this.ccz = src[i + 1];
+    const along = -this.cnz * (x - this.ccx) + this.cnx * (z - this.ccz);
+    this.side = along < -1e-3 ? -1 : 1;
+    if (this.cCircle) this.edge = src[i + 2];
+    else {
+      // local coords: which face is touched, and how far along it to its nearer end
+      const cs = src[i + 4], sn = src[i + 5];
+      const dx = x - this.ccx, dz = z - this.ccz;
+      const lx = dx * cs + dz * sn, lz = -dx * sn + dz * cs;
+      const ux = this.cnx * cs + this.cnz * sn, uz = -this.cnx * sn + this.cnz * cs;
+      this.edge = Math.abs(ux) >= Math.abs(uz) ? Math.max(0, src[i + 3] - Math.abs(lz)) : Math.max(0, src[i + 2] - Math.abs(lx));
+    }
+    return true;
+  }
+
   /** Push the body out of everything it overlaps (a few relaxation passes). Result in (px, pz). Returns true if moved. */
   push(x: number, z: number, r: number): boolean {
     this.px = x;

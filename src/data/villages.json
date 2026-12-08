@@ -1,5 +1,12 @@
 {
   "_doc": "Köyler (5d). Her köy: merkez (world.json village ile aynı), güvenli bölge yarıçapı (düşman girmez, içerideki golemi hedef almaz), çıkış payı (bildirim tekrar etmesin), varsayılan durum (kayıtta yoksa). interactables: etkileşilebilir nesneler; x/z köy merkezine göre, range: golem merkezinden etkileşim menzili, action: Game'deki eylem (openCraft = oyun içi Atölye). İstasyonun görünümü village.json'daki aynı konumlu dekor (mevcut model). allowCombatInside: false ise golem bölge içindeyken saldırı/skill kullanamaz (5e). npcs (5e): id, ad, köy, köye göre konum, rot (derece, 0 = +z'ye bakar), dialog (dialogs.json id), range (Konuş menzili), visual (mevcut karakter modeli, statik pozda), radius (5f: golemin geçemediği daire; düşmanlar etkilenmez).",
+  "marker": {
+    "_doc": "NPC üstü işaret (! görev verilebilir, ? teslim edilebilir; 5f, parametre 5g). sizePx: yazı boyutu (CSS px), outlinePx: koyu dış çizgi kalınlığı, heightAboveGround: işaretin dibi NPC ayağından bu kadar yukarıda (u), maxDistance: golem bu mesafeden (u) yakınsa gösterilir.",
+    "sizePx": 66,
+    "outlinePx": 4,
+    "heightAboveGround": 2.3,
+    "maxDistance": 18
+  },
   "villages": [
     {
       "id": "start",

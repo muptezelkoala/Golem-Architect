@@ -85,6 +85,8 @@ export class World {
   profile: { ms: number; max: number; ticks: number } | null = null;
   /** Last collision-resolved position per body (water slide); derived state, not serialized. */
   readonly lastSafe = new Map<EntityId, { x: number; z: number }>();
+  /** Player wall slide (5g): direction of the assisted slide under way, and the tick it last stepped (collisionSystem). */
+  readonly slideMemo = new Map<EntityId, { x: number; z: number; tick: number }>();
   get walkHalf(): number {
     return this.walkLimit > 0 ? Math.min(this.walkLimit, this.halfSize) : this.halfSize;
   }
@@ -302,6 +304,7 @@ export class World {
   despawn(id: EntityId): void {
     this.entities.delete(id);
     this.lastSafe.delete(id);
+    this.slideMemo.delete(id);
   }
 
   get(id: EntityId): Entity | undefined {

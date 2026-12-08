@@ -1,0 +1,66 @@
+{
+  "seed": 2,
+  "profile": "human",
+  "result": "done",
+  "endPhase": "done",
+  "q1StartMin": 0.17,
+  "q1ReadyMin": 0.57,
+  "q1DoneMin": 0.83,
+  "q2CollectMin": 4.29,
+  "totalMin": 5.34,
+  "levelAtQ1": 3,
+  "levelAtEnd": 5,
+  "deaths": 0,
+  "damageTaken": 129,
+  "kills": {
+    "minion": 35,
+    "warrior": 8,
+    "rogue": 4,
+    "mage": 2
+  },
+  "dropsByEnemy": {
+    "warrior": {
+      "iron": 9,
+      "leather": 1,
+      "stone": 6
+    },
+    "minion": {
+      "bone": 17,
+      "wood": 10
+    },
+    "rogue": {
+      "cloth": 1,
+      "wood": 3,
+      "leather": 1
+    },
+    "mage": {
+      "bone": 1,
+      "cloth": 1
+    }
+  },
+  "collected": {
+    "iron": 9,
+    "leather": 2,
+    "bone": 18,
+    "wood": 13,
+    "cloth": 2,
+    "stone": 6
+  },
+  "carriedAtDelivery": {
+    "iron": 9,
+    "leather": 2,
+    "bone": 18,
+    "wood": 17,
+    "stone": 8,
+    "cloth": 2
+  },
+  "walked": 393.5479343458232,
+  "stuck": [],
+  "stuckCount": 0,
+  "stuckEpisodes": 0,
+  "finalTick": 9787,
+  "finalPos": [
+    15.86,
+    -18.51
+  ]
+}

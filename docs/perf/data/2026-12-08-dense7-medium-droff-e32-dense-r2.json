@@ -1,0 +1,254 @@
+{
+  "kind": "golem-architect-benchmark",
+  "version": 3,
+  "config": {
+    "quality": "medium",
+    "fps30": false,
+    "dynamicResolution": false,
+    "environment": "browser",
+    "fullscreen": true,
+    "build": "v0.1.0 · b3283f2+dev",
+    "enemies": 32,
+    "pickups": 0,
+    "skills": false,
+    "inVillage": true,
+    "durationSec": 60,
+    "repeats": 1
+  },
+  "date": "2026-12-08T22:52:07.486Z",
+  "build": "v0.1.0 · b3283f2+dev",
+  "device": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "screen": {
+      "width": 1152,
+      "height": 720
+    },
+    "devicePixelRatio": 2,
+    "gpu": "ANGLE (Samsung Electronics Co. Ltd., ANGLE ((Samsung Xclipse 540) on Vulkan 1.3.279), OpenGL ES 3.2)",
+    "cpuThreads": 8
+  },
+  "quality": "medium",
+  "repeats": 1,
+  "dynamicResolutionOverride": "off",
+  "median": {
+    "fpsAvg": 60.1,
+    "fpsMin": 52.6,
+    "fpsLow1": 45.2,
+    "hitches": 2,
+    "spikes": 2,
+    "spikesWithResize": 0,
+    "spikesWithChunk": 0,
+    "spikesUnknown": 2,
+    "maxFrameMs": 127,
+    "avgTriangles": 134173,
+    "avgDrawCalls": 97.3,
+    "avgEnemiesInView": 7.1,
+    "slowFramesDuringChunkLoad": 0,
+    "clearedFrames": 0,
+    "resizes": 0,
+    "resizeMsTotal": 0,
+    "spikes33": 2
+  },
+  "runs": [
+    {
+      "date": "2026-12-08T22:52:07.481Z",
+      "settings": {
+        "quality": "medium",
+        "fps30": false,
+        "dynamicResolution": false
+      },
+      "viewport": {
+        "css": [
+          1152,
+          720
+        ],
+        "canvas": [
+          1440,
+          900
+        ],
+        "aspectErrorPct": 0,
+        "screen": [
+          1152,
+          720
+        ],
+        "screenAspectErrorPct": 0,
+        "fullscreen": true
+      },
+      "run": {
+        "durationSec": 60,
+        "enemies": 32,
+        "world": "meadow_stress",
+        "route": "STRESS_ROUTE"
+      },
+      "fps": {
+        "avg": 60.1,
+        "min": 52.6,
+        "low1": 45.2
+      },
+      "frameMs": {
+        "median": 16.6,
+        "max": 127
+      },
+      "avgTriangles": 134173,
+      "avgDrawCalls": 97.3,
+      "enemiesInView": {
+        "avg": 7.1,
+        "max": 12
+      },
+      "slowFramesDuringChunkLoad": 0,
+      "hitches": 2,
+      "avgResolutionScale": 1.25,
+      "thresholds": {
+        "hitchMs": 34.83,
+        "hitchDefinition": "frame interval > 34.83 ms (below 30 FPS + 1.5 ms slack; with the 30 FPS cap 1.5 × 33.3 ms)",
+        "spikeMs": 25,
+        "spikeRule": "frame interval > 1.5 × (1000 / active FPS limit): 25 ms without the cap (60 FPS target), 50 ms with the 30 FPS cap",
+        "spikes33Ms": 33,
+        "heapChangeFrames": 0,
+        "spikeDefinition": "frame interval > 25 ms; tags: resize = canvas resized this or the previous frame, chunk = chunk attached this or the previous frame, gc = JS heap dropped > 512 KB since the previous frame (only if gcDetection = heap-drop), unknown = none of these",
+        "slowFrameMs": 50,
+        "gcDetection": "unavailable"
+      },
+      "spikeSummary": {
+        "count": 2,
+        "withResize": 0,
+        "withChunk": 0,
+        "withGc": 0,
+        "unknown": 2,
+        "spikes33": 2
+      },
+      "clearedFrames": 0,
+      "resizeSummary": {
+        "count": 0,
+        "maxCallMs": 0,
+        "totalMs": 0,
+        "pctOfRun": 0,
+        "maxAspectErrorPct": 0
+      },
+      "resizeEvents": [],
+      "spikes": [
+        {
+          "t": 0.07,
+          "ms": 41.1,
+          "tags": [
+            "unknown"
+          ]
+        },
+        {
+          "t": 0.2,
+          "ms": 127,
+          "tags": [
+            "unknown"
+          ]
+        }
+      ],
+      "chunks": {
+        "loads": 11,
+        "unloads": 0,
+        "workerMsAvg": 10.15,
+        "workerMsMax": 23.6,
+        "attachMsAvg": 0.07,
+        "attachMsMax": 0.3,
+        "perChunk": [
+          {
+            "key": "1,1",
+            "t": 1.42,
+            "workerMs": 4,
+            "attachMs": 0.1,
+            "totalMs": 15.6
+          },
+          {
+            "key": "0,1",
+            "t": 1.42,
+            "workerMs": 9.2,
+            "attachMs": 0,
+            "totalMs": 15.4
+          },
+          {
+            "key": "2,1",
+            "t": 1.42,
+            "workerMs": 9.2,
+            "attachMs": 0.2,
+            "totalMs": 15.5
+          },
+          {
+            "key": "-1,1",
+            "t": 1.42,
+            "workerMs": 10.4,
+            "attachMs": 0,
+            "totalMs": 15.5
+          },
+          {
+            "key": "3,1",
+            "t": 1.44,
+            "workerMs": 8.7,
+            "attachMs": 0.1,
+            "totalMs": 25.2
+          },
+          {
+            "key": "-2,-1",
+            "t": 4.46,
+            "workerMs": 8.2,
+            "attachMs": 0,
+            "totalMs": 20.3
+          },
+          {
+            "key": "-2,0",
+            "t": 4.46,
+            "workerMs": 12.8,
+            "attachMs": 0.1,
+            "totalMs": 20.1
+          },
+          {
+            "key": "-2,-2",
+            "t": 4.46,
+            "workerMs": 15.6,
+            "attachMs": 0,
+            "totalMs": 20.4
+          },
+          {
+            "key": "-2,1",
+            "t": 4.46,
+            "workerMs": 6.4,
+            "attachMs": 0,
+            "totalMs": 11.3
+          },
+          {
+            "key": "-2,-3",
+            "t": 4.48,
+            "workerMs": 23.6,
+            "attachMs": 0,
+            "totalMs": 33
+          },
+          {
+            "key": "-2,-4",
+            "t": 7.19,
+            "workerMs": 3.5,
+            "attachMs": 0.3,
+            "totalMs": 19.5
+          }
+        ]
+      }
+    }
+  ],
+  "sensors": {
+    "start": {
+      "at": "2026-12-08T22:50:54.483Z",
+      "batteryLevel": 100,
+      "batteryTempC": 24.6,
+      "charging": true,
+      "thermalStatus": 0,
+      "socTempC": 25.4,
+      "skinTempC": 28.4
+    },
+    "end": {
+      "at": "2026-12-08T22:52:08.289Z",
+      "batteryLevel": 100,
+      "batteryTempC": 24.5,
+      "charging": true,
+      "thermalStatus": 0,
+      "socTempC": 29,
+      "skinTempC": 29.1
+    }
+  }
+}

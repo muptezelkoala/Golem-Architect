@@ -350,6 +350,14 @@ export interface NpcDef {
   /** Body circle the golem can't walk through (5f; enemies ignore it). */
   radius?: number;
 }
+/** villages.json marker (5g): the NPC "!"/"?" marker's look and placement. */
+export interface MarkerDef {
+  sizePx: number;
+  outlinePx: number;
+  heightAboveGround: number;
+  maxDistance: number;
+}
+export const MARKER: MarkerDef = { sizePx: 66, outlinePx: 4, heightAboveGround: 2.3, maxDistance: 18, ...((villagesJson as unknown as { marker?: Partial<MarkerDef> }).marker ?? {}) };
 export const NPCS = ((villagesJson as unknown as { npcs?: NpcDef[] }).npcs ?? []) as NpcDef[];
 export const NPCS_BY_ID = new Map(NPCS.map((n) => [n.id, n]));
 

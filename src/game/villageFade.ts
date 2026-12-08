@@ -5,8 +5,12 @@
  * decor switch in that frame.
  *
  * Order: fade out (screen reaches full black) -> one frame fully black in which
- * the swap runs (it may take 100+ ms) -> the fade-in clock starts at the first
- * frame AFTER the swap, so the long swap frame can't eat the fade-in.
+ * the swap runs (it may take 100+ ms) -> stay black while the rebuilt world
+ * streams in (5g: the swap rebuilds every chunk; their first renders upload
+ * geometry and cost 15-25 ms frames, and the chunks popped in during the
+ * fade-in) until the caller reports it ready, at most holdMaxMs -> the fade-in
+ * clock starts at the first frame after that, so neither the swap frame nor
+ * the uploads eat the fade-in.
  */
 export interface FadeFrame {
   /** 0 = clear, 1 = black (eased). */
@@ -26,6 +30,10 @@ export interface FadeReport {
   fadeInMs: number;
   /** Real time from start until full black (ms). */
   fadeOutMs: number;
+  /** Time held black after the swap, waiting for the world to be ready (ms). */
+  holdMs: number;
+  /** Frames rendered (black) during that hold. */
+  holdFrames: number;
 }
 
 const ease = (t: number) => t * t * (3 - 2 * t);
@@ -38,14 +46,19 @@ export class VillageFade {
   private last = -1;
   private maxFrame = 0;
   private swapMs = 0;
+  private swapEnd = -1;
+  private holdFrames = 0;
+  private holdMs = 0;
   report: FadeReport | null = null;
 
   constructor(
     readonly outMs = 250,
     readonly inMs = 350,
+    readonly holdMaxMs = 1500,
   ) {}
 
-  frame(now: number): FadeFrame {
+  /** `ready`: the world behind the black is done loading (chunks streamed and uploaded). */
+  frame(now: number, ready = true): FadeFrame {
     if (this.start < 0) this.start = now;
     if (this.swapDone && this.last >= 0) this.maxFrame = Math.max(this.maxFrame, now - this.last);
     this.last = now;
@@ -57,15 +70,22 @@ export class VillageFade {
       return { black: 1, swap: true, done: false };
     }
     if (this.inStart < 0) {
-      // first frame after the swap: the fade-in starts now, still fully black
+      if (this.swapEnd < 0) this.swapEnd = now;
+      // held black while the world loads; these frames (uploads) are not part of the fade-in
+      if (!ready && now - this.swapEnd < this.holdMaxMs) {
+        this.holdFrames++;
+        return { black: 1, swap: false, done: false };
+      }
+      // first frame after the swap and the hold: the fade-in starts now, still fully black
+      this.holdMs = now - this.swapEnd;
       this.inStart = now;
-      this.maxFrame = 0; // the swap frame itself is not part of the fade-in
+      this.maxFrame = 0;
       return { black: 1, swap: false, done: false };
     }
     const k = Math.min(1, (now - this.inStart) / this.inMs);
     const black = 1 - ease(k);
     if (k >= 1) {
-      this.report = { swapMs: Math.round(this.swapMs), maxFrameMs: Math.round(this.maxFrame), fadeInMs: Math.round(now - this.inStart), fadeOutMs: Math.round(this.blackAt - this.start) };
+      this.report = { swapMs: Math.round(this.swapMs), maxFrameMs: Math.round(this.maxFrame), fadeInMs: Math.round(now - this.inStart), fadeOutMs: Math.round(this.blackAt - this.start), holdMs: Math.round(this.holdMs), holdFrames: this.holdFrames };
       return { black: 0, swap: false, done: true };
     }
     return { black, swap: false, done: false };

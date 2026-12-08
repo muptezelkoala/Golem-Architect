@@ -269,12 +269,16 @@ button { font: inherit; color: inherit; }
   left: 0;
   top: 0;
   pointer-events: none;
-  font: 900 44px/1 Georgia, serif;
+  /* size and outline: villages.json marker (set by Hud as --mark-size / --mark-outline) */
+  font: 900 var(--mark-size, 66px)/1 Georgia, serif;
   color: #ffd25a;
-  text-shadow: 0 2px 0 #7a4a10, 0 0 10px rgba(255, 220, 120, 0.8);
+  /* dark outline drawn under the fill (paint-order) for contrast on grass, sand and sky */
+  -webkit-text-stroke: var(--mark-outline, 4px) #4a2a06;
+  paint-order: stroke fill;
+  text-shadow: 0 3px 0 #4a2a06, 0 0 14px rgba(255, 220, 120, 0.85);
   animation: npcmark 1.2s ease-in-out infinite alternate;
 }
-#npc-mark.turnin { color: #bfe8ff; text-shadow: 0 2px 0 #2a5a80, 0 0 10px rgba(160, 220, 255, 0.8); }
+#npc-mark.turnin { color: #bfe8ff; -webkit-text-stroke-color: #173a5a; text-shadow: 0 3px 0 #173a5a, 0 0 14px rgba(160, 220, 255, 0.85); }
 #npc-mark[hidden] { display: none; }
 @keyframes npcmark { from { translate: 0 0; } to { translate: 0 -8px; } }
 .act.blocked { filter: grayscale(1) brightness(0.6); opacity: 0.35; }

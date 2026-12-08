@@ -1,3 +1,4 @@
+import { MARKER } from '../sim/data';
 import { ICONS } from './icons';
 
 /** In-run HUD: stylized HP bar, banners, stats. */
@@ -79,12 +80,19 @@ export class Hud {
   }
 
   private markShown = '';
+  private markStyled = false;
   private markX = -1;
   private markY = -1;
 
   /** NPC quest marker (5f, "!" / "?"): DOM only, moved with a transform; null hides it. */
   setMarker(kind: string | null, x = 0, y = 0): void {
     const el = this.root.querySelector<HTMLElement>('#npc-mark')!;
+    if (!this.markStyled) {
+      // size / outline from villages.json (marker), as CSS variables
+      this.markStyled = true;
+      el.style.setProperty('--mark-size', `${MARKER.sizePx}px`);
+      el.style.setProperty('--mark-outline', `${MARKER.outlinePx}px`);
+    }
     const k = kind ?? '';
     if (k !== this.markShown) {
       this.markShown = k;

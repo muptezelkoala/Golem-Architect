@@ -63,8 +63,8 @@
     },
     {
       "model": "k_stall_green",
-      "x": 0.94,
-      "z": 6.43,
+      "x": 0.00,
+      "z": 7.00,
       "rot": "center",
       "scale": 2.6,
       "shadow": 0.5
@@ -79,16 +79,16 @@
     },
     {
       "model": "k_stall_red",
-      "x": 3.54,
-      "z": 5.45,
+      "x": 4.02,
+      "z": 5.73,
       "rot": "center",
       "scale": 2.6,
       "shadow": 0.5
     },
     {
       "model": "k_stall_green",
-      "x": 5.49,
-      "z": 3.47,
+      "x": 6.29,
+      "z": 3.07,
       "rot": "center",
       "scale": 2.6,
       "shadow": 0.5
@@ -123,8 +123,8 @@
     },
     {
       "model": "k_lantern",
-      "x": -1.13,
-      "z": 8.21,
+      "x": -2.20,
+      "z": 8.90,
       "rot": 0,
       "scale": 2.3,
       "glow": {
@@ -295,8 +295,8 @@
     },
     {
       "model": "k_cart",
-      "x": -8.31,
-      "z": 4.61,
+      "x": -7.4,
+      "z": 5.1,
       "rot": 245,
       "scale": 2.4,
       "shadow": 0.5
