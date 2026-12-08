@@ -5,10 +5,11 @@ import { DEFAULT_LOADOUT, TERRAIN, WORLD } from '../src/sim/data';
 import { Simulation } from '../src/sim/Simulation';
 import { staticRadius } from '../src/sim/systems/collision';
 import { World } from '../src/sim/World';
-import type { WorldLayout } from '../src/world/layout';
+import { applyVillageState, type WorldLayout } from '../src/world/layout';
 import { RouteFollower, STRESS_HALF, STRESS_ROUTE } from '../src/game/stressRoute';
 
-const layout = JSON.parse(readFileSync(new URL('../public/world/meadow.json', import.meta.url), 'utf8')) as WorldLayout;
+// The village (2d) lives in a per-look layer: test the world as played (clean look; village.test.ts covers the ruined one).
+const layout = applyVillageState(JSON.parse(readFileSync(new URL('../public/world/meadow.json', import.meta.url), 'utf8')) as WorldLayout, 'clean');
 const fail = (m: string): never => {
   console.log('collision FAIL:', m);
   process.exit(1);
@@ -75,11 +76,23 @@ ok(g.count > 500, `${g.count} static shapes loaded (${layout.colliders.circles.l
   ok(n >= 4, `${n} houses/long boxes: golem stops outside`);
 }
 
-// 3) Sliding: run diagonally into the village fence (rail at x ≈ 28.7): lateral progress continues.
+// 3) Sliding: run diagonally into a village fence (a thin box, 2.6 u long): blocked across it, slides along it.
 {
-  const t = make(24, -26, 5);
-  walk(t, 1, 0.5, 3); // fence rail sits at x ≈ 28.7 (model offset 0.465 x scale 2.6)
-  ok(t.p.pos.x < 28.4 && t.p.pos.z > -26 + 2, `fence: blocked at x=${t.p.pos.x.toFixed(2)} but slid along it to z=${t.p.pos.z.toFixed(2)}`);
+  const b = g.boxes;
+  let k = -1;
+  for (let i = 0; i < b.length; i += 6) if (Math.abs(b[i + 2] - 0.13) < 0.02 && Math.abs(b[i + 3] - 1.3) < 0.05) { k = i; break; }
+  if (k < 0) fail('no fence box in the layout');
+  else {
+    const [fx, fz, , , c, s] = b.slice(k, k + 6);
+    const nx = c, nz = s; // across the fence
+    const ax = -s, az = c; // along the fence
+    const t = make(fx - nx * 1.3, fz - nz * 1.3, 5);
+    const side0 = (t.p.pos.x - fx) * nx + (t.p.pos.z - fz) * nz;
+    walk(t, nx + ax * 0.5, nz + az * 0.5, 0.45);
+    const across = (t.p.pos.x - fx) * nx + (t.p.pos.z - fz) * nz;
+    const along = (t.p.pos.x - fx) * ax + (t.p.pos.z - fz) * az;
+    ok(Math.sign(across) === Math.sign(side0) && along > 0.4, `fence at (${fx}, ${fz}): stays on its side (${across.toFixed(2)}) and slides along it (${along.toFixed(2)} u)`);
+  }
 }
 
 // 4) Water: pond and brook block, the bridge is walkable end to end.
@@ -209,7 +222,22 @@ ok(g.count > 500, `${g.count} static shapes loaded (${layout.colliders.circles.l
 {
   const b = g.boxes;
   let hi = -1;
-  for (let i = 0; i < b.length; i += 6) if (b[i + 2] > 1.2 && b[i + 3] > 2.5 && Math.abs(b[i]) < 100 && Math.abs(b[i + 1]) < 100) { hi = i; break; }
+  // a free-standing house: both ends and both side corridors open (no garden fence / neighbour in the way; there is no path finding)
+  const open = (x: number, z: number) => !g.hits(x, z, 0.6) && !TERRAIN.isWater(x, z);
+  for (let i = 0; i < b.length && hi < 0; i += 6) {
+    if (!(b[i + 2] > 1.2 && b[i + 3] > 2.5 && Math.abs(b[i]) < 100 && Math.abs(b[i + 1]) < 100)) continue;
+    const [x0, z0, hw0, hd0, c0, s0] = b.slice(i, i + 6);
+    // at least one side corridor fully open
+    const sideOpen = (side: number) => {
+      for (let u = -(hd0 + 4); u <= hd0 + 4; u += 0.5) {
+        const v = side * (hw0 + 1.6);
+        if (!open(x0 - s0 * u + c0 * v, z0 + c0 * u + s0 * v)) return false;
+      }
+      return true;
+    };
+    const free = sideOpen(-1) || sideOpen(1);
+    if (free && open(x0 - s0 * (hd0 + 4), z0 + c0 * (hd0 + 4)) && open(x0 + s0 * (hd0 + 4), z0 - c0 * (hd0 + 4))) hi = i;
+  }
   if (hi < 0) fail('no house box found');
   const [cx, cz, , hd, c, s] = [b[hi], b[hi + 1], b[hi + 2], b[hi + 3], b[hi + 4], b[hi + 5]];
   const t = make(cx - s * (hd + 4), cz + c * (hd + 4), 7); // player on one end of the house

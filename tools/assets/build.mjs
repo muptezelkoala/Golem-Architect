@@ -191,7 +191,7 @@ for (const pack of manifest.zipPacks ?? []) {
       const g = doc.createNode(`${pf.id}:${part.file}`);
       // Hand-built look: tiny deterministic tilt / scale / offset per piece
       // (roofs keep their seams closed, so they get less).
-      const j = part.file.startsWith('roof') || pf.jitter === 0 ? 0.25 : 1;
+      const j = (part.file.startsWith('roof') || pf.jitter === 0 ? 0.25 : 1) * (pf.jitterMul ?? 1); // ruins lean more
       const rx = rnd() * 0.012 * j, rz = rnd() * 0.012 * j, ry = (part.rotY ?? 0) * DEG + rnd() * 0.02 * j;
       const cx = Math.cos(rx / 2), sx = Math.sin(rx / 2), cy = Math.cos(ry / 2), sy = Math.sin(ry / 2), cz = Math.cos(rz / 2), sz = Math.sin(rz / 2);
       const q = [sx * cy * cz - cx * sy * sz, cx * sy * cz + sx * cy * sz, cx * cy * sz - sx * sy * cz, cx * cy * cz + sx * sy * sz];

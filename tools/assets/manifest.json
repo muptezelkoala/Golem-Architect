@@ -313,6 +313,60 @@
         {
           "id": "k_hedge",
           "file": "hedge.glb"
+        },
+        {
+          "id": "k_stall_stool",
+          "file": "stall-stool.glb",
+          "weather": 0.6
+        },
+        {
+          "id": "k_banner_green",
+          "file": "banner-green.glb",
+          "weather": 0.5
+        },
+        {
+          "id": "k_banner_red",
+          "file": "banner-red.glb",
+          "weather": 0.5
+        },
+        {
+          "id": "k_wheel",
+          "file": "wheel.glb",
+          "weather": 0.8
+        },
+        {
+          "id": "k_planks_half",
+          "file": "planks-half.glb",
+          "weather": 2.2,
+          "moss": true
+        },
+        {
+          "id": "k_lantern_ruin",
+          "file": "lantern.glb",
+          "weather": 2.2,
+          "greyTo": {
+            "h": 28,
+            "s": 0.3,
+            "l": 0.4
+          },
+          "moss": true
+        },
+        {
+          "id": "k_stall_ruin",
+          "file": "stall.glb",
+          "weather": 2.4,
+          "moss": true
+        },
+        {
+          "id": "k_cart_ruin",
+          "file": "cart.glb",
+          "weather": 2.4,
+          "greyTo": {
+            "h": 28,
+            "s": 0.3,
+            "l": 0.4
+          },
+          "moss": true
         }
       ],
       "prefabs": [
@@ -951,6 +1005,512 @@
               ]
             }
           ]
+        },
+        {
+          "id": "k_house_wood_ruin",
+          "tealTo": 12,
+          "weather": 2.6,
+          "moss": true,
+          "height": 1.6,
+          "parts": [
+            {
+              "file": "wall-wood-broken.glb",
+              "pos": [
+                0,
+                0,
+                -0.5
+              ],
+              "rotY": 0
+            },
+            {
+              "file": "wall-wood.glb",
+              "pos": [
+                0,
+                0,
+                -0.5
+              ],
+              "rotY": 180
+            },
+            {
+              "file": "wall-wood-window-shutters.glb",
+              "pos": [
+                0,
+                0,
+                0.5
+              ],
+              "rotY": 0
+            },
+            {
+              "file": "wall-wood-broken.glb",
+              "pos": [
+                0,
+                0,
+                0.5
+              ],
+              "rotY": 180
+            },
+            {
+              "file": "wall-wood-window-shutters.glb",
+              "pos": [
+                0,
+                0,
+                -0.5
+              ],
+              "rotY": 90
+            },
+            {
+              "file": "wall-wood-door.glb",
+              "pos": [
+                0,
+                0,
+                0.5
+              ],
+              "rotY": -90
+            },
+            {
+              "file": "roof-gable.glb",
+              "pos": [
+                0,
+                1,
+                -0.5
+              ],
+              "rotY": 90,
+              "greyTo": {
+                "h": 36,
+                "s": 0.28,
+                "l": 0.74
+              }
+            }
+          ],
+          "jitterMul": 3
+        },
+        {
+          "id": "k_house_stone_ruin",
+          "tealTo": 22,
+          "weather": 2.6,
+          "moss": true,
+          "height": 2.6,
+          "parts": [
+            {
+              "file": "wall.glb",
+              "pos": [
+                0,
+                0,
+                -0.5
+              ],
+              "rotY": 0,
+              "lightTo": {
+                "h": 34,
+                "s": 0.22,
+                "l": 0.68
+              }
+            },
+            {
+              "file": "wall-broken.glb",
+              "pos": [
+                0,
+                0,
+                -0.5
+              ],
+              "rotY": 180,
+              "lightTo": {
+                "h": 34,
+                "s": 0.22,
+                "l": 0.68
+              }
+            },
+            {
+              "file": "wall-window-shutters.glb",
+              "pos": [
+                0,
+                0,
+                0.5
+              ],
+              "rotY": 0,
+              "lightTo": {
+                "h": 34,
+                "s": 0.22,
+                "l": 0.68
+              }
+            },
+            {
+              "file": "wall-broken.glb",
+              "pos": [
+                0,
+                0,
+                0.5
+              ],
+              "rotY": 180,
+              "lightTo": {
+                "h": 34,
+                "s": 0.22,
+                "l": 0.68
+              }
+            },
+            {
+              "file": "wall.glb",
+              "pos": [
+                0,
+                0,
+                -0.5
+              ],
+              "rotY": 90,
+              "lightTo": {
+                "h": 34,
+                "s": 0.22,
+                "l": 0.68
+              }
+            },
+            {
+              "file": "wall-door.glb",
+              "pos": [
+                0,
+                0,
+                0.5
+              ],
+              "rotY": -90,
+              "lightTo": {
+                "h": 34,
+                "s": 0.22,
+                "l": 0.68
+              }
+            },
+            {
+              "file": "wall-wood-window-shutters.glb",
+              "pos": [
+                0,
+                1,
+                -0.5
+              ],
+              "rotY": 0
+            },
+            {
+              "file": "wall-wood-window-shutters.glb",
+              "pos": [
+                0,
+                1,
+                -0.5
+              ],
+              "rotY": 180
+            },
+            {
+              "file": "wall-wood-broken.glb",
+              "pos": [
+                0,
+                1,
+                0.5
+              ],
+              "rotY": 0
+            },
+            {
+              "file": "wall-wood.glb",
+              "pos": [
+                0,
+                1,
+                0.5
+              ],
+              "rotY": 180
+            },
+            {
+              "file": "wall-wood.glb",
+              "pos": [
+                0,
+                1,
+                -0.5
+              ],
+              "rotY": 90
+            },
+            {
+              "file": "roof-gable.glb",
+              "pos": [
+                0,
+                2,
+                -0.5
+              ],
+              "rotY": 90,
+              "greyTo": {
+                "h": 36,
+                "s": 0.28,
+                "l": 0.74
+              }
+            }
+          ],
+          "jitterMul": 3
+        },
+        {
+          "id": "k_house_long_ruin",
+          "tealTo": 205,
+          "weather": 2.6,
+          "moss": true,
+          "height": 1.6,
+          "parts": [
+            {
+              "file": "wall-window-shutters.glb",
+              "pos": [
+                0,
+                0,
+                -1
+              ],
+              "rotY": 0,
+              "lightTo": {
+                "h": 34,
+                "s": 0.22,
+                "l": 0.68
+              }
+            },
+            {
+              "file": "wall-window-shutters.glb",
+              "pos": [
+                0,
+                0,
+                -1
+              ],
+              "rotY": 180,
+              "lightTo": {
+                "h": 34,
+                "s": 0.22,
+                "l": 0.68
+              }
+            },
+            {
+              "file": "wall-broken.glb",
+              "pos": [
+                0,
+                0,
+                0
+              ],
+              "rotY": 0,
+              "lightTo": {
+                "h": 34,
+                "s": 0.22,
+                "l": 0.68
+              }
+            },
+            {
+              "file": "wall-window-shutters.glb",
+              "pos": [
+                0,
+                0,
+                0
+              ],
+              "rotY": 180,
+              "lightTo": {
+                "h": 34,
+                "s": 0.22,
+                "l": 0.68
+              }
+            },
+            {
+              "file": "wall-broken.glb",
+              "pos": [
+                0,
+                0,
+                1
+              ],
+              "rotY": 0,
+              "lightTo": {
+                "h": 34,
+                "s": 0.22,
+                "l": 0.68
+              }
+            },
+            {
+              "file": "wall.glb",
+              "pos": [
+                0,
+                0,
+                1
+              ],
+              "rotY": 180,
+              "lightTo": {
+                "h": 34,
+                "s": 0.22,
+                "l": 0.68
+              }
+            },
+            {
+              "file": "wall.glb",
+              "pos": [
+                0,
+                0,
+                -1
+              ],
+              "rotY": 90,
+              "lightTo": {
+                "h": 34,
+                "s": 0.22,
+                "l": 0.68
+              }
+            },
+            {
+              "file": "wall-door.glb",
+              "pos": [
+                0,
+                0,
+                1
+              ],
+              "rotY": -90,
+              "lightTo": {
+                "h": 34,
+                "s": 0.22,
+                "l": 0.68
+              }
+            },
+            {
+              "file": "roof-gable.glb",
+              "pos": [
+                0,
+                1,
+                -1
+              ],
+              "rotY": 90,
+              "greyTo": {
+                "h": 36,
+                "s": 0.28,
+                "l": 0.74
+              }
+            }
+          ],
+          "jitterMul": 3
+        },
+        {
+          "id": "k_house_porch_ruin",
+          "tealTo": 8,
+          "weather": 2.6,
+          "moss": true,
+          "height": 1.6,
+          "parts": [
+            {
+              "file": "wall-wood-window-shutters.glb",
+              "pos": [
+                0,
+                0,
+                -0.5
+              ],
+              "rotY": 0
+            },
+            {
+              "file": "wall-wood-window-shutters.glb",
+              "pos": [
+                0,
+                0,
+                -0.5
+              ],
+              "rotY": 180
+            },
+            {
+              "file": "wall-wood-broken.glb",
+              "pos": [
+                0,
+                0,
+                0.5
+              ],
+              "rotY": 0
+            },
+            {
+              "file": "wall-wood.glb",
+              "pos": [
+                0,
+                0,
+                0.5
+              ],
+              "rotY": 180
+            },
+            {
+              "file": "wall-wood.glb",
+              "pos": [
+                0,
+                0,
+                -0.5
+              ],
+              "rotY": 90
+            },
+            {
+              "file": "wall-wood-door.glb",
+              "pos": [
+                0,
+                0,
+                0.5
+              ],
+              "rotY": -90
+            },
+            {
+              "file": "roof-gable.glb",
+              "pos": [
+                0,
+                1,
+                -0.5
+              ],
+              "rotY": 90,
+              "greyTo": {
+                "h": 36,
+                "s": 0.28,
+                "l": 0.74
+              }
+            },
+            {
+              "file": "planks.glb",
+              "pos": [
+                0,
+                0,
+                1.5
+              ]
+            },
+            {
+              "file": "pillar-wood.glb",
+              "pos": [
+                -0.42,
+                0,
+                1.92
+              ]
+            }
+          ],
+          "jitterMul": 3
+        },
+        {
+          "id": "k_well_ruin",
+          "tealTo": 12,
+          "weather": 2.6,
+          "height": 1.3,
+          "parts": [
+            {
+              "file": "fountain-round.glb",
+              "pos": [
+                0,
+                0,
+                0
+              ],
+              "scale": 0.42
+            },
+            {
+              "file": "pillar-wood.glb",
+              "pos": [
+                -0.36,
+                0.1,
+                0
+              ],
+              "scale": [
+                0.9,
+                1,
+                0.9
+              ]
+            },
+            {
+              "file": "pillar-wood.glb",
+              "pos": [
+                0.36,
+                0.1,
+                0
+              ],
+              "scale": [
+                0.9,
+                1,
+                0.9
+              ]
+            }
+          ],
+          "moss": true,
+          "jitterMul": 3
         }
       ]
     }

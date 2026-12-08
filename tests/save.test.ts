@@ -21,7 +21,7 @@ for (const s of SLOTS) loadout[s] = (LIMBS.find((l) => l.slot === s && l.id !== 
 // 1. round trip through storage
 {
   const st = mem();
-  const s = makeSave({ level: 4, xp: 57, loadout, x: 12.3456, z: -8.9 }, new Date('2026-12-08T12:00:00Z'));
+  const s = makeSave({ level: 4, xp: 57, loadout, x: 12.3456, z: -8.9 }, 'clean', new Date('2026-12-08T12:00:00Z'));
   writeSave(s, st);
   const raw = st.data.get(SAVE_KEY)!;
   const back = loadSave(st)!;
@@ -29,7 +29,7 @@ for (const s of SLOTS) loadout[s] = (LIMBS.find((l) => l.slot === s && l.id !== 
   ok(back.golem.level === 4 && back.golem.xp === 57 && back.golem.pos.x === 12.35 && back.golem.pos.z === -8.9, 'position, level, XP kept');
   ok(SLOTS.every((sl) => back.golem.loadout[sl] === loadout[sl]), 'equipped limbs kept');
   ok(back.savedAt === '2026-12-08T12:00:00.000Z', 'save time kept');
-  ok(JSON.stringify(parseSave(raw)) === JSON.stringify(back) && JSON.stringify(makeSave({ ...back.golem, ...back.golem.pos }, new Date(back.savedAt))) === raw, 'plain JSON, stable');
+  ok(JSON.stringify(parseSave(raw)) === JSON.stringify(back) && JSON.stringify(makeSave({ ...back.golem, ...back.golem.pos }, back.world.village, new Date(back.savedAt))) === raw, 'plain JSON, stable');
 }
 
 // 2. damaged / foreign data

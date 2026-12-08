@@ -57,6 +57,7 @@ Golem Architect, izometrik bakış açılı, açık dünyada geçen, RPG öğele
 - Köy kurtarıldıktan sonra o bölgede yaratık doğmaz (güvenli bölge olur).
 - Teknik not: her köy yapısının "harabe" ve "temiz" görünümü asset hattında ayrı varyant olarak üretilir; köy durumu kayıt sistemine yazılır.
 - Planlanan aşama: 3a (kamplar) ile 4a/4d (NPC'ler, köy ambiyansı) arasında; görsel varyantlar 2d'de (köy yerleşimi) hazırlanır.
+- 2d (yapıldı): `src/data/village.json` elle düzenlenebilir yerleşim (6 ev meydana bakar, pazar 3 tezgâh, kuyu, 4 fener, çitler, araba, sancaklar). Her öğe için `ruinOf` harabe modeli (asset hattında kırık duvar, eksik çatı, yosun, ağır yıpranma) veya `ruin: null` (harabede yok) / `only` (tek görünümde). Bake iki katman üretir (`layout.states.clean/ruined`, ayrı çarpışmalar); `applyVillageState` birini seçer. Köy durumu kayda yazılır (`world.village`, varsayılan temiz). 4. aşamadaki onarım gelene kadar Ayarlar > "Köy görünümü (test)" ile değiştirilir.
 
 ## Görev sistemi
 - Görev türleri: X düşman öldür, eşya topla, bir yere git, bir NPC ile konuş, boss yen.
@@ -169,7 +170,7 @@ Sonuç: Hedef cihazda (Tab S10 FE) ölçüt rahatça sağlandı; Three.js + Capa
    - 2a. Önce stres testi sahnesi ve FPS ölçümü (motor karar kapısı). Ardından dünya veri formatı ve chunk ızgarası; chunk yükleme/kaldırma, worker havuzu, kare bütçeli GPU yükleme, dispose, 30 FPS sınırı.
    - 2b. Arazi: hafif tepeler, yollar, dereler.
    - 2c. Simülasyonda statik çarpışma (mekânsal ızgara).
-   - 2d. Köy yerleşimi.
+   - 2d. Köy yerleşimi. (yapıldı)
    - 2e. Ortam canlıları (kuş, kelebek) ve ses sistemi (ortam, müzik, ayrı savaş sesi ayarı).
    - 2f. Düşmana / NPC'ye dokunarak hedefleme ve Interact komutu.
 3. Düşman kampları, XP ve temel kayıt

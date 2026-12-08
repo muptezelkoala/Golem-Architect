@@ -51,6 +51,30 @@ export interface LayoutTheme {
   clearings?: { x: number; z: number; r: number }[];
 }
 
+/** Village look (2d): every village item is baked in both states; the save picks one. */
+export type VillageState = 'clean' | 'ruined';
+export const VILLAGE_STATES: readonly VillageState[] = ['clean', 'ruined'];
+
+/** One village object (src/data/village.json). x/z relative to the village center. */
+export interface VillageItem {
+  model: string;
+  x: number;
+  z: number;
+  /** Degrees, or "center": the model's front (+z) faces the village center. */
+  rot?: number | 'center';
+  scale?: number;
+  shadow?: number;
+  glow?: { color: string; size: number; y: number };
+  /** Model when ruined (default: ruinOf[model], else the same model); null = gone when ruined. */
+  ruin?: string | null;
+  /** Exists in one state only. */
+  only?: VillageState;
+}
+export interface VillageLayoutDef {
+  ruinOf: Record<string, string>;
+  items: VillageItem[];
+}
+
 /** One placed object. Everything random is decided here, at bake time. */
 export interface Instance {
   model: string;
@@ -93,7 +117,27 @@ export interface WorldLayout {
   water: PondDef[];
   /** Static collision (read by the simulation, see src/sim/collision.ts). */
   colliders: StaticColliders;
+  /** Village looks (2d): per-state decor, glows and colliders added on top (see applyVillageState). */
+  states?: Record<VillageState, { chunks: Record<string, number[]>; glows: Glow[]; colliders: StaticColliders }>;
   stats: { instances: number; chunks: number };
+}
+
+/**
+ * The layout as seen in one village state: base chunks + that state's
+ * village instances, glows and colliders. Everything downstream (chunk
+ * workers, glows, simulation colliders) uses the result unchanged.
+ */
+export function applyVillageState(layout: WorldLayout, state: VillageState): WorldLayout {
+  const st = layout.states?.[state];
+  if (!st) return layout;
+  const chunks: Record<string, number[]> = { ...layout.chunks };
+  for (const [k, list] of Object.entries(st.chunks)) chunks[k] = chunks[k] ? [...chunks[k], ...list] : list;
+  return {
+    ...layout,
+    chunks,
+    glows: [...layout.glows, ...st.glows],
+    colliders: { circles: [...layout.colliders.circles, ...st.colliders.circles], boxes: [...layout.colliders.boxes, ...st.colliders.boxes] },
+  };
 }
 
 export interface LayoutOptions {
@@ -106,6 +150,48 @@ export interface LayoutOptions {
   uniformHalf?: number;
   /** Extra clearings (enemy camps: keep trees off them so enemies stay visible). */
   clearings?: { x: number; z: number; r: number }[];
+  /** Village (2d): replaces the theme's hand placements inside its radius, baked per state. */
+  village?: { x: number; z: number; r: number; layout: VillageLayoutDef };
+}
+
+/** Per-state village instances (see VillageState). */
+export type StateInstances = Record<VillageState, { instances: Instance[]; glows: Glow[] }>;
+
+/** Bake the village items for both looks. Own RNG: the rest of the map does not shift. */
+export function villageInstances(v: NonNullable<LayoutOptions['village']>, terrain: Terrain, seed: number): StateInstances {
+  const out: StateInstances = { clean: { instances: [], glows: [] }, ruined: { instances: [], glows: [] } };
+  const rng = new Rng(seed ^ 0x7a11a6e);
+  for (const it of v.layout.items) {
+    const x = v.x + it.x, z = v.z + it.z;
+    const rot = it.rot === 'center' ? Math.atan2(-it.x, -it.z) : ((it.rot ?? 0) * Math.PI) / 180;
+    const scale = it.scale ?? 1;
+    const y = terrain.heightAt(x, z);
+    const tilt = [rng.range(-0.04, 0.04), rng.range(-0.04, 0.04)];
+    const bright = rng.range(0.9, 1.06), warm = rng.range(-0.02, 0.06);
+    for (const state of VILLAGE_STATES) {
+      if (it.only && it.only !== state) continue;
+      const model = state === 'clean' ? it.model : it.ruin === undefined ? (v.layout.ruinOf[it.model] ?? it.model) : it.ruin;
+      if (!model) continue;
+      const ruined = state === 'ruined';
+      out[state].instances.push({
+        model,
+        x,
+        z,
+        y,
+        rotY: rot + (ruined ? tilt[0] * 2 : 0),
+        tiltX: ruined ? tilt[0] * 2.5 : tilt[0] * 0.5,
+        tiltZ: ruined ? tilt[1] * 2.5 : tilt[1] * 0.5,
+        scale,
+        // ruins: a little greyer and dimmer, never dark (pastel style)
+        bright: ruined ? bright * 0.9 : bright,
+        warm: ruined ? warm - 0.05 : warm,
+        shadow: it.shadow ? it.shadow * scale : 0,
+        rank: 0,
+      });
+      if (it.glow && !ruined) out[state].glows.push({ x, y: y + it.glow.y * scale, z, color: it.glow.color, size: it.glow.size * scale });
+    }
+  }
+  return out;
 }
 
 /** How far scatter keeps away from a road edge, by kind of object. */
@@ -192,7 +278,10 @@ export function generateLayout(theme: LayoutTheme, terrain: Terrain, opts: Layou
   }
 
   // Hand-placed objects always survive any quality level (rank 0).
+  const vil = opts.village;
   for (const pl of theme.placements ?? []) {
+    // The village (village.json) owns everything inside its radius.
+    if (vil && Math.hypot(pl.x - vil.x, pl.z - vil.z) < vil.r + 4) continue;
     add(pl.id, { x: pl.x, z: pl.z, rot: ((pl.rot ?? 0) * Math.PI) / 180, scale: pl.scale ?? 1 }, pl.shadow, 0);
     if (pl.glow) glows.push({ x: pl.x, y: terrain.heightAt(pl.x, pl.z) + pl.glow.y * (pl.scale ?? 1), z: pl.z, color: pl.glow.color, size: pl.glow.size * (pl.scale ?? 1) });
   }
@@ -308,19 +397,37 @@ export function generateLayout(theme: LayoutTheme, terrain: Terrain, opts: Layou
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
 
 /** Group instances by chunk and pack them into flat number arrays. */
-export function packLayout(instances: Instance[], glows: Glow[], water: PondDef[], colliders: StaticColliders, chunkSize: number, halfSize: number): WorldLayout {
+export function packLayout(
+  instances: Instance[],
+  glows: Glow[],
+  water: PondDef[],
+  colliders: StaticColliders,
+  chunkSize: number,
+  halfSize: number,
+  states?: Record<VillageState, { instances: Instance[]; glows: Glow[]; colliders: StaticColliders }>,
+): WorldLayout {
   const models: string[] = [];
   const index = new Map<string, number>();
-  const chunks: Record<string, number[]> = {};
-  for (const it of instances) {
-    let m = index.get(it.model);
-    if (m === undefined) {
-      m = models.length;
-      models.push(it.model);
-      index.set(it.model, m);
+  const pack = (list: Instance[]) => {
+    const chunks: Record<string, number[]> = {};
+    for (const it of list) {
+      let m = index.get(it.model);
+      if (m === undefined) {
+        m = models.length;
+        models.push(it.model);
+        index.set(it.model, m);
+      }
+      const key = `${Math.floor(it.x / chunkSize)},${Math.floor(it.z / chunkSize)}`;
+      (chunks[key] ??= []).push(m, r3(it.x), r3(it.z), r3(it.y), r3(it.rotY), r3(it.tiltX), r3(it.tiltZ), r3(it.scale), r3(it.bright), r3(it.warm), r3(it.shadow), r3(it.rank));
     }
-    const key = `${Math.floor(it.x / chunkSize)},${Math.floor(it.z / chunkSize)}`;
-    (chunks[key] ??= []).push(m, r3(it.x), r3(it.z), r3(it.y), r3(it.rotY), r3(it.tiltX), r3(it.tiltZ), r3(it.scale), r3(it.bright), r3(it.warm), r3(it.shadow), r3(it.rank));
+    return chunks;
+  };
+  const chunks = pack(instances);
+  const out: WorldLayout = { version: 1, chunkSize, halfSize, models, chunks, glows, water, colliders, stats: { instances: instances.length, chunks: Object.keys(chunks).length } };
+  if (states) {
+    const st = {} as NonNullable<WorldLayout['states']>;
+    for (const s of VILLAGE_STATES) st[s] = { chunks: pack(states[s].instances), glows: states[s].glows, colliders: states[s].colliders };
+    out.states = st;
   }
-  return { version: 1, chunkSize, halfSize, models, chunks, glows, water, colliders, stats: { instances: instances.length, chunks: Object.keys(chunks).length } };
+  return out;
 }

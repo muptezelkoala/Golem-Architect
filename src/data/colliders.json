@@ -1,35 +1,374 @@
 {
   "_doc": "Static collision per decor model, in unit-scale model space (multiplied by the instance scale, rotated by its yaw). circle: x,z,r. box: x,z,hw (half size along model X),hd (half size along model Z). Models not listed are walk-through (grass, flowers, bushes, path stones, lilies, fence gate). Footprints: npx tsx tools/world/bounds.ts",
   "models": {
-    "k_tree_oak": [{ "circle": [0, 0, 0.1] }],
-    "k_tree_simple": [{ "circle": [0, 0, 0.07] }],
-    "k_tree_small": [{ "circle": [0, 0, 0.07] }],
-    "k_tree_pineRoundA": [{ "circle": [0, 0, 0.09] }],
-    "k_tree_pineRoundC": [{ "circle": [0, 0, 0.08] }],
-    "k_tree_pineTallA_detailed": [{ "circle": [0, 0, 0.06] }],
-    "k_tree_pineSmallA": [{ "circle": [0, 0, 0.07] }],
-    "k_tree_pineDefaultA": [{ "circle": [0, 0, 0.08] }],
-    "k_stone_largeA": [{ "circle": [0, 0, 0.4] }],
-    "k_stone_largeB": [{ "circle": [0, 0, 0.4] }],
-    "k_stone_largeC": [{ "circle": [0, 0, 0.45] }],
-    "k_stone_largeD": [{ "circle": [0, 0, 0.45] }],
-    "k_stone_largeE": [{ "circle": [0, 0, 0.45] }],
-    "k_stone_smallA": [{ "circle": [0, 0, 0.14] }],
-    "k_stone_smallC": [{ "circle": [0, 0, 0.14] }],
-    "k_stump_round": [{ "circle": [0, 0, 0.15] }],
-    "k_log": [{ "box": [0, 0, 0.09, 0.33] }],
-    "k_log_large": [{ "box": [0, 0.02, 0.46, 0.2] }],
-    "k_house_wood": [{ "box": [0, 0, 0.48, 1.0] }],
-    "k_house_stone": [{ "box": [0, 0, 0.48, 1.0] }],
-    "k_house_long": [{ "box": [0, 0, 0.48, 1.5] }],
-    "k_house_porch": [{ "box": [0.02, 0, 0.5, 1.0] }],
-    "k_well": [{ "circle": [0, 0, 0.38] }],
-    "k_stall_green": [{ "box": [0, 0, 0.42, 0.42] }],
-    "k_stall_red": [{ "box": [0, 0, 0.42, 0.42] }],
-    "k_stall_bench": [{ "box": [0, 0, 0.1, 0.42] }],
-    "k_cart": [{ "box": [0, 0.02, 0.4, 0.6] }],
-    "k_lantern": [{ "circle": [0, 0, 0.06] }],
-    "k_fence": [{ "box": [0.465, 0, 0.05, 0.5] }],
-    "k_fence_broken": [{ "box": [0.4, 0, 0.1, 0.5] }]
+    "k_tree_oak": [
+      {
+        "circle": [
+          0,
+          0,
+          0.1
+        ]
+      }
+    ],
+    "k_tree_simple": [
+      {
+        "circle": [
+          0,
+          0,
+          0.07
+        ]
+      }
+    ],
+    "k_tree_small": [
+      {
+        "circle": [
+          0,
+          0,
+          0.07
+        ]
+      }
+    ],
+    "k_tree_pineRoundA": [
+      {
+        "circle": [
+          0,
+          0,
+          0.09
+        ]
+      }
+    ],
+    "k_tree_pineRoundC": [
+      {
+        "circle": [
+          0,
+          0,
+          0.08
+        ]
+      }
+    ],
+    "k_tree_pineTallA_detailed": [
+      {
+        "circle": [
+          0,
+          0,
+          0.06
+        ]
+      }
+    ],
+    "k_tree_pineSmallA": [
+      {
+        "circle": [
+          0,
+          0,
+          0.07
+        ]
+      }
+    ],
+    "k_tree_pineDefaultA": [
+      {
+        "circle": [
+          0,
+          0,
+          0.08
+        ]
+      }
+    ],
+    "k_stone_largeA": [
+      {
+        "circle": [
+          0,
+          0,
+          0.4
+        ]
+      }
+    ],
+    "k_stone_largeB": [
+      {
+        "circle": [
+          0,
+          0,
+          0.4
+        ]
+      }
+    ],
+    "k_stone_largeC": [
+      {
+        "circle": [
+          0,
+          0,
+          0.45
+        ]
+      }
+    ],
+    "k_stone_largeD": [
+      {
+        "circle": [
+          0,
+          0,
+          0.45
+        ]
+      }
+    ],
+    "k_stone_largeE": [
+      {
+        "circle": [
+          0,
+          0,
+          0.45
+        ]
+      }
+    ],
+    "k_stone_smallA": [
+      {
+        "circle": [
+          0,
+          0,
+          0.14
+        ]
+      }
+    ],
+    "k_stone_smallC": [
+      {
+        "circle": [
+          0,
+          0,
+          0.14
+        ]
+      }
+    ],
+    "k_stump_round": [
+      {
+        "circle": [
+          0,
+          0,
+          0.15
+        ]
+      }
+    ],
+    "k_log": [
+      {
+        "box": [
+          0,
+          0,
+          0.09,
+          0.33
+        ]
+      }
+    ],
+    "k_log_large": [
+      {
+        "box": [
+          0,
+          0.02,
+          0.46,
+          0.2
+        ]
+      }
+    ],
+    "k_house_wood": [
+      {
+        "box": [
+          0,
+          0,
+          0.48,
+          1
+        ]
+      }
+    ],
+    "k_house_stone": [
+      {
+        "box": [
+          0,
+          0,
+          0.48,
+          1
+        ]
+      }
+    ],
+    "k_house_long": [
+      {
+        "box": [
+          0,
+          0,
+          0.48,
+          1.5
+        ]
+      }
+    ],
+    "k_house_porch": [
+      {
+        "box": [
+          0.02,
+          0,
+          0.5,
+          1
+        ]
+      }
+    ],
+    "k_well": [
+      {
+        "circle": [
+          0,
+          0,
+          0.38
+        ]
+      }
+    ],
+    "k_stall_green": [
+      {
+        "box": [
+          0,
+          0,
+          0.42,
+          0.42
+        ]
+      }
+    ],
+    "k_stall_red": [
+      {
+        "box": [
+          0,
+          0,
+          0.42,
+          0.42
+        ]
+      }
+    ],
+    "k_stall_bench": [
+      {
+        "box": [
+          0,
+          0,
+          0.1,
+          0.42
+        ]
+      }
+    ],
+    "k_cart": [
+      {
+        "box": [
+          0,
+          0.02,
+          0.4,
+          0.6
+        ]
+      }
+    ],
+    "k_lantern": [
+      {
+        "circle": [
+          0,
+          0,
+          0.06
+        ]
+      }
+    ],
+    "k_fence": [
+      {
+        "box": [
+          0.465,
+          0,
+          0.05,
+          0.5
+        ]
+      }
+    ],
+    "k_fence_broken": [
+      {
+        "box": [
+          0.4,
+          0,
+          0.1,
+          0.5
+        ]
+      }
+    ],
+    "k_house_wood_ruin": [
+      {
+        "box": [
+          0,
+          0,
+          0.48,
+          1
+        ]
+      }
+    ],
+    "k_house_stone_ruin": [
+      {
+        "box": [
+          0,
+          0,
+          0.48,
+          1
+        ]
+      }
+    ],
+    "k_house_long_ruin": [
+      {
+        "box": [
+          0,
+          0,
+          0.48,
+          1.5
+        ]
+      }
+    ],
+    "k_house_porch_ruin": [
+      {
+        "box": [
+          0.02,
+          0,
+          0.5,
+          1
+        ]
+      }
+    ],
+    "k_well_ruin": [
+      {
+        "circle": [
+          0,
+          0,
+          0.38
+        ]
+      }
+    ],
+    "k_lantern_ruin": [
+      {
+        "circle": [
+          0,
+          0,
+          0.06
+        ]
+      }
+    ],
+    "k_cart_ruin": [
+      {
+        "box": [
+          0,
+          0.02,
+          0.4,
+          0.6
+        ]
+      }
+    ],
+    "k_stall_ruin": [
+      {
+        "box": [
+          0,
+          0,
+          0.42,
+          0.42
+        ]
+      }
+    ],
+    "k_wheel": [
+      {
+        "circle": [
+          0.32,
+          0,
+          0.2
+        ]
+      }
+    ]
   }
 }

@@ -1,8 +1,8 @@
 // Debug top-down map of the terrain (and optionally the baked layout):
-//   npx tsx tools/world/map.ts out.png [ppu] [layout.json]
+//   npx tsx tools/world/map.ts out.png [ppu] [layout.json] [x0,z0,x1,z1]   (last: crop, world units)
 // Brightness = height, brown = road, blue = water, green dots = trees, grey = rocks.
-import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { PNG } from 'pngjs';
 import world from '../../src/data/world.json' with { type: 'json' };
 import { Terrain, type TerrainDef } from '../../src/world/terrain';
 
@@ -10,17 +10,20 @@ const out = process.argv[2] ?? 'map.png';
 const ppu = Number(process.argv[3] ?? 4);
 const t = new Terrain(world.terrain as unknown as TerrainDef);
 const H = world.halfSize + 12;
-const N = Math.round(H * 2 * ppu);
-const img = Buffer.alloc(N * N * 3);
+const crop = process.argv[5]?.split(',').map(Number) ?? [-H, -H, H, H];
+const X0 = crop[0], Z0 = crop[1];
+const W = Math.round((crop[2] - crop[0]) * ppu), N = Math.round((crop[3] - crop[1]) * ppu);
+const img = Buffer.alloc(W * N * 3);
 const put = (px: number, py: number, r: number, g: number, b: number) => {
-  if (px < 0 || py < 0 || px >= N || py >= N) return;
-  const i = (py * N + px) * 3;
+  if (px < 0 || py < 0 || px >= W || py >= N) return;
+  const i = (py * W + px) * 3;
   img[i] = r; img[i + 1] = g; img[i + 2] = b;
 };
+const sx = (x: number) => Math.round((x - X0) * ppu), sz = (z: number) => Math.round((z - Z0) * ppu);
 let minH = 9, maxH = -9;
 for (let py = 0; py < N; py++)
-  for (let px = 0; px < N; px++) {
-    const x = (px / ppu) - H, z = (py / ppu) - H;
+  for (let px = 0; px < W; px++) {
+    const x = px / ppu + X0, z = py / ppu + Z0;
     const s = t.sample(x, z, { h: 0, path: 0, wet: 0 });
     minH = Math.min(minH, s.h); maxH = Math.max(maxH, s.h);
     // slope shading from the sun side
@@ -34,22 +37,29 @@ for (let py = 0; py < N; py++)
     put(px, py, Math.min(255, r * shade), Math.min(255, g * shade), Math.min(255, b * shade));
   }
 for (const br of t.bridges) for (let u = -br.halfLen; u <= br.halfLen; u += 0.25) for (let v = -br.halfWid; v <= br.halfWid; v += 0.25)
-  put(Math.round((br.x + br.dx * u - br.dz * v + H) * ppu), Math.round((br.z + br.dz * u + br.dx * v + H) * ppu), 120, 80, 40);
+  put(sx(br.x + br.dx * u - br.dz * v), sz(br.z + br.dz * u + br.dx * v), 120, 80, 40);
 if (process.argv[4]) {
   const lay = JSON.parse(readFileSync(process.argv[4], 'utf8'));
   lay.models.forEach((m: string, mi: number) => {
-    const col = m.includes('tree') ? [40, 110, 50] : m.includes('stone') || m.includes('house') ? [110, 110, 120] : m.includes('log') ? [100, 70, 40] : null;
+    const col = m.includes('tree') ? [40, 110, 50] : m.includes('house') ? [150, 60, 50] : m.includes('stone') ? [110, 110, 120] : m.includes('log') ? [100, 70, 40] : /fence|hedge/.test(m) ? [90, 60, 30] : /well|stall|cart|lantern|banner|barrel/.test(m) ? [230, 200, 60] : null;
     if (!col) return;
     for (const arr of Object.values(lay.chunks) as number[][])
       for (let i = 0; i < arr.length; i += 12) if (arr[i] === mi) {
-        const cx = Math.round((arr[i + 1] + H) * ppu), cy = Math.round((arr[i + 2] + H) * ppu);
-        for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) put(cx + a, cy + c, col[0], col[1], col[2]);
+        const cx = sx(arr[i + 1]), cy = sz(arr[i + 2]);
+        const k = Math.max(1, Math.round(ppu / 4));
+        for (let a = -k; a <= k; a++) for (let c = -k; c <= k; c++) put(cx + a, cy + c, col[0], col[1], col[2]);
       }
   });
 }
-// grid every 50 units
-for (let g = -150; g <= 150; g += 50) for (let k = 0; k < N; k++) { put(Math.round((g + H) * ppu), k, 255, 255, 255); put(k, Math.round((g + H) * ppu), 255, 255, 255); }
-const ppm = out.replace(/\.png$/, '.ppm');
-writeFileSync(ppm, Buffer.concat([Buffer.from(`P6\n${N} ${N}\n255\n`), img]));
-execFileSync('convert', [ppm, out]);
+// grid: every 50 units (every 5 when cropped small)
+const step = crop[2] - crop[0] <= 80 ? 5 : 50;
+for (let g = -150; g <= 150; g += step) {
+  for (let k = 0; k < N; k++) put(sx(g), k, 255, 255, 255);
+  for (let k = 0; k < W; k++) put(k, sz(g), 255, 255, 255);
+}
+const png = new PNG({ width: W, height: N });
+for (let i = 0; i < W * N; i++) {
+  png.data[i * 4] = img[i * 3]; png.data[i * 4 + 1] = img[i * 3 + 1]; png.data[i * 4 + 2] = img[i * 3 + 2]; png.data[i * 4 + 3] = 255;
+}
+writeFileSync(out, PNG.sync.write(png));
 console.log(`height range ${minH.toFixed(2)} .. ${maxH.toFixed(2)}  ->  ${out}`);

@@ -12,6 +12,9 @@ export interface MenuCallbacks {
   onQuality(q: Quality): void;
   onSettingsChanged(): void;
   onEditLayout(): void;
+  /** Starting village look (test switch until the restoration in step 4). */
+  villageState(): 'clean' | 'ruined';
+  onVillageState(s: 'clean' | 'ruined'): void;
   /** Plain-text screen / safe-area / canvas report. */
   screenInfo(): string;
   onEquip(slot: SlotId, limbId: string): void;
@@ -90,6 +93,11 @@ export class Menus {
             <label class="row"><input type="checkbox" id="chk-fps30"> 30 FPS sınırı (zayıf cihazlar, daha az ısınma)</label>
             <label class="row"><input type="checkbox" id="chk-dynres"> Dinamik çözünürlük (FPS düşünce çözünürlüğü azaltır)</label>
             <button class="big alt" data-act="screen-info">Ekran bilgisi</button>
+            <h3>Köy görünümü (test)</h3>
+            <div class="seg" id="village-state">
+              <button data-v="clean">Temiz</button><button data-v="ruined">Harabe</button>
+            </div>
+            <p class="sub small">Geçici: köyü onarma (4. aşama) gelene kadar iki görünümü denemek için. Kayda yazılır.</p>
           </div>
         </div>
 
@@ -186,6 +194,12 @@ export class Menus {
         }),
       );
     }
+    this.root.querySelectorAll<HTMLButtonElement>('#village-state button').forEach((b) =>
+      b.addEventListener('click', () => {
+        cb.onVillageState(b.dataset.v as 'clean' | 'ruined');
+        this.refreshSettings();
+      }),
+    );
     const fps30 = this.root.querySelector<HTMLInputElement>('#chk-fps30')!;
     fps30.addEventListener('change', () => {
       this.settings.fps30 = fps30.checked;
@@ -290,6 +304,8 @@ export class Menus {
         b.classList.toggle('on', b.dataset.v === this.settings[key]),
       );
     }
+    const vs = this.cb.villageState();
+    this.root.querySelectorAll<HTMLButtonElement>('#village-state button').forEach((b) => b.classList.toggle('on', b.dataset.v === vs));
     this.root.querySelector<HTMLInputElement>('#chk-stats')!.checked = this.settings.showStats;
     this.root.querySelector<HTMLInputElement>('#chk-fps30')!.checked = this.settings.fps30;
     this.root.querySelector<HTMLInputElement>('#chk-dynres')!.checked = this.settings.dynRes;

@@ -1,0 +1,313 @@
+{
+  "_doc": "Başlangıç köyü yerleşimi (2d). Konumlar world.json village merkezine göre (x, z). rot: derece ya da \"center\" (ön yüz = model +z meydana bakar). Her öge iki durumda bake edilir: temiz (model) ve harabe (ruin: model adı; yoksa ruinOf eşlemesi; null = harabede yok). only: yalnız bir durumda var (\"clean\" / \"ruined\"). Harabe hâlinde parıltı (glow) yanmaz. Durum kayıtta (save world.village), Ayarlar > Köy görünümü (test) ile değiştirilir.",
+  "ruinOf": {
+    "k_house_wood": "k_house_wood_ruin",
+    "k_house_stone": "k_house_stone_ruin",
+    "k_house_long": "k_house_long_ruin",
+    "k_house_porch": "k_house_porch_ruin",
+    "k_well": "k_well_ruin",
+    "k_lantern": "k_lantern_ruin",
+    "k_stall_green": "k_stall_ruin",
+    "k_stall_red": "k_stall_ruin",
+    "k_cart": "k_cart_ruin",
+    "k_fence": "k_fence_broken"
+  },
+  "items": [
+    {
+      "model": "k_house_long",
+      "x": -10.44,
+      "z": 1.1,
+      "rot": "center",
+      "scale": 2.9,
+      "shadow": 0.7
+    },
+    {
+      "model": "k_house_porch",
+      "x": 5.22,
+      "z": -10.25,
+      "rot": "center",
+      "scale": 3,
+      "shadow": 0.7
+    },
+    {
+      "model": "k_house_stone",
+      "x": -10.48,
+      "z": -6.81,
+      "rot": "center",
+      "scale": 2.9,
+      "shadow": 0.7
+    },
+    {
+      "model": "k_house_wood",
+      "x": 4.48,
+      "z": 11.67,
+      "rot": "center",
+      "scale": 3,
+      "shadow": 0.7
+    },
+    {
+      "model": "k_house_wood",
+      "x": 10.39,
+      "z": -6,
+      "rot": "center",
+      "scale": 3,
+      "shadow": 0.7
+    },
+    {
+      "model": "k_house_wood",
+      "x": 10.1,
+      "z": 8.18,
+      "rot": "center",
+      "scale": 3,
+      "shadow": 0.7
+    },
+    {
+      "model": "k_stall_green",
+      "x": 0.94,
+      "z": 6.43,
+      "rot": "center",
+      "scale": 2.6,
+      "shadow": 0.5
+    },
+    {
+      "model": "k_stall_stool",
+      "x": 0.67,
+      "z": 4.55,
+      "rot": 0,
+      "scale": 2.4,
+      "only": "clean"
+    },
+    {
+      "model": "k_stall_red",
+      "x": 3.54,
+      "z": 5.45,
+      "rot": "center",
+      "scale": 2.6,
+      "shadow": 0.5
+    },
+    {
+      "model": "k_stall_green",
+      "x": 5.49,
+      "z": 3.47,
+      "rot": "center",
+      "scale": 2.6,
+      "shadow": 0.5
+    },
+    {
+      "model": "k_stall_stool",
+      "x": 3.89,
+      "z": 2.46,
+      "rot": 0,
+      "scale": 2.4,
+      "only": "clean"
+    },
+    {
+      "model": "k_well",
+      "x": 2.2,
+      "z": 2.6,
+      "rot": 15,
+      "scale": 2.4,
+      "shadow": 0.6
+    },
+    {
+      "model": "k_lantern",
+      "x": -4.87,
+      "z": 3.79,
+      "rot": 0,
+      "scale": 2.3,
+      "glow": {
+        "color": "#ffcf7a",
+        "size": 1.6,
+        "y": 0.95
+      }
+    },
+    {
+      "model": "k_lantern",
+      "x": -1.13,
+      "z": 8.21,
+      "rot": 0,
+      "scale": 2.3,
+      "glow": {
+        "color": "#ffcf7a",
+        "size": 1.6,
+        "y": 0.95
+      }
+    },
+    {
+      "model": "k_lantern",
+      "x": 7.21,
+      "z": 2.77,
+      "rot": 0,
+      "scale": 2.3,
+      "glow": {
+        "color": "#ffcf7a",
+        "size": 1.6,
+        "y": 0.95
+      }
+    },
+    {
+      "model": "k_lantern",
+      "x": -1.19,
+      "z": -7.62,
+      "rot": 0,
+      "scale": 2.3,
+      "glow": {
+        "color": "#ffcf7a",
+        "size": 1.6,
+        "y": 0.95
+      }
+    },
+    {
+      "model": "k_fence",
+      "x": -16.04,
+      "z": 4.3,
+      "rot": 186,
+      "scale": 2.6,
+      "ruin": "k_fence_broken"
+    },
+    {
+      "model": "k_fence",
+      "x": -16.31,
+      "z": 1.71,
+      "rot": 186,
+      "scale": 2.6,
+      "ruin": null
+    },
+    {
+      "model": "k_fence",
+      "x": -16.58,
+      "z": -0.87,
+      "rot": 186,
+      "scale": 2.6,
+      "ruin": "k_fence_broken"
+    },
+    {
+      "model": "k_stone_smallA",
+      "x": -10.92,
+      "z": 4.22,
+      "rot": 137,
+      "scale": 3,
+      "only": "ruined"
+    },
+    {
+      "model": "k_planks_half",
+      "x": 7.31,
+      "z": -8.51,
+      "rot": 94,
+      "scale": 2.2,
+      "only": "ruined"
+    },
+    {
+      "model": "k_stone_smallA",
+      "x": 2.75,
+      "z": -12.4,
+      "rot": 184,
+      "scale": 3,
+      "only": "ruined"
+    },
+    {
+      "model": "k_banner_green",
+      "x": 3.91,
+      "z": -6.09,
+      "rot": -27,
+      "scale": 2.4,
+      "only": "clean"
+    },
+    {
+      "model": "k_fence",
+      "x": -12.84,
+      "z": -11.44,
+      "rot": 147,
+      "scale": 2.6,
+      "ruin": "k_fence_broken"
+    },
+    {
+      "model": "k_stone_smallA",
+      "x": -12.85,
+      "z": -4.63,
+      "rot": 231,
+      "scale": 3,
+      "only": "ruined"
+    },
+    {
+      "model": "k_stone_smallA",
+      "x": 7.68,
+      "z": 11.3,
+      "rot": 278,
+      "scale": 3,
+      "only": "ruined"
+    },
+    {
+      "model": "k_banner_red",
+      "x": 3.27,
+      "z": 10.53,
+      "rot": -159,
+      "scale": 2.4,
+      "only": "clean"
+    },
+    {
+      "model": "k_fence",
+      "x": 12.99,
+      "z": -10.5,
+      "rot": 30,
+      "scale": 2.6,
+      "ruin": "k_fence_broken"
+    },
+    {
+      "model": "k_fence",
+      "x": 14.29,
+      "z": -8.25,
+      "rot": 30,
+      "scale": 2.6,
+      "ruin": null
+    },
+    {
+      "model": "k_fence",
+      "x": 15.59,
+      "z": -6,
+      "rot": 30,
+      "scale": 2.6,
+      "ruin": "k_fence_broken"
+    },
+    {
+      "model": "k_stone_smallA",
+      "x": 9.53,
+      "z": -9.1,
+      "rot": 325,
+      "scale": 3,
+      "only": "ruined"
+    },
+    {
+      "model": "k_stone_smallA",
+      "x": 12.69,
+      "z": 6.26,
+      "rot": 12,
+      "scale": 3,
+      "only": "ruined"
+    },
+    {
+      "model": "k_banner_green",
+      "x": 8.48,
+      "z": 7.8,
+      "rot": -129,
+      "scale": 2.4,
+      "only": "clean"
+    },
+    {
+      "model": "k_cart",
+      "x": -8.31,
+      "z": 4.61,
+      "rot": 245,
+      "scale": 2.4,
+      "shadow": 0.5
+    },
+    {
+      "model": "k_wheel",
+      "x": -5.74,
+      "z": -3.05,
+      "rot": 315,
+      "scale": 2.4,
+      "shadow": 0
+    }
+  ]
+}

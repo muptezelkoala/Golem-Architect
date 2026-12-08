@@ -18,6 +18,7 @@ import { Hud } from '../ui/Hud';
 import { Menus, type Screen } from '../ui/Menus';
 import { GameLoop } from './GameLoop';
 import { loadLayout } from '../render/chunks/ChunkManager';
+import { applyVillageState, type VillageState, type WorldLayout } from '../world/layout';
 import { deviceInfo, STRESS, StressDriver, StressMetrics } from './StressTest';
 
 const LOADOUT_KEY = 'golem.loadout.v1';
@@ -52,6 +53,10 @@ export class Game {
   private readonly progress = devProgress(this.save);
   /** Golem inside the village (autosave on entry). */
   private inVillage = false;
+  /** Starting village look (2d), kept in the save. */
+  private villageState: VillageState = this.save?.world.village ?? 'clean';
+  /** The loaded world layout before the village look is applied. */
+  private baseLayout: WorldLayout | null = null;
   private sim: Simulation | null = null;
   private renderer!: GameRenderer;
   private input!: TouchInput;
@@ -89,6 +94,8 @@ export class Game {
         if (this.mode === 'paused') this.renderOnce();
       },
       onEditLayout: () => this.startLayoutEdit(),
+      villageState: () => this.villageState,
+      onVillageState: (v) => this.setVillageState(v),
       screenInfo: () => this.screenInfo(),
       onSettingsChanged: () => {
         saveSettings(this.settings);
@@ -191,7 +198,8 @@ export class Game {
     if (this.starting) return;
     this.starting = true;
     try {
-      const layout = await loadLayout(layoutName);
+      this.baseLayout = await loadLayout(layoutName);
+      const layout = applyVillageState(this.baseLayout, this.villageState);
       const world = makeWorld();
       world.setColliders(layout.colliders ?? null);
       const p = [...world.entities.values()].find((e) => e.kind === 'player')!;
@@ -238,8 +246,34 @@ export class Game {
     }, false);
   }
 
+  /** Settings test switch: change the village look now (in a run: rebuild decor + colliders) and save it. */
+  private setVillageState(v: VillageState): void {
+    if (v === this.villageState) return;
+    this.villageState = v;
+    if (this.save) {
+      this.save = { ...this.save, world: { ...this.save.world, village: v } };
+      writeSave(this.save);
+    }
+    if (this.sim && this.baseLayout && !this.stress) {
+      const layout = applyVillageState(this.baseLayout, v);
+      this.sim.world.setColliders(layout.colliders);
+      this.renderer.setTheme(WORLD.theme, layout);
+      this.renderer.warmup();
+      // Paused (the usual case: Settings is open) nothing streams chunks in: load them, then draw once.
+      const p = this.playerId !== null ? this.sim.world.get(this.playerId) : undefined;
+      if (p && this.mode === 'paused')
+        void this.renderer.primeChunks(p.pos.x, p.pos.z).then(() => {
+          if (this.mode === 'paused') this.renderOnce();
+        });
+    }
+  }
+
   /** Continue at the saved spot when it is still a valid place to stand, else at the world spawn. */
   private startPos(walkHalf: number): { x: number; z: number } {
+    if (import.meta.env.DEV) {
+      const q = new URLSearchParams(location.search).get('pos')?.split(',').map(Number);
+      if (q && q.length === 2 && q.every(Number.isFinite)) return { x: q[0], z: q[1] };
+    }
     const p = this.save?.golem.pos;
     if (p && Number.isFinite(p.x) && Number.isFinite(p.z) && Math.abs(p.x) < walkHalf - 1 && Math.abs(p.z) < walkHalf - 1 && !TERRAIN.isWater(p.x, p.z)) return p;
     return WORLD.spawn;
@@ -249,7 +283,7 @@ export class Game {
   private saveNow(): void {
     const p = this.playerId !== null ? this.sim?.world.get(this.playerId) : undefined;
     if (!p || this.stress || p.deadTicks > 0 || this.respawnTimer > 0) return;
-    this.save = makeSave({ level: p.level, xp: p.xp ?? 0, loadout: this.loadout, x: p.pos.x, z: p.pos.z });
+    this.save = makeSave({ level: p.level, xp: p.xp ?? 0, loadout: this.loadout, x: p.pos.x, z: p.pos.z }, this.villageState);
     writeSave(this.save);
   }
 
@@ -259,7 +293,7 @@ export class Game {
     if (!p || this.stress || p.deadTicks > 0) return;
     const inside = villageEdge(this.inVillage, p.pos.x, p.pos.z, WORLD.village);
     if (inside && !this.inVillage) {
-      this.save = makeSave({ level: p.level, xp: p.xp ?? 0, loadout: this.loadout, x: p.pos.x, z: p.pos.z });
+      this.save = makeSave({ level: p.level, xp: p.xp ?? 0, loadout: this.loadout, x: p.pos.x, z: p.pos.z }, this.villageState);
       writeSave(this.save);
       this.hud.showBanner(WORLD.village.name, 'Oyun kaydedildi');
     }

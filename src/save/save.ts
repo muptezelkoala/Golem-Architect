@@ -2,6 +2,7 @@
 // Plain versioned JSON (no class instances, no references) so it can move to a
 // cloud store later: the storage is an interface, localStorage is one backend.
 import { DEFAULT_LOADOUT, LIMBS_BY_ID, MAX_LEVEL, SLOTS, type Loadout } from '../sim/data';
+import { VILLAGE_STATES, type VillageState } from '../world/layout';
 
 export const SAVE_VERSION = 1;
 export const SAVE_KEY = 'golem.save';
@@ -15,6 +16,11 @@ export interface SaveV1 {
     xp: number;
     loadout: Loadout;
     pos: { x: number; z: number };
+  };
+  /** World state. Optional in v1 files written before 2d (missing = defaults). */
+  world: {
+    /** Look of the starting village (2d; restored by the player from step 4 on). */
+    village: VillageState;
   };
 }
 export type SaveData = SaveV1;
@@ -42,11 +48,12 @@ export const localStore: SaveStorage = {
   },
 };
 
-export function makeSave(g: { level: number; xp: number; loadout: Loadout; x: number; z: number }, now = new Date()): SaveData {
+export function makeSave(g: { level: number; xp: number; loadout: Loadout; x: number; z: number }, village: VillageState = 'clean', now = new Date()): SaveData {
   return {
     version: SAVE_VERSION,
     savedAt: now.toISOString(),
     golem: { level: g.level, xp: g.xp, loadout: { ...g.loadout }, pos: { x: round(g.x), z: round(g.z) } },
+    world: { village },
   };
 }
 
@@ -80,6 +87,8 @@ export function parseSave(raw: string | null): SaveData | null {
     if (typeof id === 'string' && LIMBS_BY_ID.get(id)?.slot === slot) loadout[slot] = id;
   }
   const pos = (g.pos ?? {}) as Record<string, unknown>;
+  const w = ((s as { world?: unknown }).world ?? {}) as Record<string, unknown>;
+  const village = VILLAGE_STATES.includes(w.village as VillageState) ? (w.village as VillageState) : 'clean';
   return {
     version: 1,
     savedAt: typeof s.savedAt === 'string' ? s.savedAt : '',
@@ -89,6 +98,7 @@ export function parseSave(raw: string | null): SaveData | null {
       loadout,
       pos: { x: num(pos.x, NaN), z: num(pos.z, NaN) },
     },
+    world: { village },
   };
 }
 
