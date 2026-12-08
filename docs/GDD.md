@@ -88,9 +88,9 @@ Golem Architect, izometrik bakış açılı, açık dünyada geçen, RPG öğele
   - Bacaklar: hız, dash.
   - Kafa: kritik, menzil, aura.
   - Göğüs: can, zırh.
-- Uzuv kaynakları: düşman ve boss drop'ları, görev ödülleri, tüccarlar.
+- Uzuv kaynakları: **yalnızca craft** (2026-12-08 kararı). Yaratıklar uzuv düşürmez; köyleri yağmalamışlardır ve yağmaladıkları eşyaları (materyaller: tahta, taş, demir hurdası, deri, kemik, kumaş; `src/data/materials.json`) düşürürler. Oyuncu bu materyallerle köylerde uzuv üretir (`src/data/recipes.json`: uzuv → maliyet, köy gereksinimi alanı). İleride görev ödülleri ve boss'lar da materyal/tarif verebilir.
 - Envanter ekranı: uzva dokununca detay kartı ve takılı uzuvla karşılaştırma. "Tak", "Sat", "Parçala" seçenekleri.
-- Dikey dilim (6b'nin ilk hali): `src/data/loot.json` düşman türü başına drop şansı + nadirlik ağırlıkları, envanter kapasitesi (24), yerde en çok 24 uzuv (aşılırsa en eskisi en yakın golemin envanterine, yer yoksa kaybolur), toplama yarıçapı 1,3. Drop'lar sim'de ayrı seed'li RNG ile (`world.lootRng`), savaş rastgeleliğini kaydırmaz. Uzuv şimdilik tanım id'si (aynı uzuvdan birkaç tane olabilir); instance/affix 6a'da. Tak yalnız ana menüdeki golem ekranında; eski uzuv envantere döner. Envanter doluysa uzuv yerde kalır, bir kez "Envanter dolu".
+- 6b (güncel): `loot.json` düşman türü başına bağımsız materyal zarları (şans, min..max yığın), ayrı seed'li `world.lootRng`. Yerde en çok 24 yığın (aşılırsa en eskisi en yakın golemde, yer yoksa kaybolur), toplama yarıçapı 1,3. Materyal envanteri tür başına sayaç, tür başına yığın sınırı (`stack`); sınır doluysa sığmayan kısım yerde kalır, bir kez "X dolu". Craft deterministik: maliyet düşer, uzuv uzuv envanterine (24) girer, mevcut Tak akışıyla takılır. Craft yeri şimdilik ana menüde golem ekranının "Atölye" sekmesi (köyde etkileşim altyapısı yok); arayüz ayrı bileşen (`src/ui/CraftPanel.ts`), 4a'da köydeki craft istasyonuna taşınacak.
 
 ## Bosslar
 - Dünyada belirli noktalarda bölge bossları bulunur. Ayrıca zindanların sonunda bosslar olur.
@@ -101,7 +101,7 @@ Golem Architect, izometrik bakış açılı, açık dünyada geçen, RPG öğele
 - Kaydedilenler: golem seviyesi, XP, skill'ler, envanter, görev durumu, keşfedilen harita, konum.
 - Otomatik kayıt: köye girerken ve görev tamamlanınca.
 - Kayıt formatı ileride buluta taşınabilecek şekilde tasarlanır.
-- 3d (temel kayıt): sürümlü düz JSON (`src/save/save.ts`, `version` + `savedAt`), değiştirilebilir depolama arayüzü (şimdi localStorage). Golem seviyesi, XP, takılı uzuvlar ve konum saklanır; köye girerken (`world.json` `village`), ana menüye dönerken ve uygulama arka plana geçince otomatik kayıt; "Oyna" kayıttan devam eder. Bozuk veri oyunu bozmaz (güvenli varsayılanlar). v2: envanter (uzuv id listesi) da saklanır; v1 kayıtlar boş envanterle açılır.
+- 3d (temel kayıt): sürümlü düz JSON (`src/save/save.ts`, `version` + `savedAt`), değiştirilebilir depolama arayüzü (şimdi localStorage). Golem seviyesi, XP, takılı uzuvlar ve konum saklanır; köye girerken (`world.json` `village`), ana menüye dönerken ve uygulama arka plana geçince otomatik kayıt; "Oyna" kayıttan devam eder. Bozuk veri oyunu bozmaz (güvenli varsayılanlar). v2: uzuv envanteri; v3: materyaller (id → adet). Eski kayıtlar açılır: eksik alanlar boş başlar, v2'de düşmüş uzuvlar envanterde kalır.
 
 ## Mimari (multiplayer'a hazırlık)
 - Oyun mantığı (simulation) görselleştirmeden (rendering) ayrı.
@@ -191,7 +191,7 @@ Sonuç: Hedef cihazda (Tab S10 FE) ölçüt rahatça sağlandı; Three.js + Capa
    - 5d. Uzuvlardan gelen skill'ler.
 6. Envanter ve ekonomi
    - 6a. Item instance'ları ve affix'ler.
-   - 6b. Drop ve ganimet toplama. (Dikey dilim yapıldı: tablo bazlı drop, yerde toplama, envanter, Tak + stat farkı; uzuv = tanım id'si, affix yok.)
+   - 6b. Drop ve ganimet toplama. (Yapıldı: düşmanlar materyal düşürür, yerde toplama, materyal envanteri, Atölye'de craft, Tak + stat farkı; uzuv = tanım id'si, affix yok.)
    - 6c. Envanter ekranı (karşılaştırma, Tak / Sat / Parçala).
    - 6d. Para, tüccar, golem ustası.
 7. Harita ve kayıt

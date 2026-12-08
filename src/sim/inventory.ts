@@ -1,4 +1,4 @@
-import { computeStats, LIMBS_BY_ID, LOOT, SLOTS, type GolemStats, type Loadout, type SlotId } from './data';
+import { computeStats, LIMBS_BY_ID, LOOT, MATERIALS_BY_ID, SLOTS, type GolemStats, type Loadout, type SlotId } from './data';
 
 /**
  * Golem inventory (step 6, vertical slice): a list of limb definition ids,
@@ -49,3 +49,32 @@ export function sanitizeInventory(raw: unknown, capacity = LOOT.inventoryCapacit
 }
 
 export const slotOrder = (id: string): number => SLOTS.indexOf(LIMBS_BY_ID.get(id)?.slot ?? 'head');
+
+/** Carried materials: id -> amount. */
+export type Materials = Record<string, number>;
+
+/**
+ * Add up to `n` of a material, capped at its stack limit (materials.json).
+ * Returns how many were actually added (0 when full or unknown).
+ */
+export function addMaterial(mats: Materials, id: string, n: number): number {
+  const def = MATERIALS_BY_ID.get(id);
+  if (!def || n <= 0) return 0;
+  const have = mats[id] ?? 0;
+  const add = Math.max(0, Math.min(Math.floor(n), def.stack - have));
+  if (add > 0) mats[id] = have + add;
+  return add;
+}
+
+/** Clean materials read from a save: known ids, whole numbers in 0..stack. */
+export function sanitizeMaterials(raw: unknown): Materials {
+  const out: Materials = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const [id, v] of Object.entries(raw as Record<string, unknown>)) {
+    const def = MATERIALS_BY_ID.get(id);
+    if (!def || typeof v !== 'number' || !Number.isFinite(v)) continue;
+    const n = Math.max(0, Math.min(def.stack, Math.floor(v)));
+    if (n > 0) out[id] = n;
+  }
+  return out;
+}

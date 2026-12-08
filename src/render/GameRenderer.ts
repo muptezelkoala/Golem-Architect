@@ -8,12 +8,12 @@ import type { World } from '../sim/World';
 import { EntityViews } from './EntityViews';
 import { Environment, THEMES } from './Environment';
 import type { WorldLayout } from '../world/layout';
-import { LIMBS_BY_ID, TERRAIN, WORLD } from '../sim/data';
+import { MATERIALS_BY_ID, TERRAIN, WORLD } from '../sim/data';
 import { groundY } from './ground';
 import { DamageNumbers } from './fx/DamageNumbers';
 import { ParticlePool } from './fx/Particles';
 import { Shockwaves, Telegraphs } from './fx/Telegraphs';
-import { RARITY_COLORS, shaderTime } from './golem/materials';
+import { shaderTime } from './golem/materials';
 import { cloudUniforms } from './atmosphere';
 import { windUniforms } from './wind';
 import { waterUniforms } from './Water';
@@ -275,7 +275,7 @@ export class GameRenderer {
     this.views.loadout = loadout;
   }
 
-  /** Limbs on the ground (step 6): one instanced mesh. */
+  /** Material stacks on the ground (step 6): one instanced mesh. */
   readonly pickups = new Pickups();
 
   /** Call after each simulation tick. */
@@ -331,24 +331,22 @@ export class GameRenderer {
           this.iso.shake(0.45);
           break;
         }
-        case 'drop': {
-          const limb = LIMBS_BY_ID.get(ev.limbId);
-          const col = RARITY_COLORS[limb?.rarity ?? 'common'];
-          fx.add.burst(fx.level > 0 ? 14 : 6, { x: ev.x, y: gy + 0.6, z: ev.z, speed: 1.6, up: 3.5, life: 0.7, size: 0.22, color: col, gravity: 3, spread: 0.4 });
+        case 'drop':
+          fx.add.burst(fx.level > 0 ? 10 : 5, { x: ev.x, y: gy + 0.6, z: ev.z, speed: 1.4, up: 3, life: 0.6, size: 0.2, color: materialHex(ev.material), gravity: 3, spread: 0.4 });
           break;
-        }
         case 'pickup':
           if (ev.id === playerId) {
-            const limb = LIMBS_BY_ID.get(ev.limbId);
+            const m = MATERIALS_BY_ID.get(ev.material);
             const e = world.get(ev.id);
-            if (e && limb) this.numbers.show(e.pos.x, e.y + 3.6, e.pos.z, `+ ${limb.name}`, 'loot', `rarity-${limb.rarity}`);
-            if (!ev.auto) fx.add.burst(fx.level > 0 ? 10 : 5, { x: ev.x, y: gy + 0.6, z: ev.z, speed: 2, up: 2, life: 0.45, size: 0.2, color: RARITY_COLORS[limb?.rarity ?? 'common'], gravity: 0, spread: 0.3 });
+            if (e && m) this.numbers.show(e.pos.x, e.y + 3.6, e.pos.z, `+${ev.count} ${m.name}`, 'loot', '', m.color);
+            if (!ev.auto) fx.add.burst(fx.level > 0 ? 8 : 4, { x: ev.x, y: gy + 0.6, z: ev.z, speed: 2, up: 2, life: 0.45, size: 0.18, color: materialHex(ev.material), gravity: 0, spread: 0.3 });
           }
           break;
-        case 'inventoryFull':
+        case 'materialFull':
           if (ev.id === playerId) {
             const e = world.get(ev.id);
-            if (e) this.numbers.show(e.pos.x, e.y + 3.6, e.pos.z, 'Envanter dolu', 'hurt');
+            const m = MATERIALS_BY_ID.get(ev.material);
+            if (e) this.numbers.show(e.pos.x, e.y + 3.6, e.pos.z, `${m?.name ?? ''} dolu`, 'hurt');
           }
           break;
         case 'xp':
@@ -539,4 +537,10 @@ export interface ResizeRecord {
   ms: number;
   /** The canvas was resized after this frame's draw: that frame is shown cleared (black). */
   afterDraw: boolean;
+}
+
+/** Material color (materials.json "#rrggbb") as a number, for particle bursts. */
+const MATERIAL_HEX = new Map([...MATERIALS_BY_ID].map(([id, m]) => [id, parseInt(m.color.slice(1), 16)]));
+function materialHex(id: string): number {
+  return MATERIAL_HEX.get(id) ?? 0xffffff;
 }

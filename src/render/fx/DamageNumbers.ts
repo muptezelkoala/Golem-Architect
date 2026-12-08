@@ -48,8 +48,8 @@ export class DamageNumbers {
     }
   }
 
-  /** `extra`: additional class (e.g. the rarity of a picked-up limb). */
-  show(x: number, y: number, z: number, text: string, kind: 'normal' | 'crit' | 'hurt' | 'heal' | 'xp' | 'loot', extra = ''): void {
+  /** `extra`: additional class; `color`: CSS color overriding the kind's (e.g. a material's). */
+  show(x: number, y: number, z: number, text: string, kind: 'normal' | 'crit' | 'hurt' | 'heal' | 'xp' | 'loot', extra = '', color?: string): void {
     // Reuse the oldest number when the pool is full.
     let n = this.pool.find((p) => p.t >= p.life);
     if (!n) n = this.pool.reduce((a, b) => (a.t / a.life > b.t / b.life ? a : b));
@@ -59,6 +59,7 @@ export class DamageNumbers {
     n.dx = kind === 'xp' || kind === 'loot' ? 0 : (Math.random() - 0.5) * 30;
     n.el.textContent = text;
     n.el.className = extra ? `dmg ${kind} ${extra}` : `dmg ${kind}`;
+    n.el.style.color = color ?? '';
     n.el.style.display = '';
   }
 

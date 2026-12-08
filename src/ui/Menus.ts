@@ -1,7 +1,8 @@
-import { computeStats, LIMBS_BY_ID, LOOT, SLOTS, type LimbDef, type Loadout, type SlotId } from '../sim/data';
-import { equipFromInventory, previewEquip } from '../sim/inventory';
+import { computeStats, LIMBS_BY_ID, LOOT, SLOTS, type Loadout, type SlotId } from '../sim/data';
+import { equipFromInventory, previewEquip, type Materials } from '../sim/inventory';
 import type { Quality, Settings } from '../settings/Settings';
-import { SLOT_ICONS } from './icons';
+import { CraftPanel, materialChips } from './CraftPanel';
+import { limbCard, SLOT_NAMES, SLOT_SHORT, STAT_LABELS } from './limbCard';
 
 export type Screen = 'loading' | 'main' | 'golem' | 'settings' | 'screeninfo' | 'pause' | 'report' | 'none';
 
@@ -25,25 +26,12 @@ export interface MenuCallbacks {
   /** Plain-text screen / safe-area / canvas report. */
   screenInfo(): string;
   onEquip(slot: SlotId, limbId: string): void;
+  /** A limb was crafted (materials spent, limb added to the inventory): persist. */
+  onCraft(limbId: string): void;
   onScreen(s: Screen): void;
 }
 
 const QUALITY_LABELS: Record<Quality, string> = { low: 'Düşük', medium: 'Orta', high: 'Yüksek' };
-const SLOT_NAMES: Record<SlotId, string> = { head: 'Kafa', chest: 'Göğüs', arm_l: 'Sol Kol', arm_r: 'Sağ Kol', leg_l: 'Sol Bacak', leg_r: 'Sağ Bacak' };
-const SLOT_SHORT: Record<SlotId, string> = { head: 'Kafa', chest: 'Göğüs', arm_l: 'S.Kol', arm_r: 'Sğ.Kol', leg_l: 'S.Bacak', leg_r: 'Sğ.Bacak' };
-const RARITY_NAMES = { common: 'Sıradan', rare: 'Nadir', epic: 'Destansı', legendary: 'Efsanevi' };
-const STAT_LABELS: Record<string, [string, (v: number) => string]> = {
-  maxHp: ['Can', (v) => `${Math.round(v)}`],
-  armor: ['Zırh', (v) => `${Math.round(v)}`],
-  damage: ['Hasar', (v) => `${Math.round(v)}`],
-  attackSpeed: ['Saldırı Hızı', (v) => `${v.toFixed(2)}x`],
-  moveSpeed: ['Hız', (v) => v.toFixed(1)],
-  critChance: ['Kritik', (v) => `%${Math.round(v * 100)}`],
-  critMult: ['Kritik Hasar', (v) => `${v.toFixed(1)}x`],
-  range: ['Menzil', (v) => v.toFixed(1)],
-  dodgeCooldown: ['Atılma Bekleme', (v) => `${v.toFixed(1)}s`],
-};
-
 /** All menu screens. Plain DOM, big touch targets, rarity-colored frames. */
 export class Menus {
   private root: HTMLElement;
@@ -61,8 +49,10 @@ export class Menus {
     parent: HTMLElement,
     private settings: Settings,
     private loadout: Loadout,
-    /** Unequipped limbs, shared with Game (mutated here when equipping). */
+    /** Unequipped limbs, shared with Game (mutated here when equipping / crafting). */
     private inventory: string[],
+    /** Carried materials, shared with Game (spent here when crafting). */
+    private materials: Materials,
     private cb: MenuCallbacks,
   ) {
     parent.insertAdjacentHTML(
@@ -88,13 +78,19 @@ export class Menus {
         <div class="screen side" data-screen="golem">
           <div class="side-panel wide">
             <div class="head"><button class="icon-btn" data-act="back">‹</button><h2>Golem</h2></div>
-            <p class="sub small">Takılı uzuvlar. Bir slota dokun: envanteri o slota göre süz. Bir uzva dokun: stat farkını gör, "Tak".</p>
-            <div class="slots"></div>
-            <div class="stat-sheet"></div>
-            <h3 class="inv-head">Envanter <span class="inv-count"></span></h3>
-            <div class="inv-filter"></div>
-            <div class="inv-list slots"></div>
-            <div class="inv-preview" hidden></div>
+            <div class="seg golem-tabs"><button data-tab="golem" class="on">Golem</button><button data-tab="craft">Atölye</button></div>
+            <div class="tab-golem">
+              <p class="sub small">Takılı uzuvlar. Bir slota dokun: envanteri o slota göre süz. Bir uzva dokun: stat farkını gör, "Tak".</p>
+              <div class="slots"></div>
+              <div class="stat-sheet"></div>
+              <h3 class="inv-head">Materyaller</h3>
+              <div class="mat-list"></div>
+              <h3 class="inv-head">Envanter <span class="inv-count"></span></h3>
+              <div class="inv-filter"></div>
+              <div class="inv-list slots"></div>
+              <div class="inv-preview" hidden></div>
+            </div>
+            <div class="tab-craft" hidden></div>
           </div>
         </div>
 
@@ -179,9 +175,17 @@ export class Menus {
       this.root.querySelectorAll(`[data-act="${act}"]`).forEach((b) => b.addEventListener('click', fn));
     on('play', () => cb.onPlay());
     on('golem', () => {
-      this.renderSlots(); // inventory may have grown during the last run
+      this.renderSlots(); // materials may have grown during the last run
+      if (!this.root.querySelector<HTMLElement>('.tab-craft')!.hidden) this.craft.render();
       this.push('golem');
     });
+    this.craft = new CraftPanel(this.root.querySelector<HTMLElement>('.tab-craft')!, this.materials, this.inventory, (id) => {
+      cb.onCraft(id);
+      this.renderSlots();
+    });
+    this.root.querySelectorAll<HTMLButtonElement>('.golem-tabs [data-tab]').forEach((b) =>
+      b.addEventListener('click', () => this.golemTab(b.dataset.tab as 'golem' | 'craft')),
+    );
     on('settings', () => this.push('settings'));
     on('back', () => this.goBack());
     on('edit-ui', () => cb.onEditLayout());
@@ -317,21 +321,16 @@ export class Menus {
   /** Golem screen: what the inventory shows (one slot or all) and the selected item (index into the inventory). */
   private invFilter: SlotId | 'all' = 'all';
   private invSel = -1;
+  /** Craft screen ("Atölye" tab; a separate component so it can move to a village station). */
+  private craft!: CraftPanel;
 
-  /** One limb as a card (equipped slot or inventory item). */
-  private limbCard(l: LimbDef | undefined, slot: SlotId, attrs: string, cls = ''): string {
-    const r = l?.rarity ?? 'common';
-    const stats = Object.entries(l?.stats ?? {})
-      .map(([k, v]) => {
-        const [name, fmt] = STAT_LABELS[k] ?? [k, String];
-        const val = v as number;
-        return `<i>${name} ${val > 0 ? '+' : ''}${k === 'critChance' ? `%${Math.round(val * 100)}` : fmt(val).replace(/^%/, '')}</i>`;
-      })
-      .join('');
-    return `<button class="slot rarity-${r} ${cls}" ${attrs}>
-        <span class="slot-icon">${SLOT_ICONS[slot]}</span>
-        <span class="slot-info"><small>${SLOT_NAMES[slot]} · ${RARITY_NAMES[r]} · Sv ${l?.level ?? 1}</small><b>${l?.name ?? '-'}</b><em>${stats}</em></span>
-      </button>`;
+  private golemTab(tab: 'golem' | 'craft'): void {
+    this.root.querySelectorAll<HTMLButtonElement>('.golem-tabs [data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+    this.root.querySelector<HTMLElement>('.tab-golem')!.hidden = tab !== 'golem';
+    this.root.querySelector<HTMLElement>('.tab-craft')!.hidden = tab !== 'craft';
+    if (tab === 'craft') this.craft.render();
+    else this.renderSlots();
+    this.root.querySelector('[data-screen="golem"] .side-panel')!.scrollTop = 0;
   }
 
   /**
@@ -341,10 +340,12 @@ export class Menus {
    */
   private renderSlots(): void {
     const inv = this.inventory;
+    const g = this.root.querySelector<HTMLElement>('.tab-golem')!;
+    g.querySelector('.mat-list')!.innerHTML = materialChips(this.materials);
     if (this.invSel >= inv.length) this.invSel = -1;
-    const wrap = this.root.querySelector('.slots')!;
+    const wrap = g.querySelector('.slots')!;
     wrap.innerHTML = SLOTS.map((slot) =>
-      this.limbCard(LIMBS_BY_ID.get(this.loadout[slot]), slot, `data-slot="${slot}"`, this.invFilter === slot ? 'filter-on' : ''),
+      limbCard(LIMBS_BY_ID.get(this.loadout[slot]), slot, `data-slot="${slot}"`, this.invFilter === slot ? 'filter-on' : ''),
     ).join('');
     wrap.querySelectorAll<HTMLButtonElement>('[data-slot]').forEach((b) =>
       b.addEventListener('click', () => {
@@ -356,8 +357,8 @@ export class Menus {
     );
 
     // Inventory: filter buttons, list (newest first), capacity.
-    this.root.querySelector('.inv-count')!.textContent = `${inv.length} / ${LOOT.inventoryCapacity}`;
-    const filters = this.root.querySelector('.inv-filter')!;
+    g.querySelector('.inv-count')!.textContent = `${inv.length} / ${LOOT.inventoryCapacity}`;
+    const filters = g.querySelector('.inv-filter')!;
     filters.innerHTML = (['all', ...SLOTS] as const)
       .map((f) => {
         const n = f === 'all' ? inv.length : inv.filter((id) => LIMBS_BY_ID.get(id)?.slot === f).length;
@@ -371,13 +372,13 @@ export class Menus {
         this.renderSlots();
       }),
     );
-    const list = this.root.querySelector('.inv-list')!;
+    const list = g.querySelector('.inv-list')!;
     const shown = inv
       .map((id, i) => ({ id, i, l: LIMBS_BY_ID.get(id) }))
       .filter((x) => x.l && (this.invFilter === 'all' || x.l.slot === this.invFilter))
       .reverse();
     list.innerHTML = shown.length
-      ? shown.map((x) => this.limbCard(x.l, x.l!.slot, `data-i="${x.i}"`, `item${x.i === this.invSel ? ' sel' : ''}`)).join('')
+      ? shown.map((x) => limbCard(x.l, x.l!.slot, `data-i="${x.i}"`, `item${x.i === this.invSel ? ' sel' : ''}`)).join('')
       : `<p class="sub small inv-empty">${inv.length ? 'Bu slot için uzuv yok.' : 'Envanter boş. Düşmanlar ölünce uzuv düşürebilir; üstünden geçince toplanır.'}</p>`;
     list.querySelectorAll<HTMLButtonElement>('[data-i]').forEach((b) =>
       b.addEventListener('click', () => {
@@ -388,7 +389,7 @@ export class Menus {
     );
 
     // Selected item: equipped vs new + "Tak".
-    const pv = this.root.querySelector<HTMLElement>('.inv-preview')!;
+    const pv = g.querySelector<HTMLElement>('.inv-preview')!;
     const selId = this.invSel >= 0 ? inv[this.invSel] : undefined;
     const sel = selId ? LIMBS_BY_ID.get(selId) : undefined;
     const preview = sel ? previewEquip(this.loadout, sel.id) : null;
@@ -416,7 +417,7 @@ export class Menus {
 
     // Totals; with an item selected: current -> new value.
     const s = computeStats(this.loadout);
-    this.root.querySelector('.stat-sheet')!.innerHTML = (['maxHp', 'armor', 'damage', 'attackSpeed', 'moveSpeed', 'critChance', 'critMult', 'range', 'dodgeCooldown'] as const)
+    g.querySelector('.stat-sheet')!.innerHTML = (['maxHp', 'armor', 'damage', 'attackSpeed', 'moveSpeed', 'critChance', 'critMult', 'range', 'dodgeCooldown'] as const)
       .map((k) => {
         const d = preview?.diff[k];
         if (d === undefined) return `<div><span>${STAT_LABELS[k][0]}</span><b>${STAT_LABELS[k][1](s[k])}</b></div>`;

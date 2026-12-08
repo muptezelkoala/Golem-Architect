@@ -1,15 +1,16 @@
-// Basic save (step 3d): golem position, level, XP and equipped limbs; v2 (step 6): + inventory.
+// Basic save (step 3d): golem position, level, XP and equipped limbs; v2 (step 6): + limb inventory;
+// v3 (step 6, crafting): + materials.
 // Plain versioned JSON (no class instances, no references) so it can move to a
 // cloud store later: the storage is an interface, localStorage is one backend.
 import { DEFAULT_LOADOUT, LIMBS_BY_ID, MAX_LEVEL, SLOTS, type Loadout } from '../sim/data';
-import { sanitizeInventory } from '../sim/inventory';
+import { sanitizeInventory, sanitizeMaterials, type Materials } from '../sim/inventory';
 import { VILLAGE_STATES, type VillageState } from '../world/layout';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export const SAVE_KEY = 'golem.save';
 
-export interface SaveV2 {
-  version: 2;
+export interface SaveV3 {
+  version: 3;
   /** ISO time of the save (shown later in a load screen / used to pick the newer of local and cloud). */
   savedAt: string;
   golem: {
@@ -18,6 +19,8 @@ export interface SaveV2 {
     loadout: Loadout;
     /** Unequipped limbs (ids, newest last). v1 files have none: empty. */
     inventory: string[];
+    /** Carried materials (id -> amount). v1/v2 files have none: empty. */
+    materials: Materials;
     pos: { x: number; z: number };
   };
   /** World state. Optional in v1 files written before 2d (missing = defaults). */
@@ -26,7 +29,7 @@ export interface SaveV2 {
     village: VillageState;
   };
 }
-export type SaveData = SaveV2;
+export type SaveData = SaveV3;
 
 /** Where saves live. localStorage now; a cloud backend implements the same two calls. */
 export interface SaveStorage {
@@ -51,11 +54,11 @@ export const localStore: SaveStorage = {
   },
 };
 
-export function makeSave(g: { level: number; xp: number; loadout: Loadout; inventory?: readonly string[]; x: number; z: number }, village: VillageState = 'clean', now = new Date()): SaveData {
+export function makeSave(g: { level: number; xp: number; loadout: Loadout; inventory?: readonly string[]; materials?: Readonly<Materials>; x: number; z: number }, village: VillageState = 'clean', now = new Date()): SaveData {
   return {
     version: SAVE_VERSION,
     savedAt: now.toISOString(),
-    golem: { level: g.level, xp: g.xp, loadout: { ...g.loadout }, inventory: [...(g.inventory ?? [])], pos: { x: round(g.x), z: round(g.z) } },
+    golem: { level: g.level, xp: g.xp, loadout: { ...g.loadout }, inventory: [...(g.inventory ?? [])], materials: { ...(g.materials ?? {}) }, pos: { x: round(g.x), z: round(g.z) } },
     world: { village },
   };
 }
@@ -80,7 +83,8 @@ export function parseSave(raw: string | null): SaveData | null {
   const s = o as { version?: unknown; savedAt?: unknown; golem?: Record<string, unknown> };
   if (typeof s.version !== 'number' || s.version < 1) return null;
   if (s.version > SAVE_VERSION) return null; // written by a newer game: don't guess
-  // v1 -> v2: no inventory yet (read below as missing -> empty).
+  // v1 -> v2: no limb inventory yet; v2 -> v3: no materials yet (both read below as missing -> empty).
+  // v2 inventories (limbs dropped by enemies before crafting existed) are kept as they are.
   const g = s.golem;
   if (!g || typeof g !== 'object') return null;
   const loadout = { ...DEFAULT_LOADOUT };
@@ -93,13 +97,14 @@ export function parseSave(raw: string | null): SaveData | null {
   const w = ((s as { world?: unknown }).world ?? {}) as Record<string, unknown>;
   const village = VILLAGE_STATES.includes(w.village as VillageState) ? (w.village as VillageState) : 'clean';
   return {
-    version: 2,
+    version: 3,
     savedAt: typeof s.savedAt === 'string' ? s.savedAt : '',
     golem: {
       level: Math.max(1, Math.min(MAX_LEVEL, Math.floor(num(g.level, 1)))),
       xp: Math.max(0, Math.floor(num(g.xp, 0))),
       loadout,
       inventory: sanitizeInventory(g.inventory),
+      materials: sanitizeMaterials(g.materials),
       pos: { x: num(pos.x, NaN), z: num(pos.z, NaN) },
     },
     world: { village },

@@ -1,0 +1,161 @@
+{
+  "_doc": "Uzuv tarifleri (craft). Uzuvlar yalnızca craft ile edinilir. limb: limbs.json id, cost: materyal id -> adet (materials.json), village: gereken köy id (şimdilik null = her yerde / atölyede). Craft deterministiktir: maliyet düşer, uzuv envantere girer. Sıradan uzuvlar başlangıçta takılı olduğu için tarifleri yok.",
+  "recipes": [
+    {
+      "limb": "head_rare",
+      "cost": {
+        "bone": 6,
+        "cloth": 3
+      },
+      "village": null
+    },
+    {
+      "limb": "head_epic",
+      "cost": {
+        "bone": 12,
+        "cloth": 6,
+        "iron": 4
+      },
+      "village": null
+    },
+    {
+      "limb": "head_legendary",
+      "cost": {
+        "bone": 20,
+        "cloth": 12,
+        "iron": 10
+      },
+      "village": null
+    },
+    {
+      "limb": "chest_rare",
+      "cost": {
+        "stone": 8,
+        "iron": 3
+      },
+      "village": null
+    },
+    {
+      "limb": "chest_epic",
+      "cost": {
+        "stone": 15,
+        "iron": 8,
+        "leather": 4
+      },
+      "village": null
+    },
+    {
+      "limb": "chest_legendary",
+      "cost": {
+        "stone": 25,
+        "iron": 18,
+        "leather": 10
+      },
+      "village": null
+    },
+    {
+      "limb": "arm_l_rare",
+      "cost": {
+        "wood": 6,
+        "leather": 3
+      },
+      "village": null
+    },
+    {
+      "limb": "arm_l_epic",
+      "cost": {
+        "wood": 10,
+        "iron": 6,
+        "leather": 5
+      },
+      "village": null
+    },
+    {
+      "limb": "arm_l_legendary",
+      "cost": {
+        "wood": 18,
+        "iron": 14,
+        "leather": 10
+      },
+      "village": null
+    },
+    {
+      "limb": "arm_r_rare",
+      "cost": {
+        "stone": 6,
+        "iron": 4
+      },
+      "village": null
+    },
+    {
+      "limb": "arm_r_epic",
+      "cost": {
+        "stone": 10,
+        "iron": 8,
+        "bone": 5
+      },
+      "village": null
+    },
+    {
+      "limb": "arm_r_legendary",
+      "cost": {
+        "stone": 18,
+        "iron": 16,
+        "bone": 10
+      },
+      "village": null
+    },
+    {
+      "limb": "leg_l_rare",
+      "cost": {
+        "leather": 5,
+        "wood": 4
+      },
+      "village": null
+    },
+    {
+      "limb": "leg_l_epic",
+      "cost": {
+        "leather": 9,
+        "wood": 6,
+        "cloth": 5
+      },
+      "village": null
+    },
+    {
+      "limb": "leg_l_legendary",
+      "cost": {
+        "leather": 16,
+        "wood": 12,
+        "cloth": 10
+      },
+      "village": null
+    },
+    {
+      "limb": "leg_r_rare",
+      "cost": {
+        "leather": 5,
+        "wood": 4
+      },
+      "village": null
+    },
+    {
+      "limb": "leg_r_epic",
+      "cost": {
+        "leather": 9,
+        "wood": 6,
+        "cloth": 5
+      },
+      "village": null
+    },
+    {
+      "limb": "leg_r_legendary",
+      "cost": {
+        "leather": 16,
+        "wood": 12,
+        "cloth": 10
+      },
+      "village": null
+    }
+  ]
+}

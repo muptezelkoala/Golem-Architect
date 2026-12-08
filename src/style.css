@@ -620,7 +620,25 @@ button.big:active { transform: translateY(2px); }
 .down { color: #c2412f; }
 
 .dmg.loot { color: #fff; font-size: 17px; white-space: nowrap; }
-.dmg.loot.rarity-common { color: #d8ecff; }
-.dmg.loot.rarity-rare { color: #8cc4ff; }
-.dmg.loot.rarity-epic { color: #e0a8ff; }
-.dmg.loot.rarity-legendary { color: #ffd36a; }
+
+/* Materials + craft screen ("Atölye", step 6) */
+.golem-tabs button { flex: 1; min-height: 44px; font-weight: 700; }
+.tab-golem, .tab-craft { display: flex; flex-direction: column; gap: 12px; }
+.tab-golem[hidden], .tab-craft[hidden] { display: none; }
+.mat-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.mat-chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px; border-radius: 999px; border: 1px solid var(--panel-edge); background: rgba(255, 255, 255, 0.6); font-size: 13px; }
+.mat-chip.none { opacity: 0.5; }
+.mat-chip i, .recipe .cost i { width: 11px; height: 11px; border-radius: 3px; transform: rotate(45deg); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25); display: inline-block; }
+.mat-chip small { color: var(--muted); font-size: 11px; }
+.recipes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.recipe { display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: 12px; border: 1px solid var(--panel-edge); background: rgba(255, 255, 255, 0.35); }
+.recipe.can { border-color: #2f8a46; background: rgba(47, 138, 70, 0.08); }
+.recipe .slot.static { pointer-events: none; min-height: 60px; }
+.recipe .cost { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 13px; font-weight: 700; padding: 0 4px; }
+.recipe .cost span { display: inline-flex; align-items: center; gap: 5px; }
+.recipe .cost .ok { color: #2f8a46; }
+.recipe .cost .short { color: #c2412f; }
+.recipe .craft-btn { min-height: 44px; }
+.recipe .craft-btn:disabled { opacity: 0.45; filter: grayscale(1); }
+.craft-note { margin: 0; padding: 8px 12px; border-radius: 10px; background: rgba(47, 138, 70, 0.12); color: #2f8a46; font-weight: 700; font-size: 14px; }
+.craft-cap.full { color: #c2412f; font-weight: 700; }

@@ -1,0 +1,11 @@
+{
+  "_doc": "Materyaller (craft girdisi). Düşmanların köylerden yağmaladığı eşyalar; ölünce düşer (loot.json), köyde uzuv üretiminde harcanır (recipes.json). id: kodda ve kayıtta kullanılan anahtar (değiştirme), name: ekranda görünen ad, color: yerdeki taşın ve yazının rengi, stack: golemin bu materyalden en çok taşıyabileceği miktar.",
+  "items": [
+    { "id": "wood", "name": "Tahta", "color": "#c9a06a", "stack": 99 },
+    { "id": "stone", "name": "Taş", "color": "#aab2ba", "stack": 99 },
+    { "id": "iron", "name": "Demir Hurdası", "color": "#6f8aa3", "stack": 60 },
+    { "id": "leather", "name": "Deri", "color": "#c97b55", "stack": 60 },
+    { "id": "bone", "name": "Kemik", "color": "#f1e7cc", "stack": 60 },
+    { "id": "cloth", "name": "Kumaş", "color": "#a99be0", "stack": 40 }
+  ]
+}

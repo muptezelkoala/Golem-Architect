@@ -3,6 +3,8 @@ import enemiesJson from '../data/enemies.json';
 import levelsJson from '../data/levels.json';
 import limbsJson from '../data/limbs.json';
 import lootJson from '../data/loot.json';
+import materialsJson from '../data/materials.json';
+import recipesJson from '../data/recipes.json';
 import worldJson from '../data/world.json';
 import { Terrain, type TerrainDef } from '../world/terrain';
 import type { TelegraphShape } from './entity';
@@ -174,27 +176,52 @@ export const CAMPS = campsJson as unknown as CampsData;
 export const LIMB_BASE = limbsJson.base as GolemStats;
 export const LIMBS = limbsJson.items as unknown as LimbDef[];
 export const LIMBS_BY_ID = new Map(LIMBS.map((l) => [l.id, l]));
-export const LIMBS_BY_RARITY = new Map<Rarity, LimbDef[]>();
-for (const l of LIMBS) {
-  const list = LIMBS_BY_RARITY.get(l.rarity) ?? [];
-  list.push(l);
-  LIMBS_BY_RARITY.set(l.rarity, list);
+/** materials.json: craft inputs dropped by enemies (loot from the villages). */
+export interface MaterialDef {
+  id: string;
+  name: string;
+  /** "#rrggbb": ground stone + pickup text. */
+  color: string;
+  /** Most a golem can carry of this material. */
+  stack: number;
+}
+export const MATERIALS = (materialsJson as unknown as { items: MaterialDef[] }).items;
+export const MATERIALS_BY_ID = new Map(MATERIALS.map((m) => [m.id, m]));
+
+/** recipes.json: a limb from materials (limbs are only obtained by crafting). */
+export interface RecipeDef {
+  /** limbs.json id; also the recipe's id. */
+  limb: string;
+  /** Material id -> amount. */
+  cost: Record<string, number>;
+  /** Village the recipe needs (not used yet: null = anywhere). */
+  village: string | null;
+}
+export const RECIPES = (recipesJson as unknown as { recipes: RecipeDef[] }).recipes;
+export const RECIPES_BY_LIMB = new Map(RECIPES.map((r) => [r.limb, r]));
+
+/** One drop roll of an enemy: `chance` (0..1) for a stack of min..max of `material`. */
+export interface DropDef {
+  material: string;
+  chance: number;
+  min: number;
+  max: number;
 }
 
-/** loot.json: drop tables per enemy type, inventory and ground limits (step 6). */
+/** loot.json: material drops per enemy type, limb inventory and ground limits (step 6). */
 export interface LootDef {
-  /** Inventory slots of a golem (unequipped limbs). */
+  /** Limb inventory slots of a golem (crafted, unequipped limbs). */
   inventoryCapacity: number;
   pickup: {
-    /** At most this many limbs on the ground at once (oldest is auto-collected / removed). */
+    /** At most this many stacks on the ground at once (oldest is auto-collected / removed). */
     maxOnGround: number;
-    /** A golem collects a limb within this distance (center to pickup). */
+    /** A golem collects a stack within this distance (center to pickup). */
     collectRadius: number;
     /** Drops land within +-scatter/2 of the dead enemy. */
     scatter: number;
   };
-  /** Per enemy id: drop chance (0..1) and rarity weights of the dropped limb. */
-  drops: Record<string, { chance: number; rarity: Partial<Record<Rarity, number>> }>;
+  /** Per enemy id: independent drop rolls. */
+  drops: Record<string, DropDef[]>;
 }
 export const LOOT = lootJson as unknown as LootDef;
 export const WORLD = worldJson as unknown as WorldDef;

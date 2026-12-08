@@ -15,7 +15,7 @@ import { StaticGrid } from './collision';
 import type { StaticColliders } from '../world/colliders';
 
 export interface WorldSnapshot {
-  version: 7 | 8;
+  version: 7 | 8 | 9;
   halfSize: number;
   walkHalf?: number;
   tick: number;
@@ -23,7 +23,7 @@ export interface WorldSnapshot {
   rngState: number;
   entities: Entity[];
   camps: CampState[];
-  /** v8: limbs on the ground + the loot RNG (step 6). */
+  /** v8 (limbs) / v9 (material stacks): pickups on the ground + the loot RNG (step 6). */
   pickups?: Pickup[];
   lootRngState?: number;
 }
@@ -167,7 +167,7 @@ export class World {
   }
 
   /** Golem with the stats of its limbs plus `level - 1` level-ups (levels.json perLevel). */
-  spawnPlayer(loadout: Loadout, x = 0, z = 0, ownerId = 0, progress: { level: number; xp: number } = { level: 1, xp: 0 }, inventory: readonly string[] = []): Entity {
+  spawnPlayer(loadout: Loadout, x = 0, z = 0, ownerId = 0, progress: { level: number; xp: number } = { level: 1, xp: 0 }, inventory: readonly string[] = [], materials: Readonly<Record<string, number>> = {}): Entity {
     const s = computeStats(loadout);
     const level = Math.max(1, Math.min(MAX_LEVEL, Math.floor(progress.level)));
     const g = LEVELS.perLevel;
@@ -197,6 +197,7 @@ export class World {
     e.level = level;
     e.xp = Math.max(0, Math.floor(progress.xp));
     e.inventory = [...inventory];
+    e.materials = { ...materials };
     this.entities.set(e.id, e);
     return e;
   }
@@ -432,7 +433,7 @@ export class World {
 
   serialize(): WorldSnapshot {
     return {
-      version: 8,
+      version: 9,
       halfSize: this.halfSize,
       walkHalf: this.walkLimit,
       tick: this.tick,
@@ -457,7 +458,8 @@ export class World {
       w.entities.set(e.id, e);
     }
     w.camps = structuredClone(s.camps ?? []);
-    w.pickups = structuredClone(s.pickups ?? []);
+    // v8 pickups were limbs (no `material`): dropped. v9: material stacks.
+    w.pickups = structuredClone(s.pickups ?? []).filter((p) => typeof p.material === 'string' && p.count > 0);
     if (typeof s.lootRngState === 'number') w.lootRng.state = s.lootRngState;
     for (const c of w.camps) {
       c.asleep ??= [];

@@ -5,7 +5,7 @@ import type { World } from '../sim/World';
 import { RouteFollower, STRESS_HALF, STRESS_ROUTE } from './stressRoute';
 import type { ChunkStats } from '../render/chunks/ChunkManager';
 import type { ResizeRecord } from '../render/GameRenderer';
-import { LIMBS, LOOT } from '../sim/data';
+import { LOOT, MATERIALS } from '../sim/data';
 import { spawnPickup } from '../sim/systems/loot';
 
 /** Temporary (2a decision gate): worst-case scene driver + frame metrics. */
@@ -94,16 +94,17 @@ export class StressDriver {
     }
   }
 
-  /** `?pickups=N`: N limbs on the ground ahead of the golem (refilled; far ones removed). */
+  /** `?pickups=N`: N material stacks on the ground ahead of the golem (refilled; far ones removed). */
   private keepPickups(world: World, px: number, pz: number, heading: number): void {
     for (let i = world.pickups.length - 1; i >= 0; i--) {
       const k = world.pickups[i];
       if (Math.hypot(k.x - px, k.z - pz) > 16) world.pickups.splice(i, 1);
     }
     while (world.pickups.length < Math.min(STRESS.pickups, LOOT.pickup.maxOnGround)) {
-      const a = heading + (world.rng.next() - 0.5) * Math.PI * 1.8;
-      const r = 3 + world.rng.next() * 7;
-      spawnPickup(world, LIMBS[this.spawnIdx++ % LIMBS.length].id, px + Math.cos(a) * r, pz + Math.sin(a) * r);
+      // Loot RNG: keeps the combat / AI rolls the same as a run without pickups.
+      const a = heading + (world.lootRng.next() - 0.5) * Math.PI * 1.8;
+      const r = 3 + world.lootRng.next() * 7;
+      spawnPickup(world, MATERIALS[this.spawnIdx++ % MATERIALS.length].id, 1 + (this.spawnIdx % 3), px + Math.cos(a) * r, pz + Math.sin(a) * r);
     }
   }
 

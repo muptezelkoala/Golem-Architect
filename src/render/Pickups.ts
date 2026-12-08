@@ -1,11 +1,10 @@
 import * as THREE from 'three';
-import { LIMBS_BY_ID, LOOT } from '../sim/data';
+import { LOOT, MATERIALS_BY_ID } from '../sim/data';
 import type { Pickup } from '../sim/systems/loot';
-import { RARITY_COLORS } from './golem/materials';
 
 /**
- * Limbs on the ground: ONE InstancedMesh (one draw call whatever the count, no
- * shadow pass), a small faceted stone per pickup tinted by rarity, bobbing and
+ * Material stacks on the ground: ONE InstancedMesh (one draw call whatever the
+ * count, no shadow pass), a small faceted stone per pickup tinted by material (materials.json color), bobbing and
  * turning. Capacity = LOOT.pickup.maxOnGround (the simulation never exceeds it).
  * Hidden when there is nothing on the ground, so it costs nothing then.
  */
@@ -42,8 +41,7 @@ export class Pickups {
     for (let i = 0; i < n; i++) {
       const pk = pickups[i];
       this.list.push(pk);
-      const limb = LIMBS_BY_ID.get(pk.limbId);
-      this.mesh.setColorAt(i, this.c.set(RARITY_COLORS[limb?.rarity ?? 'common']));
+      this.mesh.setColorAt(i, this.c.set(MATERIALS_BY_ID.get(pk.material)?.color ?? '#ffffff'));
     }
     this.mesh.count = n;
     this.mesh.visible = n > 0;
