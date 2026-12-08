@@ -1,6 +1,6 @@
 import type { Command } from './commands';
 import { ARENA_HALF_SIZE, DODGE, MOVE_DIR_MAX, TICK_RATE } from './constants';
-import { CAMPS, computeStats, ENEMIES, TERRAIN, type CampDef, type Loadout } from './data';
+import { CAMPS, computeStats, ENEMIES, LEVELS, MAX_LEVEL, quantizeStat, TERRAIN, type CampDef, type Loadout } from './data';
 import { CAMP_IDLE, type Entity, type EntityId, type Team } from './entity';
 import type { SimEvent } from './events';
 import { clamp, quantize } from './math';
@@ -147,11 +147,18 @@ export class World {
       skills: [],
       deadTicks: 0,
       spawnTicks: 0,
+      level: 1,
     };
   }
 
-  spawnPlayer(loadout: Loadout, x = 0, z = 0, ownerId = 0): Entity {
+  /** Golem with the stats of its limbs plus `level - 1` level-ups (levels.json perLevel). */
+  spawnPlayer(loadout: Loadout, x = 0, z = 0, ownerId = 0, progress: { level: number; xp: number } = { level: 1, xp: 0 }): Entity {
     const s = computeStats(loadout);
+    const level = Math.max(1, Math.min(MAX_LEVEL, Math.floor(progress.level)));
+    const g = LEVELS.perLevel;
+    s.maxHp += (g.maxHp ?? 0) * (level - 1);
+    s.damage = quantizeStat(s.damage + (g.damage ?? 0) * (level - 1));
+    s.armor = quantizeStat(s.armor + (g.armor ?? 0) * (level - 1));
     const e = this.base('player', 0, 'golem', x, z);
     e.ownerId = ownerId;
     e.radius = 0.6;
@@ -172,6 +179,8 @@ export class World {
       critMult: s.critMult,
     };
     e.skills = [{ id: 'slam', cooldownTotal: secondsToTicks(6), cooldownTicks: 0 }];
+    e.level = level;
+    e.xp = Math.max(0, Math.floor(progress.xp));
     this.entities.set(e.id, e);
     return e;
   }
@@ -181,6 +190,7 @@ export class World {
     if (!d) throw new Error(`unknown enemy ${defId}`);
     const e = this.base('enemy', 1, d.visual, x, z);
     e.defId = defId;
+    e.level = d.level ?? 1;
     e.radius = d.radius;
     e.moveSpeed = d.speed;
     e.turnSpeed = Math.PI * 3;
@@ -423,11 +433,15 @@ export class World {
     w.rng.state = s.rngState;
     w.halfSize = s.halfSize;
     w.walkHalf = s.walkHalf ?? 0;
-    for (const e of structuredClone(s.entities)) w.entities.set(e.id, e);
+    for (const e of structuredClone(s.entities)) {
+      e.level ??= 1;
+      w.entities.set(e.id, e);
+    }
     w.camps = structuredClone(s.camps ?? []);
     for (const c of w.camps) {
       c.asleep ??= [];
       c.sleptAt ??= -1;
+      for (const e of c.asleep) e.level ??= 1;
       c.clearedTicks ??= secondsToTicks(CAMPS.defaults.clearedRespawn);
     }
     return w;

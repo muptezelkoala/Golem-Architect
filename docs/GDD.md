@@ -67,7 +67,8 @@ Golem Architect, izometrik bakış açılı, açık dünyada geçen, RPG öğele
 
 ## Seviye ve tecrübe sistemi
 - Golem düşman öldürerek ve görev tamamlayarak tecrübe (XP) kazanır.
-- XP barı dolunca golem seviye atlar, temel statları artar ve skill puanı kazanır.
+- XP barı dolunca golem seviye atlar, temel statları artar ve skill puanı kazanır (skill puanı 5b'de).
+- 3c: eğri ve seviye başına artış `src/data/levels.json`'da; düşman XP'si ve seviyesi `enemies.json`'da. Seviye farkı ±2 içinde tam XP; çok düşük seviyeli düşman az XP verir (en az %10), yüksek seviyeli düşman bonus verir (en çok 1,5×). Düşman ölünce 30 u içindeki her canlı golem XP alır (çok oyunculuya hazır). Seviye atlayınca can dolar, hafif efekt ve "Seviye N" duyurusu çıkar. HUD: HP barı altında XP barı + seviye rozeti.
 
 ## Skill sistemi
 - Skill'ler skill puanı harcanarak açılır.
@@ -173,7 +174,7 @@ Sonuç: Hedef cihazda (Tab S10 FE) ölçüt rahatça sağlandı; Three.js + Capa
 3. Düşman kampları, XP ve temel kayıt
    - 3a. Kamp sistemi: kamplar, fark etme/kampa dönme, yeniden doğma. (yapıldı)
    - 3b. Simülasyonun sadece oyuncu çevresinde çalışması (uzak kamplar uyur). (yapıldı)
-   - 3c. XP ve seviye sistemi, XP barı.
+   - 3c. XP ve seviye sistemi, XP barı. (yapıldı)
    - 3d. Temel kayıt: konum, seviye, XP, takılı uzuvlar.
 4. Köy, NPC'ler, diyalog ve görev sistemi
    - 4a. NPC'ler, güvenli bölge, ünlem işaretleri.

@@ -36,8 +36,8 @@ export class DamageNumbers {
    * in the middle of the first fight.
    */
   warm(): void {
-    for (const kind of ['normal', 'crit', 'hurt', 'heal'] as const) {
-      this.show(0, 0, 0, '0123456789', kind);
+    for (const kind of ['normal', 'crit', 'hurt', 'heal', 'xp'] as const) {
+      this.show(0, 0, 0, kind === 'xp' ? '+0123456789 XP' : '0123456789', kind);
       const n = this.pool.reduce((a, b) => (a.t < b.t ? a : b));
       n.el.style.transform = 'translate(-9999px, -9999px)';
       void n.el.getBoundingClientRect();
@@ -48,14 +48,14 @@ export class DamageNumbers {
     }
   }
 
-  show(x: number, y: number, z: number, text: string, kind: 'normal' | 'crit' | 'hurt' | 'heal'): void {
+  show(x: number, y: number, z: number, text: string, kind: 'normal' | 'crit' | 'hurt' | 'heal' | 'xp'): void {
     // Reuse the oldest number when the pool is full.
     let n = this.pool.find((p) => p.t >= p.life);
     if (!n) n = this.pool.reduce((a, b) => (a.t / a.life > b.t / b.life ? a : b));
     n.pos.set(x, y, z);
     n.t = 0;
-    n.life = kind === 'crit' ? 0.95 : 0.75;
-    n.dx = (Math.random() - 0.5) * 30;
+    n.life = kind === 'crit' ? 0.95 : kind === 'xp' ? 1.1 : 0.75;
+    n.dx = kind === 'xp' ? 0 : (Math.random() - 0.5) * 30;
     n.el.textContent = text;
     n.el.className = `dmg ${kind}`;
     n.el.style.display = '';

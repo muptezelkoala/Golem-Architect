@@ -9,7 +9,7 @@ import { windUniforms } from '../render/wind';
 import { loadSettings, saveSettings } from '../settings/Settings';
 import type { Command } from '../sim/commands';
 import { TICK_RATE } from '../sim/constants';
-import { deathRespawnAt, DEFAULT_LOADOUT, LIMBS_BY_ID, SLOTS, WORLD, type Loadout } from '../sim/data';
+import { deathRespawnAt, DEFAULT_LOADOUT, LIMBS_BY_ID, SLOTS, WORLD, xpToNext, type Loadout } from '../sim/data';
 import type { EntityId } from '../sim/entity';
 import { Simulation } from '../sim/Simulation';
 import { World } from '../sim/World';
@@ -45,6 +45,8 @@ type Mode = 'loading' | 'menu' | 'playing' | 'paused' | 'ended';
 export class Game {
   private readonly settings = loadSettings();
   private readonly loadout = loadLoadout();
+  /** Golem level and XP, carried into the next run (3c; persisted by the save in 3d). */
+  private readonly progress = devProgress();
   private sim: Simulation | null = null;
   private renderer!: GameRenderer;
   private input!: TouchInput;
@@ -217,7 +219,7 @@ export class Game {
       const world = new World((Date.now() & 0x7fffffff) | 1);
       world.halfSize = WORLD.halfSize;
       world.walkHalf = WORLD.walkHalf ?? WORLD.halfSize;
-      world.spawnPlayer(this.loadout, WORLD.spawn.x, WORLD.spawn.z);
+      world.spawnPlayer(this.loadout, WORLD.spawn.x, WORLD.spawn.z, 0, this.progress);
       world.spawnCamps();
       return world;
     }, false);
@@ -353,6 +355,7 @@ export class Game {
         this.respawnTimer = Math.round(TICK_RATE * deathRespawnAt(D));
         this.deathTicks = 0;
       }
+      if (ev.type === 'levelUp' && ev.id === this.playerId) this.hud.showBanner(`Seviye ${ev.level}`, 'Can doldu · güç arttı');
       if (ev.type === 'respawn' && ev.id === this.playerId) {
         this.input.enabled = !this.stress;
         this.renderer.snapCamera(); // the screen is black: no glide across the map
@@ -437,6 +440,13 @@ export class Game {
     this.hud.update(dt);
     if (!p) return;
     this.hud.setHp(p.hp, p.maxHp, dt);
+    const level = p.level, xp = p.xp ?? 0;
+    this.hud.setXp(level, xp, xpToNext(level));
+    if (!this.stress) {
+      // Kept between runs of this session (saved to storage in step 3d).
+      this.progress.level = level;
+      this.progress.xp = xp;
+    }
     const b = this.input.buttons;
     const d = p.dodge;
     b.set('dodge', { locked: false, cooldown: d.cooldownTicks / d.cooldownTotal, seconds: d.cooldownTicks / TICK_RATE });
@@ -510,4 +520,14 @@ function collisionInfo(w: World | undefined): string {
   const pr = w?.profile;
   if (!w || !pr || pr.ticks === 0) return '-';
   return `${w.statics?.count ?? 0} şekil · tick başına ort ${(pr.ms / pr.ticks).toFixed(3)} ms, en uzun ${pr.max.toFixed(2)} ms`;
+}
+
+/** Dev builds only: `?lvl=3&xp=110` starts the golem there (device testing of 3c). */
+function devProgress(): { level: number; xp: number } {
+  const p = { level: 1, xp: 0 };
+  if (!import.meta.env.DEV) return p;
+  const q = new URLSearchParams(location.search);
+  p.level = Math.max(1, Number(q.get('lvl')) || 1);
+  p.xp = Math.max(0, Number(q.get('xp')) || 0);
+  return p;
 }

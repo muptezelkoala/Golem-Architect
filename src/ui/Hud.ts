@@ -14,6 +14,10 @@ export class Hud {
   private readonly fade: HTMLElement;
   private readonly fadeText: HTMLElement;
   private fadeShown = -1;
+  private readonly xpFill: HTMLElement;
+  private readonly xpText: HTMLElement;
+  private readonly lvl: HTMLElement;
+  private xpShown = '';
 
   constructor(parent: HTMLElement, onPause: () => void) {
     parent.insertAdjacentHTML(
@@ -23,6 +27,7 @@ export class Hud {
            <div class="hp-icon">${ICONS.heart}</div>
            <div class="hp-bar"><div class="hp-trail"></div><div class="hp-fill"></div><div class="hp-shine"></div><span class="hp-text"></span></div>
          </div>
+         <div id="xp"><span class="lvl"><small>Sv</small><b>1</b></span><div class="xp-bar"><div class="xp-fill"></div><span class="xp-text"></span></div></div>
          <div id="stats"></div>
          <div id="banner"></div>
          <div id="stress" class="hidden"></div>
@@ -38,6 +43,9 @@ export class Hud {
     this.hpTrail = this.root.querySelector('.hp-trail')!;
     this.hpText = this.root.querySelector('.hp-text')!;
     this.banner = this.root.querySelector('#banner')!;
+    this.xpFill = this.root.querySelector('.xp-fill')!;
+    this.xpText = this.root.querySelector('.xp-text')!;
+    this.lvl = this.root.querySelector('#xp .lvl b')!;
     this.stats = this.root.querySelector('#stats')!;
     this.root.querySelector('#btn-pause')!.addEventListener('click', onPause);
   }
@@ -85,6 +93,24 @@ export class Hud {
     this.hpTrail.style.transform = `scaleX(${this.trail})`;
     this.hpText.textContent = `${Math.ceil(hp)} / ${max}`;
     this.root.querySelector('#hp')!.classList.toggle('low', k < 0.3);
+  }
+
+  /** Level badge + XP bar (`need` = Infinity at the max level). Cheap when unchanged. */
+  setXp(level: number, xp: number, need: number): void {
+    const key = `${level}|${xp}|${need}`;
+    if (key === this.xpShown) return;
+    const up = this.xpShown !== '' && Number(this.xpShown.split('|')[0]) < level;
+    this.xpShown = key;
+    this.lvl.textContent = String(level);
+    const max = !Number.isFinite(need);
+    this.xpFill.style.transform = `scaleX(${max ? 1 : Math.min(1, xp / need)})`;
+    this.xpText.textContent = max ? 'EN YÜKSEK SEVİYE' : `${xp} / ${need} XP`;
+    if (up) {
+      const el = this.root.querySelector('#xp')!;
+      el.classList.remove('up');
+      void (el as HTMLElement).offsetWidth;
+      el.classList.add('up');
+    }
   }
 
   showBanner(text: string, sub = ''): void {

@@ -1,5 +1,6 @@
 import campsJson from '../data/camps.json';
 import enemiesJson from '../data/enemies.json';
+import levelsJson from '../data/levels.json';
 import limbsJson from '../data/limbs.json';
 import worldJson from '../data/world.json';
 import { Terrain, type TerrainDef } from '../world/terrain';
@@ -43,6 +44,10 @@ export interface EnemyDef {
   scale: number;
   /** Camp enemies notice a golem within this distance (center to center); camps can override. */
   notice?: number;
+  /** Enemy level (XP scaling by level difference, shown later on target frames). */
+  level?: number;
+  /** XP for killing it at an equal level (see levels.json levelDiff). */
+  xp?: number;
   attack: {
     kind: 'melee' | 'ranged';
     damage: number;
@@ -128,6 +133,38 @@ export interface WorldDef {
   loadRadius: number;
   terrain: TerrainDef;
 }
+
+/** Level curve and per-level growth (data/levels.json, step 3c). */
+export interface LevelsData {
+  /** xpToNext[i]: XP needed to go from level i+1 to i+2. Max level = length + 1. */
+  xpToNext: number[];
+  /** Added to the golem's base stats on every level up (on top of the limbs). */
+  perLevel: Partial<Pick<GolemStats, 'maxHp' | 'damage' | 'armor'>>;
+  levelUpHeal: boolean;
+  /** XP share by level difference d = enemy level - golem level. */
+  levelDiff: { grace: number; below: number; above: number; aboveCap: number; minShare: number };
+  /** Every living golem within this distance of a kill gets the XP. */
+  shareRange: number;
+}
+
+export const LEVELS = levelsJson as unknown as LevelsData;
+export const MAX_LEVEL = LEVELS.xpToNext.length + 1;
+
+/** XP needed for the next level (Infinity at the max level). */
+export const xpToNext = (level: number): number => (level >= MAX_LEVEL ? Infinity : LEVELS.xpToNext[Math.max(1, level) - 1]);
+
+/** XP a golem of `golemLevel` earns for killing an enemy of `enemyLevel` worth `xp` at an equal level. */
+export function xpForKill(xp: number, enemyLevel: number, golemLevel: number): number {
+  const L = LEVELS.levelDiff;
+  const d = enemyLevel - golemLevel;
+  let k = 1;
+  if (d < -L.grace) k = Math.max(L.minShare, 1 - (-d - L.grace) * L.below);
+  else if (d > L.grace) k = Math.min(L.aboveCap, 1 + (d - L.grace) * L.above);
+  return Math.max(1, Math.round(xp * k));
+}
+
+/** Stats grow in fractional steps (1.2 damage per level): keep them on a fixed grid so sums stay exact. */
+export const quantizeStat = (v: number): number => Math.round(v * 1000) / 1000;
 
 export const ENEMIES = enemiesJson as unknown as Record<string, EnemyDef>;
 export const CAMPS = campsJson as unknown as CampsData;

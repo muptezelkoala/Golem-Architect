@@ -85,9 +85,67 @@ button { font: inherit; color: inherit; }
 }
 
 
+/* XP bar + level badge (3c), under the HP bar */
+#xp {
+  position: absolute;
+  top: calc(var(--sa-top) + var(--ui-pad) + 34px);
+  left: calc(var(--sa-left) + var(--ui-pad));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#xp .lvl {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 40% 35%, #fff3cf, #e9b866 60%, #b07a2e);
+  border: 2px solid #5a4a3a;
+  box-shadow: 0 0 0 1px #000, 0 2px 6px rgba(0, 0, 0, 0.45);
+  color: #3a2a14;
+  line-height: 1;
+}
+#xp .lvl small { font: 700 7px/1 system-ui; letter-spacing: 0.5px; margin-bottom: -1px; }
+#xp .lvl b { font: 800 13px/1 system-ui; }
+.xp-bar {
+  position: relative;
+  width: min(300px, 32vw);
+  height: 12px;
+  border-radius: 3px;
+  background: linear-gradient(#1a1416, #0d0a0b);
+  border: 2px solid #5a4a3a;
+  box-shadow: 0 0 0 1px #000, inset 0 2px 4px rgba(0, 0, 0, 0.8);
+  overflow: hidden;
+  clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+}
+.xp-fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+  transform: scaleX(0);
+  background: linear-gradient(#bfe8ff, #6cb8e8 55%, #3d86b8);
+  transition: transform 0.25s ease-out;
+}
+.xp-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 700 9px/1 ui-monospace, monospace;
+  text-shadow: 0 1px 2px #000, 0 0 3px #000;
+}
+#xp.up .lvl { animation: lvl-up 0.9s ease; }
+#xp.up .xp-bar { animation: xp-glow 0.9s ease; }
+@keyframes lvl-up { 30% { transform: scale(1.45); box-shadow: 0 0 22px rgba(255, 214, 120, 0.95); } }
+@keyframes xp-glow { 30% { box-shadow: 0 0 0 1px #000, 0 0 16px rgba(150, 215, 255, 0.95); } }
+
 #stats {
   position: absolute;
-  top: calc(var(--sa-top) + var(--ui-pad) + 36px);
+  top: calc(var(--sa-top) + var(--ui-pad) + 70px);
   left: calc(var(--sa-left) + var(--ui-pad));
   font: 600 12px/1.2 ui-monospace, monospace;
   background: rgba(0, 0, 0, 0.45);
@@ -167,6 +225,7 @@ button { font: inherit; color: inherit; }
 .dmg.crit { color: #ffd24a; font-size: 30px; }
 .dmg.crit::after { content: '!'; }
 .dmg.hurt { color: #ff5a4a; font-size: 22px; }
+.dmg.xp { color: #bfe8ff; font-size: 18px; }
 
 /* ================= Joystick (fixed; side + size from settings) ================= */
 .joy-base {
@@ -230,6 +289,7 @@ button { font: inherit; color: inherit; }
 
 @media (max-height: 420px) {
   .hp-bar { width: 200px; }
+  .xp-bar { width: 200px; }
 }
 
 /* ================= Menus ================= */

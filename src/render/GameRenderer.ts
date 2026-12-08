@@ -238,6 +238,23 @@ export class GameRenderer {
           this.iso.shake(0.45);
           break;
         }
+        case 'xp':
+          if (ev.id === playerId) {
+            const e = world.get(ev.id);
+            if (e) this.numbers.show(e.pos.x, e.y + 3.3, e.pos.z, `+${ev.amount} XP`, 'xp');
+          }
+          break;
+        case 'levelUp': {
+          // Light level-up flourish: golden rings + rising sparks around the golem.
+          const e = world.get(ev.id);
+          const x = e?.pos.x ?? ev.x, z = e?.pos.z ?? ev.z, y = e?.y ?? gy;
+          this.shockwaves.spawn(x, z, 2.6, 0xffe6a0, 0.6);
+          this.shockwaves.spawn(x, z, 1.5, 0xbfe8ff, 0.45);
+          fx.add.burst(fx.level > 0 ? 34 : 16, { x, y: y + 0.4, z, speed: 2.2, up: 5.5, life: 1.1, size: 0.26, color: 0xffe08a, gravity: 2, spread: 0.9 });
+          if (fx.level > 0) fx.add.burst(14, { x, y: y + 1.6, z, speed: 1.2, up: 2.5, life: 0.9, size: 0.34, color: 0xbfe8ff, gravity: 1 });
+          if (ev.id === playerId) this.iso.shake(0.12);
+          break;
+        }
         case 'projectileHit':
           fx.add.burst(12, { x: ev.x, y: gy + 1.1, z: ev.z, speed: 4, up: 2, life: 0.4, size: 0.3, color: 0xc070ff, gravity: -6 });
           break;

@@ -15,4 +15,6 @@ export type SimEvent =
   | { type: 'skill'; id: EntityId; skill: string; x: number; z: number; radius: number }
   | { type: 'projectileHit'; id: EntityId; x: number; z: number }
   | { type: 'respawn'; id: EntityId; x: number; z: number }
-  | { type: 'playerDied'; id: EntityId };
+  | { type: 'playerDied'; id: EntityId }
+  | { type: 'xp'; id: EntityId; amount: number; x: number; z: number }
+  | { type: 'levelUp'; id: EntityId; level: number; x: number; z: number };

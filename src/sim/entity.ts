@@ -106,6 +106,10 @@ export interface Entity {
   spawnTicks: number;
   /** Obstacle detour state of chasing enemies (see ai.ts). */
   nav?: { x: number; z: number; t: number; detour: number; sign: number };
+  /** Level: golems level up from XP (3c); enemies take theirs from enemies.json. */
+  level: number;
+  /** Golem XP toward the next level (players only). */
+  xp?: number;
   /** Camp membership of an enemy (undefined = free enemy: always hunts the nearest golem). */
   camp?: CampMember;
   projectile?: ProjectileState;

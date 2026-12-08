@@ -19,7 +19,9 @@
       "walk": "Walking_D_Skeletons",
       "attack": "1H_Melee_Attack_Chop"
     },
-    "notice": 8
+    "notice": 8,
+    "level": 1,
+    "xp": 10
   },
   "rogue": {
     "name": "İskelet Haydut",
@@ -41,7 +43,9 @@
       "walk": "Walking_D_Skeletons",
       "attack": "1H_Melee_Attack_Slice_Diagonal"
     },
-    "notice": 10
+    "notice": 10,
+    "level": 2,
+    "xp": 14
   },
   "warrior": {
     "name": "İskelet Savaşçı",
@@ -68,7 +72,9 @@
       "walk": "Walking_D_Skeletons",
       "attack": "1H_Melee_Attack_Chop"
     },
-    "notice": 7
+    "notice": 7,
+    "level": 3,
+    "xp": 30
   },
   "mage": {
     "name": "İskelet Büyücü",
@@ -96,6 +102,8 @@
       "walk": "Walking_D_Skeletons",
       "attack": "Spellcast_Shoot"
     },
-    "notice": 11
+    "notice": 11,
+    "level": 2,
+    "xp": 18
   }
 }
