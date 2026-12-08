@@ -4,7 +4,7 @@ import type { Quality, Settings } from '../settings/Settings';
 import { CraftPanel, materialChips } from './CraftPanel';
 import { limbCard, SLOT_NAMES, SLOT_SHORT, STAT_LABELS } from './limbCard';
 
-export type Screen = 'loading' | 'main' | 'golem' | 'settings' | 'screeninfo' | 'pause' | 'report' | 'none';
+export type Screen = 'loading' | 'main' | 'golem' | 'settings' | 'screeninfo' | 'pause' | 'report' | 'station' | 'none';
 
 export interface MenuCallbacks {
   onPlay(): void;
@@ -20,18 +20,25 @@ export interface MenuCallbacks {
   onQuality(q: Quality): void;
   onSettingsChanged(): void;
   onEditLayout(): void;
-  /** Starting village look (test switch until the restoration in step 4). */
-  villageState(): 'clean' | 'ruined';
-  onVillageState(s: 'clean' | 'ruined'): void;
   /** Plain-text screen / safe-area / canvas report. */
   screenInfo(): string;
   onEquip(slot: SlotId, limbId: string): void;
   /** A limb was crafted (materials spent, limb added to the inventory): persist. */
   onCraft(limbId: string): void;
+  /** Village craft station (5d): a limb was crafted in a run (the game sends it to the sim too). */
+  onStationCraft(limbId: string): void;
+  /** Village craft station closed: back to the run. */
+  onStationClose(): void;
   /** Golem level (stat sheet: level bonus share). */
   golemLevel(): number;
   onScreen(s: Screen): void;
 }
+
+/**
+ * Crafting happens at a village station (5d). `?devcraft=1` brings back the
+ * golem screen's "Atölye" tab (testing without walking to a village).
+ */
+export const DEV_CRAFT = new URLSearchParams(location.search).get('devcraft') === '1';
 
 const QUALITY_LABELS: Record<Quality, string> = { low: 'Düşük', medium: 'Orta', high: 'Yüksek' };
 /** All menu screens. Plain DOM, big touch targets, rarity-colored frames. */
@@ -80,7 +87,7 @@ export class Menus {
         <div class="screen side" data-screen="golem">
           <div class="side-panel wide">
             <div class="head"><button class="icon-btn" data-act="back">‹</button><h2>Golem</h2></div>
-            <div class="seg golem-tabs"><button data-tab="golem" class="on">Golem</button><button data-tab="craft">Atölye</button></div>
+            <div class="seg golem-tabs"${DEV_CRAFT ? '' : ' hidden'}><button data-tab="golem" class="on">Golem</button><button data-tab="craft">Atölye</button></div>
             <div class="tab-golem">
               <p class="sub small">Takılı uzuvlar. Bir slota dokun: envanteri o slota göre süz. Bir uzva dokun: stat farkını gör, "Tak".</p>
               <div class="slots"></div>
@@ -94,6 +101,14 @@ export class Menus {
               <div class="inv-preview" hidden></div>
             </div>
             <div class="tab-craft" hidden></div>
+          </div>
+        </div>
+
+        <div class="screen side" data-screen="station">
+          <div class="side-panel wide">
+            <div class="head"><button class="icon-btn" data-act="station-close">‹</button><h2>Atölye</h2></div>
+            <p class="sub small station-sub"></p>
+            <div class="station-craft"></div>
           </div>
         </div>
 
@@ -118,11 +133,6 @@ export class Menus {
             <label class="row"><input type="checkbox" id="chk-fps30"> 30 FPS sınırı (zayıf cihazlar, daha az ısınma)</label>
             <label class="row"><input type="checkbox" id="chk-dynres"> Dinamik çözünürlük (FPS düşünce çözünürlüğü azaltır)</label>
             <button class="big alt" data-act="screen-info">Ekran bilgisi</button>
-            <h3>Köy görünümü (test)</h3>
-            <div class="seg" id="village-state">
-              <button data-v="clean">Temiz</button><button data-v="ruined">Harabe</button>
-            </div>
-            <p class="sub small">Geçici: köyü onarma (4. aşama) gelene kadar iki görünümü denemek için. Kayda yazılır.</p>
             <h3>Benchmark (60 sn)</h3>
             <div class="seg" id="bench-reps">
               <button data-v="1">1 koşu</button><button data-v="3">3 koşu</button><button data-v="5">5 koşu</button>
@@ -186,6 +196,12 @@ export class Menus {
       cb.onCraft(id);
       this.renderSlots();
     });
+    // Village craft station (5d): same panel, its own host; crafting there also goes to the sim.
+    this.stationCraft = new CraftPanel(this.root.querySelector<HTMLElement>('.station-craft')!, this.materials, this.inventory, (id) => {
+      cb.onStationCraft(id);
+      this.renderSlots();
+    }, 'station');
+    on('station-close', () => cb.onStationClose());
     this.root.querySelectorAll<HTMLButtonElement>('.golem-tabs [data-tab]').forEach((b) =>
       b.addEventListener('click', () => this.golemTab(b.dataset.tab as 'golem' | 'craft')),
     );
@@ -254,12 +270,6 @@ export class Menus {
         }),
       );
     }
-    this.root.querySelectorAll<HTMLButtonElement>('#village-state button').forEach((b) =>
-      b.addEventListener('click', () => {
-        cb.onVillageState(b.dataset.v as 'clean' | 'ruined');
-        this.refreshSettings();
-      }),
-    );
     const fps30 = this.root.querySelector<HTMLInputElement>('#chk-fps30')!;
     fps30.addEventListener('change', () => {
       this.settings.fps30 = fps30.checked;
@@ -326,6 +336,16 @@ export class Menus {
   private invSel = -1;
   /** Craft screen ("Atölye" tab; a separate component so it can move to a village station). */
   private craft!: CraftPanel;
+  private stationCraft!: CraftPanel;
+
+  /** Village craft station (5d): show the in-run craft screen (the game has paused the run). */
+  openStation(title: string, sub: string): void {
+    this.root.querySelector('[data-screen="station"] h2')!.textContent = title;
+    this.root.querySelector('[data-screen="station"] .station-sub')!.textContent = sub;
+    this.stationCraft.render();
+    this.show('station');
+    this.root.querySelector('[data-screen="station"] .side-panel')!.scrollTop = 0;
+  }
 
   private golemTab(tab: 'golem' | 'craft'): void {
     this.root.querySelectorAll<HTMLButtonElement>('.golem-tabs [data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
@@ -444,8 +464,6 @@ export class Menus {
         b.classList.toggle('on', b.dataset.v === this.settings[key]),
       );
     }
-    const vs = this.cb.villageState();
-    this.root.querySelectorAll<HTMLButtonElement>('#village-state button').forEach((b) => b.classList.toggle('on', b.dataset.v === vs));
     this.root.querySelector<HTMLInputElement>('#chk-stats')!.checked = this.settings.showStats;
     this.root.querySelector<HTMLInputElement>('#chk-fps30')!.checked = this.settings.fps30;
     this.root.querySelector<HTMLInputElement>('#chk-dynres')!.checked = this.settings.dynRes;

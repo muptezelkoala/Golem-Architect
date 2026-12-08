@@ -5,9 +5,16 @@ import type { World } from '../sim/World';
 import { RouteFollower, STRESS_HALF, STRESS_ROUTE } from './stressRoute';
 import type { ChunkStats } from '../render/chunks/ChunkManager';
 import type { ResizeRecord } from '../render/GameRenderer';
-import { LOOT, MATERIALS } from '../sim/data';
+import { LOOT, MATERIALS, VILLAGES } from '../sim/data';
+import { zoneAt } from '../sim/interact';
 import { spawnPickup } from '../sim/systems/loot';
 import { skillUnlocked } from '../sim/systems/combat';
+
+/** In-village stress loop (5d): a 5 u circle around the starting village's well square. */
+const VILLAGE_LOOP: [number, number][] = Array.from({ length: 10 }, (_, k) => {
+  const a = (k / 10) * Math.PI * 2;
+  return [Math.round((VILLAGES[0].x + Math.cos(a) * 5) * 10) / 10, Math.round((VILLAGES[0].z + Math.sin(a) * 5) * 10) / 10] as [number, number];
+});
 
 /** Temporary (2a decision gate): worst-case scene driver + frame metrics. */
 export const STRESS = {
@@ -19,6 +26,8 @@ export const STRESS = {
   pickups: Math.max(0, Number(new URLSearchParams(location.search).get('pickups')) || 0),
   /** `?skills=1`: the golem starts at the level that unlocks every skill and the bot uses all four whenever ready. */
   skills: new URLSearchParams(location.search).get('skills') === '1',
+  /** `?invillage=1` (5d): the golem circles inside the starting village with the safe zones on; the pack waits outside. */
+  inVillage: new URLSearchParams(location.search).get('invillage') === '1',
   /** World: public/world/meadow_stress.json (3x the meadow scatter, baked at build time). */
   /** Golem runs slower than usual so the pack keeps up and keeps fighting. */
   runSpeed: 3.4,
@@ -40,7 +49,8 @@ const ENEMY_MIX = ['minion', 'minion', 'rogue', 'minion', 'warrior', 'rogue', 'm
 export class StressDriver {
   private t = 0;
   private spawnIdx = 0;
-  private readonly follower = new RouteFollower(STRESS_ROUTE, STRESS.runSpeed, TICK_RATE);
+  private readonly follower = new RouteFollower(STRESS.inVillage ? VILLAGE_LOOP : STRESS_ROUTE, STRESS.runSpeed, TICK_RATE);
+  private readonly route = STRESS.inVillage ? VILLAGE_LOOP : STRESS_ROUTE;
   private readonly dir: [number, number] = [0, 0];
   /** Camp sleep bookkeeping (3b): camp-ticks asleep, sleep/wake transitions, enemy position jumps. */
   private sleepTicks = 0;
@@ -64,7 +74,7 @@ export class StressDriver {
     // Path: waypoint loop over the terrain (with stuck handling).
     this.follower.step(p.pos.x, p.pos.z, this.dir);
     const [mx, mz] = this.dir;
-    const [tx, tz] = STRESS_ROUTE[this.follower.wp];
+    const [tx, tz] = this.route[this.follower.wp];
     const dx = tx - p.pos.x;
     const dz = tz - p.pos.z;
     emit({ type: 'MoveDir', entityId: p.id, x: mx, z: mz });
@@ -79,7 +89,7 @@ export class StressDriver {
     for (const e of world.entities.values()) {
       if (e.kind !== 'enemy' || e.deadTicks > 0) continue;
       const far = Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z);
-      if (far > 17 && !e.camp) {
+      if (far > (STRESS.inVillage ? 32 : 17) && !e.camp) {
         world.despawn(e.id);
         continue;
       }
@@ -91,8 +101,15 @@ export class StressDriver {
       // Mostly ahead of the golem, at the edge of the view.
       const a = heading + (world.rng.next() - 0.5) * Math.PI * 1.6;
       const r = 6 + world.rng.next() * 6;
-      const x = Math.max(-lim, Math.min(lim, p.pos.x + Math.cos(a) * r));
-      const z = Math.max(-lim, Math.min(lim, p.pos.z + Math.sin(a) * r));
+      let x = Math.max(-lim, Math.min(lim, p.pos.x + Math.cos(a) * r));
+      let z = Math.max(-lim, Math.min(lim, p.pos.z + Math.sin(a) * r));
+      const zi = world.safeZones.length ? zoneAt(world.safeZones, x, z, 1) : -1;
+      if (zi >= 0) {
+        // In-village run: the pack appears just outside the safe zone (it can't stand inside).
+        const s = world.safeZones[zi], d = Math.hypot(x - s.x, z - s.z) || 1;
+        x = s.x + ((x - s.x) / d) * (s.r + 1.5);
+        z = s.z + ((z - s.z) / d) * (s.r + 1.5);
+      }
       const e = world.spawnEnemy(ENEMY_MIX[this.spawnIdx++ % ENEMY_MIX.length], x, z);
       e.spawnTicks = Math.min(e.spawnTicks, 12);
     }

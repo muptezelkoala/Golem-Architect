@@ -2,6 +2,7 @@ import { DT, TICK_RATE } from '../constants';
 import { SKILLS_BY_ID, type SkillDef } from '../data';
 import type { Entity } from '../entity';
 import { angleDelta, quantize } from '../math';
+import { zoneAt } from '../interact';
 import type { World } from '../World';
 import { grantKillXp } from './xp';
 import { rollDrop } from './loot';
@@ -96,6 +97,7 @@ export function applySkillCommand(world: World, e: Entity, slot: number): void {
 export function dealDamage(world: World, src: Entity, target: Entity, raw: number, knockback = 0.35): void {
   if (!world.isAlive(target)) return;
   if (target.dodge.activeTicks > 0) return; // i-frames while dashing
+  if (target.kind === 'player' && src.kind !== 'player' && world.safeZones.length && zoneAt(world.safeZones, target.pos.x, target.pos.z) >= 0) return; // village safe zone (5d)
   const crit = src.attack.critChance > 0 && world.rng.next() < src.attack.critChance;
   const variance = 0.9 + world.rng.next() * 0.2;
   let amount = Math.max(1, Math.round(raw * variance * (crit ? src.attack.critMult : 1) - target.armor));

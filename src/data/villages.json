@@ -1,0 +1,9 @@
+{
+  "_doc": "Köyler (5d). Her köy: merkez (world.json village ile aynı), güvenli bölge yarıçapı (düşman girmez, içerideki golemi hedef almaz), çıkış payı (bildirim tekrar etmesin), varsayılan durum (kayıtta yoksa). interactables: etkileşilebilir nesneler; x/z köy merkezine göre, range: golem merkezinden etkileşim menzili, action: Game'deki eylem (openCraft = oyun içi Atölye). İstasyonun görünümü village.json'daki aynı konumlu dekor (mevcut model).",
+  "villages": [
+    { "id": "start", "name": "Başlangıç Köyü", "x": 17, "z": -17, "safeRadius": 15, "exitMargin": 3, "defaultState": "ruined" }
+  ],
+  "interactables": [
+    { "id": "start_craft", "type": "craftStation", "village": "start", "x": 5, "z": -3.5, "range": 3.2, "action": "openCraft", "label": "Atölye" }
+  ]
+}

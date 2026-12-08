@@ -19,6 +19,11 @@ export class Hud {
   private readonly lvl: HTMLElement;
   private xpShown = '';
 
+  /** Interaction prompt (5d): shown near an interactable, tap runs its action. */
+  readonly interact: HTMLButtonElement;
+  private interactShown = '';
+  onInteract: () => void = () => {};
+
   constructor(parent: HTMLElement, onPause: () => void) {
     parent.insertAdjacentHTML(
       'beforeend',
@@ -30,6 +35,7 @@ export class Hud {
          <div id="xp"><span class="lvl"><small>Sv</small><b>1</b></span><div class="xp-bar"><div class="xp-fill"></div><span class="xp-text"></span></div></div>
          <div id="stats"></div>
          <div id="banner"></div>
+         <button id="btn-interact" hidden></button>
          <div id="stress" class="hidden"></div>
          <button id="btn-pause" aria-label="Duraklat">${ICONS.pause}</button>
        </div>`,
@@ -48,6 +54,22 @@ export class Hud {
     this.lvl = this.root.querySelector('#xp .lvl b')!;
     this.stats = this.root.querySelector('#stats')!;
     this.root.querySelector('#btn-pause')!.addEventListener('click', onPause);
+    this.interact = this.root.querySelector('#btn-interact')!;
+    // pointerdown like the action buttons: reacts while the other thumb is on the joystick.
+    this.interact.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      this.onInteract();
+    });
+  }
+
+  /** Prompt text (null hides it). Touches the DOM only when it changes. */
+  setInteract(label: string | null): void {
+    const k = label ?? '';
+    if (k === this.interactShown) return;
+    this.interactShown = k;
+    this.interact.hidden = !label;
+    if (label) this.interact.innerHTML = `<span class="key">●</span>${label}`;
   }
 
   /** Live stress-test readout (null hides it). */

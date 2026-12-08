@@ -308,6 +308,15 @@
       "rot": 315,
       "scale": 2.4,
       "shadow": 0
+    },
+    {
+      "model": "k_stall_bench",
+      "x": 5,
+      "z": -3.5,
+      "rot": 200,
+      "scale": 2.4,
+      "ruin": "k_stall_bench",
+      "shadow": 0.5
     }
   ]
 }

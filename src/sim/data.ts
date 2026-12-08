@@ -7,6 +7,7 @@ import skillsJson from '../data/skills.json';
 import materialsJson from '../data/materials.json';
 import recipesJson from '../data/recipes.json';
 import worldJson from '../data/world.json';
+import villagesJson from '../data/villages.json';
 import { Terrain, type TerrainDef } from '../world/terrain';
 import type { TelegraphShape } from './entity';
 
@@ -294,3 +295,35 @@ export interface SkillDef {
 }
 export const SKILLS = (skillsJson as unknown as { skills: SkillDef[] }).skills;
 export const SKILLS_BY_ID = new Map(SKILLS.map((s) => [s.id, s]));
+
+/** villages.json (5d): villages with a safe zone, and interactable objects (craft station). */
+export type VillageLook = 'clean' | 'ruined';
+export interface VillageDef {
+  id: string;
+  name: string;
+  x: number;
+  z: number;
+  /** Enemies never enter this circle and never target a golem inside it. */
+  safeRadius: number;
+  /** Counted as outside again only beyond safeRadius + exitMargin (no flicker at the edge). */
+  exitMargin: number;
+  /** Look when the save has no entry for this village. */
+  defaultState: VillageLook;
+}
+export type InteractAction = 'openCraft';
+export interface InteractableDef {
+  id: string;
+  type: string;
+  /** Village it belongs to; x/z are relative to that village's center. */
+  village: string;
+  x: number;
+  z: number;
+  /** Reach from the golem's center. */
+  range: number;
+  action: InteractAction;
+  /** Prompt text. */
+  label: string;
+}
+export const VILLAGES = villagesJson.villages as VillageDef[];
+export const VILLAGES_BY_ID = new Map(VILLAGES.map((v) => [v.id, v]));
+export const INTERACTABLES = villagesJson.interactables as InteractableDef[];

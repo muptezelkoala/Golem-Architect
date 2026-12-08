@@ -1,3 +1,4 @@
+import type { CraftCheck } from './craft';
 import type { EntityId, TelegraphShape } from './entity';
 
 /**
@@ -22,6 +23,8 @@ export type SimEvent =
   /** A stack of `count` `material` fell to the ground (pickup id). */
   | { type: 'drop'; id: number; material: string; count: number; x: number; z: number }
   /** Golem `id` collected `count` of a ground stack (auto: the ground was full and the oldest stack was handed over). */
+  /** Craft command result (5d): 'ok' or why it was refused. */
+  | { type: 'crafted'; id: EntityId; limb: string; result: CraftCheck | 'noStation' }
   | { type: 'pickup'; id: EntityId; pickupId: number; material: string; count: number; x: number; z: number; auto: boolean }
   /** A ground stack vanished: ground full and no golem had room. */
   | { type: 'pickupLost'; pickupId: number }

@@ -12,6 +12,8 @@ export type Command =
   | { type: 'Attack'; entityId: EntityId; targetId: EntityId }
   | { type: 'UseSkill'; entityId: EntityId; slot: number; x?: number; z?: number }
   | { type: 'Dodge'; entityId: EntityId }
+  /** Craft a limb from carried materials (5d: only within reach of a craft station). */
+  | { type: 'Craft'; entityId: EntityId; limbId: string }
   /** Bring a dead player back at a location (full health). */
   | { type: 'Respawn'; entityId: EntityId; x: number; z: number };
 

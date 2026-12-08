@@ -13,6 +13,8 @@ import { collisionSystem } from './systems/collision';
 import { movementSystem, separationSystem } from './systems/movement';
 import { pickupSystem, type Pickup } from './systems/loot';
 import { StaticGrid } from './collision';
+import { craft } from './craft';
+import { nearestInteractable, type PlacedInteractable, type SafeZone } from './interact';
 import type { StaticColliders } from '../world/colliders';
 
 export interface WorldSnapshot {
@@ -105,6 +107,11 @@ export class World {
       }
     return { x, z };
   }
+
+  /** Village safe zones (5d): enemies stay out and never target a golem inside. Config like the colliders: set by the game, not serialized. */
+  safeZones: SafeZone[] = [];
+  /** Interactables with world positions (5d): the craft command needs a station in reach. */
+  interactables: PlacedInteractable[] = [];
 
   /** Camps sleep while no golem is near (step 3b). Off = every camp always simulates (tests). */
   campSleep = true;
@@ -412,6 +419,16 @@ export class World {
       case 'UseSkill':
         applySkillCommand(this, e, c.slot);
         break;
+      case 'Craft': {
+        // Only at a craft station (village workshop, 5d); same rules as the craft screen (sim/craft.ts).
+        if (e.kind !== 'player' || !nearestInteractable(e.pos.x, e.pos.z, this.interactables, 'craftStation')) {
+          this.events.push({ type: 'crafted', id: e.id, limb: c.limbId, result: 'noStation' });
+          break;
+        }
+        const result = craft((e.materials ??= {}), (e.inventory ??= []), c.limbId);
+        this.events.push({ type: 'crafted', id: e.id, limb: c.limbId, result });
+        break;
+      }
     }
   }
 

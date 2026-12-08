@@ -58,14 +58,14 @@ const ok = (c: boolean, m: string) => {
 {
   const lo = { ...DEFAULT_LOADOUT, head: 'head_epic' };
   const s = parseSave(JSON.stringify(makeSave({ level: 4, xp: 12, loadout: lo, inventory: ['chest_rare'], materials: { wood: 12, iron: 3 }, x: 1, z: 2 })))!;
-  ok(SAVE_VERSION === 3 && s.version === 3 && s.golem.materials.wood === 12 && s.golem.materials.iron === 3 && s.golem.inventory[0] === 'chest_rare', 'v3: save -> load keeps materials and limbs');
+  ok(SAVE_VERSION === 4 && s.version === 4 && s.golem.materials.wood === 12 && s.golem.materials.iron === 3 && s.golem.inventory[0] === 'chest_rare', 'v3: save -> load keeps materials and limbs');
   const v2 = { version: 2, savedAt: 'x', golem: { level: 5, xp: 7, loadout: lo, inventory: ['leg_l_epic', 'arm_r_legendary'], pos: { x: 3, z: 4 } }, world: { village: 'ruined' } };
   const m2 = parseSave(JSON.stringify(v2))!;
-  ok(m2.version === 3 && JSON.stringify(m2.golem.inventory) === JSON.stringify(v2.golem.inventory), 'v2 -> v3: limbs dropped in step 2 stay in the inventory');
-  ok(Object.keys(m2.golem.materials).length === 0 && m2.golem.level === 5 && m2.golem.loadout.head === 'head_epic' && m2.world.village === 'ruined', 'v2 -> v3: empty materials, rest kept');
+  ok(m2.version === 4 && JSON.stringify(m2.golem.inventory) === JSON.stringify(v2.golem.inventory), 'v2 -> v3: limbs dropped in step 2 stay in the inventory');
+  ok(Object.keys(m2.golem.materials).length === 0 && m2.golem.level === 5 && m2.golem.loadout.head === 'head_epic' && m2.world.villages.start === 'ruined', 'v2 -> v4: empty materials, rest kept');
   const v1 = { version: 1, savedAt: 'x', golem: { level: 3, xp: 5, loadout: lo, pos: { x: 0, z: 0 } } };
   const m1 = parseSave(JSON.stringify(v1))!;
-  ok(m1.version === 3 && m1.golem.inventory.length === 0 && Object.keys(m1.golem.materials).length === 0, 'v1 -> v3: empty inventory and materials');
+  ok(m1.version === 4 && m1.golem.inventory.length === 0 && Object.keys(m1.golem.materials).length === 0, 'v1 -> v3: empty inventory and materials');
   const bad = sanitizeMaterials({ wood: 5.7, iron: -3, bone: 9999, nope: 4, cloth: 'x' });
   ok(bad.wood === 5 && !('iron' in bad) && bad.bone === MATERIALS_BY_ID.get('bone')!.stack && !('nope' in bad) && !('cloth' in bad), 'damaged materials: floored, clamped to the stack, unknown dropped');
   ok(Object.keys(sanitizeMaterials([1, 2])).length === 0 && Object.keys(sanitizeMaterials(null)).length === 0, 'non-object materials -> empty');

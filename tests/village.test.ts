@@ -72,14 +72,11 @@ for (const s of VILLAGE_STATES) {
   ok(!w.statics!.hits(WORLD.respawn.x, WORLD.respawn.z, 0.6) && !TERRAIN.isWater(WORLD.respawn.x, WORLD.respawn.z), `${s}: respawn point is free`);
 }
 
-// save keeps the look; old v1 saves without it read as clean
+// save keeps the look (v4: per village, default ruined; tests/interact.test.ts covers migration)
 {
   const g = { level: 2, xp: 5, loadout: DEFAULT_LOADOUT, x: 1, z: 2 };
-  ok(parseSave(JSON.stringify(makeSave(g, 'ruined')))!.world.village === 'ruined', 'save keeps the village look');
-  const old = JSON.parse(JSON.stringify(makeSave(g)));
-  delete old.world;
-  ok(parseSave(JSON.stringify(old))!.world.village === 'clean', 'older v1 save without it -> clean');
-  ok(parseSave(JSON.stringify({ ...old, world: { village: 'burnt' } }))!.world.village === 'clean', 'unknown look -> clean');
+  ok(parseSave(JSON.stringify(makeSave(g, { start: 'clean' })))!.world.villages.start === 'clean', 'save keeps the village look');
+  ok(parseSave(JSON.stringify(makeSave(g)))!.world.villages.start === 'ruined', 'no look given -> default (ruined)');
 }
 
 if (bad) process.exit(1);

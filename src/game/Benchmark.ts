@@ -106,6 +106,8 @@ export interface BenchmarkSeries {
     pickups: number;
     /** `?skills=1`: all four skills unlocked and used by the bot. */
     skills: boolean;
+    /** `?invillage=1` (5d): golem inside the starting village, safe zones on. */
+    inVillage: boolean;
     durationSec: number;
     repeats: number;
   };
@@ -236,6 +238,7 @@ export function buildSeries(a: {
       enemies: BENCH.enemies,
       pickups: STRESS.pickups,
       skills: STRESS.skills,
+      inVillage: STRESS.inVillage,
       durationSec: a.runs[0]?.run.durationSec ?? 0,
       repeats: a.runs.length,
     },

@@ -4,6 +4,7 @@ import { CAMP_CHASE, CAMP_IDLE, CAMP_RETURN, type Entity } from '../entity';
 import { DT } from '../constants';
 import { quantize } from '../math';
 import type { World } from '../World';
+import { zoneAt, type SafeZone } from '../interact';
 
 /**
  * Simple data-driven monster brains: chase the nearest player, keep distance
@@ -11,8 +12,11 @@ import type { World } from '../World';
  * so telegraphed attacks are fair and dodgeable.
  */
 export function aiSystem(world: World): void {
+  const zones = world.safeZones;
   const players: Entity[] = [];
-  for (const e of world.entities.values()) if (e.kind === 'player' && world.isAlive(e)) players.push(e);
+  // A golem inside a village safe zone is nobody's target (5d).
+  for (const e of world.entities.values())
+    if (e.kind === 'player' && world.isAlive(e) && (zones.length === 0 || zoneAt(zones, e.pos.x, e.pos.z) < 0)) players.push(e);
 
   for (const e of world.entities.values()) {
     if (e.kind !== 'enemy' || !world.isAlive(e)) continue;
@@ -33,6 +37,7 @@ export function aiSystem(world: World): void {
         e.move.dir.x = quantize(hx / hd);
         e.move.dir.z = quantize(hz / hd);
         steer(e);
+        if (zones.length) keepOut(e, zones);
       }
       continue;
     }
@@ -57,7 +62,10 @@ export function aiSystem(world: World): void {
         continue;
       }
     }
-    if (!target) continue;
+    if (!target) {
+      if (zones.length) keepOut(e, zones); // knocked / spawned inside: walk out
+      continue;
+    }
 
     const dx = target.pos.x - e.pos.x;
     const dz = target.pos.z - e.pos.z;
@@ -77,6 +85,7 @@ export function aiSystem(world: World): void {
       e.move.dir.x = quantize((dx / d) * sign);
       e.move.dir.z = quantize((dz / d) * sign);
       steer(e);
+      if (zones.length) keepOut(e, zones);
       continue;
     }
 
@@ -88,7 +97,47 @@ export function aiSystem(world: World): void {
     e.move.dir.x = quantize(dx / d);
     e.move.dir.z = quantize(dz / d);
     steer(e);
+    if (zones.length) keepOut(e, zones);
   }
+}
+
+/** Extra distance outside a zone where inward steps are already cut (no stepping in between two ticks). */
+const ZONE_EDGE = 0.6;
+
+/**
+ * Village leash (5d): an enemy never walks into a safe zone. Inside one (knocked
+ * back, spawned there) it heads straight out; near the edge the inward part of
+ * its step is removed and it slides along the border at full speed instead
+ * (head-on: side picked by id), so a chase around a village still arrives.
+ */
+export function keepOut(e: Entity, zones: readonly SafeZone[]): void {
+  const i = zoneAt(zones, e.pos.x, e.pos.z, e.radius + ZONE_EDGE);
+  if (i < 0) return;
+  const s = zones[i];
+  let ox = e.pos.x - s.x, oz = e.pos.z - s.z;
+  const d = Math.hypot(ox, oz) || 1;
+  ox /= d;
+  oz /= d;
+  if (d < s.r + e.radius) {
+    e.move.dir.x = quantize(ox);
+    e.move.dir.z = quantize(oz);
+    return;
+  }
+  const dx = e.move.dir.x, dz = e.move.dir.z;
+  const out = dx * ox + dz * oz;
+  if (out >= 0) return;
+  // Slide along the border at the same speed; head-on (target across the village) pick a side by id.
+  let tx = dx - out * ox, tz = dz - out * oz;
+  let tl = Math.hypot(tx, tz);
+  if (tl < 0.15) {
+    const side = e.id % 2 ? 1 : -1;
+    tx = -oz * side;
+    tz = ox * side;
+    tl = 1;
+  }
+  const len = Math.hypot(dx, dz);
+  e.move.dir.x = quantize((tx / tl) * len);
+  e.move.dir.z = quantize((tz / tl) * len);
 }
 
 const HOME_ARRIVE = 0.7;

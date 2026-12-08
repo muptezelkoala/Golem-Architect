@@ -1,16 +1,16 @@
 // Basic save (step 3d): golem position, level, XP and equipped limbs; v2 (step 6): + limb inventory;
-// v3 (step 6, crafting): + materials.
+// v3 (step 6, crafting): + materials; v4 (5d): per-village look (world.villages, default ruined).
 // Plain versioned JSON (no class instances, no references) so it can move to a
 // cloud store later: the storage is an interface, localStorage is one backend.
-import { DEFAULT_LOADOUT, LIMBS_BY_ID, MAX_LEVEL, SLOTS, type Loadout } from '../sim/data';
+import { DEFAULT_LOADOUT, LIMBS_BY_ID, MAX_LEVEL, SLOTS, VILLAGES, type Loadout } from '../sim/data';
 import { sanitizeInventory, sanitizeMaterials, type Materials } from '../sim/inventory';
 import { VILLAGE_STATES, type VillageState } from '../world/layout';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 export const SAVE_KEY = 'golem.save';
 
-export interface SaveV3 {
-  version: 3;
+export interface SaveV4 {
+  version: 4;
   /** ISO time of the save (shown later in a load screen / used to pick the newer of local and cloud). */
   savedAt: string;
   golem: {
@@ -25,11 +25,29 @@ export interface SaveV3 {
   };
   /** World state. Optional in v1 files written before 2d (missing = defaults). */
   world: {
-    /** Look of the starting village (2d; restored by the player from step 4 on). */
-    village: VillageState;
+    /**
+     * Look of every village (village id -> clean / ruined), all ids of villages.json present.
+     * v4 (5d). Older saves had one `village` field set only by the 2d test switch: they
+     * load with each village's default (the starting village ruined; restoring it comes with quests).
+     */
+    villages: Record<string, VillageState>;
   };
 }
-export type SaveData = SaveV3;
+export type SaveData = SaveV4;
+
+/** Every village at its default look (villages.json `defaultState`), then `given` on top where valid. */
+export function villageStates(given?: unknown): Record<string, VillageState> {
+  const g = (given && typeof given === 'object' ? given : {}) as Record<string, unknown>;
+  const out: Record<string, VillageState> = {};
+  for (const v of VILLAGES) out[v.id] = VILLAGE_STATES.includes(g[v.id] as VillageState) ? (g[v.id] as VillageState) : v.defaultState;
+  return out;
+}
+
+/** Test trigger until quests exist (5d): the same save with village `id` repaired (clean). Unknown id: unchanged. */
+export function repairVillage(save: SaveData, id: string): SaveData {
+  if (!(id in save.world.villages)) return save;
+  return { ...save, world: { ...save.world, villages: { ...save.world.villages, [id]: 'clean' } } };
+}
 
 /** Where saves live. localStorage now; a cloud backend implements the same two calls. */
 export interface SaveStorage {
@@ -54,12 +72,12 @@ export const localStore: SaveStorage = {
   },
 };
 
-export function makeSave(g: { level: number; xp: number; loadout: Loadout; inventory?: readonly string[]; materials?: Readonly<Materials>; x: number; z: number }, village: VillageState = 'clean', now = new Date()): SaveData {
+export function makeSave(g: { level: number; xp: number; loadout: Loadout; inventory?: readonly string[]; materials?: Readonly<Materials>; x: number; z: number }, villages?: Readonly<Record<string, VillageState>>, now = new Date()): SaveData {
   return {
     version: SAVE_VERSION,
     savedAt: now.toISOString(),
     golem: { level: g.level, xp: g.xp, loadout: { ...g.loadout }, inventory: [...(g.inventory ?? [])], materials: { ...(g.materials ?? {}) }, pos: { x: round(g.x), z: round(g.z) } },
-    world: { village },
+    world: { villages: villageStates(villages) },
   };
 }
 
@@ -95,9 +113,10 @@ export function parseSave(raw: string | null): SaveData | null {
   }
   const pos = (g.pos ?? {}) as Record<string, unknown>;
   const w = ((s as { world?: unknown }).world ?? {}) as Record<string, unknown>;
-  const village = VILLAGE_STATES.includes(w.village as VillageState) ? (w.village as VillageState) : 'clean';
+  // v1-v3: the old single `village` look came from a test switch only -> every village at its default.
+  const villages = villageStates(s.version >= 4 ? w.villages : undefined);
   return {
-    version: 3,
+    version: 4,
     savedAt: typeof s.savedAt === 'string' ? s.savedAt : '',
     golem: {
       level: Math.max(1, Math.min(MAX_LEVEL, Math.floor(num(g.level, 1)))),
@@ -107,7 +126,7 @@ export function parseSave(raw: string | null): SaveData | null {
       materials: sanitizeMaterials(g.materials),
       pos: { x: num(pos.x, NaN), z: num(pos.z, NaN) },
     },
-    world: { village },
+    world: { villages },
   };
 }
 

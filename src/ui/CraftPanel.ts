@@ -14,8 +14,8 @@ export function materialChips(mats: Readonly<Materials>): string {
  * Craft screen ("Atölye", step 6): recipe list with cost vs carried amount and
  * "Üret" (disabled when materials are missing or the limb inventory is full).
  * Self-contained: it only needs a host element, the shared materials and limb
- * inventory, and a callback, so it can move from the golem screen to a village
- * craft station later. Crafting itself is sim/craft.ts (deterministic).
+ * inventory, and a callback: it runs at the village craft station (5d) and, with
+ * `?devcraft=1`, as a golem-screen tab. Crafting itself is sim/craft.ts (deterministic).
  */
 export class CraftPanel {
   private filter: SlotId | 'all' = 'all';
@@ -26,6 +26,8 @@ export class CraftPanel {
     private readonly mats: Materials,
     private readonly inv: string[],
     private readonly onCrafted: (limbId: string) => void,
+    /** 'station': the village workshop in a run (5d); 'menu': the dev golem-screen tab (`?devcraft=1`). */
+    readonly where: 'station' | 'menu' = 'menu',
   ) {}
 
   render(): void {
@@ -35,7 +37,7 @@ export class CraftPanel {
       return l && (this.filter === 'all' || l.slot === this.filter);
     });
     this.el.innerHTML = `
-      <p class="sub small">Yaratıkların köylerden yağmaladığı materyallerle uzuv üret. Üretilen uzuv envantere girer; "Golem" sekmesinden takılır.</p>
+      <p class="sub small">Yaratıkların köylerden yağmaladığı materyallerle uzuv üret. Üretilen uzuv envantere girer; ana menüdeki Golem ekranından takılır.${this.where === 'menu' ? ' (Geliştirme: ?devcraft=1)' : ''}</p>
       <div class="mat-list">${materialChips(this.mats)}</div>
       <div class="inv-filter craft-filter">${(['all', ...SLOTS] as const)
         .map((f) => `<button data-f="${f}" class="${this.filter === f ? 'on' : ''}">${f === 'all' ? 'Tümü' : SLOT_SHORT[f]}</button>`)

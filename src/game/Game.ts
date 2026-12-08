@@ -9,8 +9,9 @@ import { windUniforms } from '../render/wind';
 import { loadSettings, saveSettings, type Quality } from '../settings/Settings';
 import type { Command } from '../sim/commands';
 import { TICK_RATE } from '../sim/constants';
-import { deathRespawnAt, DEFAULT_LOADOUT, LIMBS, LIMBS_BY_ID, MATERIALS, SKILLS, SKILLS_BY_ID, SLOTS, TERRAIN, WORLD, xpToNext, type Loadout } from '../sim/data';
-import { loadSave, makeSave, villageEdge, writeSave, type SaveData } from '../save/save';
+import { deathRespawnAt, DEFAULT_LOADOUT, LIMBS, LIMBS_BY_ID, MATERIALS, SKILLS, SKILLS_BY_ID, SLOTS, TERRAIN, VILLAGES, VILLAGES_BY_ID, WORLD, xpToNext, type Loadout, type VillageDef } from '../sim/data';
+import { loadSave, makeSave, repairVillage, villageStates, writeSave, type SaveData } from '../save/save';
+import { nearestInteractable, PLACED, runInteraction, safeZonesOf, villageAt, type PlacedInteractable } from '../sim/interact';
 import type { EntityId } from '../sim/entity';
 import { Simulation } from '../sim/Simulation';
 import { World } from '../sim/World';
@@ -78,10 +79,14 @@ export class Game {
   private readonly materials: Materials = devMats(this.save ? { ...this.save.golem.materials } : loadMaterials());
   /** Golem level and XP, carried into the next run; saved on entering the village. */
   private readonly progress = devProgress(this.save);
-  /** Golem inside the village (autosave on entry). */
-  private inVillage = false;
-  /** Starting village look (2d), kept in the save. */
-  private villageState: VillageState = this.save?.world.village ?? 'clean';
+  /** Village the golem is in (autosave + notice on entry), null outside. */
+  private inVillage: VillageDef | null = null;
+  /** Look of every village (5d: per village in the save, default ruined). */
+  private villageLooks: Record<string, VillageState> = villageLookParam(this.save?.world.villages ?? villageStates());
+  /** `?village=repaired`: repair the starting village a moment into the run (in-game transition test). */
+  private repairAt = -1;
+  /** Interactable in reach (prompt shown), null when none. */
+  private nearInteract: PlacedInteractable | null = null;
   /** The loaded world layout before the village look is applied. */
   private baseLayout: WorldLayout | null = null;
   private sim: Simulation | null = null;
@@ -136,8 +141,6 @@ export class Game {
         if (this.mode === 'paused') this.renderOnce();
       },
       onEditLayout: () => this.startLayoutEdit(),
-      villageState: () => this.villageState,
-      onVillageState: (v) => this.setVillageState(v),
       screenInfo: () => this.screenInfo(),
       onSettingsChanged: () => {
         saveSettings(this.settings);
@@ -154,6 +157,12 @@ export class Game {
         this.persistGolem();
       },
       onCraft: () => this.persistGolem(),
+      onStationCraft: (id) => {
+        // Panel already spent the shared materials; the sim does the same on the next tick (checks the station).
+        if (this.playerId !== null) this.dispatch({ type: 'Craft', entityId: this.playerId, limbId: id });
+        this.persistGolem();
+      },
+      onStationClose: () => this.resume(),
       golemLevel: () => this.progress.level,
       onScreen: (s) => this.onScreen(s),
     });
@@ -169,6 +178,21 @@ export class Game {
       if (this.mode === 'playing') this.stress?.metrics.resizeEvent(e);
     };
     this.hud = new Hud(this.root, () => this.pause());
+    this.hud.onInteract = () => this.interact();
+    if (import.meta.env.DEV) (window as unknown as { golemDev: object }).golemDev = {
+        repairVillage: (id?: string) => this.repairVillageNow(id),
+        state: () => {
+          const p = this.playerId !== null ? this.sim?.world.get(this.playerId) : undefined;
+          const v = VILLAGES[0];
+          let enemyEdge = Infinity, enemies = 0;
+          for (const e of this.sim?.world.entities.values() ?? [])
+            if (e.kind === 'enemy' && e.deadTicks === 0) {
+              enemies++;
+              enemyEdge = Math.min(enemyEdge, Math.hypot(e.pos.x - v.x, e.pos.z - v.z) - e.radius);
+            }
+          return { x: p?.pos.x, z: p?.pos.z, hp: p?.hp, mode: this.mode, input: this.input.enabled, near: this.nearInteract?.id ?? null, zones: this.sim?.world.safeZones.length, looks: this.villageLooks, enemies, enemyEdge: Math.round(enemyEdge * 100) / 100, safeRadius: v.safeRadius };
+        },
+      };
     this.root.appendChild(document.getElementById('menus')!); // keep menus above canvas + HUD
     this.hud.stats.style.display = this.settings.showStats ? '' : 'none';
     ChunkManager.logToConsole = this.settings.showStats;
@@ -266,7 +290,7 @@ export class Game {
     this.starting = true;
     try {
       this.baseLayout = await loadLayout(layoutName);
-      const layout = applyVillageState(this.baseLayout, this.villageState);
+      const layout = applyVillageState(this.baseLayout, this.startLook());
       const world = makeWorld();
       world.setColliders(layout.colliders ?? null);
       const p = [...world.entities.values()].find((e) => e.kind === 'player')!;
@@ -312,31 +336,38 @@ export class Game {
       world.walkHalf = WORLD.walkHalf ?? WORLD.halfSize;
       const at = this.startPos(world.walkHalf);
       const p = world.spawnPlayer(this.loadout, at.x, at.z, 0, this.progress, this.inventory, this.materials);
-      this.inVillage = villageEdge(false, p.pos.x, p.pos.z, WORLD.village); // starting inside is not an "entry"
+      this.inVillage = villageAt(null, p.pos.x, p.pos.z, VILLAGES); // starting inside is not an "entry"
+      world.safeZones = safeZonesOf(VILLAGES);
+      world.interactables = PLACED;
+      this.repairAt = VILLAGE_PARAM === 'repaired' && this.startLook() === 'ruined' ? TICK_RATE * 5 : -1;
       world.spawnCamps();
       return world;
     }, false);
   }
 
-  /** Settings test switch: change the village look now (in a run: rebuild decor + colliders) and save it. */
-  private setVillageState(v: VillageState): void {
-    if (v === this.villageState) return;
-    this.villageState = v;
+  /** Look of the starting village (the baked layout has one village layer). */
+  private startLook(): VillageState {
+    return this.villageLooks[VILLAGES[0].id] ?? VILLAGES[0].defaultState;
+  }
+
+  /**
+   * Repair village `id` now (5d test trigger until quests: `?village=repaired`,
+   * dev `golemDev.repairVillage()`): saved, and in a run the decor + colliders
+   * switch from the ruined to the clean layer in place.
+   */
+  repairVillageNow(id: string = VILLAGES[0].id): void {
+    if (this.villageLooks[id] !== 'ruined') return;
+    this.villageLooks = { ...this.villageLooks, [id]: 'clean' };
     if (this.save) {
-      this.save = { ...this.save, world: { ...this.save.world, village: v } };
+      this.save = repairVillage(this.save, id);
       writeSave(this.save);
     }
-    if (this.sim && this.baseLayout && !this.stress) {
-      const layout = applyVillageState(this.baseLayout, v);
+    if (this.sim && this.baseLayout && !this.stress && id === VILLAGES[0].id) {
+      const layout = applyVillageState(this.baseLayout, 'clean');
       this.sim.world.setColliders(layout.colliders);
       this.renderer.setTheme(WORLD.theme, layout);
       this.renderer.warmup();
-      // Paused (the usual case: Settings is open) nothing streams chunks in: load them, then draw once.
-      const p = this.playerId !== null ? this.sim.world.get(this.playerId) : undefined;
-      if (p && this.mode === 'paused')
-        void this.renderer.primeChunks(p.pos.x, p.pos.z).then(() => {
-          if (this.mode === 'paused') this.renderOnce();
-        });
+      this.hud.showBanner(`${VILLAGES_BY_ID.get(id)?.name ?? 'Köy'} onarıldı`, 'Test tetikleyicisi');
     }
   }
 
@@ -370,21 +401,48 @@ export class Game {
   private saveNow(): void {
     const p = this.playerId !== null ? this.sim?.world.get(this.playerId) : undefined;
     if (!p || this.stress || p.deadTicks > 0 || this.respawnTimer > 0) return;
-    this.save = makeSave({ level: p.level, xp: p.xp ?? 0, loadout: this.loadout, inventory: this.inventory, materials: p.materials ?? this.materials, x: p.pos.x, z: p.pos.z }, this.villageState);
+    this.save = makeSave({ level: p.level, xp: p.xp ?? 0, loadout: this.loadout, inventory: this.inventory, materials: p.materials ?? this.materials, x: p.pos.x, z: p.pos.z }, this.villageLooks);
     writeSave(this.save);
   }
 
-  /** Autosave: entering the village (also after a respawn there). */
+  /** Entering a village (also after a respawn there): safe-zone notice + autosave. */
   private checkVillage(): void {
     const p = this.playerId !== null ? this.sim?.world.get(this.playerId) : undefined;
     if (!p || this.stress || p.deadTicks > 0) return;
-    const inside = villageEdge(this.inVillage, p.pos.x, p.pos.z, WORLD.village);
-    if (inside && !this.inVillage) {
-      this.save = makeSave({ level: p.level, xp: p.xp ?? 0, loadout: this.loadout, inventory: this.inventory, materials: p.materials ?? this.materials, x: p.pos.x, z: p.pos.z }, this.villageState);
+    const v = villageAt(this.inVillage, p.pos.x, p.pos.z, VILLAGES);
+    if (v && v !== this.inVillage) {
+      this.save = makeSave({ level: p.level, xp: p.xp ?? 0, loadout: this.loadout, inventory: this.inventory, materials: p.materials ?? this.materials, x: p.pos.x, z: p.pos.z }, this.villageLooks);
       writeSave(this.save);
-      this.hud.showBanner(WORLD.village.name, 'Oyun kaydedildi');
+      this.hud.showBanner(v.name, 'Köy · güvenli bölge · oyun kaydedildi');
     }
-    this.inVillage = inside;
+    this.inVillage = v;
+  }
+
+  /** Interaction prompt: the interactable in reach of the golem (HUD reads sim state). */
+  private updateInteract(p: { pos: { x: number; z: number }; deadTicks: number }): void {
+    const it = this.mode === 'playing' && p.deadTicks === 0 && this.input.enabled ? nearestInteractable(p.pos.x, p.pos.z, this.sim!.world.interactables) : null;
+    this.nearInteract = it;
+    this.hud.setInteract(it ? it.label : null);
+  }
+
+  /** Prompt tapped: run the action of the interactable in reach. */
+  private interact(): void {
+    const it = this.nearInteract;
+    if (!it || this.mode !== 'playing') return;
+    runInteraction(it, { openCraft: (s) => this.openStation(s) });
+  }
+
+  /** Village craft station: the run pauses (sim stops: the golem is safe) and the craft screen opens. */
+  private openStation(it: PlacedInteractable): void {
+    if (this.mode !== 'playing') return;
+    this.mode = 'paused';
+    this.loop.stop();
+    this.input.enabled = false;
+    this.dispatchStop();
+    this.hud.setInteract(null);
+    this.hud.visible = false; // resume() shows it again
+    this.menus.openStation(it.label, `${VILLAGES_BY_ID.get(it.village)?.name ?? ''} · oyun duraklatıldı`);
+    this.renderOnce();
   }
 
   /** Worst-case benchmark: 3x denser streamed decor, 32 enemies, auto-run, 2 minutes. */
@@ -453,7 +511,10 @@ export class Game {
       // limbs carry extra meshes) does not change what is measured between runs.
       // `?skills=1`: start at the level that unlocks all four skills (the bot then uses them all).
       const lvl = STRESS.skills ? Math.max(...SKILLS.map((d) => d.unlockLevel)) : 1;
-      world.spawnPlayer(this.autoBenchId ? DEFAULT_LOADOUT : this.loadout, 0, 0, 0, { level: lvl, xp: 0 });
+      const at = STRESS.inVillage ? { x: VILLAGES[0].x + 5, z: VILLAGES[0].z } : { x: 0, z: 0 };
+      world.spawnPlayer(this.autoBenchId ? DEFAULT_LOADOUT : this.loadout, at.x, at.z, 0, { level: lvl, xp: 0 });
+      // `?invillage=1`: village safe zones on (the normal stress run keeps them off, comparable with older runs).
+      if (STRESS.inVillage) world.safeZones = safeZonesOf(VILLAGES);
       world.spawnCamps(); // the real camps: the bot passes them, so they fall asleep and wake during the run
       return world;
     }, true);
@@ -720,8 +781,17 @@ export class Game {
       this.progress.level = level;
       this.progress.xp = xp;
       // Picked-up materials (the run's golem only gains them; crafting happens on the craft screen).
+      // Full mirror (crafting at a station spends them in the sim too, so ids may disappear).
       const pm = p.materials;
-      if (pm) for (const id in pm) if (this.materials[id] !== pm[id]) this.materials[id] = pm[id];
+      if (pm) {
+        for (const id in pm) if (this.materials[id] !== pm[id]) this.materials[id] = pm[id];
+        for (const id in this.materials) if (!(id in pm)) delete this.materials[id];
+      }
+      this.updateInteract(p);
+      if (this.repairAt >= 0 && this.runTicks >= this.repairAt) {
+        this.repairAt = -1;
+        this.repairVillageNow();
+      }
     }
     const b = this.input.buttons;
     const d = p.dodge;
@@ -786,6 +856,7 @@ export class Game {
     if (this.menus.goBack()) return;
     switch (this.menus.current) {
       case 'pause':
+      case 'station':
         this.resume();
         break;
       case 'report':
@@ -829,4 +900,10 @@ function devProgress(save: SaveData | null): { level: number; xp: number } {
   if (q.has('lvl')) p.level = Math.max(1, Number(q.get('lvl')) || 1);
   if (q.has('xp')) p.xp = Math.max(0, Number(q.get('xp')) || 0);
   return p;
+}
+
+/** `?village=repaired` (test trigger until quests, 5d): repair the starting village 5 s into the run; `?village=ruined`: start it ruined. */
+const VILLAGE_PARAM = new URLSearchParams(location.search).get('village');
+function villageLookParam(looks: Record<string, VillageState>): Record<string, VillageState> {
+  return VILLAGE_PARAM === 'ruined' ? { ...looks, [VILLAGES[0].id]: 'ruined' } : looks;
 }

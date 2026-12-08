@@ -48,6 +48,9 @@ export class TouchInput {
     }
   }
 
+  get enabled(): boolean {
+    return this.buttons.enabled;
+  }
   set enabled(on: boolean) {
     this.joystick.enabled = on;
     this.buttons.enabled = on;

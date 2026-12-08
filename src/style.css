@@ -197,6 +197,33 @@ button { font: inherit; color: inherit; }
   opacity: 0;
 }
 
+/* Interaction prompt (5d): bottom center, between the joystick and the action buttons. */
+#btn-interact {
+  pointer-events: auto;
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--sa-bottom, 0px) + 15%);
+  transform: translateX(-50%);
+  padding: 14px 30px 14px 22px;
+  border-radius: 40px;
+  border: 3px solid #e0b060;
+  background: rgba(40, 30, 20, 0.78);
+  color: #ffe2b0;
+  font-family: var(--display);
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  animation: interact-pulse 1.6s ease-in-out infinite;
+}
+#btn-interact[hidden] { display: none; }
+#btn-interact .key { color: #ffcf7a; margin-right: 10px; font-size: 18px; vertical-align: 3px; }
+@keyframes interact-pulse { 50% { border-color: #fff0c8; } }
+.station-sub { margin: -6px 0 0; }
+/* In a run the world stays visible on the right; the panel itself gets a solid backdrop. */
+#menus .screen.side[data-screen="station"] { background: linear-gradient(90deg, rgba(255, 250, 238, 0.96) 0%, rgba(255, 250, 238, 0.9) 50%, rgba(255, 250, 238, 0.35) 62%, transparent 72%); }
+.golem-tabs[hidden] { display: none; }
+
 #btn-pause {
   pointer-events: auto;
   position: absolute;
