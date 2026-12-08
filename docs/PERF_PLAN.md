@@ -1,5 +1,7 @@
 # Düşük kalite performans planı (Realme 8) — ölçüme göre güncellendi
 
+> ARŞİV (2026-12-08): Realme 8 test hedefinden çıkarıldı, hedef cihaz yalnızca Tab S10 FE. Bu plan tarihçe olarak duruyor; Realme verileri `docs/perf/realme8-archive.md`, güncel ölçümler `docs/perf/`.
+
 ## Ölçüm (sürüm fc4fbc5, Düşük, 120 sn stres, 32 düşman, 3× dekor)
 | | Dinamik çöz. AÇIK | KAPALI |
 |---|---|---|

@@ -19,8 +19,8 @@ import { Menus, type Screen } from '../ui/Menus';
 import { GameLoop } from './GameLoop';
 import { ChunkManager, loadLayout } from '../render/chunks/ChunkManager';
 import { applyVillageState, type VillageState, type WorldLayout } from '../world/layout';
-import { deviceInfo, STRESS, StressDriver, StressMetrics } from './StressTest';
-import { BENCH, buildRun, buildSeries, downloadResult, QUALITY_NAMES, resultTable, storeResult, type BenchmarkRun, type BenchmarkSeries, type BenchOptions } from './Benchmark';
+import { deviceInfo, spikeMsFor, STRESS, StressDriver, StressMetrics } from './StressTest';
+import { autoBenchFromUrl, BENCH, benchEnvironment, buildRun, buildSeries, downloadResult, postAutoResult, QUALITY_NAMES, resultTable, storeResult, type BenchmarkRun, type BenchmarkSeries, type BenchOptions } from './Benchmark';
 import { PerfMonitor, type PerfWindow } from './PerfMonitor';
 
 const LOADOUT_KEY = 'golem.loadout.v1';
@@ -83,7 +83,9 @@ export class Game {
    * Benchmark series in progress: stress runs at a forced quality / dynamic-resolution
    * setting, repeated `opts.repeats` times; both settings are restored afterwards.
    */
-  private bench: { quality: Quality; opts: BenchOptions; prevQuality: Quality; prevDynRes: boolean; startedAt: number; runs: BenchmarkRun[] } | null = null;
+  private bench: { quality: Quality; opts: BenchOptions; prevQuality: Quality; prevDynRes: boolean; prevFps30: boolean; startedAt: number; runs: BenchmarkRun[] } | null = null;
+  /** Dev automatic benchmark (`?auto=1`, tools/bench/tab.mjs): the result goes to the dev server. */
+  private autoBenchId: string | null = null;
   /** What the result screen's "Tekrar" repeats. */
   private lastRun: { kind: 'stress' } | { kind: 'bench'; quality: Quality; opts: BenchOptions } = { kind: 'stress' };
   private lastBench: BenchmarkSeries | null = null;
@@ -193,6 +195,31 @@ export class Game {
       },
     };
     this.toMainMenu();
+    if (import.meta.env.DEV) this.maybeAutoBench();
+  }
+
+  /**
+   * Dev: `?auto=1&...` starts a benchmark with no taps in the game. Waits (at most 15 s)
+   * for fullscreen: tools/bench/tab.mjs taps the screen once through adb, which is the
+   * user gesture the browser needs for it.
+   */
+  private maybeAutoBench(): void {
+    const a = autoBenchFromUrl();
+    if (!a) return;
+    document.title = `bench-waiting ${a.id}`;
+    const go = () => {
+      document.removeEventListener('fullscreenchange', go);
+      clearTimeout(timer);
+      // Let the fullscreen resize settle before the run.
+      setTimeout(() => {
+        this.autoBenchId = a.id;
+        document.title = `bench-running ${a.id}`;
+        this.startBenchmark(a.quality, a.opts);
+      }, 1500);
+    };
+    const timer = setTimeout(go, 15000);
+    if (document.fullscreenElement || isNative) go();
+    else document.addEventListener('fullscreenchange', go);
   }
 
   /** Settings > "Ekran bilgisi": copyable device / viewport report. */
@@ -227,7 +254,7 @@ export class Game {
       this.sim = new Simulation(world);
       this.renderer.setTheme(WORLD.theme, layout);
       this.stress = stress
-        ? { driver: new StressDriver(p.id), metrics: new StressMetrics(this.settings.fps30 ? STRESS.hitchMsCapped : STRESS.hitchMs), uiAcc: 0 }
+        ? { driver: new StressDriver(p.id), metrics: new StressMetrics(this.settings.fps30 ? STRESS.hitchMsCapped : STRESS.hitchMs, spikeMsFor(this.settings.fps30 ? 30 : 60)), uiAcc: 0 }
         : null;
       if (!stress) this.hud.setStress(null);
       this.renderer.startRun(this.loadout);
@@ -338,7 +365,12 @@ export class Game {
     if (this.sim && !this.stress) this.saveNow(); // leaving a normal run: keep the spot, as "Ana menü" does
     const prevQuality = this.bench?.prevQuality ?? this.settings.quality;
     const prevDynRes = this.bench?.prevDynRes ?? this.settings.dynRes;
-    this.bench = { quality: q, opts: { ...opts }, prevQuality, prevDynRes, startedAt: performance.now(), runs: [] };
+    const prevFps30 = this.bench?.prevFps30 ?? this.settings.fps30;
+    this.bench = { quality: q, opts: { ...opts }, prevQuality, prevDynRes, prevFps30, startedAt: performance.now(), runs: [] };
+    if (opts.fps30 !== undefined) {
+      this.settings.fps30 = opts.fps30;
+      this.loop.cap30 = opts.fps30;
+    }
     this.lastRun = { kind: 'bench', quality: q, opts: { ...opts } };
     // In memory only: restored (and saved) by endBenchmark.
     if (this.settings.quality !== q) {
@@ -366,6 +398,8 @@ export class Game {
     }
     this.settings.dynRes = b.prevDynRes;
     this.renderer.setDynRes(b.prevDynRes);
+    this.settings.fps30 = b.prevFps30;
+    this.loop.cap30 = b.prevFps30;
     saveSettings(this.settings); // in case another setting was saved while the forced values were in memory
     ChunkManager.logToConsole = this.settings.showStats;
   }
@@ -414,9 +448,14 @@ export class Game {
         this.enterStressWorld(); // next run: same seed, same route
         return;
       }
-      const res = buildSeries({ quality: b.quality, opts: b.opts, runs: b.runs, gl: r.renderer.getContext(), build: `v${__APP_VERSION__} · ${__BUILD_ID__}` });
+      const res = buildSeries({ quality: b.quality, opts: b.opts, runs: b.runs, gl: r.renderer.getContext(), build: `v${__APP_VERSION__} · ${__BUILD_ID__}`, environment: benchEnvironment(isNative) });
       storeResult(res);
       this.lastBench = res;
+      if (this.autoBenchId) {
+        const id = this.autoBenchId;
+        this.autoBenchId = null;
+        void postAutoResult(id, res).then((ok) => (document.title = ok ? `bench-saved ${id}` : `bench-save-failed ${id}`));
+      }
       console.info('[benchmark]', res);
       const text = `${resultTable(res)}\n\nJSON (localStorage "${BENCH.storageKey}", "JSON indir" ile dosya):\n${JSON.stringify(res)}`;
       this.menus.showReport(text, true, { title: `Benchmark: ${QUALITY_NAMES[res.quality]}${res.repeats > 1 ? ` · ${res.repeats} koşu` : ''}` });

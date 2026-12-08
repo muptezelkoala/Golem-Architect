@@ -2,7 +2,8 @@
 
 İzometrik, açık dünya hack & slash / RPG. Android (Google Play) hedefli, tamamen dokunmatik.
 TypeScript + Vite + Three.js (ortografik izometrik kamera) + Capacitor. PC yok: geliştirme ve test
-Samsung Galaxy Tab S10 FE (ana) ve Realme 8 (zayıf cihaz) üzerinden, derleme GitHub Actions'ta.
+Samsung Galaxy Tab S10 FE üzerinden (tek hedef/test cihazı; Realme 8 çıkarıldı, arşiv `docs/perf/realme8-archive.md`),
+derleme GitHub Actions'ta. Benchmark matrisi: `npm run bench:tab` (adb, kullanıcı müdahalesi yok).
 
 ## Önce oku
 - `docs/PROGRESS.md`: biten adımlar, sıradaki adım, bilinen hatalar, bekleyen kararlar.

@@ -5,7 +5,7 @@ Son güncelleme: 2026-12-08, son biten adım 2d (köy yerleşimi).
 
 ## 1. Tür, platform, teknoloji
 - İzometrik açık dünya hack & slash / RPG. Oyuncu taş bir golem; uzuvları (6 yuva) değiştirerek güçlenir.
-- Hedef: Android (Google Play), yatay ekran, tamamen dokunmatik. Web sürümü GitHub Pages'te.
+- Hedef: Android (Google Play), yatay ekran, tamamen dokunmatik. Test cihazı yalnızca Galaxy Tab S10 FE (Realme 8 çıkarıldı, arşiv `docs/perf/realme8-archive.md`). Web sürümü GitHub Pages'te.
 - TypeScript + Vite + Three.js (ortografik izometrik kamera) + Capacitor (Android). Motor yok, Three.js elle.
 - Simülasyon render'dan ayrı: sabit 30 Hz, komut tabanlı, seed'li RNG (ileride multiplayer için).
 - Derleme: GitHub Actions (web her push'ta, APK yalnızca commit mesajında `[apk]` varsa). PC yok, test tablette.
@@ -42,13 +42,10 @@ Son güncelleme: 2026-12-08, son biten adım 2d (köy yerleşimi).
 
 ## 5. Bilinen hatalar ve performans
 - Tab S10 FE (ana cihaz): Orta kalitede 60 FPS, köyde ~55 draw call, ~37–40k üçgen.
-- Realme 8 (zayıf cihaz), Düşük kalite: hedef ort ≥45 / min ≥30 FPS. Son ölçüm 54,0 ort / 42,6 min (geçti), ama çarpışma eklendikten sonraki bir ölçümde 41,3 / 20,0 (kaldı). Sonrasında düşük poligon düşman, daha az dekor, görüş dışı düşmanı çizmeme eklendi; yeni sürümle ölçüm bekleniyor.
-- Realme 8'de darboğaz GPU üçgen sayısı (çözünürlük değil) ve ~%3 takılma (chunk yükleme ile çakışma). Plan: `docs/PERF_PLAN.md`.
 - Denge: seviye 1 golem 6 kişilik kampa girince birkaç saniyede ölüyor.
 - Köyün kameraya yakın evleri arkalarındaki pazarı kısmen örtüyor (çatı saydamlaştırma yok).
-- Realme 8'de kenar pürüzü (Düşük çözünürlük çarpanı 0,7), cihazda tekrar bakılacak.
 - JS paketi ~850 KB (gzip ~230 KB), henüz bölünmedi.
-- Dinamik çözünürlükte siyah kare (resize çizimden sonra) düzeltildi; resize yine 13–30 ms sürüyor, ayrık basamak + 2,5 sn bekleme ile seyrek. Realme 8'de doğrulanmadı.
+- Dinamik çözünürlükte siyah kare (resize çizimden sonra) düzeltildi; resize yine 13–30 ms sürüyor, ayrık basamak + 2,5 sn bekleme ile seyrek.
 
 ## 6. Grafik / asset durumu
 - Tarz: aydınlık, pastel, low-poly; bulut gölgeleri, rüzgarda sallanan çimen/ağaç, gölet shader'ı.
@@ -61,8 +58,8 @@ Son güncelleme: 2026-12-08, son biten adım 2d (köy yerleşimi).
   düşmanların hepsi iskelet ailesinden (bölgeye özel yaratık yok).
 
 ## 7. Sonraki 5 iş
-1. Kullanıcı cihaz testi: 2d köy düzeni ve harabe görünümü; Realme 8 + Tab S10 FE stres ölçümü bu sürümle.
+1. Kullanıcı cihaz testi: 2d köy düzeni ve harabe görünümü; Tab S10 FE benchmark matrisi (`npm run bench:tab`, sonuçlar `docs/perf/`).
 2. Denge: ilk kampların zorluğu ve ilk seviyelerin hızı (`camps.json`, `levels.json`, `enemies.json`).
 3. 4a: köy güvenli bölge, NPC'ler, ünlem işaretleri (ya da kullanıcı seçerse 2e ortam canlıları + ses, 2f dokunarak hedefleme).
 4. 4b–4c: diyalog ve görev sistemi; köy onarımının görev/kamp temizliğiyle tetiklenmesi (test anahtarını kaldır).
-5. Zayıf cihaz performansı: chunk yükleme takılması ve üçgen bütçesi (`docs/PERF_PLAN.md` sırasıyla).
+5. Tab S10 FE ölçümlerine göre (`docs/perf/`) Yüksek kalite / çok düşmanlı sahne bütçesi; dinamik çözünürlük kararı.

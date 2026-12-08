@@ -10,7 +10,8 @@ import type { ResizeRecord } from '../render/GameRenderer';
 export const STRESS = {
   /** 2 minutes; `?stress=20` in the URL shortens it (for quick checks). */
   durationSec: Number(new URLSearchParams(location.search).get('stress')) || 120,
-  enemies: 32,
+  /** `?enemies=64` in the URL raises it (benchmark matrix: finding the limit). */
+  enemies: Number(new URLSearchParams(location.search).get('enemies')) || 32,
   /** World: public/world/meadow_stress.json (3x the meadow scatter, baked at build time). */
   /** Golem runs slower than usual so the pack keeps up and keeps fighting. */
   runSpeed: 3.4,
@@ -138,8 +139,14 @@ export interface MetricsSummary {
   hitches: number;
   slowFramesDuringChunkLoad: number;
   avgResolutionScale: number;
-  /** A spike is a frame longer than this (ms). */
+  /** A spike is a frame longer than this (ms): 1.5 × the frame interval of the active FPS limit. */
   spikeMs: number;
+  /** Frames longer than 33 ms (the earlier fixed spike threshold). */
+  spikes33: number;
+  /** Sum of resize call times (ms). */
+  resizeMsTotal: number;
+  /** Frames in which performance.memory.usedJSHeapSize changed (GC detection self-check). */
+  heapChangeFrames: number;
   /** A hitch is a frame longer than this (ms): 1000/30 + 1.5, or 1.5 x 33.3 with the 30 FPS cap. */
   hitchMs: number;
   spikeCount: number;
@@ -157,7 +164,11 @@ export interface MetricsSummary {
   maxAspectErrorPct: number;
 }
 
-export const SPIKE_MS = 33;
+/** The earlier fixed spike threshold (ms), still counted as `spikes33`. */
+export const SPIKE_MS_LEGACY = 33;
+/** Spike threshold: 1.5 × the frame interval at `fps` (25 ms at 60 FPS, 50 ms at 30). */
+export const spikeMsFor = (fps: number): number => (1000 / fps) * 1.5;
+export const SPIKE_RULE = 'frame interval > 1.5 × (1000 / active FPS limit): 25 ms without the cap (60 FPS target), 50 ms with the 30 FPS cap';
 const SPIKE_LOG_MAX = 1000;
 const RESIZE_LOG_MAX = 200;
 const RESIZE_FOLLOW = 5;
@@ -200,7 +211,14 @@ export interface StressReport {
 /** Frame-time statistics, measured with performance.now (real frame intervals). */
 export class StressMetrics {
   private frameTimes: number[] = [];
-  constructor(readonly hitchMs: number = STRESS.hitchMs) {}
+  /**
+   * hitchMs: below 30 FPS (+ slack). spikeMs: 1.5 × the frame interval of the active
+   * FPS limit (25 ms at 60, 50 ms with the 30 FPS cap).
+   */
+  constructor(
+    readonly hitchMs: number = STRESS.hitchMs,
+    readonly spikeMs: number = spikeMsFor(60),
+  ) {}
   private last = 0;
   private elapsed = 0;
   private winFrames = 0;
@@ -233,13 +251,23 @@ export class StressMetrics {
   clearedFrames = 0;
   private resizedNow = false;
   private resizedPrev = false;
+  /** Spike counts over the whole run (the `spikes` list stops at SPIKE_LOG_MAX entries). */
+  private spikeN = { all: 0, resize: 0, chunk: 0, gc: 0, unknown: 0 };
+  /** Frames longer than the old fixed 33 ms threshold (kept for comparison with earlier JSON). */
+  spikes33 = 0;
+  /** Sum of all resize call times during the run (ms). */
+  resizeMsTotal = 0;
   private heapPrev = 0;
+  /** Frames where usedJSHeapSize changed: Chrome rounds / caches it, so a stale value means no GC detection. */
+  private heapChanges = 0;
+  private heapFrames = 0;
   private readonly heapAvailable = typeof (performance as unknown as { memory?: unknown }).memory === 'object';
 
   /** The renderer resized the canvas (called before this frame's frame()). */
   resizeEvent(r: ResizeRecord): void {
     if (this.last === 0) return; // not measuring yet (loading)
     this.resizedNow = true;
+    this.resizeMsTotal += r.ms;
     if (r.afterDraw) this.clearedFrames++;
     if (this.resizes.length >= RESIZE_LOG_MAX) return;
     this.resizes.push({
@@ -290,15 +318,28 @@ export class StressMetrics {
     if (this.heapAvailable) {
       const heap = (performance as unknown as { memory: { usedJSHeapSize: number } }).memory.usedJSHeapSize;
       gc = this.heapPrev > 0 && heap < this.heapPrev - GC_DROP_BYTES;
+      if (this.heapPrev > 0 && heap !== this.heapPrev) this.heapChanges++;
+      this.heapFrames++;
       this.heapPrev = heap;
     }
-    if (ms > SPIKE_MS && this.spikes.length < SPIKE_LOG_MAX) {
-      const tags: SpikeTag[] = [];
-      if (this.resizedNow || this.resizedPrev) tags.push('resize');
-      if (attached || this.loadPrev) tags.push('chunk');
-      if (gc) tags.push('gc');
-      if (!tags.length) tags.push('unknown');
-      this.spikes.push({ t: round2(this.elapsed / 1000), ms: round2(ms), tags });
+    if (ms > SPIKE_MS_LEGACY) this.spikes33++;
+    if (ms > this.spikeMs) {
+      const n = this.spikeN;
+      const rz = this.resizedNow || this.resizedPrev;
+      const ch = attached || this.loadPrev;
+      n.all++;
+      if (rz) n.resize++;
+      if (ch) n.chunk++;
+      if (gc) n.gc++;
+      if (!rz && !ch && !gc) n.unknown++;
+      if (this.spikes.length < SPIKE_LOG_MAX) {
+        const tags: SpikeTag[] = [];
+        if (rz) tags.push('resize');
+        if (ch) tags.push('chunk');
+        if (gc) tags.push('gc');
+        if (!tags.length) tags.push('unknown');
+        this.spikes.push({ t: round2(this.elapsed / 1000), ms: round2(ms), tags });
+      }
     }
     for (const r of this.resizes) if (r.nextFrames.length < RESIZE_FOLLOW) r.nextFrames.push(round2(ms));
     this.resizedPrev = this.resizedNow;
@@ -354,14 +395,19 @@ export class StressMetrics {
       hitches: this.hitches,
       slowFramesDuringChunkLoad: this.slowDuringLoad,
       avgResolutionScale: this.resSum / n,
-      spikeMs: SPIKE_MS,
+      spikeMs: this.spikeMs,
+      spikes33: this.spikes33,
+      resizeMsTotal: this.resizeMsTotal,
+      heapChangeFrames: this.heapChanges,
       hitchMs: this.hitchMs,
-      spikeCount: this.spikes.length,
-      spikesWithResize: this.spikes.filter((x) => x.tags.includes('resize')).length,
-      spikesWithChunk: this.spikes.filter((x) => x.tags.includes('chunk')).length,
-      spikesWithGc: this.spikes.filter((x) => x.tags.includes('gc')).length,
-      spikesUnknown: this.spikes.filter((x) => x.tags[0] === 'unknown').length,
-      gcDetection: this.heapAvailable ? 'heap-drop' : 'unavailable',
+      spikeCount: this.spikeN.all,
+      spikesWithResize: this.spikeN.resize,
+      spikesWithChunk: this.spikeN.chunk,
+      spikesWithGc: this.spikeN.gc,
+      spikesUnknown: this.spikeN.unknown,
+      // Working only if the heap value actually moves (Chrome without precise memory info
+      // reports a rounded, rarely refreshed number): at least 1 % of frames must see a change.
+      gcDetection: this.heapAvailable && this.heapChanges >= Math.max(5, this.heapFrames * 0.01) ? 'heap-drop' : 'unavailable',
       clearedFrames: this.clearedFrames,
       resizeCount: this.resizes.length,
       maxAspectErrorPct: this.resizes.reduce((m, r) => Math.max(m, r.aspectErrorPct), 0),

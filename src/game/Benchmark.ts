@@ -1,6 +1,6 @@
 import type { ChunkLoadTiming, ChunkStats } from '../render/chunks/ChunkManager';
 import type { Quality } from '../settings/Settings';
-import { SLOW_FRAME_MS, STRESS, type MetricsSummary, type ResizeEvent, type Spike } from './StressTest';
+import { SLOW_FRAME_MS, SPIKE_MS_LEGACY, SPIKE_RULE, STRESS, type MetricsSummary, type ResizeEvent, type Spike } from './StressTest';
 
 /**
  * Benchmark (measurement only): the stress-test bot route, world and enemy
@@ -23,7 +23,12 @@ export interface BenchOptions {
   repeats: number;
   /** 'setting' = use Settings > Dinamik çözünürlük. */
   dynRes: 'setting' | 'on' | 'off';
+  /** Override of Settings > 30 FPS sınırı for the benchmark (undefined = the setting). */
+  fps30?: boolean;
 }
+
+/** Where the game runs: Capacitor app (Android WebView), another WebView, or a browser tab. */
+export type BenchEnvironment = 'app (Capacitor WebView)' | 'webview' | 'browser' | 'browser (installed / standalone)';
 
 export interface BenchmarkRun {
   date: string;
@@ -44,11 +49,12 @@ export interface BenchmarkRun {
   slowFramesDuringChunkLoad: number;
   hitches: number;
   avgResolutionScale: number;
-  thresholds: { hitchMs: number; hitchDefinition: string; spikeMs: number; spikeDefinition: string; slowFrameMs: number; gcDetection: string };
-  spikeSummary: { count: number; withResize: number; withChunk: number; withGc: number; unknown: number };
+  thresholds: { hitchMs: number; hitchDefinition: string; spikeMs: number; spikeRule: string; spikeDefinition: string; spikes33Ms: number; slowFrameMs: number; gcDetection: string; heapChangeFrames: number };
+  spikeSummary: { count: number; withResize: number; withChunk: number; withGc: number; unknown: number; spikes33: number };
   /** Frames shown after a resize had cleared the drawn canvas (shows as a black flash). */
   clearedFrames: number;
-  resizeSummary: { count: number; maxCallMs: number; maxAspectErrorPct: number };
+  /** totalMs: all resize calls; pctOfRun: totalMs / run length. */
+  resizeSummary: { count: number; maxCallMs: number; totalMs: number; pctOfRun: number; maxAspectErrorPct: number };
   resizeEvents: ResizeEvent[];
   spikes: Spike[];
   chunks: {
@@ -79,11 +85,26 @@ export interface BenchMedian {
   slowFramesDuringChunkLoad: number;
   clearedFrames: number;
   resizes: number;
+  resizeMsTotal: number;
+  spikes33: number;
 }
 
 export interface BenchmarkSeries {
   kind: 'golem-architect-benchmark';
-  version: 2;
+  version: 3;
+  /** What was measured, first (the same lines head the text report). */
+  config: {
+    quality: Quality;
+    fps30: boolean;
+    dynamicResolution: boolean;
+    environment: BenchEnvironment;
+    /** Every run fullscreen (web) / app. */
+    fullscreen: boolean;
+    build: string;
+    enemies: number;
+    durationSec: number;
+    repeats: number;
+  };
   date: string;
   build: string;
   device: {
@@ -149,14 +170,23 @@ export function buildRun(a: {
     thresholds: {
       hitchMs: r2(m.hitchMs),
       hitchDefinition: `frame interval > ${r2(m.hitchMs)} ms (below 30 FPS + 1.5 ms slack; with the 30 FPS cap 1.5 × 33.3 ms)`,
-      spikeMs: m.spikeMs,
-      spikeDefinition: `frame interval > ${m.spikeMs} ms; tags: resize = canvas resized this or the previous frame, chunk = chunk attached this or the previous frame, gc = JS heap dropped > 512 KB since the previous frame, unknown = none of these`,
+      spikeMs: r2(m.spikeMs),
+      spikeRule: SPIKE_RULE,
+      spikes33Ms: SPIKE_MS_LEGACY,
+      heapChangeFrames: m.heapChangeFrames,
+      spikeDefinition: `frame interval > ${r2(m.spikeMs)} ms; tags: resize = canvas resized this or the previous frame, chunk = chunk attached this or the previous frame, gc = JS heap dropped > 512 KB since the previous frame (only if gcDetection = heap-drop), unknown = none of these`,
       slowFrameMs: SLOW_FRAME_MS,
       gcDetection: m.gcDetection,
     },
-    spikeSummary: { count: m.spikeCount, withResize: m.spikesWithResize, withChunk: m.spikesWithChunk, withGc: m.spikesWithGc, unknown: m.spikesUnknown },
+    spikeSummary: { count: m.spikeCount, withResize: m.spikesWithResize, withChunk: m.spikesWithChunk, withGc: m.spikesWithGc, unknown: m.spikesUnknown, spikes33: m.spikes33 },
     clearedFrames: m.clearedFrames,
-    resizeSummary: { count: m.resizeCount, maxCallMs: r2(a.resizes.reduce((x, e) => Math.max(x, e.callMs), 0)), maxAspectErrorPct: m.maxAspectErrorPct },
+    resizeSummary: {
+      count: m.resizeCount,
+      maxCallMs: r2(a.resizes.reduce((x, e) => Math.max(x, e.callMs), 0)),
+      totalMs: r1(m.resizeMsTotal),
+      pctOfRun: r2((m.resizeMsTotal / Math.max(1, m.seconds * 1000)) * 100),
+      maxAspectErrorPct: m.maxAspectErrorPct,
+    },
     resizeEvents: a.resizes,
     spikes: a.spikes,
     chunks: {
@@ -184,13 +214,25 @@ export function buildSeries(a: {
   runs: BenchmarkRun[];
   gl: WebGLRenderingContext | WebGL2RenderingContext;
   build: string;
+  environment: BenchEnvironment;
 }): BenchmarkSeries {
   const dbg = a.gl.getExtension('WEBGL_debug_renderer_info');
   const gpu = dbg ? String(a.gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : String(a.gl.getParameter(a.gl.RENDERER));
   const med = (f: (r: BenchmarkRun) => number) => r1(median(a.runs.map(f)));
   return {
     kind: 'golem-architect-benchmark',
-    version: 2,
+    version: 3,
+    config: {
+      quality: a.quality,
+      fps30: a.runs[0]?.settings.fps30 ?? false,
+      dynamicResolution: a.runs[0]?.settings.dynamicResolution ?? false,
+      environment: a.environment,
+      fullscreen: a.runs.every((r) => r.viewport.fullscreen),
+      build: a.build,
+      enemies: BENCH.enemies,
+      durationSec: a.runs[0]?.run.durationSec ?? 0,
+      repeats: a.runs.length,
+    },
     date: new Date().toISOString(),
     build: a.build,
     device: {
@@ -218,6 +260,8 @@ export function buildSeries(a: {
       slowFramesDuringChunkLoad: med((r) => r.slowFramesDuringChunkLoad),
       clearedFrames: med((r) => r.clearedFrames),
       resizes: med((r) => r.resizeSummary.count),
+      resizeMsTotal: med((r) => r.resizeSummary.totalMs),
+      spikes33: med((r) => r.spikeSummary.spikes33),
     },
     runs: a.runs,
   };
@@ -226,10 +270,11 @@ export function buildSeries(a: {
 /** Summary table (monospace text): one column per run + the median. */
 export function resultTable(s: BenchmarkSeries): string {
   const runs = s.runs;
-  const dyn = runs[0]?.settings.dynamicResolution;
+  const c = s.config;
   const head = [
-    `Kalite: ${QUALITY_NAMES[s.quality]} · dinamik çözünürlük ${dyn ? 'açık' : 'kapalı'}${s.dynamicResolutionOverride === 'setting' ? ' (ayar)' : ' (geçersiz kılındı)'}${runs[0]?.settings.fps30 ? ' · 30 FPS sınırı' : ''}`,
-    `${runs.length} koşu × ${runs[0]?.run.durationSec ?? 0} sn · ${BENCH.enemies} düşman · hitch > ${runs[0]?.thresholds.hitchMs} ms · spike > ${runs[0]?.thresholds.spikeMs} ms · GC tespiti: ${runs[0]?.thresholds.gcDetection === 'heap-drop' ? 'heap düşüşü' : 'yok'}`,
+    `Kalite: ${QUALITY_NAMES[c.quality]} · 30 FPS sınırı: ${c.fps30 ? 'AÇIK' : 'kapalı'} · dinamik çözünürlük: ${c.dynamicResolution ? 'açık' : 'kapalı'}${s.dynamicResolutionOverride === 'setting' ? ' (ayar)' : ' (geçersiz kılındı)'}`,
+    `Ortam: ${c.environment} · tam ekran: ${c.fullscreen ? 'evet' : 'HAYIR'} · build: ${c.build} · ${c.enemies} düşman`,
+    `${runs.length} koşu × ${c.durationSec} sn · hitch > ${runs[0]?.thresholds.hitchMs} ms · spike > ${runs[0]?.thresholds.spikeMs} ms (1,5 × kare aralığı) · GC tespiti: ${runs[0]?.thresholds.gcDetection === 'heap-drop' ? 'heap düşüşü' : 'yok (unavailable)'}`,
     '',
   ];
   const rows: [string, (r: BenchmarkRun) => string, string][] = [
@@ -241,8 +286,11 @@ export function resultTable(s: BenchmarkSeries): string {
     ['  resize ile', (r) => String(r.spikeSummary.withResize), String(s.median.spikesWithResize)],
     ['  chunk ile', (r) => String(r.spikeSummary.withChunk), String(s.median.spikesWithChunk)],
     ['  bilinmeyen', (r) => String(r.spikeSummary.unknown), String(s.median.spikesUnknown)],
+    ['Kare > 33 ms (eski)', (r) => String(r.spikeSummary.spikes33), String(s.median.spikes33)],
     ['En uzun kare (ms)', (r) => String(r.frameMs.max), String(s.median.maxFrameMs)],
     ['Resize sayısı', (r) => String(r.resizeSummary.count), String(s.median.resizes)],
+    ['Resize toplam (ms)', (r) => String(r.resizeSummary.totalMs), String(s.median.resizeMsTotal)],
+    ['Resize / süre (%)', (r) => String(r.resizeSummary.pctOfRun), ''],
     ['Temizlenmiş kare', (r) => String(r.clearedFrames), String(s.median.clearedFrames)],
     ['Chunk yüklerken > 50 ms', (r) => String(r.slowFramesDuringChunkLoad), String(s.median.slowFramesDuringChunkLoad)],
     ['Ort. üçgen (k)', (r) => (r.avgTriangles / 1000).toFixed(0), (s.median.avgTriangles / 1000).toFixed(0)],
@@ -301,7 +349,7 @@ export function loadResults(): BenchmarkSeries[] {
 }
 
 export const resultFileName = (r: BenchmarkSeries): string =>
-  `golem-benchmark-${r.quality}-${r.runs[0]?.settings.dynamicResolution ? 'dyn' : 'fixed'}-x${r.repeats}-${r.date.slice(0, 19).replace(/[-:]/g, '').replace('T', '-')}.json`;
+  `golem-benchmark-${r.quality}-${r.config.dynamicResolution ? 'dyn' : 'fixed'}-x${r.repeats}-${r.date.slice(0, 19).replace(/[-:]/g, '').replace('T', '-')}.json`;
 
 /** Offer the result as a .json file (browser download). */
 export function downloadResult(r: BenchmarkSeries): void {
@@ -314,4 +362,47 @@ export function downloadResult(r: BenchmarkSeries): void {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+export function benchEnvironment(isNative: boolean): BenchEnvironment {
+  if (isNative) return 'app (Capacitor WebView)';
+  if (/; wv\)/.test(navigator.userAgent)) return 'webview';
+  // display-mode: fullscreen also matches during element fullscreen (Fullscreen API): only count it without one.
+  if (matchMedia('(display-mode: standalone)').matches || (!document.fullscreenElement && matchMedia('(display-mode: fullscreen)').matches))
+    return 'browser (installed / standalone)';
+  return 'browser';
+}
+
+/**
+ * Dev only: `?auto=1&q=high&dr=off&reps=1&bench=60&enemies=32&id=name` starts a benchmark
+ * by itself (tools/bench/tab.mjs drives the tablet through adb) and posts the JSON to the
+ * dev server, which writes docs/perf/data/<id>.json.
+ */
+export interface AutoBench {
+  id: string;
+  quality: Quality;
+  opts: BenchOptions;
+}
+
+export function autoBenchFromUrl(): AutoBench | null {
+  const p = new URLSearchParams(location.search);
+  if (!p.get('auto')) return null;
+  const q = p.get('q');
+  const quality: Quality = q === 'low' || q === 'medium' || q === 'high' ? q : 'medium';
+  const dr = p.get('dr');
+  return {
+    id: (p.get('id') ?? `auto-${Date.now()}`).replace(/[^\w.-]/g, '_'),
+    quality,
+    opts: { repeats: Math.max(1, Number(p.get('reps')) || 1), dynRes: dr === 'on' || dr === 'off' ? dr : 'setting', fps30: p.get('fps30') === '1' },
+  };
+}
+
+/** Dev server endpoint (vite.config.ts): writes docs/perf/data/<id>.json. */
+export async function postAutoResult(id: string, r: BenchmarkSeries): Promise<boolean> {
+  try {
+    const res = await fetch(`./__bench?id=${encodeURIComponent(id)}`, { method: 'POST', body: JSON.stringify(r, null, 2) });
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
