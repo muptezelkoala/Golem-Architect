@@ -1,4 +1,5 @@
 import { CAMPS, ENEMIES } from '../data';
+import { moveSpeedOf } from './movement';
 import { CAMP_CHASE, CAMP_IDLE, CAMP_RETURN, type Entity } from '../entity';
 import { DT } from '../constants';
 import { quantize } from '../math';
@@ -142,7 +143,7 @@ function steer(e: Entity): void {
   }
   if (++n.t >= STUCK_CHECK_TICKS) {
     const moved = Math.hypot(e.pos.x - n.x, e.pos.z - n.z);
-    if (moved < e.moveSpeed * STUCK_CHECK_TICKS * DT * 0.3) {
+    if (moved < moveSpeedOf(e) * STUCK_CHECK_TICKS * DT * 0.3) {
       n.detour = DETOUR_TICKS;
       n.sign = -n.sign;
     }

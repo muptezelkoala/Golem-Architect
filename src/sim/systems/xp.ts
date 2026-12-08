@@ -1,12 +1,13 @@
-import { ENEMIES, LEVELS, MAX_LEVEL, quantizeStat, xpForKill, xpToNext } from '../data';
+import { computeStats, DEFAULT_LOADOUT, ENEMIES, LEVELS, MAX_LEVEL, xpForKill, xpToNext } from '../data';
+import { applyGolemStats } from '../golemStats';
 import type { Entity } from '../entity';
 import type { World } from '../World';
 
 /**
  * XP and levels (step 3c). A dead enemy gives its XP (enemies.json `xp`,
  * scaled by the level difference, levels.json `levelDiff`) to every living
- * golem within `shareRange`. Enough XP raises the level: the stats grow by
- * `perLevel`, health refills, and a `levelUp` event plays the effect and the
+ * golem within `shareRange`. Enough XP raises the level: the stats are
+ * recomputed from the limbs + level bonus (levels.json `perLevel`), health refills, and a `levelUp` event plays the effect and the
  * "Seviye N" announcement.
  */
 export function grantKillXp(world: World, enemy: Entity): void {
@@ -29,11 +30,10 @@ export function addXp(world: World, p: Entity, amount: number): void {
   while (p.level < MAX_LEVEL && p.xp >= xpToNext(p.level)) {
     p.xp -= xpToNext(p.level);
     p.level++;
-    const g = LEVELS.perLevel;
-    p.maxHp += g.maxHp ?? 0;
-    p.attack.damage = quantizeStat(p.attack.damage + (g.damage ?? 0));
-    p.armor = quantizeStat(p.armor + (g.armor ?? 0));
-    if (LEVELS.levelUpHeal) p.hp = p.maxHp;
+    // Limbs + level bonus, the same sum as at spawn (data.ts computeStats).
+    const oldMax = p.maxHp;
+    applyGolemStats(p, computeStats(p.loadout ?? DEFAULT_LOADOUT, p.level));
+    p.hp = LEVELS.levelUpHeal ? p.maxHp : Math.min(p.maxHp, p.hp + (p.maxHp - oldMax));
     world.events.push({ type: 'levelUp', id: p.id, level: p.level, x: p.pos.x, z: p.pos.z });
   }
   if (p.level >= MAX_LEVEL) p.xp = 0;

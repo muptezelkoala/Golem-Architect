@@ -642,3 +642,10 @@ button.big:active { transform: translateY(2px); }
 .recipe .craft-btn:disabled { opacity: 0.45; filter: grayscale(1); }
 .craft-note { margin: 0; padding: 8px 12px; border-radius: 10px; background: rgba(47, 138, 70, 0.12); color: #2f8a46; font-weight: 700; font-size: 14px; }
 .craft-cap.full { color: #c2412f; font-weight: 700; }
+
+/* Level bonus share in the golem stat sheet (5a) */
+.stat-head small { font-size: 12px; font-weight: 600; color: var(--muted); margin-left: 6px; }
+.stat-sheet b .lvl, .stat-head .lvl { font-style: normal; font-weight: 700; font-size: 11px; color: #2f8a46; margin-left: 5px; }
+/* Locked skill: faint icon, "Sv N" (level it opens at) readable on top */
+.act.locked .icon { opacity: 0.25; }
+.act.locked .cd { font-size: 15px; letter-spacing: 0.3px; }

@@ -324,6 +324,33 @@ export class GameRenderer {
           break;
         }
         case 'skill': {
+          // Existing pooled shockwave rings + particle bursts only (≤ 2 rings per skill).
+          if (ev.kind === 'slowField') {
+            this.shockwaves.spawn(ev.x, ev.z, ev.radius, 0xd2c6ff, 0.6);
+            this.shockwaves.spawn(ev.x, ev.z, ev.radius * 0.55, 0x9c86ff, 0.45);
+            fx.add.burst(fx.level > 0 ? 24 : 10, { x: ev.x, y: gy + 0.3, z: ev.z, speed: 5, up: 0.6, life: 0.7, size: 0.3, color: 0xb6a4ff, gravity: 0, spread: 1.2 });
+            this.iso.shake(0.15);
+            break;
+          }
+          if (ev.kind === 'guard') {
+            this.shockwaves.spawn(ev.x, ev.z, ev.radius, 0xffe7a0, 0.5);
+            fx.add.burst(fx.level > 0 ? 22 : 10, { x: ev.x, y: gy + 0.4, z: ev.z, speed: 1.2, up: 4.5, life: 0.9, size: 0.26, color: 0xffd56a, gravity: 0, spread: 1.1 });
+            const e = world.get(ev.id);
+            if (e && ev.heal) this.numbers.show(e.pos.x, e.y + 3.6, e.pos.z, `+${ev.heal}`, 'heal');
+            break;
+          }
+          if (ev.kind === 'beam' && ev.tx !== undefined && ev.tz !== undefined) {
+            // A line of small bursts golem -> target, a flash and one ring at the target.
+            const n = fx.level > 0 ? 8 : 4;
+            for (let i = 1; i <= n; i++) {
+              const k = i / (n + 1);
+              fx.add.burst(2, { x: ev.x + (ev.tx - ev.x) * k, y: gy + 1.4, z: ev.z + (ev.tz - ev.z) * k, speed: 0.6, up: 0.4, life: 0.35, size: 0.34, color: 0x8fd8ff, gravity: 0, spread: 0.1 });
+            }
+            fx.add.burst(fx.level > 0 ? 18 : 8, { x: ev.tx, y: gy + 1, z: ev.tz, speed: 4, up: 2, life: 0.5, size: 0.3, color: 0xbfeaff, gravity: 2, spread: 0.4 });
+            this.shockwaves.spawn(ev.tx, ev.tz, 1.4, 0x9fe0ff, 0.3);
+            this.iso.shake(0.2);
+            break;
+          }
           this.shockwaves.spawn(ev.x, ev.z, ev.radius, 0xfff3d6, 0.45);
           this.shockwaves.spawn(ev.x, ev.z, ev.radius * 0.6, 0xffb24a, 0.3);
           fx.norm.burst(30, { x: ev.x, y: gy + 0.2, z: ev.z, speed: 7, up: 1.2, life: 0.8, size: 0.7, color: 0x7a6e60, gravity: -1, endSize: 2, spread: 1.5 });

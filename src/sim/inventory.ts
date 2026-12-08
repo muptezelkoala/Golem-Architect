@@ -29,11 +29,11 @@ export function equipFromInventory(loadout: Loadout, inv: string[], index: numbe
 }
 
 /** Stats if `limbId` were equipped instead of the current limb of its slot, and the difference. */
-export function previewEquip(loadout: Loadout, limbId: string): { before: GolemStats; after: GolemStats; diff: Partial<GolemStats> } | null {
+export function previewEquip(loadout: Loadout, limbId: string, level = 1): { before: GolemStats; after: GolemStats; diff: Partial<GolemStats> } | null {
   const limb = LIMBS_BY_ID.get(limbId);
   if (!limb) return null;
-  const before = computeStats(loadout);
-  const after = computeStats({ ...loadout, [limb.slot]: limb.id });
+  const before = computeStats(loadout, level);
+  const after = computeStats({ ...loadout, [limb.slot]: limb.id }, level);
   const diff: Partial<GolemStats> = {};
   for (const k of Object.keys(before) as (keyof GolemStats)[]) {
     const d = after[k] - before[k];

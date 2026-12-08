@@ -3,6 +3,7 @@ import enemiesJson from '../data/enemies.json';
 import levelsJson from '../data/levels.json';
 import limbsJson from '../data/limbs.json';
 import lootJson from '../data/loot.json';
+import skillsJson from '../data/skills.json';
 import materialsJson from '../data/materials.json';
 import recipesJson from '../data/recipes.json';
 import worldJson from '../data/world.json';
@@ -144,7 +145,8 @@ export interface LevelsData {
   /** xpToNext[i]: XP needed to go from level i+1 to i+2. Max level = length + 1. */
   xpToNext: number[];
   /** Added to the golem's base stats on every level up (on top of the limbs). */
-  perLevel: Partial<Pick<GolemStats, 'maxHp' | 'damage' | 'armor'>>;
+  /** Added per level above 1 (level bonus = perLevel × (level − 1)); any golem stat. */
+  perLevel: Partial<GolemStats>;
   levelUpHeal: boolean;
   /** XP share by level difference d = enemy level - golem level. */
   levelDiff: { grace: number; below: number; above: number; aboveCap: number; minShare: number };
@@ -241,14 +243,54 @@ export const DEFAULT_LOADOUT: Loadout = {
 };
 
 /** Sum base stats with every equipped limb. */
-export function computeStats(loadout: Loadout): GolemStats {
+/** Stats a golem gets from its level alone (levels.json perLevel × (level − 1)). */
+export function levelBonus(level: number): Partial<GolemStats> {
+  const n = Math.max(1, Math.min(MAX_LEVEL, Math.floor(level))) - 1;
+  const out: Partial<GolemStats> = {};
+  for (const [k, v] of Object.entries(LEVELS.perLevel)) out[k as keyof GolemStats] = (v as number) * n;
+  return out;
+}
+
+/** Golem stats: base + limbs + level bonus (then the caps). */
+export function computeStats(loadout: Loadout, level = 1): GolemStats {
   const s: GolemStats = { ...LIMB_BASE };
   for (const slot of SLOTS) {
     const limb = LIMBS_BY_ID.get(loadout[slot]);
     if (!limb) continue;
     for (const [k, v] of Object.entries(limb.stats)) s[k as keyof GolemStats] += v as number;
   }
+  for (const [k, v] of Object.entries(levelBonus(level))) s[k as keyof GolemStats] += v as number;
   s.dodgeCooldown = Math.max(0.4, s.dodgeCooldown);
   s.critChance = Math.min(0.75, s.critChance);
   return s;
 }
+
+/** skills.json: the golem's four skills (button order), unlocked by level. */
+export type SkillKind = 'slam' | 'slowField' | 'guard' | 'beam';
+export interface SkillDef {
+  id: string;
+  name: string;
+  /** Button icon (ui/icons.ts). */
+  icon: string;
+  kind: SkillKind;
+  unlockLevel: number;
+  /** Seconds. */
+  cooldown: number;
+  /** × the golem's attack damage (0 = no damage). */
+  damageMult: number;
+  /** Area radius (slam, slowField). */
+  radius?: number;
+  /** Single-target reach (beam). */
+  range?: number;
+  knockback?: number;
+  /** slowField: enemy speed multiplier while slowed. */
+  slow?: number;
+  /** Seconds the slow / guard lasts. */
+  duration?: number;
+  /** guard: incoming damage multiplier. */
+  damageTaken?: number;
+  /** guard: instant heal, fraction of max health. */
+  healPct?: number;
+}
+export const SKILLS = (skillsJson as unknown as { skills: SkillDef[] }).skills;
+export const SKILLS_BY_ID = new Map(SKILLS.map((s) => [s.id, s]));

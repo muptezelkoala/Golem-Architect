@@ -1,7 +1,8 @@
 import type { Command } from './commands';
 import { ARENA_HALF_SIZE, DODGE, MOVE_DIR_MAX, TICK_RATE } from './constants';
-import { CAMPS, computeStats, ENEMIES, LEVELS, MAX_LEVEL, quantizeStat, TERRAIN, type CampDef, type Loadout } from './data';
+import { CAMPS, computeStats, ENEMIES, MAX_LEVEL, SKILLS, TERRAIN, type CampDef, type Loadout } from './data';
 import { CAMP_IDLE, type Entity, type EntityId, type Team } from './entity';
+import { applyGolemStats } from './golemStats';
 import type { SimEvent } from './events';
 import { clamp, quantize } from './math';
 import { Rng } from './rng';
@@ -166,35 +167,18 @@ export class World {
     };
   }
 
-  /** Golem with the stats of its limbs plus `level - 1` level-ups (levels.json perLevel). */
+  /** Golem with the stats of its limbs plus its level bonus (computeStats(loadout, level)). */
   spawnPlayer(loadout: Loadout, x = 0, z = 0, ownerId = 0, progress: { level: number; xp: number } = { level: 1, xp: 0 }, inventory: readonly string[] = [], materials: Readonly<Record<string, number>> = {}): Entity {
-    const s = computeStats(loadout);
     const level = Math.max(1, Math.min(MAX_LEVEL, Math.floor(progress.level)));
-    const g = LEVELS.perLevel;
-    s.maxHp += (g.maxHp ?? 0) * (level - 1);
-    s.damage = quantizeStat(s.damage + (g.damage ?? 0) * (level - 1));
-    s.armor = quantizeStat(s.armor + (g.armor ?? 0) * (level - 1));
     const e = this.base('player', 0, 'golem', x, z);
     e.ownerId = ownerId;
     e.radius = 0.6;
-    e.moveSpeed = s.moveSpeed;
-    e.maxHp = e.hp = Math.round(s.maxHp);
-    e.armor = s.armor;
-    e.dodge.cooldownTotal = secondsToTicks(s.dodgeCooldown);
-    e.attack = {
-      kind: 'melee',
-      damage: s.damage,
-      range: s.range,
-      arc: 140,
-      windupTotal: 4,
-      windupTicks: 0,
-      cooldownTotal: secondsToTicks(0.55 / s.attackSpeed),
-      cooldownTicks: 0,
-      critChance: s.critChance,
-      critMult: s.critMult,
-    };
-    e.skills = [{ id: 'slam', cooldownTotal: secondsToTicks(6), cooldownTicks: 0 }];
+    e.loadout = { ...loadout };
     e.level = level;
+    applyGolemStats(e, computeStats(loadout, level));
+    e.hp = e.maxHp;
+    // The four skills in button order (skills.json); locked ones are refused by level in combat.ts.
+    e.skills = SKILLS.map((d) => ({ id: d.id, cooldownTotal: secondsToTicks(d.cooldown), cooldownTicks: 0 }));
     e.xp = Math.max(0, Math.floor(progress.xp));
     e.inventory = [...inventory];
     e.materials = { ...materials };
@@ -470,3 +454,4 @@ export class World {
     return w;
   }
 }
+

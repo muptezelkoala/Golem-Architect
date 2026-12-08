@@ -94,7 +94,9 @@ export class PlayerView implements View {
         this.golem.playAttack();
         break;
       case 'skill':
-        this.golem.playSlam();
+        if (ev.kind === 'beam') this.golem.playAttack();
+        else if (ev.kind === 'guard') this.golem.flash();
+        else this.golem.playSlam();
         break;
       case 'damage':
         this.golem.flash();

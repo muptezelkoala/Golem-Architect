@@ -9,7 +9,7 @@ import { windUniforms } from '../render/wind';
 import { loadSettings, saveSettings, type Quality } from '../settings/Settings';
 import type { Command } from '../sim/commands';
 import { TICK_RATE } from '../sim/constants';
-import { deathRespawnAt, DEFAULT_LOADOUT, LIMBS, LIMBS_BY_ID, MATERIALS, SLOTS, TERRAIN, WORLD, xpToNext, type Loadout } from '../sim/data';
+import { deathRespawnAt, DEFAULT_LOADOUT, LIMBS, LIMBS_BY_ID, MATERIALS, SKILLS, SKILLS_BY_ID, SLOTS, TERRAIN, WORLD, xpToNext, type Loadout } from '../sim/data';
 import { loadSave, makeSave, villageEdge, writeSave, type SaveData } from '../save/save';
 import type { EntityId } from '../sim/entity';
 import { Simulation } from '../sim/Simulation';
@@ -25,6 +25,7 @@ import { PerfMonitor, type PerfWindow } from './PerfMonitor';
 import { addMaterial, addToInventory, sanitizeInventory, sanitizeMaterials, type Materials } from '../sim/inventory';
 
 const LOADOUT_KEY = 'golem.loadout.v1';
+const SKILL_BUTTONS = ['skill1', 'skill2', 'skill3', 'skill4'] as const;
 /** Inventory before the first save exists (afterwards it lives in the save). */
 const INVENTORY_KEY = 'golem.inventory.v1';
 const MATERIALS_KEY = 'golem.materials.v1';
@@ -153,6 +154,7 @@ export class Game {
         this.persistGolem();
       },
       onCraft: () => this.persistGolem(),
+      golemLevel: () => this.progress.level,
       onScreen: (s) => this.onScreen(s),
     });
   }
@@ -449,7 +451,9 @@ export class Game {
       world.profile = { ms: 0, max: 0, ticks: 0 };
       // Automatic benchmark: always the default limbs, so equipped loot (epic/legendary
       // limbs carry extra meshes) does not change what is measured between runs.
-      world.spawnPlayer(this.autoBenchId ? DEFAULT_LOADOUT : this.loadout);
+      // `?skills=1`: start at the level that unlocks all four skills (the bot then uses them all).
+      const lvl = STRESS.skills ? Math.max(...SKILLS.map((d) => d.unlockLevel)) : 1;
+      world.spawnPlayer(this.autoBenchId ? DEFAULT_LOADOUT : this.loadout, 0, 0, 0, { level: lvl, xp: 0 });
       world.spawnCamps(); // the real camps: the bot passes them, so they fall asleep and wake during the run
       return world;
     }, true);
@@ -724,9 +728,15 @@ export class Game {
     b.set('dodge', { locked: false, cooldown: d.cooldownTicks / d.cooldownTotal, seconds: d.cooldownTicks / TICK_RATE });
     const a = p.attack;
     b.set('attack', { locked: false, cooldown: a.cooldownTicks / a.cooldownTotal, seconds: 0 });
-    const s = p.skills[0];
-    if (s) b.set('skill1', { locked: false, cooldown: s.cooldownTicks / s.cooldownTotal, seconds: s.cooldownTicks / TICK_RATE });
-    for (const id of ['skill2', 'skill3', 'skill4'] as const) b.set(id, { locked: true, cooldown: 0, seconds: 0 });
+    // Four skills (skills.json order): cooldown sweep + seconds; locked below their level ("Sv N").
+    for (let i = 0; i < 4; i++) {
+      const s = p.skills[i];
+      const def = s ? SKILLS_BY_ID.get(s.id) : undefined;
+      const id = SKILL_BUTTONS[i];
+      if (!s || !def) b.set(id, { locked: true, cooldown: 0, seconds: 0 });
+      else if (p.level < def.unlockLevel) b.set(id, { locked: true, cooldown: 0, seconds: 0, lockText: `Sv ${def.unlockLevel}` });
+      else b.set(id, { locked: false, cooldown: s.cooldownTicks / s.cooldownTotal, seconds: s.cooldownTicks / TICK_RATE });
+    }
   }
 
   private renderOnce(): void {

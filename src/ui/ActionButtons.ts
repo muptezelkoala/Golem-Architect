@@ -8,6 +8,8 @@ export interface ButtonState {
   /** Seconds left (shown as text when > 0). */
   seconds: number;
   locked: boolean;
+  /** Shown on a locked button (e.g. "Sv 5": the level it opens at). */
+  lockText?: string;
 }
 
 interface Btn {
@@ -72,15 +74,16 @@ export class ActionButtons {
   /** Cheap per-frame update; only touches the DOM when something changed. */
   set(id: ActionId, s: ButtonState): void {
     const b = this.buttons.get(id)!;
-    const key = `${s.locked}|${s.cooldown.toFixed(2)}|${s.seconds.toFixed(1)}`;
+    const key = `${s.locked}|${s.lockText ?? ''}|${s.cooldown.toFixed(2)}|${s.seconds.toFixed(1)}`;
     if (key === b.last) return;
     const wasCooling = b.el.classList.contains('cooling');
     b.last = key;
     b.el.classList.toggle('locked', s.locked);
     b.el.classList.toggle('cooling', s.cooldown > 0);
     b.sweep.style.setProperty('--cd', String(s.cooldown));
-    b.label.textContent =
-      s.seconds > 0.05 && s.cooldown > 0 ? (s.seconds < 1 ? s.seconds.toFixed(1) : String(Math.ceil(s.seconds))) : '';
+    b.label.textContent = s.locked
+      ? (s.lockText ?? '')
+      : s.seconds > 0.05 && s.cooldown > 0 ? (s.seconds < 1 ? s.seconds.toFixed(1) : String(Math.ceil(s.seconds))) : '';
     // Little "ready" pop when a cooldown finishes.
     if (wasCooling && s.cooldown === 0) {
       b.el.classList.remove('ready');

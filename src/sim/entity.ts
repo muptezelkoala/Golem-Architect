@@ -1,4 +1,5 @@
 import type { Vec2 } from './math';
+import type { Loadout } from './data';
 
 export type EntityId = number;
 export type EntityKind = 'player' | 'enemy' | 'projectile';
@@ -112,6 +113,14 @@ export interface Entity {
   xp?: number;
   /** Unequipped limbs (limb ids, newest last; players only, see sim/inventory.ts). */
   inventory?: string[];
+  /** Equipped limbs (players): level-ups recompute the stats from these + the level. */
+  loadout?: Loadout;
+  /** Slowed (Rün Çemberi): ticks left and speed multiplier. */
+  slowTicks?: number;
+  slowMult?: number;
+  /** Guarded (Taş Kabuk): ticks left and incoming damage multiplier. */
+  guardTicks?: number;
+  guardMult?: number;
   /** Carried materials: id -> amount (players only; at most MaterialDef.stack each). */
   materials?: Record<string, number>;
   /** Camp membership of an enemy (undefined = free enemy: always hunts the nearest golem). */

@@ -1,0 +1,9 @@
+{
+  "_doc": "Golem skill'leri (5a). Sıra = buton sırası (skill1..skill4). unlockLevel: bu seviyede açılır, altında buton kilitli. kind: slam (çevrede alan hasarı + geri itme), slowField (çevrede alan hasarı + yavaşlatma), guard (kendine kalkan + anlık iyileşme), beam (menzildeki en yakın tek düşmana yüksek hasar). cooldown/duration saniye. damageMult: golemin saldırı hasarıyla çarpılır (kritik ve zırh normal saldırı gibi). radius: alan yarıçapı (u), range: tek hedef menzili (u), knockback: geri itme (u). slow: yavaşlatılan düşmanın hız çarpanı (0,5 = %50 yavaş). damageTaken: kalkan süresince alınan hasar çarpanı. healPct: anında doldurulan can (azami canın oranı).",
+  "skills": [
+    { "id": "slam", "name": "Yer Sarsıntısı", "icon": "slam", "kind": "slam", "unlockLevel": 1, "cooldown": 6, "damageMult": 2.2, "radius": 3.6, "knockback": 1.4 },
+    { "id": "runeField", "name": "Rün Çemberi", "icon": "rune", "kind": "slowField", "unlockLevel": 5, "cooldown": 10, "damageMult": 0.8, "radius": 4.5, "knockback": 0, "slow": 0.5, "duration": 3 },
+    { "id": "stoneSkin", "name": "Taş Kabuk", "icon": "shield", "kind": "guard", "unlockLevel": 10, "cooldown": 16, "damageMult": 0, "duration": 4, "damageTaken": 0.5, "healPct": 0.15 },
+    { "id": "coreBeam", "name": "Çekirdek Işını", "icon": "core", "kind": "beam", "unlockLevel": 15, "cooldown": 9, "damageMult": 5, "range": 8, "knockback": 0.8 }
+  ]
+}

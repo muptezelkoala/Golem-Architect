@@ -7,6 +7,7 @@ import type { ChunkStats } from '../render/chunks/ChunkManager';
 import type { ResizeRecord } from '../render/GameRenderer';
 import { LOOT, MATERIALS } from '../sim/data';
 import { spawnPickup } from '../sim/systems/loot';
+import { skillUnlocked } from '../sim/systems/combat';
 
 /** Temporary (2a decision gate): worst-case scene driver + frame metrics. */
 export const STRESS = {
@@ -16,6 +17,8 @@ export const STRESS = {
   enemies: Number(new URLSearchParams(location.search).get('enemies')) || 32,
   /** `?pickups=20`: keep this many limbs on the ground near the golem (pickup render cost). */
   pickups: Math.max(0, Number(new URLSearchParams(location.search).get('pickups')) || 0),
+  /** `?skills=1`: the golem starts at the level that unlocks every skill and the bot uses all four whenever ready. */
+  skills: new URLSearchParams(location.search).get('skills') === '1',
   /** World: public/world/meadow_stress.json (3x the meadow scatter, baked at build time). */
   /** Golem runs slower than usual so the pack keeps up and keeps fighting. */
   runSpeed: 3.4,
@@ -66,7 +69,8 @@ export class StressDriver {
     const dz = tz - p.pos.z;
     emit({ type: 'MoveDir', entityId: p.id, x: mx, z: mz });
     emit({ type: 'Attack', entityId: p.id, targetId: 0 });
-    if (p.skills[0]?.cooldownTicks === 0) emit({ type: 'UseSkill', entityId: p.id, slot: 0 });
+    const nSkills = STRESS.skills ? p.skills.length : 1;
+    for (let i = 0; i < nSkills; i++) if (p.skills[i]?.cooldownTicks === 0 && skillUnlocked(p, i)) emit({ type: 'UseSkill', entityId: p.id, slot: i });
 
     this.trackSleep(world);
     if (STRESS.pickups > 0 && world.tick % 10 === 0) this.keepPickups(world, p.pos.x, p.pos.z, Math.atan2(dz, dx));

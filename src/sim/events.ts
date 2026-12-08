@@ -12,7 +12,8 @@ export type SimEvent =
   | { type: 'damage'; target: EntityId; source: EntityId; amount: number; crit: boolean; x: number; z: number }
   | { type: 'death'; id: EntityId; x: number; z: number }
   | { type: 'dodge'; id: EntityId }
-  | { type: 'skill'; id: EntityId; skill: string; x: number; z: number; radius: number }
+  /** A skill went off. beam: (tx, tz) is the target; guard: `heal` is the health restored. */
+  | { type: 'skill'; id: EntityId; skill: string; kind: string; x: number; z: number; radius: number; tx?: number; tz?: number; heal?: number }
   | { type: 'projectileHit'; id: EntityId; x: number; z: number }
   | { type: 'respawn'; id: EntityId; x: number; z: number }
   | { type: 'playerDied'; id: EntityId }

@@ -69,6 +69,7 @@ Golem Architect, izometrik bakış açılı, açık dünyada geçen, RPG öğele
 ## Seviye ve tecrübe sistemi
 - Golem düşman öldürerek ve görev tamamlayarak tecrübe (XP) kazanır.
 - XP barı dolunca golem seviye atlar, temel statları artar ve skill puanı kazanır (skill puanı 5b'de).
+- Seviye bonusu formülü `levels.json` `perLevel`: bonus = perLevel × (seviye − 1), herhangi bir stat için tanımlanabilir (şimdi can +12, hasar +1,2, zırh +0,25). Statlar tek yerde toplanır: temel + uzuvlar + seviye bonusu (`computeStats(loadout, level)`); doğuşta ve seviye atlayınca aynı hesap. Golem ekranında her stat satırında seviyeden gelen pay yeşil gösterilir.
 - 3c: eğri ve seviye başına artış `src/data/levels.json`'da; düşman XP'si ve seviyesi `enemies.json`'da. Seviye farkı ±2 içinde tam XP; çok düşük seviyeli düşman az XP verir (en az %10), yüksek seviyeli düşman bonus verir (en çok 1,5×). Düşman ölünce 30 u içindeki her canlı golem XP alır (çok oyunculuya hazır). Seviye atlayınca can dolar, hafif efekt ve "Seviye N" duyurusu çıkar. HUD: HP barı altında XP barı + seviye rozeti.
 
 ## Skill sistemi
@@ -78,6 +79,11 @@ Golem Architect, izometrik bakış açılı, açık dünyada geçen, RPG öğele
 - Skill seviyesi arttıkça hasar, alan, bekleme süresi gibi değerleri gelişir.
 - Skill ağacı ekranı olur. Skill'lerin bir kısmı uzuvlardan gelir (örneğin bir kol uzvu kendine özgü bir skill açar).
 - Ekranda en fazla 4 aktif skill butonu olur, hangi skill'in takılacağı seçilebilir.
+- 5a (ilk dört skill, `src/data/skills.json`; açılış seviyesi, cooldown, hasar çarpanı, alan/menzil, süre JSON'da; buton sırası sabit, skill puanı/ağacı/seviyesi 5b–5c'de):
+  - Yer Sarsıntısı (Sv 1): çevrede alan hasarı ×2,2 saldırı, yarıçap 3,6, güçlü geri itme, 6 sn.
+  - Rün Çemberi (Sv 5, kontrol): çevrede 4,5 u, ×0,8 hasar, düşmanlar 3 sn %50 yavaş, 10 sn.
+  - Taş Kabuk (Sv 10, savunma): 4 sn alınan hasar ×0,5, anında canın %15'i, 16 sn.
+  - Çekirdek Işını (Sv 15, tek hedef): 8 u içindeki en yakın düşmana ×5 hasar (kritik olabilir), menzilde düşman yoksa harcanmaz, 9 sn.
 
 ## Golem ve uzuv sistemi
 - Golemin 6 slotu var: Kafa, Göğüs, Sol Kol, Sağ Kol, Sol Bacak, Sağ Bacak.

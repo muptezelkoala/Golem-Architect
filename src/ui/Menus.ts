@@ -1,4 +1,4 @@
-import { computeStats, LIMBS_BY_ID, LOOT, SLOTS, type Loadout, type SlotId } from '../sim/data';
+import { computeStats, levelBonus, LIMBS_BY_ID, LOOT, SLOTS, type Loadout, type SlotId } from '../sim/data';
 import { equipFromInventory, previewEquip, type Materials } from '../sim/inventory';
 import type { Quality, Settings } from '../settings/Settings';
 import { CraftPanel, materialChips } from './CraftPanel';
@@ -28,6 +28,8 @@ export interface MenuCallbacks {
   onEquip(slot: SlotId, limbId: string): void;
   /** A limb was crafted (materials spent, limb added to the inventory): persist. */
   onCraft(limbId: string): void;
+  /** Golem level (stat sheet: level bonus share). */
+  golemLevel(): number;
   onScreen(s: Screen): void;
 }
 
@@ -82,6 +84,7 @@ export class Menus {
             <div class="tab-golem">
               <p class="sub small">Takılı uzuvlar. Bir slota dokun: envanteri o slota göre süz. Bir uzva dokun: stat farkını gör, "Tak".</p>
               <div class="slots"></div>
+              <h3 class="inv-head stat-head"></h3>
               <div class="stat-sheet"></div>
               <h3 class="inv-head">Materyaller</h3>
               <div class="mat-list"></div>
@@ -392,7 +395,8 @@ export class Menus {
     const pv = g.querySelector<HTMLElement>('.inv-preview')!;
     const selId = this.invSel >= 0 ? inv[this.invSel] : undefined;
     const sel = selId ? LIMBS_BY_ID.get(selId) : undefined;
-    const preview = sel ? previewEquip(this.loadout, sel.id) : null;
+    const level = this.cb.golemLevel();
+    const preview = sel ? previewEquip(this.loadout, sel.id, level) : null;
     pv.hidden = !sel;
     if (sel && preview) {
       const cur = LIMBS_BY_ID.get(this.loadout[sel.slot]);
@@ -416,11 +420,15 @@ export class Menus {
     } else pv.innerHTML = '';
 
     // Totals; with an item selected: current -> new value.
-    const s = computeStats(this.loadout);
+    // Limbs + level bonus; the level's share is shown next to the total ("+N Sv").
+    const s = computeStats(this.loadout, level);
+    const lb = levelBonus(level);
+    g.querySelector('.stat-head')!.innerHTML = `Statlar <small>Seviye ${level}${level > 1 ? ' · <i class="lvl">yeşil</i> = seviyeden gelen' : ''}</small>`;
     g.querySelector('.stat-sheet')!.innerHTML = (['maxHp', 'armor', 'damage', 'attackSpeed', 'moveSpeed', 'critChance', 'critMult', 'range', 'dodgeCooldown'] as const)
       .map((k) => {
         const d = preview?.diff[k];
-        if (d === undefined) return `<div><span>${STAT_LABELS[k][0]}</span><b>${STAT_LABELS[k][1](s[k])}</b></div>`;
+        const fromLvl = lb[k] ? `<i class="lvl">+${STAT_LABELS[k][1](lb[k]!).replace(/^%/, '%')}</i>` : '';
+        if (d === undefined) return `<div><span>${STAT_LABELS[k][0]}</span><b>${STAT_LABELS[k][1](s[k])}${fromLvl}</b></div>`;
         const better = k === 'dodgeCooldown' ? d < 0 : d > 0;
         return `<div><span>${STAT_LABELS[k][0]}</span><b class="${better ? 'up' : 'down'}">${STAT_LABELS[k][1](s[k])} → ${STAT_LABELS[k][1](preview!.after[k])}</b></div>`;
       })

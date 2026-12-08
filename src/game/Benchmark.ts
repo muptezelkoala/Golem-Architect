@@ -104,6 +104,8 @@ export interface BenchmarkSeries {
     enemies: number;
     /** `?pickups=N`: limbs kept on the ground near the golem during the run (0 = only real drops). */
     pickups: number;
+    /** `?skills=1`: all four skills unlocked and used by the bot. */
+    skills: boolean;
     durationSec: number;
     repeats: number;
   };
@@ -233,6 +235,7 @@ export function buildSeries(a: {
       build: a.build,
       enemies: BENCH.enemies,
       pickups: STRESS.pickups,
+      skills: STRESS.skills,
       durationSec: a.runs[0]?.run.durationSec ?? 0,
       repeats: a.runs.length,
     },

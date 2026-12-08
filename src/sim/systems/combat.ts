@@ -1,4 +1,5 @@
-import { DT } from '../constants';
+import { DT, TICK_RATE } from '../constants';
+import { SKILLS_BY_ID, type SkillDef } from '../data';
 import type { Entity } from '../entity';
 import { angleDelta, quantize } from '../math';
 import type { World } from '../World';
@@ -7,7 +8,6 @@ import { rollDrop } from './loot';
 
 /** Player auto-targets the nearest enemy within this distance. */
 const AUTO_TARGET_RANGE = 7;
-const SLAM_RADIUS = 3.6;
 
 function nearestEnemy(world: World, from: Entity, maxDist: number): Entity | null {
   let best: Entity | null = null;
@@ -33,20 +33,61 @@ export function applyAttackCommand(world: World, e: Entity): void {
   world.events.push({ type: 'windup', id: e.id, ticks: a.windupTotal, x: e.pos.x, z: e.pos.z, facing: e.facing });
 }
 
+/** Is skill `slot` unlocked for this golem (skills.json unlockLevel)? */
+export function skillUnlocked(e: Entity, slot: number): boolean {
+  const def = SKILLS_BY_ID.get(e.skills[slot]?.id ?? '');
+  return !!def && e.level >= def.unlockLevel;
+}
+
+/** Raw damage of a skill hit before crit / variance / armor: attack damage × damageMult. */
+export const skillDamage = (e: Entity, def: SkillDef): number => e.attack.damage * def.damageMult;
+
+const ticks = (sec = 0) => Math.max(1, Math.round(sec * TICK_RATE));
+
+/**
+ * Use skill `slot` (skills.json, button order). Refused while locked, cooling
+ * down or dashing; a beam with nothing in range is not spent. Crits and damage
+ * variance come from world.rng (seeded), like normal hits.
+ */
 export function applySkillCommand(world: World, e: Entity, slot: number): void {
   const s = e.skills[slot];
-  if (!s || s.cooldownTicks > 0 || e.dodge.activeTicks > 0) return;
-  s.cooldownTicks = s.cooldownTotal;
-  if (s.id === 'slam') {
-    // Ground slam: heavy AoE around the golem with strong knockback.
-    world.events.push({ type: 'skill', id: e.id, skill: s.id, x: e.pos.x, z: e.pos.z, radius: SLAM_RADIUS });
-    for (const o of world.entities.values()) {
-      if (o.team === e.team || !world.isAlive(o)) continue;
-      const dx = o.pos.x - e.pos.x;
-      const dz = o.pos.z - e.pos.z;
-      const d = Math.hypot(dx, dz);
-      if (d - o.radius > SLAM_RADIUS) continue;
-      dealDamage(world, e, o, e.attack.damage * 2.2, 1.4);
+  const def = s ? SKILLS_BY_ID.get(s.id) : undefined;
+  if (!s || !def || s.cooldownTicks > 0 || e.dodge.activeTicks > 0 || e.level < def.unlockLevel) return;
+  switch (def.kind) {
+    case 'slam':
+    case 'slowField': {
+      // Around the golem: damage (+ knockback / slow) to every enemy in the radius.
+      const r = def.radius ?? 3;
+      s.cooldownTicks = s.cooldownTotal;
+      world.events.push({ type: 'skill', id: e.id, skill: s.id, kind: def.kind, x: e.pos.x, z: e.pos.z, radius: r });
+      for (const o of world.entities.values()) {
+        if (o.team === e.team || !world.isAlive(o)) continue;
+        if (Math.hypot(o.pos.x - e.pos.x, o.pos.z - e.pos.z) - o.radius > r) continue;
+        if (def.kind === 'slowField') {
+          o.slowTicks = ticks(def.duration);
+          o.slowMult = def.slow ?? 0.5;
+        }
+        if (def.damageMult > 0) dealDamage(world, e, o, skillDamage(e, def), def.knockback ?? 0);
+      }
+      break;
+    }
+    case 'guard': {
+      s.cooldownTicks = s.cooldownTotal;
+      e.guardTicks = ticks(def.duration);
+      e.guardMult = def.damageTaken ?? 1;
+      const heal = Math.min(e.maxHp - e.hp, Math.round(e.maxHp * (def.healPct ?? 0)));
+      e.hp += heal;
+      world.events.push({ type: 'skill', id: e.id, skill: s.id, kind: def.kind, x: e.pos.x, z: e.pos.z, radius: e.radius * 2.6, heal });
+      break;
+    }
+    case 'beam': {
+      const t = nearestEnemy(world, e, def.range ?? 6);
+      if (!t) return; // nothing in reach: not spent
+      s.cooldownTicks = s.cooldownTotal;
+      e.facing = quantize(Math.atan2(t.pos.x - e.pos.x, t.pos.z - e.pos.z));
+      world.events.push({ type: 'skill', id: e.id, skill: s.id, kind: def.kind, x: e.pos.x, z: e.pos.z, radius: 0.8, tx: t.pos.x, tz: t.pos.z });
+      dealDamage(world, e, t, skillDamage(e, def), def.knockback ?? 0);
+      break;
     }
   }
 }
@@ -57,7 +98,8 @@ export function dealDamage(world: World, src: Entity, target: Entity, raw: numbe
   if (target.dodge.activeTicks > 0) return; // i-frames while dashing
   const crit = src.attack.critChance > 0 && world.rng.next() < src.attack.critChance;
   const variance = 0.9 + world.rng.next() * 0.2;
-  const amount = Math.max(1, Math.round(raw * variance * (crit ? src.attack.critMult : 1) - target.armor));
+  let amount = Math.max(1, Math.round(raw * variance * (crit ? src.attack.critMult : 1) - target.armor));
+  if ((target.guardTicks ?? 0) > 0) amount = Math.max(1, Math.round(amount * (target.guardMult ?? 1))); // Taş Kabuk
   target.hp = Math.max(0, target.hp - amount);
   world.events.push({ type: 'damage', target: target.id, source: src.id, amount, crit, x: target.pos.x, z: target.pos.z });
 
@@ -100,6 +142,8 @@ export function attackSystem(world: World): void {
     const a = e.attack;
     if (a.cooldownTicks > 0) a.cooldownTicks--;
     for (const s of e.skills) if (s.cooldownTicks > 0) s.cooldownTicks--;
+    if (e.slowTicks) e.slowTicks--;
+    if (e.guardTicks) e.guardTicks--;
     if (a.windupTicks <= 0) continue;
     a.windupTicks--;
     if (a.windupTicks > 0) continue;

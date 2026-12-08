@@ -31,7 +31,7 @@ export function movementSystem(entities: Iterable<Entity>, half: number): void {
     } else if (e.attack.windupTicks > 0) {
       continue; // rooted while swinging
     } else if (e.move.dir.x !== 0 || e.move.dir.z !== 0) {
-      const step = e.moveSpeed * DT;
+      const step = moveSpeedOf(e) * DT;
       e.pos.x += e.move.dir.x * step;
       e.pos.z += e.move.dir.z * step;
       turnToward(e, e.move.dir.x, e.move.dir.z);
@@ -40,7 +40,7 @@ export function movementSystem(entities: Iterable<Entity>, half: number): void {
       const dx = e.move.target.x - e.pos.x;
       const dz = e.move.target.z - e.pos.z;
       const dist = Math.sqrt(dx * dx + dz * dz);
-      const step = e.moveSpeed * DT;
+      const step = moveSpeedOf(e) * DT;
       if (dist > 1e-4) turnToward(e, dx, dz);
       if (dist <= step) {
         e.pos.x = e.move.target.x;
@@ -89,4 +89,9 @@ export function separationSystem(world: World): void {
     }
   }
   for (const e of bodies) clampToArena(e, world.halfSize);
+}
+
+/** Current walking speed: slowed entities (Rün Çemberi) move at `slowMult` of it. */
+export function moveSpeedOf(e: Entity): number {
+  return (e.slowTicks ?? 0) > 0 ? e.moveSpeed * (e.slowMult ?? 1) : e.moveSpeed;
 }
