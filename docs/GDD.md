@@ -99,7 +99,7 @@ Golem Architect, izometrik bakış açılı, açık dünyada geçen, RPG öğele
 - Kaydedilenler: golem seviyesi, XP, skill'ler, envanter, görev durumu, keşfedilen harita, konum.
 - Otomatik kayıt: köye girerken ve görev tamamlanınca.
 - Kayıt formatı ileride buluta taşınabilecek şekilde tasarlanır.
-- 3d (temel kayıt): sürümlü düz JSON (`src/save/save.ts`, `version` + `savedAt`), değiştirilebilir depolama arayüzü (şimdi localStorage). Golem seviyesi, XP, takılı uzuvlar ve konum saklanır; köye girerken (`world.json` `village`) otomatik kayıt, "Oyna" kayıttan devam eder. Bozuk veri oyunu bozmaz (güvenli varsayılanlar).
+- 3d (temel kayıt): sürümlü düz JSON (`src/save/save.ts`, `version` + `savedAt`), değiştirilebilir depolama arayüzü (şimdi localStorage). Golem seviyesi, XP, takılı uzuvlar ve konum saklanır; köye girerken (`world.json` `village`), ana menüye dönerken ve uygulama arka plana geçince otomatik kayıt; "Oyna" kayıttan devam eder. Bozuk veri oyunu bozmaz (güvenli varsayılanlar).
 
 ## Mimari (multiplayer'a hazırlık)
 - Oyun mantığı (simulation) görselleştirmeden (rendering) ayrı.

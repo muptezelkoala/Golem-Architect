@@ -137,6 +137,7 @@ export class Game {
 
     installLifecycle({
       onPause: () => {
+        this.saveNow(); // app to background / closed: keep the spot
         if (this.mode === 'playing') this.pause();
         this.stopMenuLoop();
       },
@@ -244,6 +245,14 @@ export class Game {
     return WORLD.spawn;
   }
 
+  /** Save the golem as it stands now (leaving to the menu, app to background). Not while dead or in the stress test. */
+  private saveNow(): void {
+    const p = this.playerId !== null ? this.sim?.world.get(this.playerId) : undefined;
+    if (!p || this.stress || p.deadTicks > 0 || this.respawnTimer > 0) return;
+    this.save = makeSave({ level: p.level, xp: p.xp ?? 0, loadout: this.loadout, x: p.pos.x, z: p.pos.z });
+    writeSave(this.save);
+  }
+
   /** Autosave: entering the village (also after a respawn there). */
   private checkVillage(): void {
     const p = this.playerId !== null ? this.sim?.world.get(this.playerId) : undefined;
@@ -330,6 +339,7 @@ export class Game {
   }
 
   toMainMenu(): void {
+    this.saveNow(); // "Ana menü" -> "Oyna" continues right here
     this.loop?.stop();
     this.input && (this.input.enabled = false);
     this.hud && (this.hud.visible = false);
