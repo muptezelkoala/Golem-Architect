@@ -115,7 +115,21 @@ export interface ChunkStats {
   frameMsMax: number;
   pending: number;
   loaded: number;
+  /** Per-chunk load timings, oldest first (at most CHUNK_LOG_MAX; measurement only). */
+  log: ChunkLoadTiming[];
 }
+
+/** One chunk load: worker build, waiting, main-thread attach, and request -> attached in total (ms). */
+export interface ChunkLoadTiming {
+  key: string;
+  /** performance.now() when the chunk was attached. */
+  at: number;
+  workerMs: number;
+  attachMs: number;
+  totalMs: number;
+}
+
+export const CHUNK_LOG_MAX = 400;
 
 interface Loaded {
   meshes: THREE.Mesh[];
@@ -126,7 +140,12 @@ const GROUND_MARGIN = 32;
 
 export class ChunkManager {
   readonly group = new THREE.Group();
-  readonly stats: ChunkStats = { loads: 0, unloads: 0, workerMsTotal: 0, workerMsMax: 0, attachMsTotal: 0, attachMsMax: 0, frameMsMax: 0, pending: 0, loaded: 0 };
+  readonly stats: ChunkStats = { loads: 0, unloads: 0, workerMsTotal: 0, workerMsMax: 0, attachMsTotal: 0, attachMsMax: 0, frameMsMax: 0, pending: 0, loaded: 0, log: [] };
+  /** Also print every chunk load to the console (benchmark / performance overlay). */
+  static logToConsole = false;
+  /** Measurement only: when each chunk was requested, and its worker time. */
+  private readonly requestedAt = new Map<string, number>();
+  private readonly workerMs = new Map<string, number>();
   /** Main-thread time budget per frame for attaching finished chunks (ms). */
   budgetMs = 2;
   private readonly pool: WorkerPool;
@@ -166,6 +185,7 @@ export class ChunkManager {
       this.inflight.delete(r.key);
       this.stats.workerMsTotal += r.ms;
       this.stats.workerMsMax = Math.max(this.stats.workerMsMax, r.ms);
+      this.workerMs.set(r.key, r.ms);
       if (this.wanted.has(r.key)) this.ready.push(r);
       this.pump();
     });
@@ -198,6 +218,7 @@ export class ChunkManager {
     // Stats should describe streaming during play, not the loading screen.
     const s = this.stats;
     s.loads = s.unloads = 0;
+    s.log.length = 0;
     s.workerMsTotal = s.workerMsMax = s.attachMsTotal = s.attachMsMax = s.frameMsMax = 0;
   }
 
@@ -243,6 +264,7 @@ export class ChunkManager {
       }
       const job = ++jobSeq; // global: results of other managers never match
       this.inflight.set(key, job);
+      this.requestedAt.set(key, performance.now());
       const list = this.layout.chunks[key];
       const instances = list ? new Float32Array(list) : null; // chunks without decor still get ground
       const [cx, cz] = key.split(',').map(Number);
@@ -308,8 +330,23 @@ export class ChunkManager {
       this.stats.attachMsTotal += ms;
       this.stats.attachMsMax = Math.max(this.stats.attachMsMax, ms);
       spent += ms;
+      this.logLoad(r.key, ms);
     }
     this.stats.frameMsMax = Math.max(this.stats.frameMsMax, spent);
+  }
+
+  /** Measurement only: record (and optionally print) one chunk's load timings. */
+  private logLoad(key: string, attachMs: number): void {
+    const now = performance.now();
+    const t0 = this.requestedAt.get(key);
+    const e: ChunkLoadTiming = { key, at: now, workerMs: this.workerMs.get(key) ?? 0, attachMs, totalMs: t0 === undefined ? attachMs : now - t0 };
+    this.requestedAt.delete(key);
+    this.workerMs.delete(key);
+    const log = this.stats.log;
+    log.push(e);
+    if (log.length > CHUNK_LOG_MAX) log.splice(0, log.length - CHUNK_LOG_MAX);
+    if (ChunkManager.logToConsole)
+      console.info(`[chunk] ${key} worker ${e.workerMs.toFixed(1)} ms · attach ${attachMs.toFixed(2)} ms · toplam ${e.totalMs.toFixed(1)} ms`);
   }
 
   private unload(key: string, l: Loaded): void {

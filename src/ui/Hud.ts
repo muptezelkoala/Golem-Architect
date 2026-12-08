@@ -51,13 +51,13 @@ export class Hud {
   }
 
   /** Live stress-test readout (null hides it). */
-  setStress(v: { left: number; fps: number; avg: number; min: number; hitches: number; quality: string; chunkMs: number; chunkPending: number } | null): void {
+  setStress(v: { title?: string; left: number; fps: number; avg: number; min: number; hitches: number; quality: string; chunkMs: number; chunkPending: number } | null): void {
     const el = this.root.querySelector<HTMLElement>('#stress')!;
     el.classList.toggle('hidden', !v);
     if (!v) return;
     const c = (fps: number) => (fps >= 50 ? 'ok' : fps >= 30 ? 'mid' : 'bad');
     el.innerHTML =
-      `<b>STRES TESTİ · ${Math.ceil(v.left)} sn</b>` +
+      `<b>${v.title ?? 'STRES TESTİ'} · ${Math.ceil(v.left)} sn</b>` +
       `<span class="${c(v.fps)}">Anlık ${v.fps.toFixed(0)}</span>` +
       `<span class="${c(v.avg)}">Ort ${v.avg.toFixed(1)}</span>` +
       `<span class="${c(v.min)}">En düşük ${v.min.toFixed(0)}</span>` +

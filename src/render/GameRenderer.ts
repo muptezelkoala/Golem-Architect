@@ -382,6 +382,16 @@ export class GameRenderer {
     return this.env?.chunkStats ?? null;
   }
 
+  /** GPU resources alive (renderer.info.memory). */
+  get geometries(): number {
+    return this.renderer.info.memory.geometries;
+  }
+  get textures(): number {
+    return this.renderer.info.memory.textures;
+  }
+  get qualityLevel(): Quality {
+    return this.quality;
+  }
   get drawCalls(): number {
     return this.renderer.info.render.calls;
   }

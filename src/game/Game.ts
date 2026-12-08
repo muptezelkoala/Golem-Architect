@@ -6,7 +6,7 @@ import { onViewportChange, screenReport } from '../platform/viewport';
 import { GameRenderer } from '../render/GameRenderer';
 import { Showroom } from '../render/Showroom';
 import { windUniforms } from '../render/wind';
-import { loadSettings, saveSettings } from '../settings/Settings';
+import { loadSettings, saveSettings, type Quality } from '../settings/Settings';
 import type { Command } from '../sim/commands';
 import { TICK_RATE } from '../sim/constants';
 import { deathRespawnAt, DEFAULT_LOADOUT, LIMBS_BY_ID, SLOTS, TERRAIN, WORLD, xpToNext, type Loadout } from '../sim/data';
@@ -17,9 +17,11 @@ import { World } from '../sim/World';
 import { Hud } from '../ui/Hud';
 import { Menus, type Screen } from '../ui/Menus';
 import { GameLoop } from './GameLoop';
-import { loadLayout } from '../render/chunks/ChunkManager';
+import { ChunkManager, loadLayout } from '../render/chunks/ChunkManager';
 import { applyVillageState, type VillageState, type WorldLayout } from '../world/layout';
 import { deviceInfo, STRESS, StressDriver, StressMetrics } from './StressTest';
+import { BENCH, buildResult, downloadResult, QUALITY_NAMES, resultTable, storeResult, type BenchmarkResult } from './Benchmark';
+import { PerfMonitor, type PerfWindow } from './PerfMonitor';
 
 const LOADOUT_KEY = 'golem.loadout.v1';
 
@@ -73,8 +75,15 @@ export class Game {
   /** CPU ms spent in this frame's simulation ticks / scene sync (reset every frame). */
   private tickSimMs = 0;
   private tickAnimMs = 0;
-  private frames = 0;
   private statAcc = 0;
+  /** Performance overlay: rolling frame times (measurement only). */
+  private readonly perf = new PerfMonitor();
+  private readonly perfWin: PerfWindow = { avgFps: 0, low1Fps: 0, avgMs: 0, maxMs: 0, frames: 0 };
+  /** Benchmark run in progress (a stress run at a forced quality; the setting is restored afterwards). */
+  private bench: { quality: Quality; prevQuality: Quality; startedAt: number } | null = null;
+  /** What the result screen's "Tekrar" repeats. */
+  private lastRun: { kind: 'stress' } | { kind: 'bench'; quality: Quality } = { kind: 'stress' };
+  private lastBench: BenchmarkResult | null = null;
   private menuRaf = 0;
   /** Temporary stress test run (2a decision gate). */
   private stress: { driver: StressDriver; metrics: StressMetrics; uiAcc: number } | null = null;
@@ -88,6 +97,9 @@ export class Game {
       onResume: () => this.resume(),
       onMainMenu: () => this.toMainMenu(),
       onStress: () => this.startStress(),
+      onBenchmark: (q) => this.startBenchmark(q),
+      onRepeat: () => (this.lastRun.kind === 'bench' ? this.startBenchmark(this.lastRun.quality) : this.startStress()),
+      onBenchDownload: () => this.lastBench && downloadResult(this.lastBench),
       onQuality: (q) => {
         this.renderer?.setQuality(q);
         if (this.sim) this.renderer.warmup(); // shadow on/off changes shader variants
@@ -105,6 +117,7 @@ export class Game {
         if (this.loop) this.loop.cap30 = this.settings.fps30;
         this.renderer?.setDynRes(this.settings.dynRes);
         if (this.hud) this.hud.stats.style.display = this.settings.showStats ? '' : 'none';
+        ChunkManager.logToConsole = this.settings.showStats || !!this.bench;
       },
       onEquip: (slot, id) => {
         this.renderer?.showroom?.setLimb(slot, id);
@@ -132,6 +145,7 @@ export class Game {
     this.hud = new Hud(this.root, () => this.pause());
     this.root.appendChild(document.getElementById('menus')!); // keep menus above canvas + HUD
     this.hud.stats.style.display = this.settings.showStats ? '' : 'none';
+    ChunkManager.logToConsole = this.settings.showStats;
     this.input = new TouchInput(this.hud.root, (cmd) => this.dispatch(cmd), () => this.playerId, this.settings);
     this.input.enabled = false;
     this.editor = new LayoutEditor(this.hud.root, this.input.layout, this.input.elements);
@@ -220,7 +234,8 @@ export class Game {
       this.deathTicks = -1;
       this.hud.setFade(0, 0, '');
       this.input.resetState();
-      if (stress) this.hud.showBanner('Stres Testi', '2 dakika · dokunmana gerek yok');
+      if (this.bench) this.hud.showBanner(`Benchmark · ${QUALITY_NAMES[this.bench.quality]}`, `${BENCH.durationSec} sn · dokunmana gerek yok`);
+      else if (stress) this.hud.showBanner('Stres Testi', '2 dakika · dokunmana gerek yok');
       else this.hud.showBanner('Başlangıç Çayırı', '');
       this.stopMenuLoop();
       this.menus.show('none');
@@ -302,6 +317,44 @@ export class Game {
 
   /** Worst-case benchmark: 3x denser streamed decor, 32 enemies, auto-run, 2 minutes. */
   private startStress(): void {
+    if (this.bench && !this.starting) this.endBenchmark();
+    this.lastRun = { kind: 'stress' };
+    this.enterStressWorld();
+  }
+
+  /** Settings > Benchmark: the stress run for BENCH.durationSec at quality `q` (measurement only). */
+  private startBenchmark(q: Quality): void {
+    if (this.starting) return;
+    if (this.sim && !this.stress) this.saveNow(); // leaving a normal run: keep the spot, as "Ana menü" does
+    const prevQuality = this.bench?.prevQuality ?? this.settings.quality;
+    this.bench = { quality: q, prevQuality, startedAt: performance.now() };
+    this.lastRun = { kind: 'bench', quality: q };
+    if (this.settings.quality !== q) {
+      this.settings.quality = q; // in memory only: restored (and saved) by endBenchmark
+      this.renderer.setQuality(q);
+    }
+    ChunkManager.logToConsole = true;
+    this.enterStressWorld();
+  }
+
+  /** Put the quality setting back after a benchmark. */
+  private endBenchmark(): void {
+    const b = this.bench;
+    if (!b) return;
+    this.bench = null;
+    if (this.settings.quality !== b.prevQuality) {
+      this.settings.quality = b.prevQuality;
+      this.renderer.setQuality(b.prevQuality);
+    }
+    saveSettings(this.settings); // in case another setting was saved while the forced quality was in memory
+    ChunkManager.logToConsole = this.settings.showStats;
+  }
+
+  private runSeconds(): number {
+    return this.bench ? BENCH.durationSec : STRESS.durationSec;
+  }
+
+  private enterStressWorld(): void {
     void this.enterWorld('meadow_stress', () => {
       const world = new World(424242);
       world.halfSize = STRESS.halfSize;
@@ -319,6 +372,27 @@ export class Game {
     this.loop.stop();
     this.hud.visible = false;
     const r = this.renderer;
+    if (this.bench) {
+      const res = buildResult({
+        quality: this.bench.quality,
+        fps30: this.settings.fps30,
+        dynRes: this.settings.dynRes,
+        metrics: st.metrics.summary(),
+        chunks: r.chunkStats,
+        startedAt: this.bench.startedAt,
+        canvas: r.renderer.domElement,
+        gl: r.renderer.getContext(),
+        build: `v${__APP_VERSION__} · ${__BUILD_ID__}`,
+      });
+      storeResult(res);
+      this.lastBench = res;
+      console.info('[benchmark]', res);
+      const text = `${resultTable(res)}\n\nJSON (localStorage "${BENCH.storageKey}", "JSON indir" ile dosya):\n${JSON.stringify(res)}`;
+      this.menus.showReport(text, true, { title: `Benchmark: ${QUALITY_NAMES[res.settings.quality]}` });
+      this.renderOnce();
+      this.endBenchmark();
+      return;
+    }
     const report = st.metrics.report(
       {
         Kalite: { low: 'Düşük', medium: 'Orta', high: 'Yüksek' }[this.settings.quality],
@@ -367,6 +441,7 @@ export class Game {
     this.hud.visible = true;
     this.input.enabled = !this.stress;
     this.stress?.metrics.resetClock();
+    this.perf.resetClock();
     this.renderer.dynRes.reset();
     this.mode = 'playing';
     this.loop.start();
@@ -383,6 +458,7 @@ export class Game {
       this.stress = null;
       this.hud?.setStress(null);
     }
+    this.endBenchmark();
     this.mode = 'menu';
     this.renderer.showroom?.setLoadout(this.loadout);
     this.menus.show('main');
@@ -480,6 +556,7 @@ export class Game {
         submit: r.submitMs,
         res: r.dynRes.ratio,
         loads: r.chunkStats?.loads ?? 0,
+        pending: r.chunkStats?.pending ?? 0,
       });
       this.tickSimMs = this.tickAnimMs = 0;
       st.uiAcc += dt;
@@ -487,7 +564,8 @@ export class Game {
         st.uiAcc = 0;
         const m = st.metrics;
         this.hud.setStress({
-          left: Math.max(0, STRESS.durationSec - m.seconds),
+          title: this.bench ? 'BENCHMARK' : undefined,
+          left: Math.max(0, this.runSeconds() - m.seconds),
           fps: m.instFps,
           avg: m.avgFps,
           min: m.minFps,
@@ -497,15 +575,23 @@ export class Game {
           chunkPending: r.chunkStats?.pending ?? 0,
         });
       }
-      if (st.metrics.seconds >= STRESS.durationSec) this.finishStress();
+      if (st.metrics.seconds >= this.runSeconds()) this.finishStress();
     }
     if (this.settings.showStats) {
-      this.frames++;
+      this.perf.frame();
       this.statAcc += dt;
       if (this.statAcc >= 0.5) {
         const r = this.renderer;
-        this.hud.stats.textContent = `${Math.round(this.frames / this.statAcc)} FPS · ${r.drawCalls} draw · ${(r.triangles / 1000).toFixed(1)}k tri`;
-        this.frames = 0;
+        const w = this.perf.stats(this.perfWin);
+        const c = r.chunkStats;
+        const last = c?.log[c.log.length - 1];
+        this.hud.stats.textContent =
+          `FPS ${w.avgFps.toFixed(0)} ort · %1 düşük ${w.low1Fps.toFixed(0)}\n` +
+          `kare ${w.avgMs.toFixed(1)} ms · en uzun ${w.maxMs.toFixed(0)}\n` +
+          `${r.drawCalls} draw · ${(r.triangles / 1000).toFixed(1)}k üçgen\n` +
+          `geo ${r.geometries} · tex ${r.textures}\n` +
+          `chunk ${c?.loaded ?? 0} aktif · ${c?.pending ?? 0} bekleyen` +
+          (last ? `\nson chunk ${last.totalMs.toFixed(0)} ms (w ${last.workerMs.toFixed(0)} · ekle ${last.attachMs.toFixed(1)})` : '');
         this.statAcc = 0;
       }
     }

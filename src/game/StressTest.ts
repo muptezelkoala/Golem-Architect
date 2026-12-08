@@ -119,6 +119,26 @@ export class StressDriver {
 
 }
 
+/** A frame this long during chunk loading counts as a loading hitch (benchmark). */
+export const SLOW_FRAME_MS = 50;
+
+export interface MetricsSummary {
+  seconds: number;
+  frames: number;
+  avgFps: number;
+  /** Lowest FPS of a 1-second window. */
+  minFps: number;
+  /** FPS of the 99th percentile frame time. */
+  low1Fps: number;
+  avgTriangles: number;
+  avgDrawCalls: number;
+  maxFrameMs: number;
+  medianFrameMs: number;
+  hitches: number;
+  slowFramesDuringChunkLoad: number;
+  avgResolutionScale: number;
+}
+
 export interface StressReport {
   text: string;
   pass: boolean;
@@ -150,6 +170,8 @@ export class StressMetrics {
   private drawSum = 0;
   private triSum = 0;
   private samples = 0;
+  /** Frames over SLOW_FRAME_MS while chunks were loading (queued / in a worker / attached this or last frame). */
+  slowDuringLoad = 0;
 
   get seconds(): number {
     return this.elapsed / 1000;
@@ -161,7 +183,7 @@ export class StressMetrics {
   }
 
   /** Per-frame CPU split (ms): simulation ticks, animation / scene update, draw submission. `res` = pixel ratio. */
-  frame(drawCalls: number, triangles: number, cpu: { sim: number; anim: number; submit: number; res: number; loads?: number }): void {
+  frame(drawCalls: number, triangles: number, cpu: { sim: number; anim: number; submit: number; res: number; loads?: number; pending?: number }): void {
     const now = performance.now();
     if (this.last === 0) {
       this.last = now;
@@ -178,6 +200,7 @@ export class StressMetrics {
       this.hitches++;
       if (attached || this.loadPrev) this.hitchLoad++;
     }
+    if (ms > SLOW_FRAME_MS && (attached || this.loadPrev || (cpu.pending ?? 0) > 0)) this.slowDuringLoad++;
     this.loadPrev = attached;
     this.winFrames++;
     this.winTime += ms;
@@ -209,6 +232,27 @@ export class StressMetrics {
 
   get minFps(): number {
     return this.windows.length ? Math.min(...this.windows) : this.instFps;
+  }
+
+  /** Numbers for the benchmark result (JSON). */
+  summary(): MetricsSummary {
+    const sorted = [...this.frameTimes].sort((a, b) => a - b);
+    const pct = (q: number) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))] ?? 0;
+    const n = Math.max(1, this.samples);
+    return {
+      seconds: this.seconds,
+      frames: this.frameTimes.length,
+      avgFps: this.avgFps,
+      minFps: this.minFps,
+      low1Fps: sorted.length ? 1000 / Math.max(1e-3, pct(0.99)) : 0,
+      avgTriangles: this.triSum / n,
+      avgDrawCalls: this.drawSum / n,
+      maxFrameMs: pct(1),
+      medianFrameMs: pct(0.5),
+      hitches: this.hitches,
+      slowFramesDuringChunkLoad: this.slowDuringLoad,
+      avgResolutionScale: this.resSum / n,
+    };
   }
 
   report(info: Record<string, string | number>, chunk: ChunkStats | null, cap30 = false): StressReport {

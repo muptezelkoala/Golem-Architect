@@ -9,6 +9,12 @@ export interface MenuCallbacks {
   onResume(): void;
   onMainMenu(): void;
   onStress(): void;
+  /** 60-second benchmark at a quality level (stress route + enemies, measurement only). */
+  onBenchmark(q: Quality): void;
+  /** Result screen "Tekrar": the same stress test / benchmark again. */
+  onRepeat(): void;
+  /** Result screen "JSON indir": the last benchmark result as a file. */
+  onBenchDownload(): void;
   onQuality(q: Quality): void;
   onSettingsChanged(): void;
   onEditLayout(): void;
@@ -98,6 +104,11 @@ export class Menus {
               <button data-v="clean">Temiz</button><button data-v="ruined">Harabe</button>
             </div>
             <p class="sub small">Geçici: köyü onarma (4. aşama) gelene kadar iki görünümü denemek için. Kayda yazılır.</p>
+            <h3>Benchmark (60 sn)</h3>
+            <div class="seg" id="bench">
+              ${(['low', 'medium', 'high'] as Quality[]).map((q) => `<button data-q="${q}">${QUALITY_LABELS[q]}</button>`).join('')}
+            </div>
+            <p class="sub small">Stres testi rotası ve düşman sayısıyla, seçilen kalitede otomatik koşu. Sonuç tablo + JSON (indirilir, cihazda saklanır). Bitince kalite ayarın geri döner.</p>
           </div>
         </div>
 
@@ -127,7 +138,8 @@ export class Menus {
             <textarea class="report-text" readonly></textarea>
             <div class="report-actions">
               <button class="big" data-act="copy">Kopyala</button>
-              <button class="big alt" data-act="stress">Tekrar</button>
+              <button class="big alt bench-only" data-act="bench-dl">JSON indir</button>
+              <button class="big alt" data-act="repeat">Tekrar</button>
               <button class="big alt" data-act="main">Kapat</button>
             </div>
           </div>
@@ -147,6 +159,9 @@ export class Menus {
     on('resume', () => cb.onResume());
     on('main', () => cb.onMainMenu());
     on('stress', () => cb.onStress());
+    on('repeat', () => cb.onRepeat());
+    on('bench-dl', () => cb.onBenchDownload());
+    this.root.querySelectorAll<HTMLButtonElement>('#bench button').forEach((b) => b.addEventListener('click', () => cb.onBenchmark(b.dataset.q as Quality)));
     const copyFrom = (sel: string, btnAct: string) => () => {
       const ta = this.root.querySelector<HTMLTextAreaElement>(sel)!;
       const btn = this.root.querySelector<HTMLButtonElement>(`[data-act="${btnAct}"]`)!;
@@ -252,10 +267,11 @@ export class Menus {
     return true;
   }
 
-  showReport(text: string, pass: boolean): void {
+  showReport(text: string, pass: boolean, bench?: { title: string }): void {
     const p = this.root.querySelector('[data-screen="report"] .report')!;
     p.classList.toggle('win', pass);
-    p.querySelector('.report-title')!.textContent = pass ? 'Stres Testi: GEÇTİ' : 'Stres Testi: KALDI';
+    p.classList.toggle('bench', !!bench);
+    p.querySelector('.report-title')!.textContent = bench ? bench.title : pass ? 'Stres Testi: GEÇTİ' : 'Stres Testi: KALDI';
     p.querySelector<HTMLTextAreaElement>('.report-text')!.value = text;
     this.show('report');
   }
