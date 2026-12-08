@@ -10,6 +10,13 @@
     "x": 10,
     "z": -9
   },
+  "village": {
+    "name": "Başlangıç Köyü",
+    "x": 17,
+    "z": -17,
+    "r": 15,
+    "exitMargin": 3
+  },
   "death": {
     "_doc": "Ölüm sekansı (saniye, ölümden itibaren). Yeniden doğma anı = fadeOutAt + fadeOut + hold; toplam = o + fadeIn.",
     "collapse": 0.7,
@@ -17,7 +24,7 @@
     "fadeOutAt": 1.5,
     "fadeOut": 0.8,
     "hold": 1.7,
-    "fadeIn": 1.0,
+    "fadeIn": 1,
     "text": "Köyde yeniden toplanıyorsun"
   },
   "chunkSize": 16,
@@ -228,7 +235,7 @@
     "rivers": [
       {
         "id": "brook",
-        "width": 4.0,
+        "width": 4,
         "levelStart": 0.7,
         "levelEnd": -0.2,
         "points": [

@@ -9,7 +9,8 @@ import { windUniforms } from '../render/wind';
 import { loadSettings, saveSettings } from '../settings/Settings';
 import type { Command } from '../sim/commands';
 import { TICK_RATE } from '../sim/constants';
-import { deathRespawnAt, DEFAULT_LOADOUT, LIMBS_BY_ID, SLOTS, WORLD, xpToNext, type Loadout } from '../sim/data';
+import { deathRespawnAt, DEFAULT_LOADOUT, LIMBS_BY_ID, SLOTS, TERRAIN, WORLD, xpToNext, type Loadout } from '../sim/data';
+import { loadSave, makeSave, villageEdge, writeSave, type SaveData } from '../save/save';
 import type { EntityId } from '../sim/entity';
 import { Simulation } from '../sim/Simulation';
 import { World } from '../sim/World';
@@ -44,9 +45,13 @@ type Mode = 'loading' | 'menu' | 'playing' | 'paused' | 'ended';
  */
 export class Game {
   private readonly settings = loadSettings();
-  private readonly loadout = loadLoadout();
-  /** Golem level and XP, carried into the next run (3c; persisted by the save in 3d). */
-  private readonly progress = devProgress();
+  /** Last save (3d): where "Oyna" continues from. */
+  private save: SaveData | null = loadSave();
+  private readonly loadout = this.save ? { ...this.save.golem.loadout } : loadLoadout();
+  /** Golem level and XP, carried into the next run; saved on entering the village. */
+  private readonly progress = devProgress(this.save);
+  /** Golem inside the village (autosave on entry). */
+  private inVillage = false;
   private sim: Simulation | null = null;
   private renderer!: GameRenderer;
   private input!: TouchInput;
@@ -100,6 +105,11 @@ export class Game {
           localStorage.setItem(LOADOUT_KEY, JSON.stringify(this.loadout));
         } catch {
           /* ignore */
+        }
+        if (this.save) {
+          // Limbs are part of the save: keep it in step with the golem screen.
+          this.save = { ...this.save, golem: { ...this.save.golem, loadout: { ...this.loadout } } };
+          writeSave(this.save);
         }
       },
       onScreen: (s) => this.onScreen(s),
@@ -219,10 +229,32 @@ export class Game {
       const world = new World((Date.now() & 0x7fffffff) | 1);
       world.halfSize = WORLD.halfSize;
       world.walkHalf = WORLD.walkHalf ?? WORLD.halfSize;
-      world.spawnPlayer(this.loadout, WORLD.spawn.x, WORLD.spawn.z, 0, this.progress);
+      const at = this.startPos(world.walkHalf);
+      const p = world.spawnPlayer(this.loadout, at.x, at.z, 0, this.progress);
+      this.inVillage = villageEdge(false, p.pos.x, p.pos.z, WORLD.village); // starting inside is not an "entry"
       world.spawnCamps();
       return world;
     }, false);
+  }
+
+  /** Continue at the saved spot when it is still a valid place to stand, else at the world spawn. */
+  private startPos(walkHalf: number): { x: number; z: number } {
+    const p = this.save?.golem.pos;
+    if (p && Number.isFinite(p.x) && Number.isFinite(p.z) && Math.abs(p.x) < walkHalf - 1 && Math.abs(p.z) < walkHalf - 1 && !TERRAIN.isWater(p.x, p.z)) return p;
+    return WORLD.spawn;
+  }
+
+  /** Autosave: entering the village (also after a respawn there). */
+  private checkVillage(): void {
+    const p = this.playerId !== null ? this.sim?.world.get(this.playerId) : undefined;
+    if (!p || this.stress || p.deadTicks > 0) return;
+    const inside = villageEdge(this.inVillage, p.pos.x, p.pos.z, WORLD.village);
+    if (inside && !this.inVillage) {
+      this.save = makeSave({ level: p.level, xp: p.xp ?? 0, loadout: this.loadout, x: p.pos.x, z: p.pos.z });
+      writeSave(this.save);
+      this.hud.showBanner(WORLD.village.name, 'Oyun kaydedildi');
+    }
+    this.inVillage = inside;
   }
 
   /** Worst-case benchmark: 3x denser streamed decor, 32 enemies, auto-run, 2 minutes. */
@@ -361,6 +393,7 @@ export class Game {
         this.renderer.snapCamera(); // the screen is black: no glide across the map
       }
     }
+    this.checkVillage();
     if (this.respawnTimer > 0 && --this.respawnTimer === 0 && this.playerId !== null) {
       this.dispatch({ type: 'Respawn', entityId: this.playerId, x: WORLD.respawn.x, z: WORLD.respawn.z });
       this.respawnTimer = -1;
@@ -522,12 +555,12 @@ function collisionInfo(w: World | undefined): string {
   return `${w.statics?.count ?? 0} şekil · tick başına ort ${(pr.ms / pr.ticks).toFixed(3)} ms, en uzun ${pr.max.toFixed(2)} ms`;
 }
 
-/** Dev builds only: `?lvl=3&xp=110` starts the golem there (device testing of 3c). */
-function devProgress(): { level: number; xp: number } {
-  const p = { level: 1, xp: 0 };
+/** Level and XP from the save; dev builds: `?lvl=3&xp=110` overrides it (device testing). */
+function devProgress(save: SaveData | null): { level: number; xp: number } {
+  const p = { level: save?.golem.level ?? 1, xp: save?.golem.xp ?? 0 };
   if (!import.meta.env.DEV) return p;
   const q = new URLSearchParams(location.search);
-  p.level = Math.max(1, Number(q.get('lvl')) || 1);
-  p.xp = Math.max(0, Number(q.get('xp')) || 0);
+  if (q.has('lvl')) p.level = Math.max(1, Number(q.get('lvl')) || 1);
+  if (q.has('xp')) p.xp = Math.max(0, Number(q.get('xp')) || 0);
   return p;
 }

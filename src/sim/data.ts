@@ -128,6 +128,8 @@ export interface WorldDef {
   walkHalf?: number;
   spawn: { x: number; z: number };
   respawn: { x: number; z: number };
+  /** The starting village: entering it autosaves (3d). Outside again only beyond r + exitMargin. */
+  village: { name: string; x: number; z: number; r: number; exitMargin: number };
   death: DeathDef;
   chunkSize: number;
   loadRadius: number;

@@ -1,0 +1,102 @@
+// Basic save (step 3d): golem position, level, XP and equipped limbs.
+// Plain versioned JSON (no class instances, no references) so it can move to a
+// cloud store later: the storage is an interface, localStorage is one backend.
+import { DEFAULT_LOADOUT, LIMBS_BY_ID, MAX_LEVEL, SLOTS, type Loadout } from '../sim/data';
+
+export const SAVE_VERSION = 1;
+export const SAVE_KEY = 'golem.save';
+
+export interface SaveV1 {
+  version: 1;
+  /** ISO time of the save (shown later in a load screen / used to pick the newer of local and cloud). */
+  savedAt: string;
+  golem: {
+    level: number;
+    xp: number;
+    loadout: Loadout;
+    pos: { x: number; z: number };
+  };
+}
+export type SaveData = SaveV1;
+
+/** Where saves live. localStorage now; a cloud backend implements the same two calls. */
+export interface SaveStorage {
+  read(key: string): string | null;
+  write(key: string, value: string): void;
+}
+
+export const localStore: SaveStorage = {
+  read: (k) => {
+    try {
+      return localStorage.getItem(k);
+    } catch {
+      return null;
+    }
+  },
+  write: (k, v) => {
+    try {
+      localStorage.setItem(k, v);
+    } catch {
+      /* storage full / private mode: the game goes on without saving */
+    }
+  },
+};
+
+export function makeSave(g: { level: number; xp: number; loadout: Loadout; x: number; z: number }, now = new Date()): SaveData {
+  return {
+    version: SAVE_VERSION,
+    savedAt: now.toISOString(),
+    golem: { level: g.level, xp: g.xp, loadout: { ...g.loadout }, pos: { x: round(g.x), z: round(g.z) } },
+  };
+}
+
+const round = (v: number) => Math.round(v * 100) / 100;
+const num = (v: unknown, def: number) => (typeof v === 'number' && Number.isFinite(v) ? v : def);
+
+/**
+ * Parse and validate a save (any known version -> current). Bad or foreign
+ * data gives null; damaged fields fall back to safe values instead of
+ * breaking the game (unknown limb -> default limb, level clamped, ...).
+ */
+export function parseSave(raw: string | null): SaveData | null {
+  if (!raw) return null;
+  let o: unknown;
+  try {
+    o = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!o || typeof o !== 'object') return null;
+  const s = o as { version?: unknown; savedAt?: unknown; golem?: Record<string, unknown> };
+  if (typeof s.version !== 'number' || s.version < 1) return null;
+  if (s.version > SAVE_VERSION) return null; // written by a newer game: don't guess
+  // (future) migrations go here: if (s.version === 1) s = migrate1to2(s) ...
+  const g = s.golem;
+  if (!g || typeof g !== 'object') return null;
+  const loadout = { ...DEFAULT_LOADOUT };
+  const lo = (g.loadout ?? {}) as Record<string, unknown>;
+  for (const slot of SLOTS) {
+    const id = lo[slot];
+    if (typeof id === 'string' && LIMBS_BY_ID.get(id)?.slot === slot) loadout[slot] = id;
+  }
+  const pos = (g.pos ?? {}) as Record<string, unknown>;
+  return {
+    version: 1,
+    savedAt: typeof s.savedAt === 'string' ? s.savedAt : '',
+    golem: {
+      level: Math.max(1, Math.min(MAX_LEVEL, Math.floor(num(g.level, 1)))),
+      xp: Math.max(0, Math.floor(num(g.xp, 0))),
+      loadout,
+      pos: { x: num(pos.x, NaN), z: num(pos.z, NaN) },
+    },
+  };
+}
+
+export const loadSave = (store: SaveStorage = localStore): SaveData | null => parseSave(store.read(SAVE_KEY));
+export const writeSave = (data: SaveData, store: SaveStorage = localStore): void => store.write(SAVE_KEY, JSON.stringify(data));
+
+/** Village entry with hysteresis: inside below r, outside again only beyond r + exitMargin. */
+export function villageEdge(wasInside: boolean, x: number, z: number, v: { x: number; z: number; r: number; exitMargin: number }): boolean {
+  const d = Math.hypot(x - v.x, z - v.z);
+  return wasInside ? d <= v.r + v.exitMargin : d < v.r;
+}
