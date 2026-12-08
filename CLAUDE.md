@@ -24,7 +24,7 @@ Samsung Galaxy Tab S10 FE (ana) ve Realme 8 (zayıf cihaz) üzerinden, derleme G
 - `npm run world` (dünya yerleşimi → `public/world/`, dev/build öncesi otomatik)
 - `npx tsx tools/world/map.ts out.png [ppu] [public/world/meadow.json]` yukarıdan arazi haritası (hata ayıklama)
 - `npm run assets` (model hattı, internet gerekir; çıktı repoda)
-- `npx tsc --noEmit` hızlı tip kontrolü. Node 24 gerekir (`/opt/node24/bin`).
+- `npx tsc --noEmit` hızlı tip kontrolü. Node 24 gerekir (tablette `~/.local/node24/bin`).
 - Tarayıcı testi: `npx vite --port 5173` + Playwright (yazılımsal GPU, FPS ölçülmez: 4–10 FPS normal).
 
 ## Temel kurallar
@@ -48,3 +48,20 @@ Samsung Galaxy Tab S10 FE (ana) ve Realme 8 (zayıf cihaz) üzerinden, derleme G
 - **Test listesi:** en fazla 5 madde
 - **Bilinen sorunlar**
 Ekran görüntüsü, uzun açıklama, ölçüm tablosu verme (istenirse ayrıca). Kullanıcıya Türkçe yaz.
+
+## Ortam (tablet)
+- Galaxy Tab S10 FE. Termux → proot Ubuntu → kullanıcı `claude`. PC yok.
+- Önce `docs/PROGRESS.md` oku. Kaldığı aşamadan devam et.
+- Node 24 burada `~/.local/node24/bin` içinde (`export PATH=$HOME/.local/node24/bin:$PATH`).
+
+## ADB
+- Kontrol: `adb devices`. Yoksa kullanıcıdan yeni bağlantı portunu iste.
+- Ekran görüntüsü: `adb exec-out screencap -p > /tmp/s.png`, sonra Read ile bak
+- Girdi: `adb shell input tap X Y | swipe | text | keyevent`
+- UI ağacı: `adb shell uiautomator dump /sdcard/ui.xml`
+- APK: `adb install -r`, başlat: `adb shell monkey -p PAKET 1`, log: `adb logcat -d`
+
+## Oturum kuralları
+- Her aşama sonunda test et, `docs/PROGRESS.md` güncelle, git commit ve push.
+- Başka uygulamaların verisine, hesaplara, ödemelere, sistem ayarlarına dokunma.
+- Silme işlemi yalnızca repo içinde.

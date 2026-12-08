@@ -68,6 +68,8 @@ export interface CampDef {
   notice?: number;
   leash?: number;
   respawn?: number;
+  clearedRespawn?: number;
+  clearing?: number;
   wake?: number;
   sleep?: number;
 }
@@ -78,10 +80,12 @@ export interface CampsData {
     notice: number;
     /** A chaser gives up and walks home when it is this far from its camp spot. */
     leash: number;
-    /** Seconds from a corpse disappearing until the slot refills. */
+    /** Seconds from a corpse disappearing until the slot refills (no matter where the golem is). */
     respawn: number;
-    /** A slot does not refill while a golem is closer than this to it. */
-    respawnClear: number;
+    /** Once every slot of a camp is empty, all of them refill at most this many seconds later. */
+    clearedRespawn: number;
+    /** Bake: no trees / bushes / rocks within spread + clearing of the camp center (enemies stay visible). */
+    clearing: number;
     /** Share of max HP regained per second while walking home (full HP on arrival). */
     regenPerSec: number;
     /** The camp simulates while a golem is within this distance of its center (sim sleep, step 3b). */

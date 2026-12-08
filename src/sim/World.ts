@@ -14,7 +14,7 @@ import { StaticGrid } from './collision';
 import type { StaticColliders } from '../world/colliders';
 
 export interface WorldSnapshot {
-  version: 6;
+  version: 7;
   halfSize: number;
   walkHalf?: number;
   tick: number;
@@ -48,6 +48,8 @@ export interface CampState {
   notice?: number;
   leash: number;
   respawnTicks: number;
+  /** Once every slot is empty, no slot waits longer than this (camp cleared). */
+  clearedTicks: number;
   slots: CampSlot[];
 }
 
@@ -246,6 +248,7 @@ export class World {
         notice: def.notice,
         leash: def.leash ?? CAMPS.defaults.leash,
         respawnTicks: secondsToTicks(def.respawn ?? CAMPS.defaults.respawn),
+        clearedTicks: secondsToTicks(def.clearedRespawn ?? CAMPS.defaults.clearedRespawn),
         slots,
       };
       this.camps.push(camp);
@@ -402,7 +405,7 @@ export class World {
 
   serialize(): WorldSnapshot {
     return {
-      version: 6,
+      version: 7,
       halfSize: this.halfSize,
       walkHalf: this.walkLimit,
       tick: this.tick,
@@ -425,6 +428,7 @@ export class World {
     for (const c of w.camps) {
       c.asleep ??= [];
       c.sleptAt ??= -1;
+      c.clearedTicks ??= secondsToTicks(CAMPS.defaults.clearedRespawn);
     }
     return w;
   }

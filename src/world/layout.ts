@@ -104,6 +104,8 @@ export interface LayoutOptions {
   mul?: number;
   /** >0: spread every decor type over a square of this half size (stress test). */
   uniformHalf?: number;
+  /** Extra clearings (enemy camps: keep trees off them so enemies stay visible). */
+  clearings?: { x: number; z: number; r: number }[];
 }
 
 /** How far scatter keeps away from a road edge, by kind of object. */
@@ -146,7 +148,7 @@ export function generateLayout(theme: LayoutTheme, terrain: Terrain, opts: Layou
   };
 
   const ponds = terrain.def.ponds;
-  const clearings = [...(theme.clearings ?? []), ...ponds.map((w) => ({ x: w.x, z: w.z, r: w.radius * 1.45 }))];
+  const clearings = [...(theme.clearings ?? []), ...(opts.clearings ?? []), ...ponds.map((w) => ({ x: w.x, z: w.z, r: w.radius * 1.45 }))];
   const clear = (x: number, z: number) => clearings.every((c) => Math.hypot(x - c.x, z - c.z) > c.r);
 
   // Pond dressing: lilies on the water, stones and reeds/grass on the shore.

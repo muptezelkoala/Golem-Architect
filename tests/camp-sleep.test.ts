@@ -117,14 +117,15 @@ const at = (p: { pos: { x: number; z: number } }, d: number) => {
   spawnEv = c.world.events.filter((e) => e.type === 'spawn').length;
   const back = c.enemies();
   ok(back.length === 5 && spawnEv === 0 && back.every((e) => e.spawnTicks === 0 && e.hp === e.maxHp), 'due slot refilled on wake-up: standing, full health, no rise animation event');
-  // not in the golem's face
+  // golem right at the due spot when the camp wakes: refills anyway, rising (visible)
   const d = prep(true);
   d.run(respawn + 10);
   const slot = d.camp.slots.find((s) => s.entityId === 0)!;
   d.p.pos.x = slot.x + 5;
   d.p.pos.z = slot.z;
-  d.run(0.2);
-  ok(d.enemies().length === 4, 'no refill while the golem stands next to the due spot (normal rule still applies)');
+  d.run(1 / 30);
+  const risen = d.enemies().find((e) => e.camp!.slot === d.camp.slots.indexOf(slot));
+  ok(d.enemies().length === 5 && !!risen && d.world.events.some((e) => e.type === 'spawn' && e.id === risen.id), 'due slot next to the golem refills on wake-up with the rise animation');
 }
 
 // 5. Snapshot while asleep, deterministic

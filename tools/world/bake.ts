@@ -5,6 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import themes from '../../src/data/themes.json' with { type: 'json' };
 import world from '../../src/data/world.json' with { type: 'json' };
+import campsJson from '../../src/data/camps.json' with { type: 'json' };
 import colliderJson from '../../src/data/colliders.json' with { type: 'json' };
 import { bakeColliders, bridgeRailBoxes, type ColliderDefs } from '../../src/world/colliders';
 import { generateLayout, packLayout, type LayoutTheme } from '../../src/world/layout';
@@ -16,16 +17,23 @@ mkdirSync(OUT, { recursive: true });
 
 const theme = (themes as unknown as Record<string, LayoutTheme>)[world.theme];
 const terrain = new Terrain(world.terrain as unknown as TerrainDef);
+// Enemy camps stay free of trees / bushes / rocks (grass and flowers may grow there).
+const campClearings = campsJson.camps.map((c: { x: number; z: number; spread: number; clearing?: number }) => ({
+  x: c.x,
+  z: c.z,
+  r: c.spread + (c.clearing ?? campsJson.defaults.clearing),
+}));
 const jobs = [
-  { name: 'meadow', mul: 1, uniformHalf: 0, halfSize: world.halfSize, walkHalf: world.walkHalf ?? world.halfSize },
+  { name: 'meadow', mul: 1, uniformHalf: 0, halfSize: world.halfSize, walkHalf: world.walkHalf ?? world.halfSize, clearings: campClearings },
   // Temporary stress-test world (2a decision gate, adapted to the 2b terrain):
   // the same terrain (hills, roads, river, bridge) but 3x the scatter density,
   // played inside |x|,|z| <= 100 so the auto-running golem keeps crossing into
   // unloaded chunks.
-  { name: 'meadow_stress', mul: 3, uniformHalf: 100, halfSize: 100, walkHalf: 100 },
+  // No camp clearings here: the stress world stays identical so measurements compare.
+  { name: 'meadow_stress', mul: 3, uniformHalf: 100, halfSize: 100, walkHalf: 100, clearings: [] as typeof campClearings },
 ];
 for (const j of jobs) {
-  const { instances, glows, extraBoxes } = generateLayout(theme, terrain, { halfSize: j.halfSize, seed: 1337, mul: j.mul, uniformHalf: j.uniformHalf });
+  const { instances, glows, extraBoxes } = generateLayout(theme, terrain, { halfSize: j.halfSize, seed: 1337, mul: j.mul, uniformHalf: j.uniformHalf, clearings: j.clearings });
   const colliders = bakeColliders(instances, colliderJson.models as unknown as ColliderDefs, [...extraBoxes, ...bridgeRailBoxes(terrain.bridges)], j.walkHalf);
   const layout = packLayout(instances, glows, terrain.def.ponds, colliders, world.chunkSize, j.halfSize);
   const json = JSON.stringify(layout);

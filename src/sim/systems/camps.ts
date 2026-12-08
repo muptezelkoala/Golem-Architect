@@ -1,7 +1,9 @@
-import { CAMPS } from '../data';
 import { CAMP_IDLE } from '../entity';
 import type { CampState } from '../World';
 import type { World } from '../World';
+
+/** Golems closer than this see the spot (view culling distance): a refill here plays the rise animation. */
+const SEEN_RANGE = 26;
 
 /**
  * Camps: simulation sleep + slot refills.
@@ -14,9 +16,11 @@ import type { World } from '../World';
  * views, animation) and kept in `camp.asleep`; slot timers stand still and are
  * settled from the tick stamp `sleptAt` on wake-up, so respawn times are exact.
  *
- * Refill: a slot's timer starts when its enemy's corpse is removed; when it
- * runs out the enemy rises again at its home spot, but only while no golem
- * stands within `respawnClear` of it (nothing pops up in your face).
+ * Refill: a slot's timer (`respawn`) starts when its enemy's corpse is removed;
+ * when it runs out the enemy rises again at its home spot, wherever the golem
+ * is. Once every slot is empty (camp cleared) no timer may exceed
+ * `clearedRespawn`: the whole camp is back at most that long after the last
+ * corpse went away.
  */
 export function campSystem(world: World): void {
   if (world.camps.length === 0) return;
@@ -50,6 +54,12 @@ function settled(world: World, camp: CampState): boolean {
   return true;
 }
 
+/** Camp cleared (every slot empty): cap each timer at `clearedTicks`. Idempotent. */
+function capCleared(camp: CampState): void {
+  for (const slot of camp.slots) if (slot.entityId !== 0) return;
+  for (const slot of camp.slots) if (slot.timer > camp.clearedTicks) slot.timer = camp.clearedTicks;
+}
+
 function sleep(world: World, camp: CampState): void {
   camp.asleep = [];
   for (const slot of camp.slots) {
@@ -67,28 +77,31 @@ function wake(world: World, camp: CampState): void {
   for (const e of camp.asleep) world.entities.set(e.id, e);
   camp.asleep = [];
   camp.sleptAt = -1;
-  // Respawn timers ran on the clock while asleep. Slots that came due refill right away, already
-  // standing (they would have risen long ago, far from any golem).
+  capCleared(camp);
+  // Respawn timers ran on the clock while asleep. Slots that came due refill right away: already
+  // standing when no golem can see the spot (they would have risen long ago), else rising.
   for (const slot of camp.slots) {
     if (slot.entityId !== 0) continue;
     slot.timer = Math.max(0, slot.timer - elapsed);
-    if (slot.timer === 0 && !golemNear(world, slot.x, slot.z, CAMPS.defaults.respawnClear)) world.spawnCampMember(camp, slot, true);
+    if (slot.timer === 0) world.spawnCampMember(camp, slot, !golemNear(world, slot.x, slot.z, SEEN_RANGE));
   }
 }
 
 function refill(world: World, camp: CampState): void {
+  let emptied = false;
   for (const slot of camp.slots) {
     if (slot.entityId !== 0) {
       if (world.entities.has(slot.entityId)) continue;
       slot.entityId = 0; // corpse gone
       slot.timer = camp.respawnTicks;
+      emptied = true;
       continue;
     }
     if (slot.timer > 0) {
       slot.timer--;
       continue;
     }
-    if (!golemNear(world, slot.x, slot.z, CAMPS.defaults.respawnClear)) world.spawnCampMember(camp, slot, false);
+    world.spawnCampMember(camp, slot, false);
   }
+  if (emptied) capCleared(camp);
 }
-

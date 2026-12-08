@@ -74,7 +74,7 @@ for (const c of CAMPS.camps) {
   ok(m.every((e) => e.hp === e.maxHp), `healed to full on the way home (${m0.hp}/${m0.maxHp})`);
 }
 
-// 3. Respawn: timer, and not in the golem's face
+// 3. Respawn: timer, wherever the golem is
 {
   const { world, sim, members } = mk();
   const p = world.spawnPlayer(DEFAULT_LOADOUT, def.x + 60, def.z);
@@ -90,19 +90,38 @@ for (const c of CAMPS.camps) {
   run(sim, 8);
   ok(members().length === 3 && members().every((e) => e.hp === e.maxHp), 'refilled after the respawn time');
 
-  // golem standing at the camp blocks the refill
+  // golem standing at the spot does not block the refill (rises with the animation)
   const v2 = members()[1];
   v2.deadTicks = 1;
-  p.pos.x = v2.camp!.hx + 5;
+  p.pos.x = v2.camp!.hx + 3;
   p.pos.z = v2.camp!.hz;
+  let rose = false;
   run(sim, respawnSec + 5, () => {
     p.hp = p.maxHp = 1e6;
-    for (const e of members()) e.camp!.mode = CAMP_IDLE; // keep the golem alive and the test about spawning only
+    for (const e of members()) e.camp!.mode = CAMP_IDLE; // keep the test about spawning only
+    if (world.events.some((ev) => ev.type === 'spawn')) rose = true;
   });
-  ok(members().length === 2, 'no respawn while a golem stands next to the spot');
-  p.pos.x = v2.camp!.hx + 100;
-  run(sim, 1);
-  ok(members().length === 3, 'respawns once the golem leaves');
+  ok(members().length === 3 && rose, 'refills next to the golem too, with the rise animation');
+}
+
+// 3b. Cleared camp: every slot empty -> the whole camp is back within clearedRespawn
+{
+  const { world, sim, members } = mk();
+  world.spawnPlayer(DEFAULT_LOADOUT, def.x + 60, def.z);
+  const cleared = CAMPS.defaults.clearedRespawn;
+  const respawnSec = def.respawn ?? CAMPS.defaults.respawn;
+  ok(cleared < respawnSec, `clearedRespawn (${cleared}) < respawn (${respawnSec})`);
+  for (const e of members()) e.deadTicks = 1;
+  run(sim, 2.5);
+  ok(members().length === 0 && world.camps[0].slots.every((s) => s.timer <= world.camps[0].clearedTicks), 'all dead: every timer capped');
+  run(sim, cleared - 4);
+  ok(members().length === 0, 'still empty before clearedRespawn');
+  run(sim, 6);
+  ok(members().length === 3, `whole camp back ~${cleared} s after it was cleared`);
+  // only some dead: normal timer
+  members()[0].deadTicks = 1;
+  run(sim, 2.5 + cleared + 5);
+  ok(members().length === 2, 'one dead (camp not cleared): waits the normal respawn time');
 }
 
 // 4. Snapshot round trip keeps camps (timers, slots) and is deterministic
