@@ -1,26 +1,111 @@
 {
-  "_doc": "Ganimet (6b). Düşmanlar uzuv düşürmez; köylerden yağmaladıkları materyalleri düşürür. drops[düşman id]: her satır ayrı zar (chance 0..1), tutarsa min..max adet tek yığın olarak yere düşer. inventoryCapacity: uzuv envanteri (craft edilen uzuvlar). pickup.maxOnGround: yerde aynı anda en çok bu kadar yığın (aşılırsa en eskisi en yakın golemin envanterine, yer yoksa kaybolur), collectRadius: toplama mesafesi, scatter: düşme saçılması.",
+  "_doc": "Ganimet (6b). Düşmanlar uzuv düşürmez; köylerden yağmaladıkları materyalleri düşürür. drops[düşman id]: her satır ayrı zar (chance 0..1), tutarsa min..max adet tek yığın olarak yere düşer. inventoryCapacity: uzuv envanteri (craft edilen uzuvlar). pickup.maxOnGround: yerde aynı anda en çok bu kadar yığın (aşılırsa en eskisi en yakın golemin envanterine, yer yoksa kaybolur), collectRadius: toplama mesafesi, scatter: düşme saçılması. gold (Aşama 16, ilk tahmin): her düşman ölümünde kesin Altın yığını, drops[düşman] = [min, max]; color + pickupScale: yerdeki Altın yığınının görünümü (aynı pickup modeli, renk/ölçek farkı, ek draw yok). Miktar ve saçılma düşman kimliğinden hash ile belirlenir (lootRng kullanılmaz: malzeme düşüşleri değişmez).",
   "inventoryCapacity": 24,
-  "pickup": { "maxOnGround": 24, "collectRadius": 1.3, "scatter": 0.8 },
+  "pickup": {
+    "maxOnGround": 24,
+    "collectRadius": 1.3,
+    "scatter": 0.8
+  },
   "drops": {
     "minion": [
-      { "material": "bone", "chance": 0.45, "min": 1, "max": 2 },
-      { "material": "wood", "chance": 0.3, "min": 1, "max": 2 }
+      {
+        "material": "bone",
+        "chance": 0.45,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "material": "wood",
+        "chance": 0.3,
+        "min": 1,
+        "max": 2
+      }
     ],
     "rogue": [
-      { "material": "leather", "chance": 0.45, "min": 1, "max": 2 },
-      { "material": "cloth", "chance": 0.3, "min": 1, "max": 1 },
-      { "material": "wood", "chance": 0.2, "min": 1, "max": 2 }
+      {
+        "material": "leather",
+        "chance": 0.45,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "material": "cloth",
+        "chance": 0.3,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "material": "wood",
+        "chance": 0.2,
+        "min": 1,
+        "max": 2
+      }
     ],
     "mage": [
-      { "material": "cloth", "chance": 0.5, "min": 1, "max": 2 },
-      { "material": "bone", "chance": 0.3, "min": 1, "max": 2 },
-      { "material": "iron", "chance": 0.1, "min": 1, "max": 1 }
+      {
+        "material": "cloth",
+        "chance": 0.5,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "material": "bone",
+        "chance": 0.3,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "material": "iron",
+        "chance": 0.1,
+        "min": 1,
+        "max": 1
+      }
     ],
     "warrior": [
-      { "material": "iron", "chance": 0.5, "min": 1, "max": 2 },
-      { "material": "stone", "chance": 0.45, "min": 1, "max": 3 },
-      { "material": "leather", "chance": 0.2, "min": 1, "max": 1 }
+      {
+        "material": "iron",
+        "chance": 0.5,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "material": "stone",
+        "chance": 0.45,
+        "min": 1,
+        "max": 3
+      },
+      {
+        "material": "leather",
+        "chance": 0.2,
+        "min": 1,
+        "max": 1
+      }
     ]
+  },
+  "gold": {
+    "color": "#ffd84a",
+    "pickupScale": [
+      0.9,
+      0.45,
+      0.9
+    ],
+    "drops": {
+      "minion": [
+        1,
+        2
+      ],
+      "rogue": [
+        2,
+        3
+      ],
+      "mage": [
+        3,
+        5
+      ],
+      "warrior": [
+        4,
+        6
+      ]
+    }
   }
 }

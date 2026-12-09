@@ -90,6 +90,9 @@ export interface CampMember {
   mode: 0 | 1 | 2;
   notice: number;
   leash: number;
+  /** Aşama 16 (village raiders): leash center (else the home spot). */
+  lx?: number;
+  lz?: number;
 }
 
 /**
@@ -145,6 +148,8 @@ export interface Entity {
   codex?: Codex;
   /** Carried materials: id -> amount (players only; at most MaterialDef.stack each). */
   materials?: Record<string, number>;
+  /** Gold (players only, Aşama 16; 0..economy.json goldCap). */
+  gold?: number;
   /** Gather under way (players, R5; sim/nodes.ts). */
   gather?: GatherState;
   /** Camp membership of an enemy (undefined = free enemy: always hunts the nearest golem). */

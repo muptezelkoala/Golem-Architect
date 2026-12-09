@@ -24,7 +24,7 @@ export function placeInteractables(defs: readonly InteractableDef[] = INTERACTAB
 
 /** NPCs as interactables (5e): "Konuş" prompt, action talk. */
 export const npcInteractables = (npcs: readonly NpcDef[] = NPCS): InteractableDef[] =>
-  npcs.map((n) => ({ id: `npc_${n.id}`, type: 'npc', village: n.village, x: n.x, z: n.z, range: n.range, action: 'talk' as const, label: 'Konuş', npc: n.id }));
+  npcs.map((n) => ({ id: `npc_${n.id}`, type: 'npc', village: n.village, x: n.x, z: n.z, range: n.range, action: 'talk' as const, label: 'Konuş', npc: n.id, ...(n.open === 'craft' ? { craft: true } : {}) }));
 
 export const PLACED = placeInteractables([...INTERACTABLES, ...npcInteractables()]);
 

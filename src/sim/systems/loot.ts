@@ -1,4 +1,4 @@
-import { LOOT, MATERIALS_BY_ID, TERRAIN } from '../data';
+import { ECONOMY, GOLD_ID, LOOT, MATERIALS_BY_ID, TERRAIN } from '../data';
 import type { Entity } from '../entity';
 import { quantize } from '../math';
 import { addMaterial } from '../inventory';
@@ -53,7 +53,7 @@ export function rollDrop(world: World, enemy: Entity): void {
  * cap the oldest goes to the nearest golem with room (else it is gone).
  */
 export function spawnPickup(world: World, material: string, count: number, x: number, z: number, src?: string): Pickup | null {
-  if (!MATERIALS_BY_ID.has(material) || count <= 0) return null;
+  if ((!MATERIALS_BY_ID.has(material) && material !== GOLD_ID) || count <= 0) return null;
   while (world.pickups.length >= LOOT.pickup.maxOnGround) evictOldest(world);
   const lim = world.walkHalf - 0.5;
   const px = quantize(Math.max(-lim, Math.min(lim, x)));
@@ -64,6 +64,24 @@ export function spawnPickup(world: World, material: string, count: number, x: nu
   return p;
 }
 
+/** Add gold up to economy.json goldCap (Aşama 16); returns the amount that fit. */
+export function addGold(e: Entity, n: number): number {
+  const have = e.gold ?? 0;
+  const add = Math.max(0, Math.min(Math.floor(n), ECONOMY.goldCap - have));
+  e.gold = have + add;
+  return add;
+}
+
+/** How much more of `id` (material or gold) golem `e` can carry. */
+function roomFor(e: Entity, id: string): number {
+  if (id === GOLD_ID) return ECONOMY.goldCap - (e.gold ?? 0);
+  const def = MATERIALS_BY_ID.get(id);
+  return def ? def.stack - (e.materials?.[id] ?? 0) : 0;
+}
+
+/** A golem takes `n` of a ground stack (material or gold); returns the amount that fit. */
+const collect = (e: Entity, id: string, n: number): number => (id === GOLD_ID ? addGold(e, n) : addMaterial((e.materials ??= {}), id, n));
+
 function evictOldest(world: World): void {
   const p = world.pickups.shift();
   if (!p) return;
@@ -71,15 +89,14 @@ function evictOldest(world: World): void {
   let bestD = Infinity;
   for (const e of world.entities.values()) {
     if (e.kind !== 'player' || !world.isAlive(e)) continue;
-    const def = MATERIALS_BY_ID.get(p.material)!;
-    if ((e.materials?.[p.material] ?? 0) >= def.stack) continue;
+    if (roomFor(e, p.material) <= 0) continue;
     const d = (e.pos.x - p.x) ** 2 + (e.pos.z - p.z) ** 2;
     if (d < bestD) {
       bestD = d;
       best = e;
     }
   }
-  const got = best ? addMaterial((best.materials ??= {}), p.material, p.count) : 0;
+  const got = best ? collect(best, p.material, p.count) : 0;
   if (best && got > 0) world.events.push({ type: 'pickup', id: best.id, pickupId: p.id, material: p.material, count: got, x: p.x, z: p.z, auto: true, ...(p.src ? { src: p.src } : {}) });
   else world.events.push({ type: 'pickupLost', pickupId: p.id });
 }
@@ -93,7 +110,7 @@ export function pickupSystem(world: World): void {
     for (let i = 0; i < world.pickups.length; i++) {
       const p = world.pickups[i];
       if ((e.pos.x - p.x) ** 2 + (e.pos.z - p.z) ** 2 > r2) continue;
-      const got = addMaterial((e.materials ??= {}), p.material, p.count);
+      const got = collect(e, p.material, p.count);
       if (got > 0) world.events.push({ type: 'pickup', id: e.id, pickupId: p.id, material: p.material, count: got, x: p.x, z: p.z, auto: false, ...(p.src ? { src: p.src } : {}) });
       if (got === p.count) {
         world.pickups.splice(i--, 1);

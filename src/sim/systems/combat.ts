@@ -7,6 +7,7 @@ import { combatBlockedAt, zoneAt } from '../interact';
 import type { World } from '../World';
 import { grantKillXp } from './xp';
 import { rollDrop } from './loot';
+import { dropGold } from '../economy';
 
 /** Player auto-targets the nearest enemy within this distance. */
 const AUTO_TARGET_RANGE = 7;
@@ -157,6 +158,7 @@ export function dealDamage(world: World, src: Entity, target: Entity, raw: numbe
     else if (target.kind === 'enemy' && src.team !== target.team) {
       grantKillXp(world, target);
       rollDrop(world, target);
+      dropGold(world, target);
     }
   }
 }

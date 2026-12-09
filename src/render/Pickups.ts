@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { LOOT, MATERIALS_BY_ID } from '../sim/data';
+import { LOOT, pickupLook } from '../sim/data';
 import type { Pickup } from '../sim/systems/loot';
 
 /**
@@ -44,7 +44,7 @@ export class Pickups {
     for (let i = 0; i < n; i++) {
       const pk = pickups[i];
       this.list.push(pk);
-      const m = MATERIALS_BY_ID.get(pk.material);
+      const m = pickupLook(pk.material);
       this.mesh.setColorAt(i, this.c.set(m?.color ?? '#ffffff'));
       const sc = m?.pickupScale ?? DEFAULT_SCALE;
       this.scales[i * 3] = sc[0];

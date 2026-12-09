@@ -1,5 +1,5 @@
 {
-  "_doc": "Köyler (5d). Her köy: merkez (world.json village ile aynı), güvenli bölge yarıçapı (düşman girmez, içerideki golemi hedef almaz), çıkış payı (bildirim tekrar etmesin), varsayılan durum (kayıtta yoksa). interactables: etkileşilebilir nesneler; x/z köy merkezine göre, range: golem merkezinden etkileşim menzili, action: Game'deki eylem (openCraft = oyun içi Atölye). İstasyonun görünümü village.json'daki aynı konumlu dekor (mevcut model). allowCombatInside: false ise golem bölge içindeyken saldırı/skill kullanamaz (5e). npcs (5e): id, ad, köy, köye göre konum, rot (derece, 0 = +z'ye bakar), dialog (dialogs.json id), range (Konuş menzili), visual (mevcut karakter modeli, statik pozda), radius (5f: golemin geçemediği daire; düşmanlar etkilenmez). R2/R3 (Aşama 15): state = köy durum makinesi invaded → cleared → repairing → repaired (defaultState kayıtta yoksa). invaded: raiders (bir kez oluşan köy kampı, points köye göre ev noktaları, yeniden doğma yok), güvenli bölge kapalı (allowCombatInside fiilen true), yangın, Atölye kapalı, Muhtar outside konumunda, ölünce outsideRespawn'da doğar. cleared: tüm yağmacılar ölünce; bölge açık, yangın extinguishSec içinde söner, köylüler evlerinden (buildings door) çıkıp spot noktasına yürür. repairing: Q2 ödülü; repair.totalSec oyun zamanında repair.stages aşama, her aşamada yalnız stage numarası o olan binalar (buildings.item = village.json items indeksi) harap modelden onarılmışa geçer; listede olmayan ögeler en yakın binanın aşamasıyla. Harap/onarılmış model eşlemesi village.json ruinOf / ruin alanında (bake). fires: binaya göre alev noktaları [dx, dy, dz] (render). villagers: köylüler (house = buildings indeksi, color, scale; spot: durduğu nokta), radius: golem çarpışma dairesi.",
+  "_doc": "Köyler (5d). Her köy: merkez (world.json village ile aynı), güvenli bölge yarıçapı (düşman girmez, içerideki golemi hedef almaz), çıkış payı (bildirim tekrar etmesin), varsayılan durum (kayıtta yoksa). interactables: etkileşilebilir nesneler; x/z köy merkezine göre, range: golem merkezinden etkileşim menzili, action: Game'deki eylem (openCraft = oyun içi Atölye). İstasyonun görünümü village.json'daki aynı konumlu dekor (mevcut model). allowCombatInside: false ise golem bölge içindeyken saldırı/skill kullanamaz (5e). NPC'ler Aşama 16'dan beri src/data/npcs.json'da. R2/R3 (Aşama 15): state = köy durum makinesi invaded → cleared → repairing → repaired (defaultState kayıtta yoksa). invaded: raiders (bir kez oluşan köy kampı, points köye göre ev noktaları, yeniden doğma yok), güvenli bölge kapalı (allowCombatInside fiilen true), yangın, Atölye kapalı, Muhtar outside konumunda, ölünce outsideRespawn'da doğar. cleared: tüm yağmacılar ölünce; bölge açık, yangın extinguishSec içinde söner, köylüler evlerinden (buildings door) çıkıp spot noktasına yürür. repairing: Q2 ödülü; repair.totalSec oyun zamanında repair.stages aşama, her aşamada yalnız stage numarası o olan binalar (buildings.item = village.json items indeksi) harap modelden onarılmışa geçer; listede olmayan ögeler en yakın binanın aşamasıyla. Harap/onarılmış model eşlemesi village.json ruinOf / ruin alanında (bake). fires: binaya göre alev noktaları [dx, dy, dz] (render). villagers: köylüler (house = buildings indeksi, color, scale; spot: durduğu nokta), radius: golem çarpışma dairesi. Aşama 16: villagers[].path: kapı ile spot arasındaki ara yol noktaları (köye göre; evlerden geçmez, test), yoksa düz çizgi. raiders.leashMargin: yağmacı tasması köy merkezinden safeRadius + leashMargin (ötesine kovalamaz, kampına döner).",
   "marker": {
     "_doc": "NPC üstü işaret (! görev verilebilir, ? teslim edilebilir; 5f, parametre 5g). sizePx: yazı boyutu (CSS px), outlinePx: koyu dış çizgi kalınlığı, heightAboveGround: işaretin dibi NPC ayağından bu kadar yukarıda (u), maxDistance: golem bu mesafeden (u) yakınsa gösterilir.",
     "sizePx": 66,
@@ -75,7 +75,8 @@
             -5,
             10
           ]
-        ]
+        ],
+        "leashMargin": 6
       },
       "buildings": [
         {
@@ -236,7 +237,13 @@
               10.5
             ],
             "color": "#e0b85c",
-            "scale": 0.88
+            "scale": 0.88,
+            "path": [
+              [
+                1.8,
+                8.3
+              ]
+            ]
           },
           {
             "house": 4,
@@ -254,7 +261,13 @@
               4.6
             ],
             "color": "#e08fa8",
-            "scale": 1.02
+            "scale": 1.02,
+            "path": [
+              [
+                7.6,
+                4.8
+              ]
+            ]
           }
         ]
       }
@@ -270,27 +283,6 @@
       "range": 3.2,
       "action": "openCraft",
       "label": "Atölye"
-    }
-  ],
-  "npcs": [
-    {
-      "id": "elder",
-      "name": "Köy Muhtarı",
-      "village": "start",
-      "x": -1.5,
-      "z": -2.5,
-      "rot": 40,
-      "dialog": "elder",
-      "range": 3,
-      "visual": "villager",
-      "radius": 0.45,
-      "color": "#c9a46a",
-      "scale": 1.08,
-      "outside": {
-        "x": -13.5,
-        "z": 13.5,
-        "rot": 135
-      }
     }
   ],
   "villagerLook": {

@@ -234,7 +234,7 @@ const ENTER = enterRadius(), EXIT = exitRadius();
 // 9. Save: camp state is not saved (short timers); version stays 6, v1-v6 open.
 {
   const s = makeSave({ level: 2, xp: 0, loadout: { ...DEFAULT_LOADOUT }, x: 0, z: 0 });
-  ok(SAVE_VERSION === 9 && !('camps' in s) && !('camps' in s.world) && !('nodes' in s.world), 'kayıt kamp ve düğüm tükenme durumu taşımaz (v9: köy durumu var, kamp yok)');
+  ok(SAVE_VERSION === 10 && !('camps' in s) && !('camps' in s.world) && !('nodes' in s.world), 'kayıt kamp ve düğüm tükenme durumu taşımaz (v10: köy durumu var, kamp yok)');
   for (const v of [1, 2, 3, 4, 5, 6]) {
     const raw: Record<string, unknown> = { ...JSON.parse(JSON.stringify(s)), version: v };
     if (v < 6) delete raw.codex;

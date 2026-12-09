@@ -1,14 +1,238 @@
 {
-  "_doc": "Golem skill'leri (Aşama 13 revizyonu, R7). Sıra = buton sırası (skill1..skill4). unlockLevel: bu seviyede açılır. kind: groundSlam (çevrede hasar + havaya kaldırma; yerdeki düşmana kesin kritik), dustField (golemi izleyen alan: aynı takım hasar çarpanı damageTaken, saniyede hasar + blindChance ile kör), headbutt (koni: hasar; havadaki düşmanı launch u ileri fırlatır, diğerlerini knockback iter), quake (vurulduğu yerde alan: saniyede hasar + downChance ile yere düşürme). cooldown/duration/airborne/blind/down saniye. damageMult: golemin saldırı hasarıyla çarpılır (alanlarda her saniyelik vuruş için). radius/range u, angle derece. ranks (R13 altyapısı): rank başına çarpanlar damage (hasar), area (yarıçap/menzil/fırlatma), cooldown (bekleme), duration (alan/durum süreleri); unlock: açılış koşulu (level; ileride usta NPC). legacyIds: eski kimlik -> yeni (kayıt / anlık görüntü migrasyonu, buton sırasına göre).",
-  "legacyIds": { "slam": "groundSlam", "runeField": "stoneDust", "stoneSkin": "headbutt", "coreBeam": "quake" },
+  "_doc": "Golem skill'leri (Aşama 13 revizyonu, R7). Sıra = buton sırası (skill1..skill4). unlockLevel: bu seviyede açılır. kind: groundSlam (çevrede hasar + havaya kaldırma; yerdeki düşmana kesin kritik), dustField (golemi izleyen alan: aynı takım hasar çarpanı damageTaken, saniyede hasar + blindChance ile kör), headbutt (koni: hasar; havadaki düşmanı launch u ileri fırlatır, diğerlerini knockback iter), quake (vurulduğu yerde alan: saniyede hasar + downChance ile yere düşürme). cooldown/duration/airborne/blind/down saniye. damageMult: golemin saldırı hasarıyla çarpılır (alanlarda her saniyelik vuruş için). radius/range u, angle derece. ranks (R13 altyapısı): rank başına çarpanlar damage (hasar), area (yarıçap/menzil/fırlatma), cooldown (bekleme), duration (alan/durum süreleri); unlock: açılış koşulu (level; ileride usta NPC). legacyIds: eski kimlik -> yeni (kayıt / anlık görüntü migrasyonu, buton sırasına göre). cost (R13, Aşama 16, ilk tahmin): o ranka yükseltmenin bedeli {gold, materials}; Usta NPC \"Yetenek Geliştir\" penceresinde ödenir; rank 1 bedelsiz. Şart: skill açık + golem seviyesi >= unlock.level.",
+  "legacyIds": {
+    "slam": "groundSlam",
+    "runeField": "stoneDust",
+    "stoneSkin": "headbutt",
+    "coreBeam": "quake"
+  },
   "skills": [
-    { "id": "groundSlam", "name": "Yer Vuruşu", "desc": "Yere vurur: çevredeki düşmanlara hasar verir ve onları havaya zıplatır. Yerde yatan düşmana kesin kritik vurur.", "icon": "slam", "kind": "groundSlam", "unlockLevel": 1, "cooldown": 7, "damageMult": 2.2, "radius": 4, "airborne": 0.8,
-      "ranks": [{ "damage": 1, "area": 1, "cooldown": 1, "duration": 1, "unlock": { "level": 1 } }, { "damage": 1.15, "area": 1.1, "cooldown": 0.92, "duration": 1.1, "unlock": { "level": 8 } }, { "damage": 1.3, "area": 1.2, "cooldown": 0.85, "duration": 1.2, "unlock": { "level": 16 } }] },
-    { "id": "stoneDust", "name": "Taş Tozu", "desc": "Golemin çevresinde taş tozu alanı: içinde golem %50 az hasar alır; alandaki düşmanlar her saniye hasar alır ve %25 ihtimalle kör olur.", "icon": "dust", "kind": "dustField", "unlockLevel": 5, "cooldown": 14, "damageMult": 0.4, "radius": 4.5, "duration": 5, "damageTaken": 0.5, "blind": 3, "blindChance": 0.25,
-      "ranks": [{ "damage": 1, "area": 1, "cooldown": 1, "duration": 1, "unlock": { "level": 5 } }, { "damage": 1.15, "area": 1.1, "cooldown": 0.92, "duration": 1.1, "unlock": { "level": 12 } }, { "damage": 1.3, "area": 1.2, "cooldown": 0.85, "duration": 1.2, "unlock": { "level": 18 } }] },
-    { "id": "headbutt", "name": "Kafa Darbesi", "desc": "Önündeki koniye sert kafa darbesi. Havaya zıplamış düşmanları ileri fırlatır, diğerlerini biraz geri iter.", "icon": "head", "kind": "headbutt", "unlockLevel": 10, "cooldown": 9, "damageMult": 3, "range": 5, "angle": 70, "launch": 6, "knockback": 0.8,
-      "ranks": [{ "damage": 1, "area": 1, "cooldown": 1, "duration": 1, "unlock": { "level": 10 } }, { "damage": 1.15, "area": 1.1, "cooldown": 0.92, "duration": 1.1, "unlock": { "level": 16 } }, { "damage": 1.3, "area": 1.2, "cooldown": 0.85, "duration": 1.2, "unlock": { "level": 20 } }] },
-    { "id": "quake", "name": "Deprem", "desc": "En güçlü skill: yeri sarsar. Alandaki düşmanlar süre boyunca her saniye hasar alır ve 1/3 ihtimalle yere düşer.", "icon": "quake", "kind": "quake", "unlockLevel": 15, "cooldown": 24, "damageMult": 1.2, "radius": 7, "duration": 4, "down": 1.5, "downChance": 0.3333,
-      "ranks": [{ "damage": 1, "area": 1, "cooldown": 1, "duration": 1, "unlock": { "level": 15 } }, { "damage": 1.15, "area": 1.1, "cooldown": 0.92, "duration": 1.1, "unlock": { "level": 20 } }, { "damage": 1.3, "area": 1.2, "cooldown": 0.85, "duration": 1.2, "unlock": { "level": 25 } }] }
+    {
+      "id": "groundSlam",
+      "name": "Yer Vuruşu",
+      "desc": "Yere vurur: çevredeki düşmanlara hasar verir ve onları havaya zıplatır. Yerde yatan düşmana kesin kritik vurur.",
+      "icon": "slam",
+      "kind": "groundSlam",
+      "unlockLevel": 1,
+      "cooldown": 7,
+      "damageMult": 2.2,
+      "radius": 4,
+      "airborne": 0.8,
+      "ranks": [
+        {
+          "damage": 1,
+          "area": 1,
+          "cooldown": 1,
+          "duration": 1,
+          "unlock": {
+            "level": 1
+          }
+        },
+        {
+          "damage": 1.15,
+          "area": 1.1,
+          "cooldown": 0.92,
+          "duration": 1.1,
+          "unlock": {
+            "level": 8
+          },
+          "cost": {
+            "gold": 150,
+            "materials": {
+              "stone": 10,
+              "wood": 10
+            }
+          }
+        },
+        {
+          "damage": 1.3,
+          "area": 1.2,
+          "cooldown": 0.85,
+          "duration": 1.2,
+          "unlock": {
+            "level": 16
+          },
+          "cost": {
+            "gold": 400,
+            "materials": {
+              "stone": 20,
+              "iron": 8
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "stoneDust",
+      "name": "Taş Tozu",
+      "desc": "Golemin çevresinde taş tozu alanı: içinde golem %50 az hasar alır; alandaki düşmanlar her saniye hasar alır ve %25 ihtimalle kör olur.",
+      "icon": "dust",
+      "kind": "dustField",
+      "unlockLevel": 5,
+      "cooldown": 14,
+      "damageMult": 0.4,
+      "radius": 4.5,
+      "duration": 5,
+      "damageTaken": 0.5,
+      "blind": 3,
+      "blindChance": 0.25,
+      "ranks": [
+        {
+          "damage": 1,
+          "area": 1,
+          "cooldown": 1,
+          "duration": 1,
+          "unlock": {
+            "level": 5
+          }
+        },
+        {
+          "damage": 1.15,
+          "area": 1.1,
+          "cooldown": 0.92,
+          "duration": 1.1,
+          "unlock": {
+            "level": 12
+          },
+          "cost": {
+            "gold": 200,
+            "materials": {
+              "stone": 12,
+              "cloth": 6
+            }
+          }
+        },
+        {
+          "damage": 1.3,
+          "area": 1.2,
+          "cooldown": 0.85,
+          "duration": 1.2,
+          "unlock": {
+            "level": 18
+          },
+          "cost": {
+            "gold": 500,
+            "materials": {
+              "stone": 24,
+              "cloth": 12
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "headbutt",
+      "name": "Kafa Darbesi",
+      "desc": "Önündeki koniye sert kafa darbesi. Havaya zıplamış düşmanları ileri fırlatır, diğerlerini biraz geri iter.",
+      "icon": "head",
+      "kind": "headbutt",
+      "unlockLevel": 10,
+      "cooldown": 9,
+      "damageMult": 3,
+      "range": 5,
+      "angle": 70,
+      "launch": 6,
+      "knockback": 0.8,
+      "ranks": [
+        {
+          "damage": 1,
+          "area": 1,
+          "cooldown": 1,
+          "duration": 1,
+          "unlock": {
+            "level": 10
+          }
+        },
+        {
+          "damage": 1.15,
+          "area": 1.1,
+          "cooldown": 0.92,
+          "duration": 1.1,
+          "unlock": {
+            "level": 16
+          },
+          "cost": {
+            "gold": 300,
+            "materials": {
+              "bone": 10,
+              "iron": 6
+            }
+          }
+        },
+        {
+          "damage": 1.3,
+          "area": 1.2,
+          "cooldown": 0.85,
+          "duration": 1.2,
+          "unlock": {
+            "level": 20
+          },
+          "cost": {
+            "gold": 650,
+            "materials": {
+              "bone": 20,
+              "iron": 12
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "quake",
+      "name": "Deprem",
+      "desc": "En güçlü skill: yeri sarsar. Alandaki düşmanlar süre boyunca her saniye hasar alır ve 1/3 ihtimalle yere düşer.",
+      "icon": "quake",
+      "kind": "quake",
+      "unlockLevel": 15,
+      "cooldown": 24,
+      "damageMult": 1.2,
+      "radius": 7,
+      "duration": 4,
+      "down": 1.5,
+      "downChance": 0.3333,
+      "ranks": [
+        {
+          "damage": 1,
+          "area": 1,
+          "cooldown": 1,
+          "duration": 1,
+          "unlock": {
+            "level": 15
+          }
+        },
+        {
+          "damage": 1.15,
+          "area": 1.1,
+          "cooldown": 0.92,
+          "duration": 1.1,
+          "unlock": {
+            "level": 20
+          },
+          "cost": {
+            "gold": 450,
+            "materials": {
+              "stone": 20,
+              "iron": 10
+            }
+          }
+        },
+        {
+          "damage": 1.3,
+          "area": 1.2,
+          "cooldown": 0.85,
+          "duration": 1.2,
+          "unlock": {
+            "level": 25
+          },
+          "cost": {
+            "gold": 900,
+            "materials": {
+              "stone": 40,
+              "iron": 20
+            }
+          }
+        }
+      ]
+    }
   ]
 }

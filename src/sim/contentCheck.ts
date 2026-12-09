@@ -69,6 +69,8 @@ export function checkDialogs(dialogs: readonly DialogDef[] = DIALOGS, quests: re
     const id = 'startQuest' in a ? a.startQuest : 'completeQuest' in a ? a.completeQuest : 'deliver' in a ? a.deliver : undefined;
     if (id !== undefined) {
       if (!qids.has(id)) err.push(`${where}: unknown quest '${id}'`);
+    } else if ('open' in a) {
+      if (!['craft', 'trade', 'master'].includes(a.open)) err.push(`${where}: unknown window '${a.open}'`);
     } else if (!('setFlag' in a) || !a.setFlag) err.push(`${where}: unknown action ${JSON.stringify(a)}`);
   };
   for (const d of dialogs) {
@@ -93,6 +95,8 @@ export function checkDialogs(dialogs: readonly DialogDef[] = DIALOGS, quests: re
   for (const n of npcs) {
     if (!dids.has(n.dialog)) err.push(`npc ${n.id}: unknown dialog '${n.dialog}'`);
     if (!VILLAGES_BY_ID.has(n.village)) err.push(`npc ${n.id}: unknown village '${n.village}'`);
+    if (n.unlock && !VILLAGE_PROGRESS.includes(n.unlock.state)) err.push(`npc ${n.id}: bad unlock state '${n.unlock.state}'`);
+    if (n.from && !VILLAGES_BY_ID.get(n.village)?.buildings?.[n.from.house]) err.push(`npc ${n.id}: unknown house ${n.from.house}`);
   }
   return err;
 }

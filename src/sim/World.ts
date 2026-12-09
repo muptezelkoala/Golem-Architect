@@ -19,12 +19,13 @@ import { StaticGrid } from './collision';
 import { craft } from './craft';
 import { nearestInteractable, type Blocker, type PlacedInteractable, type SafeZone } from './interact';
 import { applyDialogAction, questSystem } from './quests';
+import { npcInReach, rankUp, sanitizeGold, trade, type ShopState } from './economy';
 import { codexSystem } from './codex';
 import { cancelGather, NODES, nodeSystem, startGather, type NodeDef, type NodeState } from './nodes';
 import type { StaticColliders } from '../world/colliders';
 
 export interface WorldSnapshot {
-  version: 7 | 8 | 9 | 10 | 11 | 12 | 13;
+  version: 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14;
   halfSize: number;
   walkHalf?: number;
   tick: number;
@@ -42,6 +43,8 @@ export interface WorldSnapshot {
   nodeRngState?: number;
   /** v13 (Aşama 15): village state machine. */
   villages?: VillageSim[];
+  /** v14 (Aşama 16): trader stocks (not in the save). */
+  shops?: Record<string, ShopState>;
 }
 
 /** One enemy position of a camp: which enemy, where, who lives there now, when it refills. */
@@ -71,6 +74,8 @@ export interface CampState {
   clearedTicks: number;
   /** Aşama 15 (village raiders): spawned once, emptied slots never refill. */
   once?: boolean;
+  /** Aşama 16: leash measured from the camp center (x, z). */
+  leashCenter?: boolean;
   slots: CampSlot[];
 }
 
@@ -156,6 +161,8 @@ export class World {
   nodeState: NodeState[] = [];
   /** Village state machine (Aşama 15, sim/village.ts). Part of snapshots. Empty = no village logic (tests, stress). */
   villages: VillageSim[] = [];
+  /** Trader stocks (Aşama 16, sim/economy.ts): npc id -> stock + refill tick. Part of snapshots, not of the save. */
+  shops: Record<string, ShopState> = {};
 
   constructor(seed = 1) {
     this.rng = new Rng(seed);
@@ -212,7 +219,7 @@ export class World {
   }
 
   /** Golem with the stats of its limbs plus its level bonus (computeStats(loadout, level)). */
-  spawnPlayer(loadout: Loadout, x = 0, z = 0, ownerId = 0, progress: { level: number; xp: number } = { level: 1, xp: 0 }, inventory: readonly string[] = [], materials: Readonly<Record<string, number>> = {}, skillRanks: Readonly<Record<string, number>> = {}): Entity {
+  spawnPlayer(loadout: Loadout, x = 0, z = 0, ownerId = 0, progress: { level: number; xp: number } = { level: 1, xp: 0 }, inventory: readonly string[] = [], materials: Readonly<Record<string, number>> = {}, skillRanks: Readonly<Record<string, number>> = {}, gold = 0): Entity {
     const level = Math.max(1, Math.min(MAX_LEVEL, Math.floor(progress.level)));
     const e = this.base('player', 0, 'golem', x, z);
     e.ownerId = ownerId;
@@ -227,6 +234,7 @@ export class World {
     e.xp = Math.max(0, Math.floor(progress.xp));
     e.inventory = [...inventory];
     e.materials = { ...materials };
+    e.gold = sanitizeGold(gold);
     this.entities.set(e.id, e);
     return e;
   }
@@ -306,6 +314,7 @@ export class World {
         slots,
       };
       if (def.once) camp.once = true;
+      if (def.leashCenter) camp.leashCenter = true;
       prepare?.(camp);
       this.camps.push(camp);
     }
@@ -324,6 +333,7 @@ export class World {
       mode: CAMP_IDLE,
       notice: camp.notice ?? ENEMIES[slot.enemy].notice ?? CAMPS.defaults.notice,
       leash: camp.leash,
+      ...(camp.leashCenter ? { lx: camp.x, lz: camp.z } : {}),
     };
     if (instant) {
       e.spawnTicks = 0;
@@ -491,9 +501,16 @@ export class World {
         applyDialogAction(this, e, c.npc, c.action);
         break;
       }
+      case 'Trade':
+        if (e.kind === 'player' && npcInReach(this, e, c.npc, 'trade')) trade(this, e, c.npc, c.material, c.count, c.buy);
+        break;
+      case 'RankUp':
+        if (e.kind === 'player' && npcInReach(this, e, c.npc, 'master')) rankUp(this, e, c.skill);
+        break;
       case 'Craft': {
         // Only at a craft station (village workshop, 5d); same rules as the craft screen (sim/craft.ts).
-        const st = e.kind === 'player' ? nearestInteractable(e.pos.x, e.pos.z, this.interactables, 'craftStation') : null;
+        // Aşama 16: the smith NPC (interactable with `craft`) is a workshop too.
+        const st = e.kind === 'player' ? nearestInteractable(e.pos.x, e.pos.z, this.interactables.filter((i) => i.type === 'craftStation' || i.craft)) : null;
         if (!st) {
           this.events.push({ type: 'crafted', id: e.id, limb: c.limbId, result: 'noStation' });
           break;
@@ -512,7 +529,7 @@ export class World {
 
   serialize(): WorldSnapshot {
     return {
-      version: 13, // v13 (Aşama 15): villages; v12 (Aşama 14): gathering nodes; v11 (Aşama 13): R7 skills (new ids, statuses, zones); v10: camps keep abstract slots
+      version: 14, // v14 (Aşama 16): shops; v13 (Aşama 15): villages; v12 (Aşama 14): gathering nodes; v11 (Aşama 13): R7 skills (new ids, statuses, zones); v10: camps keep abstract slots
       halfSize: this.halfSize,
       walkHalf: this.walkLimit,
       tick: this.tick,
@@ -526,6 +543,7 @@ export class World {
       nodeState: structuredClone(this.nodeState),
       nodeRngState: this.nodeRng.state,
       villages: structuredClone(this.villages),
+      shops: structuredClone(this.shops),
     };
   }
 
@@ -561,6 +579,7 @@ export class World {
     if (typeof s.nodeRngState === 'number') w.nodeRng.state = s.nodeRngState;
     // v12 and older: no villages (the game calls spawnVillages on a new run; zones / NPC places: syncVillages).
     w.villages = structuredClone(s.villages ?? []);
+    w.shops = structuredClone(s.shops ?? {});
     for (const c of w.camps) {
       // v9 and older: sleeping members kept as entities (`asleep`, `sleptAt`) -> abstract slots.
       const old = c as CampState & { asleep?: Entity[]; sleptAt?: number };

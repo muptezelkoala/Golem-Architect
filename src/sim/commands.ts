@@ -19,6 +19,10 @@ export type Command =
   | { type: 'Dialog'; entityId: EntityId; npc: string; action: DialogAction }
   /** Gather node `node` (index in world.nodes; R5): in reach, ready, room in the stack. */
   | { type: 'Gather'; entityId: EntityId; node: number }
+  /** Aşama 16: buy / sell `count` of `material` with trader NPC `npc` (in reach). */
+  | { type: 'Trade'; entityId: EntityId; npc: string; material: string; count: number; buy: boolean }
+  /** Aşama 16 (R13): upgrade `skill` one rank at master NPC `npc` (in reach). */
+  | { type: 'RankUp'; entityId: EntityId; npc: string; skill: string }
   /** Bring a dead player back at a location (full health). */
   | { type: 'Respawn'; entityId: EntityId; x: number; z: number };
 

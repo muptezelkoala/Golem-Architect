@@ -14,7 +14,7 @@ import type { World } from '../sim/World';
 import { EntityViews } from './EntityViews';
 import { Environment, THEMES } from './Environment';
 import type { WorldLayout } from '../world/layout';
-import { MATERIALS_BY_ID, TERRAIN, WORLD } from '../sim/data';
+import { GOLD_ID, LOOT, MATERIALS_BY_ID, pickupLook, TERRAIN, WORLD } from '../sim/data';
 import { groundY } from './ground';
 import { DamageNumbers } from './fx/DamageNumbers';
 import { ParticlePool } from './fx/Particles';
@@ -407,7 +407,7 @@ export class GameRenderer {
           break;
         case 'pickup':
           if (ev.id === playerId) {
-            const m = MATERIALS_BY_ID.get(ev.material);
+            const m = pickupLook(ev.material);
             const e = world.get(ev.id);
             if (e && m) this.numbers.show(e.pos.x, e.y + 3.6, e.pos.z, `+${ev.count} ${m.name}`, 'loot', '', m.color);
             if (!ev.auto) fx.add.burst(fx.level > 0 ? 8 : 4, { x: ev.x, y: gy + 0.6, z: ev.z, speed: 2, up: 2, life: 0.45, size: 0.18, color: materialHex(ev.material), gravity: 0, spread: 0.3 });
@@ -675,6 +675,7 @@ export interface ResizeRecord {
 
 /** Material color (materials.json "#rrggbb") as a number, for particle bursts. */
 const MATERIAL_HEX = new Map([...MATERIALS_BY_ID].map(([id, m]) => [id, parseInt(m.color.slice(1), 16)]));
+MATERIAL_HEX.set(GOLD_ID, parseInt((LOOT.gold?.color ?? '#ffd84a').slice(1), 16));
 function materialHex(id: string): number {
   return MATERIAL_HEX.get(id) ?? 0xffffff;
 }

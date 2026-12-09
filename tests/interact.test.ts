@@ -32,8 +32,8 @@ const station = PLACED.find((p) => p.type === 'craftStation')!;
 // 1. Interaction range.
 {
   const r = station.range;
-  ok(nearestInteractable(station.wx + r - 0.01, station.wz) === station, 'just inside the range: prompt');
-  ok(nearestInteractable(station.wx + r + 0.01, station.wz) === null, 'just outside: no prompt');
+  ok(nearestInteractable(station.wx + r - 0.01, station.wz, PLACED, 'craftStation') === station, 'just inside the range: prompt');
+  ok(nearestInteractable(station.wx + r + 0.01, station.wz, PLACED, 'craftStation') === null, 'just outside: no prompt');
   ok(nearestInteractable(V.x + 40, V.z) === null, 'far away: nothing');
   ok(nearestInteractable(station.wx, station.wz, PLACED, 'other') === null, 'type filter');
 }

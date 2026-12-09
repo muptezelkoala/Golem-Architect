@@ -9,7 +9,7 @@ import { observedSources, type Codex } from '../sim/codex';
 import { ENEMIES, MATERIALS, MATERIALS_BY_ID, SKILLS, skillRank } from '../sim/data';
 import { limbCard, SLOT_NAMES, SLOT_SHORT, STAT_LABELS } from './limbCard';
 
-export type Screen = 'loading' | 'main' | 'golem' | 'settings' | 'screeninfo' | 'pause' | 'report' | 'station' | 'dialog' | 'quests' | 'map' | 'codex' | 'skills' | 'book' | 'none';
+export type Screen = 'loading' | 'main' | 'golem' | 'settings' | 'screeninfo' | 'pause' | 'report' | 'station' | 'dialog' | 'quests' | 'map' | 'codex' | 'skills' | 'book' | 'trade' | 'master' | 'intro' | 'none';
 
 export interface MenuCallbacks {
   onPlay(): void;
@@ -49,6 +49,10 @@ export interface MenuCallbacks {
   /** Trees / rocks for the map image (baked layout; null until loaded). */
   mapDecor(): MapDecor | null;
   onScreen(s: Screen): void;
+  /** Settings: show the opening story again (Aşama 16). */
+  onReplayIntro?(): void;
+  /** Carried gold (Aşama 16; inventory). */
+  gold?(): number;
 }
 
 /**
@@ -139,6 +143,24 @@ export class Menus {
           </div>
         </div>
 
+        <div class="screen side" data-screen="trade">
+          <div class="side-panel wide">
+            <div class="head"><button class="icon-btn" data-act="vw-close">‹</button><h2 class="vw-title">Ticaret</h2></div>
+            <div class="trade-body"></div>
+          </div>
+        </div>
+
+        <div class="screen side" data-screen="master">
+          <div class="side-panel wide">
+            <div class="head"><button class="icon-btn" data-act="vw-close">‹</button><h2 class="vw-title">Yetenek Geliştir</h2></div>
+            <div class="master-body"></div>
+          </div>
+        </div>
+
+        <div class="screen center" data-screen="intro">
+          <div class="panel intro-box"></div>
+        </div>
+
         <div class="screen center" data-screen="quests">
           <div class="panel quests-panel">
             <div class="head"><button class="icon-btn" data-act="back">‹</button><h2>Görevler</h2></div>
@@ -166,6 +188,7 @@ export class Menus {
             <label class="row"><input type="checkbox" id="chk-stats"> FPS / performans göstergesi</label>
             <label class="row"><input type="checkbox" id="chk-fps30"> 30 FPS sınırı (zayıf cihazlar, daha az ısınma)</label>
             <label class="row"><input type="checkbox" id="chk-dynres"> Dinamik çözünürlük (FPS düşünce çözünürlüğü azaltır)</label>
+            <button class="big alt" data-act="intro-replay">Girişi yeniden izle</button>
             <button class="big alt" data-act="screen-info">Ekran bilgisi</button>
             <h3>Benchmark (60 sn)</h3>
             <div class="seg" id="bench-reps">
@@ -321,6 +344,7 @@ export class Menus {
     });
     on('back', () => this.goBack());
     on('edit-ui', () => cb.onEditLayout());
+    on('intro-replay', () => cb.onReplayIntro?.());
     on('resume', () => cb.onResume());
     on('main', () => cb.onMainMenu());
     on('stress', () => cb.onStress());
@@ -561,7 +585,8 @@ export class Menus {
       ? 'Takılı uzuvlar, materyaller (taşınan / yığın sınırı) ve uzuv envanteri. Uzuv takmak ana menüdeki Golem ekranında.'
       : 'Takılı uzuvlar. Bir slota dokun: envanteri o slota göre süz. Bir uzva dokun: stat farkını gör, "Tak".';
     // Sources only as observed by the player (codex), never from the data.
-    g.querySelector('.mat-list')!.innerHTML = materialChips(this.materials, (id) => observedSources(this.cb.codexData(), id));
+    const gold = this.cb.gold?.() ?? 0;
+    g.querySelector('.mat-list')!.innerHTML = `<span class="mat-chip gold-chip"><i style="background:#ffd84a"></i>Altın<small>${gold.toLocaleString('tr-TR')}</small></span>` + materialChips(this.materials, (id) => observedSources(this.cb.codexData(), id));
     if (this.invSel >= inv.length) this.invSel = -1;
     const wrap = g.querySelector('.slots')!;
     wrap.innerHTML = SLOTS.map((slot) =>

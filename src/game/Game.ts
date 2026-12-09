@@ -34,6 +34,9 @@ import { LootLog } from '../ui/LootLog';
 import { spawnPickup } from '../sim/systems/loot';
 import { missingLines, questTargetCamp } from '../sim/hints';
 import { Menus, type Screen } from '../ui/Menus';
+import { RANK_WHY, TRADE_WHY, VillageWindows, type MasterView, type TradeView } from '../ui/VillageWindows';
+import { buyPrice, nextRank, rankUpCheck, restockIn, sellPrice, shopOf, TRADE_MATERIALS } from '../sim/economy';
+import { INTRO, NPC_ROLES, type NpcOpen } from '../sim/data';
 import { GameLoop } from './GameLoop';
 import { ChunkManager, loadLayout } from '../render/chunks/ChunkManager';
 import { villageChunkKeys, villageMix, type WorldLayout } from '../world/layout';
@@ -98,8 +101,18 @@ export class Game {
   private readonly inventory: string[] = devLoot(this.save ? [...this.save.golem.inventory] : loadInventory());
   /** Carried materials (craft inputs). Shared with the craft screen; the run's golem carries a copy. */
   private readonly materials: Materials = devMats(this.save ? { ...this.save.golem.materials } : loadMaterials());
-  /** Skill ranks (R13 groundwork, save v7; no UI to raise them yet). */
+  /** Skill ranks (R13, save v7; raised at the master NPC, Aşama 16). */
   private skillRanks: Record<string, number> = this.save ? { ...this.save.golem.skillRanks } : {};
+  /** Gold (Aşama 16, save v10); the run's golem carries it (sim). */
+  private gold = this.save?.golem.gold ?? 0;
+  /** Opening story seen (save v10; no save yet = a new game: not seen). */
+  private introSeen = this.save ? this.save.introSeen : false;
+  /** Trade / master window (Aşama 16): the NPC it belongs to. */
+  private windowNpc: string | null = null;
+  private windows!: VillageWindows;
+  private roleEl: HTMLElement | null = null;
+  private roleShown = '';
+  private readonly rolePt = { x: 0, y: 0 };
   /** Golem level and XP, carried into the next run; saved on entering the village. */
   private readonly progress = devProgress(this.save);
   /** Village the golem is in (autosave + notice on entry), null outside. */
@@ -187,7 +200,9 @@ export class Game {
     // FPS HUD (v6): the save's value wins over the local setting (older saves: off).
     if (this.save) this.settings.showStats = this.save.settings.showFps;
     this.menus = new Menus(root, this.settings, this.loadout, this.inventory, this.materials, {
-      onPlay: () => this.startWorld(),
+      onPlay: () => (this.introSeen ? this.startWorld() : this.showIntro(true)),
+      onReplayIntro: () => this.showIntro(false),
+      gold: () => this.runGolem()?.gold ?? this.gold,
       onResume: () => this.resume(),
       onMainMenu: () => this.toMainMenu(),
       onStress: () => this.startStress(),
@@ -226,7 +241,7 @@ export class Game {
         if (this.playerId !== null) this.dispatch({ type: 'Craft', entityId: this.playerId, limbId: id });
         this.persistGolem();
       },
-      onStationClose: () => this.resume(),
+      onStationClose: () => this.closeWindow(),
       onDialogChoice: (i) => (i < 0 ? this.closeDialog() : this.dialogChoice(i)),
       onDialogClose: () => this.closeDialog(),
       questData: () => {
@@ -246,6 +261,158 @@ export class Game {
       mapDecor: () => (this.mapDecorCache ??= this.baseLayout ? decorFromLayout(this.baseLayout) : null),
       onScreen: (s) => this.onScreen(s),
     });
+    this.windows = new VillageWindows(root.querySelector<HTMLElement>('#menus')!, {
+      tradeData: () => this.tradeData(),
+      onTrade: (m, n, buy) => this.windowCommand({ type: 'Trade', entityId: this.playerId ?? 0, npc: this.windowNpc ?? '', material: m, count: n, buy }, TRADE_WHY),
+      masterData: () => this.masterData(),
+      onRankUp: (skill) => this.windowCommand({ type: 'RankUp', entityId: this.playerId ?? 0, npc: this.windowNpc ?? '', skill }, RANK_WHY),
+      onClose: () => this.closeWindow(),
+      onIntroDone: () => this.introDone(),
+    });
+  }
+
+  /** Opening story (R11): before the first run of a new game (`thenPlay`), or from Settings. */
+  private introThenPlay = false;
+  private introFrom: Screen = 'main';
+  private showIntro(thenPlay: boolean): void {
+    this.introThenPlay = thenPlay;
+    this.introFrom = this.menus.current;
+    this.windows.openIntro(INTRO.pages);
+    this.menus.show('intro', true);
+  }
+
+  private introDone(): void {
+    this.introSeen = true;
+    if (this.save && !this.save.introSeen) {
+      this.save = { ...this.save, introSeen: true };
+      writeSave(this.save);
+    }
+    if (this.introThenPlay) this.startWorld();
+    else this.menus.show(this.introFrom, true);
+  }
+
+  /** A dialog choice with `open` (Aşama 16): the smith's workshop, the trader's or the master's window (the run stays paused). */
+  private openWindow(kind: NpcOpen, npc: NpcDef): void {
+    this.dialog = null;
+    this.windowNpc = npc.id;
+    const v = VILLAGES_BY_ID.get(npc.village)?.name ?? '';
+    if (kind === 'craft') return this.menus.openStation(`${NPC_ROLES.smith?.label ?? 'Atölye'} · Üret`, `${npc.name} · ${v} · oyun duraklatıldı`);
+    if (kind === 'trade') this.windows.openTrade();
+    else this.windows.renderMaster();
+    this.menus.show(kind);
+  }
+
+  private closeWindow(): void {
+    this.windowNpc = null;
+    this.saveNow();
+    this.resume();
+  }
+
+  /** Trade / rank-up command now (the run is paused: no tick passes), mirrors the golem; returns a refusal text or ''. */
+  private windowCommand(cmd: Command, why: Record<string, string>): string {
+    const w = this.sim?.world;
+    if (!w || this.playerId === null || !this.windowNpc) return '';
+    const evs = w.applyNow(cmd);
+    for (const ev of evs) this.onSimEvent(ev);
+    const p = w.get(this.playerId);
+    if (p) this.mirrorGolem(p);
+    const r = evs.find((e) => e.type === 'trade' || e.type === 'rankUp');
+    if (r?.type === 'trade') return '';
+    if (r?.type === 'rankUp') return r.result === 'ok' ? `${SKILLS_BY_ID.get(r.skill)?.name ?? r.skill}: Rank ${r.rank}` : why[r.result] ?? r.result;
+    // Refused trades leave no event: say why from the same rules.
+    if (cmd.type === 'Trade' && p) return why[this.tradeWhy(p, cmd)] ?? '';
+    return '';
+  }
+
+  private tradeWhy(p: Entity, c: Extract<Command, { type: 'Trade' }>): string {
+    const have = p.materials?.[c.material] ?? 0, gold = p.gold ?? 0, w = this.sim!.world;
+    if (c.buy) {
+      if ((shopOf(w, c.npc).stock[c.material] ?? 0) < c.count) return 'stock';
+      if (gold < buyPrice(c.material) * c.count) return 'gold';
+      return 'full';
+    }
+    if (have < c.count) return 'materials';
+    return 'goldCap';
+  }
+
+  private tradeData(): TradeView | null {
+    const w = this.sim?.world, p = this.runGolem();
+    if (!w || !p || !this.windowNpc) return null;
+    const shop = shopOf(w, this.windowNpc);
+    return {
+      gold: p.gold ?? 0,
+      restockSec: restockIn(w, this.windowNpc),
+      rows: TRADE_MATERIALS().map((id) => {
+        const m = MATERIALS_BY_ID.get(id)!;
+        return { id, name: m.name, color: m.color, have: p.materials?.[id] ?? 0, stack: m.stack, stock: shop.stock[id] ?? 0, buy: buyPrice(id), sell: sellPrice(id) };
+      }),
+    };
+  }
+
+  private masterData(): MasterView | null {
+    const p = this.runGolem();
+    if (!p) return null;
+    return {
+      gold: p.gold ?? 0,
+      level: p.level,
+      skills: SKILLS.map((s) => {
+        const nx = nextRank(p, s.id);
+        const why = rankUpCheck(p, s.id);
+        return {
+          id: s.id,
+          name: s.name,
+          rank: p.skillRanks?.[s.id] ?? 1,
+          max: s.ranks.length,
+          unlocked: p.level >= s.unlockLevel,
+          unlockLevel: s.unlockLevel,
+          next: nx && { rank: nx.rank, level: nx.level, gold: nx.gold, mats: Object.entries(nx.materials).map(([id, n]) => ({ name: MATERIALS_BY_ID.get(id)?.name ?? id, color: MATERIALS_BY_ID.get(id)?.color ?? '#fff', have: p.materials?.[id] ?? 0, need: n })) },
+          why: why === 'ok' || why === 'max' ? '' : why === 'locked' ? `Kilitli · Seviye ${s.unlockLevel}` : RANK_WHY[why] ?? why,
+        };
+      }),
+    };
+  }
+
+  /** Kept copies (materials, gold, ranks) follow the run golem (sim). */
+  private mirrorGolem(p: Entity): void {
+    const pm = p.materials;
+    if (pm) {
+      for (const id in pm) if (this.materials[id] !== pm[id]) this.materials[id] = pm[id];
+      for (const id in this.materials) if (!(id in pm)) delete this.materials[id];
+    }
+    this.gold = p.gold ?? 0;
+    if (p.skillRanks) this.skillRanks = { ...p.skillRanks };
+  }
+
+  /** Role label (Aşama 16): one DOM tag over the nearest present NPC within reach of a few units. */
+  private updateRoleLabel(px: number, pz: number): void {
+    const el = (this.roleEl ??= (() => {
+      const d = document.createElement('div');
+      d.className = 'npc-role';
+      d.hidden = true;
+      this.hud.root.appendChild(d);
+      return d;
+    })());
+    let best: PlacedInteractable | null = null, bd = 7 * 7;
+    if (this.mode === 'playing')
+      for (const it of this.sim?.world.interactables ?? []) {
+        if (!it.npc) continue;
+        const d2 = (it.wx - px) ** 2 + (it.wz - pz) ** 2;
+        if (d2 < bd) (bd = d2), (best = it);
+      }
+    const n = best?.npc ? NPCS_BY_ID.get(best.npc) : undefined;
+    if (!best || !n || !this.renderer.screenOf(best.wx, TERRAIN.heightAt(best.wx, best.wz) + 2.05, best.wz, this.rolePt)) {
+      if (!el.hidden) el.hidden = true;
+      return;
+    }
+    const role = n.role ? NPC_ROLES[n.role] : undefined;
+    const text = role ? `${role.glyph} ${role.label}` : n.name;
+    if (text !== this.roleShown) {
+      this.roleShown = text;
+      el.textContent = text;
+      el.style.setProperty('--role', role?.color ?? '#fff');
+    }
+    el.hidden = false;
+    el.style.transform = `translate(${this.rolePt.x}px, ${this.rolePt.y}px) translate(-50%, -100%)`;
   }
 
   async init(): Promise<void> {
@@ -440,7 +607,7 @@ export class Game {
       world.halfSize = WORLD.halfSize;
       world.walkHalf = WORLD.walkHalf ?? WORLD.halfSize;
       const at = this.startPos(world.walkHalf);
-      const p = world.spawnPlayer(this.loadout, at.x, at.z, 0, this.progress, this.inventory, this.materials, this.skillRanks);
+      const p = world.spawnPlayer(this.loadout, at.x, at.z, 0, this.progress, this.inventory, this.materials, this.skillRanks, this.gold);
       this.inVillage = villageAt(null, p.pos.x, p.pos.z, VILLAGES); // starting inside is not an "entry"
       world.safeZones = safeZonesOf(VILLAGES);
       world.npcBlockers = npcBlockers();
@@ -627,9 +794,11 @@ export class Game {
   /** The save for the golem as it stands (quest log + codex copied from the run golem, settings). */
   private makeSaveOf(p: Entity): SaveData {
     if (this.sim?.world.villages.length && !this.stress) this.villageSaves = saveVillages(this.sim.world);
-    return makeSave({ level: p.level, xp: p.xp ?? 0, loadout: this.loadout, inventory: this.inventory, materials: p.materials ?? this.materials, x: p.pos.x, z: p.pos.z, skillRanks: p.skillRanks ?? this.skillRanks }, this.villageSaves, new Date(), this.syncQuestLog(p), {
+    if (!this.stress) this.mirrorGolem(p);
+    return makeSave({ level: p.level, xp: p.xp ?? 0, loadout: this.loadout, inventory: this.inventory, materials: p.materials ?? this.materials, x: p.pos.x, z: p.pos.z, skillRanks: p.skillRanks ?? this.skillRanks, gold: p.gold ?? this.gold }, this.villageSaves, new Date(), this.syncQuestLog(p), {
       settings: { showFps: this.settings.showStats },
       codex: this.syncCodex(p),
+      introSeen: this.introSeen,
     });
   }
 
@@ -761,12 +930,15 @@ export class Game {
     const d = dl ? DIALOGS_BY_ID.get(dl.npc.dialog) : undefined;
     const c = d?.nodes[dl!.node]?.choices?.[i];
     if (!dl || !c || !this.sim || this.playerId === null) return this.closeDialog();
+    const open = c.actions?.find((a): a is { open: NpcOpen } => 'open' in a);
     for (const action of c.actions ?? []) {
+      if ('open' in action) continue; // a window, not a sim action
       const evs = this.sim.world.applyNow({ type: 'Dialog', entityId: this.playerId, npc: dl.npc.id, action });
       this.renderer.handleEvents(evs, this.sim.world, this.playerId);
       for (const ev of evs) this.onSimEvent(ev);
     }
-    if (c.actions?.length) this.saveNow();
+    if (c.actions?.some((a) => !('open' in a))) this.saveNow();
+    if (open) return this.openWindow(open.open, dl.npc);
     if (c.goto === null) return this.closeDialog();
     dl.node = c.goto;
     this.showDialogNode();
@@ -786,7 +958,12 @@ export class Game {
       if (ev.what === 'start') this.hud.showBanner('Yeni görev', q.name);
       else if (ev.what === 'ready') this.hud.showBanner('Görev hazır', `${q.name} · ${q.turnIn ? `${NPCS_BY_ID.get(q.turnIn)?.name ?? ''} ile konuş` : ''}`);
       else if (ev.what === 'done') this.hud.showBanner('Görev tamamlandı', q.name);
-    } else if (ev.type === 'villageState' || ev.type === 'villageStage') this.onVillageEvent(ev);
+    } else if (ev.type === 'villageState' || ev.type === 'villageStage') {
+      this.onVillageEvent(ev);
+      // Aşama 16: NPCs unlocked by this state / repair stage.
+      const come = NPCS.filter((n) => n.village === ev.village && n.unlock && (ev.type === 'villageState' ? n.unlock.state === ev.state && !n.unlock.stage && ev.state !== 'invaded' : n.unlock.state === 'repairing' && n.unlock.stage === ev.stage));
+      if (come.length) this.hud.toast(`Köye döndü: ${come.map((n) => `${n.name} (${NPC_ROLES[n.role ?? 'elder']?.label ?? ''})`).join(', ')}`);
+    }
     else if (ev.type === 'combatBlocked' && ev.id === this.playerId) this.hud.toast('Köyde savaşamazsın');
     else if ((ev.type === 'pickup' && ev.id === this.playerId) || (ev.type === 'crafted' && ev.id === this.playerId) || (ev.type === 'gather' && ev.what === 'done' && ev.id === this.playerId)) this.questDirty = true;
     if (this.lootLog) this.logLoot(ev);
@@ -1219,11 +1396,7 @@ export class Game {
       this.progress.xp = xp;
       // Picked-up materials (the run's golem only gains them; crafting happens on the craft screen).
       // Full mirror (crafting at a station spends them in the sim too, so ids may disappear).
-      const pm = p.materials;
-      if (pm) {
-        for (const id in pm) if (this.materials[id] !== pm[id]) this.materials[id] = pm[id];
-        for (const id in this.materials) if (!(id in pm)) delete this.materials[id];
-      }
+      this.mirrorGolem(p);
       this.updateInteract(p);
       if (this.questDirty) {
         this.questDirty = false;
@@ -1232,6 +1405,7 @@ export class Game {
         this.mapTarget = mapTargetOf(p.quests, p.materials ?? {});
       }
       this.updateMarkers(p.pos.x, p.pos.z);
+      this.updateRoleLabel(p.pos.x, p.pos.z);
       this.updateNodeMarks(p.pos.x, p.pos.z);
       if (this.lootLog) this.logGround(dt);
     }
@@ -1300,8 +1474,15 @@ export class Game {
     if (this.menus.goBack()) return;
     switch (this.menus.current) {
       case 'pause':
-      case 'station':
         this.resume();
+        break;
+      case 'station':
+      case 'trade':
+      case 'master':
+        this.closeWindow();
+        break;
+      case 'intro':
+        this.introDone();
         break;
       case 'dialog':
         this.closeDialog();

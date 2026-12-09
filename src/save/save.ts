@@ -4,6 +4,8 @@
 // v7 (Aşama 13): golem.skillRanks (R13 groundwork; older saves: empty = every skill rank 1, old skill ids mapped);
 // v8 (Aşama 14, R5): codex v2 = + discovered gathering nodes (older saves: none). Node depletion is not saved.
 // v9 (Aşama 15, R2/R3): world.villages = village state machine {state, sec, dead?} (v4-v8 looks: ruined -> invaded, clean -> repaired).
+// v10 (Aşama 16, R4/R11/R13): golem.gold, progress.cd (repeatable quest cooldowns, ticks), introSeen (older saves: 0 gold, no cooldowns,
+//   intro seen = true: an existing player is not shown the new intro).
 // Plain versioned JSON (no class instances, no references) so it can move to a
 // cloud store later: the storage is an interface, localStorage is one backend.
 import { DEFAULT_LOADOUT, LIMBS_BY_ID, MAX_LEVEL, migrateSkillRanks, QUESTS_BY_ID, SLOTS, type Loadout } from '../sim/data';
@@ -11,12 +13,14 @@ import { cloneQuestLog, newQuestLog, type QuestLog } from '../sim/quests';
 import { sanitizeInventory, sanitizeMaterials, type Materials } from '../sim/inventory';
 import { migrateVillageLooks, villageSaves, type VillageSave } from '../sim/village';
 import { cloneCodex, newCodex, sanitizeCodex, type Codex } from '../sim/codex';
+import { sanitizeGold } from '../sim/economy';
+import { TICK_RATE } from '../sim/constants';
 
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 export const SAVE_KEY = 'golem.save';
 
-export interface SaveV9 {
-  version: 9;
+export interface SaveV10 {
+  version: 10;
   /** ISO time of the save (shown later in a load screen / used to pick the newer of local and cloud). */
   savedAt: string;
   golem: {
@@ -30,6 +34,8 @@ export interface SaveV9 {
     pos: { x: number; z: number };
     /** Skill id -> rank (v7; missing = 1). Older saves: empty. */
     skillRanks: Record<string, number>;
+    /** Gold (v10; older saves: 0). */
+    gold: number;
   };
   /** World state. Optional in v1 files written before 2d (missing = defaults). */
   world: {
@@ -46,8 +52,10 @@ export interface SaveV9 {
   settings: SaveSettings;
   /** Observed enemies / drops (v6, sim/codex.ts; older saves: empty); v8: codex v2 with discovered nodes. */
   codex: Codex;
+  /** Opening story shown (v10; older saves: true). */
+  introSeen: boolean;
 }
-export type SaveData = SaveV9;
+export type SaveData = SaveV10;
 
 export interface SaveSettings {
   /** FPS / performance HUD under the quest lines (default off). */
@@ -70,6 +78,16 @@ export function sanitizeQuestLog(v: unknown): QuestLog {
       out.q[id] = { s: en.s, p: def.objectives.map((_, i) => Math.max(0, Math.floor(num(p[i], 0)))) };
     }
   if (Array.isArray(o.flags)) out.flags = [...new Set(o.flags.filter((f): f is string => typeof f === 'string' && f.length > 0 && f.length < 64))];
+  // v10: cooldowns of done repeatable quests (ticks left).
+  const cd = (o as { cd?: unknown }).cd;
+  if (cd && typeof cd === 'object')
+    for (const [id, t] of Object.entries(cd as Record<string, unknown>)) {
+      const def = QUESTS_BY_ID.get(id);
+      if (!def?.repeatable || out.q[id]?.s !== 'done' || typeof t !== 'number' || !(t > 0)) continue;
+      (out.cd ??= {})[id] = Math.min(Math.floor(t), Math.round((def.cooldownSec ?? 0) * TICK_RATE) || 1);
+    }
+  // A done repeatable quest without a cooldown can be taken again.
+  for (const id in out.q) if (out.q[id].s === 'done' && QUESTS_BY_ID.get(id)?.repeatable && !out.cd?.[id]) delete out.q[id];
   return out;
 }
 
@@ -99,15 +117,16 @@ export const localStore: SaveStorage = {
   },
 };
 
-export function makeSave(g: { level: number; xp: number; loadout: Loadout; inventory?: readonly string[]; materials?: Readonly<Materials>; x: number; z: number; skillRanks?: Readonly<Record<string, number>> }, villages?: Readonly<Record<string, VillageSave>>, now = new Date(), progress: QuestLog = newQuestLog(), extra: { settings?: SaveSettings; codex?: Codex } = {}): SaveData {
+export function makeSave(g: { level: number; xp: number; loadout: Loadout; inventory?: readonly string[]; materials?: Readonly<Materials>; x: number; z: number; skillRanks?: Readonly<Record<string, number>>; gold?: number }, villages?: Readonly<Record<string, VillageSave>>, now = new Date(), progress: QuestLog = newQuestLog(), extra: { settings?: SaveSettings; codex?: Codex; introSeen?: boolean } = {}): SaveData {
   return {
     version: SAVE_VERSION,
     savedAt: now.toISOString(),
-    golem: { level: g.level, xp: g.xp, loadout: { ...g.loadout }, inventory: [...(g.inventory ?? [])], materials: { ...(g.materials ?? {}) }, pos: { x: round(g.x), z: round(g.z) }, skillRanks: migrateSkillRanks(g.skillRanks) },
+    golem: { level: g.level, xp: g.xp, loadout: { ...g.loadout }, inventory: [...(g.inventory ?? [])], materials: { ...(g.materials ?? {}) }, pos: { x: round(g.x), z: round(g.z) }, skillRanks: migrateSkillRanks(g.skillRanks), gold: sanitizeGold(g.gold) },
     world: { villages: villageStates(villages) },
     progress: cloneQuestLog(progress),
     settings: { ...DEFAULT_SAVE_SETTINGS, ...(extra.settings ?? {}) },
     codex: cloneCodex(extra.codex ?? newCodex()),
+    introSeen: extra.introSeen ?? true,
   };
 }
 
@@ -147,7 +166,7 @@ export function parseSave(raw: string | null): SaveData | null {
   // v4-v8: look per village (ruined -> invaded, clean -> repaired); v9: state machine entries.
   const villages = s.version >= 9 ? villageSaves(w.villages) : migrateVillageLooks(s.version >= 4 ? w.villages : undefined);
   return {
-    version: 9,
+    version: 10,
     savedAt: typeof s.savedAt === 'string' ? s.savedAt : '',
     golem: {
       level: Math.max(1, Math.min(MAX_LEVEL, Math.floor(num(g.level, 1)))),
@@ -158,6 +177,8 @@ export function parseSave(raw: string | null): SaveData | null {
       pos: { x: num(pos.x, NaN), z: num(pos.z, NaN) },
       // v1-v6: no ranks yet -> empty (rank 1); old skill ids map to the R7 skills, unknown ones are dropped.
       skillRanks: migrateSkillRanks(s.version >= 7 ? g.skillRanks : undefined),
+      // v1-v9: no gold yet.
+      gold: s.version >= 10 ? sanitizeGold(g.gold) : 0,
     },
     world: { villages },
     // v1-v4: no quests yet -> empty log.
@@ -165,6 +186,8 @@ export function parseSave(raw: string | null): SaveData | null {
     // v1-v5: no settings / codex yet -> defaults (FPS HUD off), empty codex.
     settings: s.version >= 6 ? sanitizeSaveSettings((s as { settings?: unknown }).settings) : { ...DEFAULT_SAVE_SETTINGS },
     codex: s.version >= 6 ? sanitizeCodex((s as { codex?: unknown }).codex) : newCodex(),
+    // v1-v9: a player who already played does not get the new intro.
+    introSeen: s.version >= 10 ? (s as { introSeen?: unknown }).introSeen === true : true,
   };
 }
 

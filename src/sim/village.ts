@@ -53,6 +53,8 @@ export function raidCampDef(v: VillageDef): (CampDef & { once: true }) | null {
     members: r.members,
     points: r.points.map(([x, z]) => [v.x + x, v.z + z] as [number, number]),
     once: true,
+    // Aşama 16: never chase the golem farther than the village edge + margin (measured from the village center).
+    ...(r.leashMargin !== undefined ? { leash: v.safeRadius + r.leashMargin, leashCenter: true } : {}),
   };
 }
 
@@ -148,34 +150,73 @@ export function spawnVillages(world: World, saved: Record<string, VillageSave> =
   syncVillages(world);
 }
 
-/** Zones, interactables and NPC bodies for the current states (call after any state change / deserialize). */
+/** Zones, interactables and NPC bodies for the current states (call after any state change / repair stage / deserialize). */
 export function syncVillages(world: World): void {
   if (world.villages.length === 0) return;
   const st = villageStateMap(world);
   for (const z of world.safeZones) if (z.village) z.off = st[z.village] === 'invaded';
-  world.interactables = placeVillageInteractables(st);
-  world.npcBlockers = villageBlockers(st);
+  const sims = villageSimMap(world);
+  world.interactables = placeVillageInteractables(st, sims);
+  world.npcBlockers = villageBlockers(st, sims);
 }
 
 export const villageStateMap = (world: World): Record<string, VillageProgress> => Object.fromEntries(world.villages.map((v) => [v.id, v.state]));
+/** Aşama 16: state + ticks in it per village (NPC unlocks need the repair stage). */
+export const villageSimMap = (world: World): Record<string, Pick<VillageSim, 'state' | 't'>> => Object.fromEntries(world.villages.map((v) => [v.id, { state: v.state, t: v.t }]));
 
 const stateOf = (st: Readonly<Record<string, VillageProgress>>, id: string): VillageProgress => st[id] ?? VILLAGES_BY_ID.get(id)?.defaultState ?? 'repaired';
+
+const progressIdx = (s: VillageProgress): number => VILLAGE_PROGRESS.indexOf(s);
+
+/**
+ * Aşama 16: is NPC `n` there for its village in `v` (state + ticks in it)?
+ * Unlocked from npcs.json unlock.state on (later states too); unlock.stage:
+ * that many repair stages done while repairing. No unlock = always (elder).
+ */
+export function npcUnlocked(n: NpcDef, v: Pick<VillageSim, 'state' | 't'>): boolean {
+  const need = n.unlock;
+  if (!need) return true;
+  const si = progressIdx(v.state), ni = progressIdx(need.state);
+  if (si !== ni) return si > ni;
+  if (v.state !== 'repairing' || !need.stage) return true;
+  const def = VILLAGES_BY_ID.get(n.village);
+  return !!def && repairStage(def, v.t) >= need.stage;
+}
+
+/** Seconds since NPC `n` was unlocked within the current state (Infinity: unlocked in an earlier state; -1: locked). */
+export function npcUnlockSec(n: NpcDef, v: Pick<VillageSim, 'state' | 't'>): number {
+  if (!npcUnlocked(n, v)) return -1;
+  const need = n.unlock;
+  if (!need || need.state !== v.state) return Infinity;
+  const sec = v.t / TICK_RATE;
+  const def = VILLAGES_BY_ID.get(n.village);
+  if (v.state === 'repairing' && need.stage && def?.repair) return sec - (need.stage * def.repair.totalSec) / def.repair.stages;
+  return sec;
+}
+
+const simOf = (st: Readonly<Record<string, VillageProgress>>, sims: Readonly<Record<string, Pick<VillageSim, 'state' | 't'>>> | undefined, id: string): Pick<VillageSim, 'state' | 't'> =>
+  sims?.[id] ?? { state: stateOf(st, id), t: 0x3fffffff };
 
 /** Where an NPC stands for its village's state (relative to the village; outside while invaded). */
 export function npcSpot(n: NpcDef, state: VillageProgress): { x: number; z: number; rot: number } {
   return state === 'invaded' && n.outside ? n.outside : { x: n.x, z: n.z, rot: n.rot };
 }
 
+/** NPCs present for the village states (sims: state + ticks; missing = long in that state). */
+export function presentNpcs(st: Readonly<Record<string, VillageProgress>>, sims?: Readonly<Record<string, Pick<VillageSim, 'state' | 't'>>>): NpcDef[] {
+  return NPCS.filter((n) => npcUnlocked(n, simOf(st, sims, n.village)));
+}
+
 /** Interactables (craft stations + NPC talk) placed for the village states. */
-export function placeVillageInteractables(st: Readonly<Record<string, VillageProgress>>): PlacedInteractable[] {
-  const npcs = NPCS.map((n) => ({ ...n, ...npcSpot(n, stateOf(st, n.village)) }));
+export function placeVillageInteractables(st: Readonly<Record<string, VillageProgress>>, sims?: Readonly<Record<string, Pick<VillageSim, 'state' | 't'>>>): PlacedInteractable[] {
+  const npcs = presentNpcs(st, sims).map((n) => ({ ...n, ...npcSpot(n, stateOf(st, n.village)) }));
   return placeInteractables([...INTERACTABLES, ...npcInteractables(npcs)]);
 }
 
 /** Golem-only circles: NPC bodies where they stand, villagers once they are out of their houses. */
-export function villageBlockers(st: Readonly<Record<string, VillageProgress>>): Blocker[] {
+export function villageBlockers(st: Readonly<Record<string, VillageProgress>>, sims?: Readonly<Record<string, Pick<VillageSim, 'state' | 't'>>>): Blocker[] {
   const out: Blocker[] = [];
-  for (const n of NPCS) {
+  for (const n of presentNpcs(st, sims)) {
     const v = VILLAGES_BY_ID.get(n.village);
     if (!v || !(n.radius ?? 0)) continue;
     const p = npcSpot(n, stateOf(st, n.village));
@@ -256,7 +297,10 @@ export function villageSystem(world: World): void {
       const before = repairStage(def, v.t);
       v.t++;
       const after = repairStage(def, v.t);
-      if (after > before) world.events.push({ type: 'villageStage', village: v.id, stage: after });
+      if (after > before) {
+        world.events.push({ type: 'villageStage', village: v.id, stage: after });
+        syncVillages(world); // Aşama 16: NPCs unlocked by this stage
+      }
       if (after >= (def.repair?.stages ?? 0)) setState(world, v, 'repaired');
     }
   }

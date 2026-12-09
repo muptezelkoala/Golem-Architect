@@ -1,4 +1,4 @@
-import { MAP, type MapIcon } from '../sim/data';
+import { MAP, type MapIcon, NPC_ROLES, NPCS_BY_ID } from '../sim/data';
 import type { Codex } from '../sim/codex';
 import { enemyCard, fromScreen, mapMarkers, toScreen, type MapEnemy, type MapMarker } from '../game/mapMarkers';
 import { buildMapImage, type MapDecor, type MapImage } from '../game/mapTerrain';
@@ -135,8 +135,29 @@ export class MapView {
     for (const m of MARKERS) if (m.kind !== 'npc') shape(c, ICONS[m.kind], ...this.P(m.x, m.z), ICONS[m.kind]?.size ?? 8, 0);
     for (const m of MARKERS) {
       if (m.kind !== 'npc') continue;
-      const at = s.npcs?.find((n) => n.id === m.id) ?? m;
-      shape(c, ICONS.npc, ...this.P(at.x, at.z), ICONS.npc.size, 0);
+      const at = s.npcs ? s.npcs.find((n) => n.id === m.id) : m;
+      if (!at) continue; // Aşama 16: not unlocked yet
+      const role = NPC_ROLES[NPCS_BY_ID.get(m.id)?.role ?? 'elder'];
+      const [px, py] = this.P(at.x, at.z);
+      if (!role) {
+        shape(c, ICONS.npc, px, py, ICONS.npc.size, 0);
+        continue;
+      }
+      // Role icon: a disc in the role colour with its glyph (npcs.json roles).
+      const r = Math.max(9, ICONS.npc.size + 2);
+      c.beginPath();
+      c.arc(px, py, r, 0, Math.PI * 2);
+      c.fillStyle = role.color;
+      c.fill();
+      c.lineWidth = 2;
+      c.strokeStyle = 'rgba(60, 40, 15, 0.85)';
+      c.stroke();
+      c.fillStyle = '#3b2a12';
+      c.font = `800 ${Math.round(r * 1.25)}px system-ui`;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText(role.glyph, px, py + 1);
+      c.textBaseline = 'alphabetic';
     }
     c.fillStyle = MAP.enemy.color;
     c.strokeStyle = 'rgba(60, 10, 10, 0.85)';

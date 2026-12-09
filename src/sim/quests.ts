@@ -1,6 +1,8 @@
 import { LEVELS, LIMBS_BY_ID, MATERIALS_BY_ID, QUESTS, QUESTS_BY_ID, VILLAGES_BY_ID, type DialogAction, type Objective, type QuestDef } from './data';
 import type { Entity } from './entity';
 import { addMaterial, type Materials } from './inventory';
+import { addGold } from './systems/loot';
+import { TICK_RATE } from './constants';
 import { addXp } from './systems/xp';
 import { raiderTotal, startRepair, villageKills } from './village';
 import type { World } from './World';
@@ -22,6 +24,8 @@ export interface QuestLog {
   q: Record<string, QuestEntry>;
   /** Dialog flags that are set (no order meaning). */
   flags: string[];
+  /** Aşama 16: repeatable quests done and cooling down: quest id -> ticks left (0 / gone = can be taken again). */
+  cd?: Record<string, number>;
 }
 export type QuestStatus = 'none' | 'active' | 'ready' | 'done';
 
@@ -90,6 +94,7 @@ export function applyDialogAction(world: World, p: Entity, npc: string, a: Dialo
     if (!log.flags.includes(a.setFlag)) log.flags.push(a.setFlag);
     return 'ok';
   }
+  if ('open' in a) return 'ok'; // Aşama 16: opens a window in the game, nothing in the sim
   const id = 'startQuest' in a ? a.startQuest : 'completeQuest' in a ? a.completeQuest : a.deliver;
   const def = QUESTS_BY_ID.get(id);
   if (!def) return 'unknown';
@@ -127,6 +132,9 @@ function completeQuest(world: World, p: Entity, def: QuestDef): void {
   world.events.push({ type: 'quest', id: p.id, quest: def.id, what: 'done' });
   const r = def.rewards;
   if (r.xp) addXp(world, p, r.xp);
+  if (r.gold) addGold(p, r.gold);
+  // Aşama 16: a repeatable quest cools down, then leaves the log (can be taken again).
+  if (def.repeatable) (log.cd ??= {})[def.id] = Math.max(1, Math.round((def.cooldownSec ?? 0) * TICK_RATE));
   if (r.materials) for (const [id, n] of Object.entries(r.materials)) addMaterial((p.materials ??= {}), id, n);
   if (r.village?.action === 'repair') startRepair(world, r.village.id);
 }
@@ -137,6 +145,7 @@ function completeQuest(world: World, p: Entity, def: QuestDef): void {
  * quests without a turn-in NPC.
  */
 export function questSystem(world: World): void {
+  cooldownSystem(world);
   let any = false;
   for (const p of world.entities.values()) if (p.kind === 'player' && p.quests && hasActive(p.quests)) any = true;
   if (!any) return;
@@ -190,6 +199,22 @@ export function questSystem(world: World): void {
   }
 }
 
+/** Repeatable quest cooldowns (Aşama 16): count down; at 0 the quest leaves the log (status none again). */
+function cooldownSystem(world: World): void {
+  for (const p of world.entities.values()) {
+    const cd = p.kind === 'player' ? p.quests?.cd : undefined;
+    if (!cd) continue;
+    for (const id in cd) {
+      if (--cd[id] > 0) continue;
+      delete cd[id];
+      if (p.quests!.q[id]?.s === 'done') delete p.quests!.q[id];
+    }
+  }
+}
+
+/** Seconds left of a repeatable quest's cooldown (0 = none). */
+export const questCooldownSec = (log: QuestLog | undefined, id: string): number => Math.max(0, (log?.cd?.[id] ?? 0) / TICK_RATE);
+
 const hasActive = (log: QuestLog): boolean => {
   for (const id in log.q) if (log.q[id].s === 'active') return true;
   return false;
@@ -233,7 +258,7 @@ export function questSummary(log: QuestLog | undefined, mats: Readonly<Materials
 }
 
 /** Plain copy of a quest log (save). */
-export const cloneQuestLog = (l: QuestLog): QuestLog => ({ q: Object.fromEntries(Object.entries(l.q).map(([k, v]) => [k, { s: v.s, p: [...v.p] }])), flags: [...l.flags] });
+export const cloneQuestLog = (l: QuestLog): QuestLog => ({ q: Object.fromEntries(Object.entries(l.q).map(([k, v]) => [k, { s: v.s, p: [...v.p] }])), flags: [...l.flags], ...(l.cd && Object.keys(l.cd).length ? { cd: { ...l.cd } } : {}) });
 
 /** Quest that leads to `id` (its `next`), undefined for a chain start. */
 const prevOf = (id: string): QuestDef | undefined => QUESTS.find((q) => q.next === id);

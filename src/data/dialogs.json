@@ -1,5 +1,5 @@
 {
-  "_doc": "Diyaloglar (5e, taslak metinler). Her diyalog: id, start (ilk düğüm), nodes. Düğüm: speaker (boşsa NPC adı), text, choices [{text, if?, actions?, goto: düğüm id ya da null = kapat}] ya da yönlendirme next [{if?, goto}] (ilk uyan, metin yok). if: koşul listesi (hepsi doğru olmalı): {quest, is: none|active|ready|done}, {hasMaterials: {id: adet}}, {canDeliver: görev id}, {flag, set: true|false}. actions: {startQuest}, {completeQuest}, {deliver: görev id (deliver hedefinin materyallerini harcar)}, {setFlag}. missing (5h): {quest, title} — metnin altında o görevin eksik teslim materyallerini ve kaynaklarını (loot.json düşüren tür × camps.json kampı, koddan üretilir) listeler. Aşama 15: koşul {village: köy id, is: [durumlar]} (invaded|cleared|repairing|repaired).",
+  "_doc": "Diyaloglar (5e, taslak metinler). Her diyalog: id, start (ilk düğüm), nodes. Düğüm: speaker (boşsa NPC adı), text, choices [{text, if?, actions?, goto: düğüm id ya da null = kapat}] ya da yönlendirme next [{if?, goto}] (ilk uyan, metin yok). if: koşul listesi (hepsi doğru olmalı): {quest, is: none|active|ready|done}, {hasMaterials: {id: adet}}, {canDeliver: görev id}, {flag, set: true|false}. actions: {startQuest}, {completeQuest}, {deliver: görev id (deliver hedefinin materyallerini harcar)}, {setFlag}. missing (5h): {quest, title} — metnin altında o görevin eksik teslim materyallerini ve kaynaklarını (loot.json düşüren tür × camps.json kampı, koddan üretilir) listeler. Aşama 15: koşul {village: köy id, is: [durumlar]} (invaded|cleared|repairing|repaired). Aşama 16: {open: craft|trade|master} eylemi oyunda pencere açar (Atölye/Ticaret/Yetenek Geliştir; sim'e gitmez). Tekrarlanabilir görev beklemedeyken durumu done (bekleme bitince none).",
   "dialogs": [
     {
       "id": "elder",
@@ -145,7 +145,7 @@
           ]
         },
         "raiders_done": {
-          "text": "Başardın! Yağmacılar gitti, köylüler evlerinden çıkıyor! Ama çaldıkları eşyalar olmadan evleri onaramayız...",
+          "text": "Başardın! Yağmacılar gitti, köylüler evlerinden çıkıyor! Demirci Ferhat da atölyesine döndü. Ama çaldıkları eşyalar olmadan evleri onaramayız...",
           "choices": [
             {
               "text": "Eşyaları ben getiririm. (Görev: Yağmalanan eşyaları geri getir)",
@@ -232,7 +232,7 @@
           ]
         },
         "after": {
-          "text": "Köy senin sayende yeniden canlandı. Atölyemiz de senin için hep açık.",
+          "text": "Köy senin sayende yeniden canlandı. Demirci Ferhat atölyede, Toplayıcı Elif iş arıyor, Tüccar Nuri pazarda; Usta Kerem de yeteneklerini geliştirebilir.",
           "choices": [
             {
               "text": "Hoşça kal.",
@@ -264,10 +264,279 @@
           ]
         },
         "repairing": {
-          "text": "Onarım sürüyor; birkaç dakikaya köyümüz eskisi gibi olacak. Atölye artık senin için açık.",
+          "text": "Onarım sürüyor; birkaç dakikaya köyümüz eskisi gibi olacak. Demirci Ferhat atölyede, onunla uzuv üretebilirsin. Evler bittikçe başkaları da dükkânlarını açacak.",
           "choices": [
             {
               "text": "Kolay gelsin.",
+              "goto": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "smith",
+      "start": "root",
+      "nodes": {
+        "root": {
+          "text": "Ocak yeniden yanıyor, golem! Getirdiğin malzemelerle sana yeni uzuvlar dövebilirim.",
+          "choices": [
+            {
+              "text": "Üret",
+              "actions": [
+                {
+                  "open": "craft"
+                }
+              ],
+              "goto": null
+            },
+            {
+              "text": "Malzemeleri nereden bulurum?",
+              "goto": "where"
+            },
+            {
+              "text": "Hoşça kal.",
+              "goto": null
+            }
+          ]
+        },
+        "where": {
+          "text": "Yağmacılar köyden ne çaldıysa üzerlerinde taşır. Tahta ve Taş'ı kütüklerden, kayalardan kendin de toplayabilirsin.",
+          "choices": [
+            {
+              "text": "Üret",
+              "actions": [
+                {
+                  "open": "craft"
+                }
+              ],
+              "goto": null
+            },
+            {
+              "text": "Anladım.",
+              "goto": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "gatherer",
+      "start": "root",
+      "nodes": {
+        "root": {
+          "next": [
+            {
+              "if": [
+                {
+                  "canDeliver": "gather_wood"
+                }
+              ],
+              "goto": "wood_in"
+            },
+            {
+              "if": [
+                {
+                  "canDeliver": "gather_stone"
+                }
+              ],
+              "goto": "stone_in"
+            },
+            {
+              "goto": "menu"
+            }
+          ]
+        },
+        "menu": {
+          "text": "Onarım için hep malzeme lazım. Bana getirdiğin her yük için Altın veririm.",
+          "choices": [
+            {
+              "text": "Tahta işi: 12 Tahta (25 Altın)",
+              "if": [
+                {
+                  "quest": "gather_wood",
+                  "is": "none"
+                }
+              ],
+              "actions": [
+                {
+                  "startQuest": "gather_wood"
+                }
+              ],
+              "goto": "ok"
+            },
+            {
+              "text": "Taş işi: 10 Taş (30 Altın)",
+              "if": [
+                {
+                  "quest": "gather_stone",
+                  "is": "none"
+                }
+              ],
+              "actions": [
+                {
+                  "startQuest": "gather_stone"
+                }
+              ],
+              "goto": "ok"
+            },
+            {
+              "text": "Yeni iş var mı?",
+              "if": [
+                {
+                  "quest": "gather_wood",
+                  "is": "done"
+                }
+              ],
+              "goto": "wait"
+            },
+            {
+              "text": "Yeni iş var mı?",
+              "if": [
+                {
+                  "quest": "gather_stone",
+                  "is": "done"
+                },
+                {
+                  "quest": "gather_wood",
+                  "is": "active"
+                }
+              ],
+              "goto": "wait"
+            },
+            {
+              "text": "Yeni iş var mı?",
+              "if": [
+                {
+                  "quest": "gather_stone",
+                  "is": "done"
+                },
+                {
+                  "quest": "gather_wood",
+                  "is": "none"
+                }
+              ],
+              "goto": "wait"
+            },
+            {
+              "text": "Hoşça kal.",
+              "goto": null
+            }
+          ]
+        },
+        "ok": {
+          "text": "Kütükler ve kayalar köyün çevresinde. Topladığında bana getir.",
+          "choices": [
+            {
+              "text": "Tamam.",
+              "goto": null
+            }
+          ]
+        },
+        "wait": {
+          "text": "Şimdilik yeterince malzemem var. Biraz sonra yine uğra.",
+          "choices": [
+            {
+              "text": "Tamam.",
+              "goto": null
+            }
+          ]
+        },
+        "wood_in": {
+          "text": "Tahtaları getirdin mi? Harika!",
+          "choices": [
+            {
+              "text": "Al, 12 Tahta. (Teslim et)",
+              "actions": [
+                {
+                  "deliver": "gather_wood"
+                },
+                {
+                  "completeQuest": "gather_wood"
+                }
+              ],
+              "goto": "thanks"
+            },
+            {
+              "text": "Sonra.",
+              "goto": null
+            }
+          ]
+        },
+        "stone_in": {
+          "text": "Taşları getirdin mi? Duvarlar bekliyor!",
+          "choices": [
+            {
+              "text": "Al, 10 Taş. (Teslim et)",
+              "actions": [
+                {
+                  "deliver": "gather_stone"
+                },
+                {
+                  "completeQuest": "gather_stone"
+                }
+              ],
+              "goto": "thanks"
+            },
+            {
+              "text": "Sonra.",
+              "goto": null
+            }
+          ]
+        },
+        "thanks": {
+          "text": "Eline sağlık! Al bakalım, hak ettin.",
+          "choices": [
+            {
+              "text": "Teşekkürler.",
+              "goto": "root"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "trader",
+      "start": "root",
+      "nodes": {
+        "root": {
+          "text": "Hoş geldin golem! Yağmacılardan kalan malları alır, ihtiyacın olanı satarım. Stoğum sınırlı ama her birkaç dakikada yenilenir.",
+          "choices": [
+            {
+              "text": "Ticaret",
+              "actions": [
+                {
+                  "open": "trade"
+                }
+              ],
+              "goto": null
+            },
+            {
+              "text": "Hoşça kal.",
+              "goto": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "master",
+      "start": "root",
+      "nodes": {
+        "root": {
+          "text": "Taşın gücü yalnız kütlesinde değil, ustalıkta. Altın ve malzeme getir, yeteneklerini birlikte keskinleştirelim.",
+          "choices": [
+            {
+              "text": "Yetenek Geliştir",
+              "actions": [
+                {
+                  "open": "master"
+                }
+              ],
+              "goto": null
+            },
+            {
+              "text": "Hoşça kal.",
               "goto": null
             }
           ]

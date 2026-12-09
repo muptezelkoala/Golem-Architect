@@ -12,6 +12,9 @@ import worldJson from '../data/world.json';
 import villagesJson from '../data/villages.json';
 import questsJson from '../data/quests.json';
 import dialogsJson from '../data/dialogs.json';
+import npcsJson from '../data/npcs.json';
+import economyJson from '../data/economy.json';
+import introJson from '../data/intro.json';
 import { Terrain, type TerrainDef } from '../world/terrain';
 import mapJson from '../data/map.json';
 import type { TelegraphShape } from './entity';
@@ -89,6 +92,8 @@ export interface CampDef {
   points?: [number, number][];
   /** Spawns once: an emptied slot never refills. */
   once?: boolean;
+  /** Aşama 16 (village raiders): the leash is measured from the camp center (x, z), not from each member's home. */
+  leashCenter?: boolean;
 }
 
 export interface CampsData {
@@ -240,8 +245,17 @@ export interface LootDef {
   };
   /** Per enemy id: independent drop rolls. */
   drops: Record<string, DropDef[]>;
+  /** Aşama 16: gold stack of every kill ([min, max] per enemy id) and its look on the ground. */
+  gold?: { color: string; pickupScale?: [number, number, number]; drops: Record<string, [number, number]> };
 }
 export const LOOT = lootJson as unknown as LootDef;
+/** Aşama 16: gold is not a material (no stack, not crafted) but lies on the ground like one (pickup id 'gold'). */
+export const GOLD_ID = 'gold';
+/** Display look of a ground stack: a material, or gold (name, colour, shape). */
+export function pickupLook(id: string): Pick<MaterialDef, 'name' | 'color' | 'pickupScale'> | undefined {
+  if (id === GOLD_ID) return { name: 'Altın', color: LOOT.gold?.color ?? '#ffd84a', pickupScale: LOOT.gold?.pickupScale };
+  return MATERIALS_BY_ID.get(id);
+}
 export const WORLD = worldJson as unknown as WorldDef;
 
 /** Map screen look (Aşama 10; positions come from villages, camps, world terrain and the baked layout). */
@@ -310,6 +324,8 @@ export interface SkillRank {
   /** Zone and status durations. */
   duration: number;
   unlock: { level: number };
+  /** R13 (Aşama 16): price of upgrading TO this rank at the master NPC (rank 1: none). */
+  cost?: { gold: number; materials?: Record<string, number> };
 }
 export interface SkillDef {
   /** Skills window text (Aşama 10). */
@@ -394,6 +410,8 @@ export interface VillageBuildingDef {
 export interface VillagerDef {
   house: number;
   spot: [number, number];
+  /** Aşama 16: waypoints between the door and the spot (village-relative; none = straight). */
+  path?: [number, number][];
   color: string;
   scale: number;
 }
@@ -414,7 +432,7 @@ export interface VillageDef {
   extinguishSec?: number;
   repair?: { totalSec: number; stages: number };
   /** Raiders inside the village while invaded: a camp that spawns once (never refills). Points relative to the village. */
-  raiders?: { name: string; members: { enemy: string; count: number }[]; points: [number, number][] };
+  raiders?: { name: string; members: { enemy: string; count: number }[]; points: [number, number][]; leashMargin?: number };
   buildings?: VillageBuildingDef[];
   villagers?: { radius: number; list: VillagerDef[] };
   /** false: a golem inside the safe zone can't attack or use skills (5e). */
@@ -435,14 +453,24 @@ export interface InteractableDef {
   label: string;
   /** NPC id (talk). */
   npc?: string;
+  /** Aşama 16: crafting is allowed within reach (the smith NPC; stations are type craftStation). */
+  craft?: boolean;
 }
 export const VILLAGES = villagesJson.villages as unknown as VillageDef[];
 export const VILLAGES_BY_ID = new Map(VILLAGES.map((v) => [v.id, v]));
 export const INTERACTABLES = villagesJson.interactables as InteractableDef[];
 
-/** villages.json npcs (5e): talking villagers, placed like interactables. */
+/** npcs.json (5e; Aşama 16: roles, unlock, walk-in paths): talking villagers, placed like interactables. */
+export type NpcRole = 'elder' | 'smith' | 'gatherer' | 'trader' | 'master';
+export type NpcOpen = 'craft' | 'trade' | 'master';
+export interface NpcRoleDef {
+  label: string;
+  glyph: string;
+  color: string;
+}
 export interface NpcDef {
   id: string;
+  role?: NpcRole;
   name: string;
   village: string;
   x: number;
@@ -451,8 +479,16 @@ export interface NpcDef {
   rot: number;
   dialog: string;
   range: number;
-  /** Existing character model shown in a static pose. */
-  visual: string;
+  /** Unused since Aşama 15 (procedural humanoid); kept for old data. */
+  visual?: string;
+  /** Aşama 16: shown / interactable from this village state on (stage: finished repair stages while repairing). */
+  unlock?: { state: VillageProgress; stage?: number };
+  /** Walk-in start once unlocked: a house door (villages.json buildings index); none = the outside spot / already there. */
+  from?: { house: number };
+  /** Waypoints between the start and the spot (village-relative). */
+  path?: [number, number][];
+  /** Window this NPC opens (dialog action `open`). */
+  open?: NpcOpen;
   /** Body circle the golem can't walk through (5f; enemies ignore it). */
   radius?: number;
   /** Aşama 15: where the NPC waits while its village is invaded (relative to the village). */
@@ -477,7 +513,21 @@ export interface MarkerDef {
   maxDistance: number;
 }
 export const MARKER: MarkerDef = { sizePx: 66, outlinePx: 4, heightAboveGround: 2.3, maxDistance: 18, ...((villagesJson as unknown as { marker?: Partial<MarkerDef> }).marker ?? {}) };
-export const NPCS = ((villagesJson as unknown as { npcs?: NpcDef[] }).npcs ?? []) as NpcDef[];
+export const NPCS = (npcsJson as unknown as { npcs: NpcDef[] }).npcs;
+export const NPC_ROLES = (npcsJson as unknown as { roles: Record<NpcRole, NpcRoleDef> }).roles;
+
+/** economy.json (R4, Aşama 16): gold cap, trader prices / stock / restock. */
+export interface EconomyDef {
+  goldCap: number;
+  buyMult: number;
+  restockSec: number;
+  sell: Record<string, number>;
+  stock: Record<string, number>;
+}
+export const ECONOMY = economyJson as unknown as EconomyDef;
+
+/** intro.json (R11, Aşama 16): opening story pages (placeholder text). */
+export const INTRO = introJson as unknown as { pages: { title: string; text: string }[] };
 export const NPCS_BY_ID = new Map(NPCS.map((n) => [n.id, n]));
 
 /** quests.json (5e). */
@@ -495,8 +545,11 @@ export interface QuestDef {
   giver: string | null;
   turnIn: string | null;
   objectives: Objective[];
-  rewards: { xp?: number; materials?: Record<string, number>; village?: { id: string; action: 'repair' } };
+  rewards: { xp?: number; gold?: number; materials?: Record<string, number>; village?: { id: string; action: 'repair' } };
   next?: string | null;
+  /** Aşama 16: can be taken again cooldownSec after it was done (cooldown in the quest log / save). */
+  repeatable?: boolean;
+  cooldownSec?: number;
 }
 export const QUESTS = (questsJson as unknown as { quests: QuestDef[] }).quests;
 export const QUESTS_BY_ID = new Map(QUESTS.map((q) => [q.id, q]));
@@ -508,7 +561,7 @@ export type DialogCond =
   | { canDeliver: string }
   | { flag: string; set: boolean }
   | { village: string; is: VillageProgress[] };
-export type DialogAction = { startQuest: string } | { completeQuest: string } | { deliver: string } | { setFlag: string };
+export type DialogAction = { startQuest: string } | { completeQuest: string } | { deliver: string } | { setFlag: string } | { open: NpcOpen };
 export interface DialogChoice {
   text: string;
   if?: DialogCond[];

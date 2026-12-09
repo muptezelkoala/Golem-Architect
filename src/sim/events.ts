@@ -53,5 +53,9 @@ export type SimEvent =
   | { type: 'gather'; id: EntityId; node: number; what: 'start' | 'cancel' | 'done'; material: string; count: number; x: number; z: number; nodeType?: string }
   /** A depleted node grew back. */
   | { type: 'nodeRegrow'; node: number; x: number; z: number }
+  /** Aşama 16: a trade done (gold: + earned / - paid). */
+  | { type: 'trade'; id: EntityId; npc: string; material: string; count: number; buy: boolean; gold: number }
+  /** Aşama 16 (R13): rank upgrade result (rank = the rank now). */
+  | { type: 'rankUp'; id: EntityId; skill: string; rank: number; result: string }
   /** Golem `id` stands on a stack but already carries the most it can of that material. */
   | { type: 'materialFull'; id: EntityId; material: string; x: number; z: number };

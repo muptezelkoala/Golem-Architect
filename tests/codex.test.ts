@@ -53,6 +53,7 @@ const kill = (w: World, p: ReturnType<World['spawnPlayer']>, def: string, x = 2,
   // Walk over each stack: pickup events carry the enemy type.
   let picked = 0;
   for (const st of [...w.pickups]) {
+    if (!w.pickups.includes(st)) continue; // Aşama 16: the gold stack next to it was taken in the same step
     p.pos.x = st.x;
     p.pos.z = st.z;
     w.events = [];

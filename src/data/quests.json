@@ -1,5 +1,5 @@
 {
-  "_doc": "Görevler (5e, taslak). id: kayıtta anahtar (değiştirme). giver: görevi veren NPC (villages.json npcs id), turnIn: teslim edilen NPC (null = hedefler bitince kendiliğinden tamamlanır). objectives: kill {enemy: enemies.json id ya da null = herhangi, count}, collect {material, count: envanterde bulunmalı, harcanmaz}, deliver {materials: {id: adet}, teslimde harcanır}, craft {limb: limbs.json id ya da null = herhangi uzuv, count}, reach {village: köy id ya da x/z, r: yarıçap}, clear {village: köy id} (Aşama 15: o köyün tüm yağmacıları ölü; ilerleme ölen/toplam). rewards: xp, materials {id: adet}, village {id, action: repair} (Aşama 15: cleared köyde onarımı başlatır). next: tamamlanınca diyalogda önerilecek görev (bilgi; başlatma diyalog eylemiyle).",
+  "_doc": "Görevler (5e, taslak). id: kayıtta anahtar (değiştirme). giver: görevi veren NPC (villages.json npcs id), turnIn: teslim edilen NPC (null = hedefler bitince kendiliğinden tamamlanır). objectives: kill {enemy: enemies.json id ya da null = herhangi, count}, collect {material, count: envanterde bulunmalı, harcanmaz}, deliver {materials: {id: adet}, teslimde harcanır}, craft {limb: limbs.json id ya da null = herhangi uzuv, count}, reach {village: köy id ya da x/z, r: yarıçap}, clear {village: köy id} (Aşama 15: o köyün tüm yağmacıları ölü; ilerleme ölen/toplam). rewards: xp, materials {id: adet}, village {id, action: repair} (Aşama 15: cleared köyde onarımı başlatır). next: tamamlanınca diyalogda önerilecek görev (bilgi; başlatma diyalog eylemiyle). Aşama 16: rewards.gold (Altın, üst sınır economy.json goldCap). repeatable: true + cooldownSec: tamamlanınca bu kadar oyun saniyesi sonra yeniden alınabilir (bekleme kayıtta); tekrarlanabilir görev zincire girmez (next yok).",
   "quests": [
     {
       "id": "clear_raiders",
@@ -46,6 +46,52 @@
           "id": "start",
           "action": "repair"
         }
+      },
+      "next": null
+    },
+    {
+      "id": "gather_wood",
+      "name": "Tahta topla",
+      "desc": "Toplayıcı Elif onarım için tahta istiyor. Kütüklerden Tahta topla ve ona teslim et.",
+      "giver": "gatherer",
+      "turnIn": "gatherer",
+      "repeatable": true,
+      "cooldownSec": 240,
+      "objectives": [
+        {
+          "type": "deliver",
+          "materials": {
+            "wood": 12
+          },
+          "label": "Tahta teslim et"
+        }
+      ],
+      "rewards": {
+        "xp": 40,
+        "gold": 25
+      },
+      "next": null
+    },
+    {
+      "id": "gather_stone",
+      "name": "Taş topla",
+      "desc": "Toplayıcı Elif duvarlar için taş istiyor. Kayalardan Taş topla ve ona teslim et.",
+      "giver": "gatherer",
+      "turnIn": "gatherer",
+      "repeatable": true,
+      "cooldownSec": 300,
+      "objectives": [
+        {
+          "type": "deliver",
+          "materials": {
+            "stone": 10
+          },
+          "label": "Taş teslim et"
+        }
+      ],
+      "rewards": {
+        "xp": 45,
+        "gold": 30
       },
       "next": null
     }

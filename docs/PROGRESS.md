@@ -36,3 +36,8 @@ Tam geçmiş (ölçümler, teşhisler, cihaz geri bildirimleri): `docs/archive/P
 - **Aşama 15 (R2, R3, R4 kısmen):** köy durum makinesi invaded→cleared→repairing→repaired (`sim/village.ts`), 9 yağmacı bir kez (`once` kamp),
   bölge durumla açılır/kapanır, Atölye invaded'da kapalı, Q1 clear hedefi, Q2 ödülü onarım (3 aşama/180 sn, öge başına bake + yalnız köy chunk'ları
   işçide). İnsansı köylü (1 instanced draw), yangın/duman (2), DOM balonları (`bubbles.json`). Kayıt v9, anlık görüntü v13. Test 567. Bot 3,4 / 2,9 dk.
+
+- **Aşama 16 (R4, R11, R13):** `npcs.json` (Muhtar, Demirci, Toplayıcı, Tüccar, Usta; açılış köy durumu/onarım aşaması, kapıdan yol noktalı yürüyüş,
+  rol etiketi + harita ikonu; aynı köylü instanced). Altın (`loot.json` gold, hash ile, lootRng değişmez; üst sınır 99999), Tüccar (`economy.json`,
+  Trade komutu, stok 300 sn), Toplayıcı tekrarlanabilir görevler (bekleme kayıtta), Usta "Yetenek Geliştir" (RankUp, `ranks[].cost`), Demirci "Üret".
+  Intro (`intro.json`, bir kez + Ayarlar). Yağmacı tasması köy merkezinden 15+6 u. Kayıt v10, anlık görüntü v14. Test 620. Bot 3,5 / 2,9 dk.

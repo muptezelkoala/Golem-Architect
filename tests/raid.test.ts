@@ -98,7 +98,8 @@ const step = (w: World, sec: number, out: SimEvent[] = []) => {
   ok(w.safeZones[0].off === false && zoneAt(w.safeZones, V.x, V.z) === 0 && combatBlockedAt(w.safeZones, V.x, V.z + 2), 'cleared: safe zone on again, combat blocked inside');
   const el2 = w.interactables.find((i) => i.npc === npc.id)!;
   ok(Math.hypot(el2.wx - V.x, el2.wz - V.z) < 5, 'elder now near the village center');
-  ok(w.npcBlockers.length === 1 + V.villagers!.list.length, `villagers out: ${w.npcBlockers.length - 1} body circles + elder`);
+  const cleared = NPCS.filter((n) => !n.unlock || n.unlock.state === 'invaded' || n.unlock.state === 'cleared').length; // elder + smith (Aşama 16)
+  ok(w.npcBlockers.length === cleared + V.villagers!.list.length, `villagers out: ${w.npcBlockers.length - cleared} body circles + ${cleared} NPC`);
   ok(resolveNode(DIALOGS_BY_ID.get(npc.dialog)!, 'root', { log: p.quests, mats: {}, villages: villageStateMap(w) })?.id === 'raiders_done', 'dialog: cleared + ready -> raiders_done');
   const st = w.interactables.find((i) => i.type === 'craftStation')!;
   p.pos.x = st.wx;
@@ -170,13 +171,16 @@ const step = (w: World, sec: number, out: SimEvent[] = []) => {
 
 // 7. Villagers and bubbles: placement by state, deterministic lines, at most maxShown, proximity.
 {
+  const cleared = NPCS.filter((n) => !n.unlock || n.unlock.state === 'invaded' || n.unlock.state === 'cleared').length;
   const inv = villagePeople(V, 'invaded', 0);
   const elder = inv.find((x) => x.key === `npc:${npc.id}`)!;
   ok(inv.filter((x) => x.visible).length === 1 && Math.hypot(elder.x - V.x, elder.z - V.z) > V.safeRadius, 'invaded: only the elder, outside; villagers inside the houses');
   const out0 = villagePeople(V, 'cleared', 0.5), out9 = villagePeople(V, 'cleared', 60);
   const door = V.buildings![V.villagers!.list[0].house].door;
-  ok(Math.hypot(out0[1].x - (V.x + door[0]), out0[1].z - (V.z + door[1])) < 1.5 && out0[1].walking && !out0[out0.length - 1].visible, 'cleared: first villager steps out of its door, later ones still inside');
-  ok(out9.every((x) => x.visible && !x.walking) && V.villagers!.list.length === 6, 'a minute later: 6 villagers + elder standing at their spots');
+  const v0 = out0.find((x) => x.key === 'villager:0')!;
+  ok(Math.hypot(v0.x - (V.x + door[0]), v0.z - (V.z + door[1])) < 1.5 && v0.walking && !out0[out0.length - 1].visible, 'cleared: first villager steps out of its door, later ones still inside');
+  const present = out9.filter((x) => x.visible);
+  ok(present.every((x) => !x.walking) && present.length === 6 + cleared && V.villagers!.list.length === 6, `a minute later: 6 villagers + ${cleared} NPC standing at their spots (later NPCs not yet)`);
   const far = BUBBLES.helpRadius + 1;
   ok(pickBubbles(inv, 'invaded', elder.x + BUBBLES.helpRadius - 1, elder.z, 3).length === 1 && pickBubbles(inv, 'invaded', elder.x + far, elder.z, 3).length === 0, `help bubble from ${BUBBLES.helpRadius} u, not beyond`);
   ok(BUBBLES.helpRadius >= 35 && BUBBLES.lines.help.includes('Yardım edin!') && BUBBLES.lines.thanks.some((l) => l.includes('Taş golem gerçekmiş')), 'lines from bubbles.json (help + thanks)');

@@ -165,6 +165,13 @@ export interface BotResult {
   totalMin: number | null;
   levelAtQ1: number | null;
   levelAtEnd: number;
+  /** Aşama 16: gold carried at the end (picked-up kill gold; the bot does not trade). */
+  gold: number;
+  /** Level when quest 1 was taken (Q1 clear time is measured from there). */
+  levelAtQ1Start: number | null;
+  /** Sim minute the starting village became cleared (all raiders dead) and the golem level then. */
+  clearMin: number | null;
+  levelAtClear: number | null;
   deaths: number;
   damageTaken: number;
   /** Enemy deaths credited to the golem (share range), per type. */
@@ -252,6 +259,10 @@ export class PlayBot {
       levelAtQ1: null,
       levelAtEnd: 1,
       deaths: 0,
+      gold: 0,
+      levelAtQ1Start: null,
+      clearMin: null,
+      levelAtClear: null,
       damageTaken: 0,
       kills: {},
       dropsByEnemy: {},
@@ -281,6 +292,7 @@ export class PlayBot {
     this.r.endPhase = this.phase;
     this.r.result = this.phase === 'done' || this.r.totalMin !== null ? 'done' : 'timeout';
     this.r.levelAtEnd = this.p.level;
+    this.r.gold = this.p.gold ?? 0;
     this.r.finalTick = this.world.tick;
     this.r.finalPos = [Math.round(this.p.pos.x * 100) / 100, Math.round(this.p.pos.z * 100) / 100];
     if (!this.r.carriedAtDelivery) this.r.carriedAtDelivery = { ...(this.p.materials ?? {}) };
@@ -326,7 +338,10 @@ export class PlayBot {
         this.queue.length = 0; // what was still on the way is moot for a dead golem
         this.respawnIn = Math.round(TICK_RATE * deathRespawnAt(WORLD.death));
       } else if (ev.type === 'pickup' && ev.id === p.id) this.r.collected[ev.material] = (this.r.collected[ev.material] ?? 0) + ev.count;
-      else if (ev.type === 'villageState' || ev.type === 'villageStage') w.setColliders(layoutOf(w).colliders);
+      else if (ev.type === 'villageState' || ev.type === 'villageStage') {
+        w.setColliders(layoutOf(w).colliders);
+        if (ev.type === 'villageState' && ev.state === 'cleared' && this.r.clearMin === null) (this.r.clearMin = this.min), (this.r.levelAtClear = p.level);
+      }
       else if (ev.type === 'crafted' && ev.id === p.id && ev.result === 'ok') this.equipCrafted(ev.limb);
       else if (ev.type === 'levelUp' && ev.id === p.id && this.r.post) this.r.post.levelAt[ev.level] = this.min;
     }
@@ -514,7 +529,7 @@ export class PlayBot {
         for (const ev of evs) {
           if (ev.type === 'levelUp' && ev.id === this.p.id && this.r.post) this.r.post.levelAt[ev.level] = this.min;
           if (ev.type !== 'quest') continue;
-          if (ev.quest === Q1 && ev.what === 'start') this.r.q1StartMin = Math.round((this.world.tick / TICK_RATE / 60) * 10000) / 10000;
+          if (ev.quest === Q1 && ev.what === 'start') (this.r.q1StartMin = Math.round((this.world.tick / TICK_RATE / 60) * 10000) / 10000), (this.r.levelAtQ1Start = this.p.level);
           if (ev.quest === Q1 && ev.what === 'done') (this.r.q1DoneMin = this.min), (this.r.levelAtQ1 = this.p.level);
           if (ev.quest === Q2 && ev.what === 'start') this.q2StartTick = this.world.tick;
           if (ev.quest === Q2 && ev.what === 'done') (this.r.totalMin = this.min), (this.q2DoneTick = this.world.tick), (this.chainDeaths = this.r.deaths), (this.chainDamage = this.r.damageTaken);

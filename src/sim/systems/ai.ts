@@ -72,7 +72,7 @@ export function aiSystem(world: World): void {
         // Wakes up when a golem comes close or when something hurts it (ranged attackers).
         if (!target || (best > camp.notice && e.hp >= e.maxHp)) continue;
         alertCamp(world, e);
-      } else if (!target || Math.hypot(camp.hx - e.pos.x, camp.hz - e.pos.z) > camp.leash) {
+      } else if (!target || Math.hypot((camp.lx ?? camp.hx) - e.pos.x, (camp.lz ?? camp.hz) - e.pos.z) > camp.leash) {
         camp.mode = CAMP_RETURN; // lost its prey / too far from home
         e.nav = undefined;
         continue;
