@@ -2,6 +2,7 @@
 // Automatic benchmark matrix on the Galaxy Tab S10 FE (no taps needed from the user).
 //
 //   npm run bench:tab              full matrix (~35 min)
+//   npm run bench:quick            policy check: Orta, DR off, 32 enemies, 1 run × 30 s (--sec / --pause override run and cool-down)
 //   npm run bench:tab -- --quick   smoke test: 10 s runs, 5 s pauses, 2 configs
 //   npm run bench:tab -- --only q=medium,dr=off,enemies=32,reps=3[,pickups=20] [--only ...] --tag before
 //                                  just these configs; --tag names the files (<date>-<tag>-...)
@@ -32,8 +33,10 @@ const ONLY = argv
     return { q: o.q ?? 'medium', dr: o.dr ?? 'off', enemies: Number(o.enemies ?? 32), reps: Number(o.reps ?? 1), pickups: Number(o.pickups ?? 0), skills: Number(o.skills ?? 0), village: o.village === 'dense' ? 'dense' : Number(o.village ?? 0) };
   });
 const PORT = 5173;
-const RUN_SEC = QUICK ? 10 : 60;
-const PAUSE_SEC = QUICK ? 5 : 60;
+const argNum = (k) => (argv.includes(k) ? Number(argv[argv.indexOf(k) + 1]) : NaN);
+// --sec N / --pause N (verification policy, CLAUDE.md): run length and cool-down override.
+const RUN_SEC = Number.isFinite(argNum('--sec')) ? argNum('--sec') : QUICK ? 10 : 60;
+const PAUSE_SEC = Number.isFinite(argNum('--pause')) ? argNum('--pause') : QUICK ? 5 : 60;
 const TAP = [1800, 1300]; // empty part of the main menu (golem preview): only triggers fullscreen
 const today = new Date().toISOString().slice(0, 10) + (TAG ? `-${TAG}` : '');
 

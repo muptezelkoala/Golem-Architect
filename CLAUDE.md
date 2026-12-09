@@ -42,6 +42,15 @@ derleme GitHub Actions'ta. Benchmark matrisi: `npm run bench:tab` (adb, kullanı
    APK sadece commit mesajında `[apk]` varsa veya kullanıcı isterse derlenir; web her push'ta.
 7. Gizli bilgi (imza anahtarı, şifre) repoya girmez; test anahtarı yalnızca `android/keystores/test.jks`.
 
+## Doğrulama politikası (her aşamada varsayılan)
+Prompt başka ölçüm şartı yazsa bile varsayılan budur; prompt açıkça daha fazla ölçüm isterse o yapılır. Raporda tek satırla belirt ("Doğrulama politikası uygulandı: …").
+1. `npm run bench:quick`: Orta, DR kapalı, 32 düşman, 1 koşu × 30 sn; çıktı `docs/perf/data/` (+ özet `docs/perf/`).
+2. Taban: önceki commit'in benchmark sonucu `docs/perf/data/`'da varsa "önce" yeniden koşulmaz. Taban yoksa ya da cihaz/koşul değiştiyse bir kez koşulur ve kaydedilir (temiz ölçüm için ayrı worktree).
+3. Perf etkisi olmayan değişiklik: yalnız `bench:quick`. Render etkili değişiklik: 1 konfigürasyon × 2 koşu × 45 sn (`npm run bench:tab -- --only q=medium,dr=off,enemies=32,reps=2 --sec 45 --tag X`). Fark FPS ≥ −2, %1 low ≥ −3 düşüşe ulaşırsa ya da draw call/üçgen artarsa: 3 koşu medyan + gereken ek konfigürasyonlar.
+4. Bot: normal aşamada 2 seed × ideal profil. 5 seed ve human profil yalnız denge aşamalarında veya açıkça istenince. 90+ dk sim koşuları yalnız açıkça istenince.
+5. CI: tam SHA ile `gh run list --limit 5`, en çok 10 dk bekle, sonra "doğrulanamadı".
+6. Tablet ekran görüntüleri tek oturumda toplu alınır.
+
 ## Rapor formatı (kullanıcıya, en fazla 15 satır)
 - **Yapılanlar:** madde madde, kısa
 - **Linkler:** web (`https://muptezelkoala.github.io/Golem-Architect/`), APK varsa
