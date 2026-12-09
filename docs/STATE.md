@@ -56,5 +56,5 @@ Aşama 17 (demir madeni beneği, XP yazısı/altın satırı, doğma noktası, k
 - Düğümlerin çarpıştırıcısı yok (içinden geçilir). Kuyu güvenli bölge içinde: savaş duraklaması yalnız bölge kapalıyken (safeZoneFrom repaired) işler. Uzak/kalabalık yaratıklar ağaç tepesinde kaybolabilir. Yerdeki yığınlar ve kamp durumu kayda girmez. Tak yalnız ana menüdeki Çanta'da.
 
 ## Sonraki aşama
-Aşama 21: Godot denemesi (ROADMAP aşama tablosu; 22–25 taşıma, 26 eşitlik, 27 çoklu harita, 28 başlangıç haritası, 29 grafik, 30+ denge/ses). Cihaz testi bekliyor: Aşama 18–20 (sekme ikonları/etiketleri, HUD çubukları, Çanta listesi + 100 yer, pembe golem, kayıt yuvaları/otomatik kayıt, dekor görünümü).
-Kullanıcının promptu (şablon `docs/STAGE_TEMPLATE.md`); özellik metni ROADMAP R maddesinden okunur.
+Aşama 21: Godot denemesi. Kararlar (Aşama 20 sonrası belge turu, R23–R29): ana dil İngilizce + CSV `tr()`, kurtarma seferi yapısı (GDD), ittifak/bölge/içerik/golem ilerlemesi maddeleri. Aşama tablosu: 21 deneme · 22–25 taşıma (İngilizce metin baştan; görev ödülü kaybolma hatası) · 26 eşitlik · 27 çoklu harita/bölge + hızlı yolculuk · 28 ittifak · 29 dikey kesit · 30 içerik hattı · 31 golem ilerlemesi · 32 grafik · 33+ bölgeler/ses/denge. İsim eşleme taslağı `docs/PORT_SPEC.md` §7 (onay bekliyor).
+Cihaz testi bekliyor: Aşama 18–20. Kullanıcının promptu (şablon `docs/STAGE_TEMPLATE.md`); özellik metni ROADMAP R maddesinden okunur.

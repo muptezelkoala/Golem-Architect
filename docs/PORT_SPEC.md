@@ -51,3 +51,24 @@ Okuma engeli: `docs/golden/**` (CLAUDE.md); gerekirse `jq` ile özetle.
 - Balonlar: ilk görüş durum başına bir kez (kayıtlı), ambiyans ≥ 240 sn, tek balon.
 - Üretim yalnız Demirci NPC'si (`npcs.json` `open: craft`); Atölye istasyonu yoktur.
 - Kuyu iyileşmesi: `maxHp(Sv 1 başlangıç)/30 sn` mutlak; hasarda 2 sn durur; `heal` olayı.
+
+## 7. Metin ve dil (R23, karar)
+- Tüm görünen metin İngilizce anahtar ile tanımlanır (`tr("ui.inventory.title")`); değerler CSV dil dosyasında (`en` ana, `tr` ikinci dil). Koda metin gömülmez; JSON verideki `name` alanları anahtara döner.
+- Özel isimler İngilizce/fantastik. **Eşleme taslağı (mevcut Türkçe → öneri; kullanıcı onayı gerekli, onaylanmadan kullanılmaz):**
+
+| Türkçe | Öneri |
+|---|---|
+| Başlangıç Köyü | Ashford (start village) |
+| Köy Muhtarı | Village Elder (Elder Orin) |
+| Demirci Ferhat | Smith Garrick |
+| Toplayıcı Elif | Gatherer Elara |
+| Tüccar Nuri | Trader Nolan |
+| Usta Kerem | Master Kaelen |
+| Batı / Doğu / Güneybatı Kampı | West / East / Southwest Camp |
+| İskelet Er / Haydut / Savaşçı / Büyücü | Skeleton Footman / Bandit / Warrior / Mage |
+| Köy yağmacıları | Village raiders |
+| Taş golem | Stone Golem |
+
+## 8. Bilinen hata ve altın veri notu
+- **Bilinen hata (TS):** envanter doluyken (100 yer) yeni türdeki görev ödülü malzemesi kayboluyor (`completeQuest` → `addMaterial` 0 döner). Godot taşımasında düzeltilir (ör. ödül yere düşer / bekler).
+- **Golden başlangıcı köy içi:** `docs/golden/bot-ideal.json` koşusu köy içinde başlar; köprüde doğma + Muhtar eşliği yolunu kapsamaz. Eşitlikte bu fark bilinerek karşılaştırılır.

@@ -114,6 +114,31 @@ Golem Architect, izometrik bakış açılı, açık dünyada geçen, RPG öğele
 - Envanter ekranı: uzva dokununca detay kartı ve takılı uzuvla karşılaştırma. "Tak", "Sat", "Parçala" seçenekleri.
 - 6b (güncel): `loot.json` düşman türü başına bağımsız materyal zarları (şans, min..max yığın), ayrı seed'li `world.lootRng`. Yerde en çok 24 yığın (aşılırsa en eskisi en yakın golemde, yer yoksa kaybolur), toplama yarıçapı 1,3. Materyal envanteri tür başına sayaç, tür başına yığın sınırı (`stack`); sınır doluysa sığmayan kısım yerde kalır, bir kez "X dolu". Craft deterministik: maliyet düşer, uzuv uzuv envanterine (24) girer, mevcut Tak akışıyla takılır. Craft yeri (2026-12-08 kararı, 5d): uzuvlar **köylerdeki craft istasyonunda** üretilir (oyun içinde istasyona yaklaş → "Atölye" istemi → aynı `CraftPanel`); uzuv takma ana menüdeki golem ekranında kalır. Ana menüdeki Atölye sekmesi yalnız geliştirmede `?devcraft=1` ile açılır.
 
+## Kurtarma seferi (uzun oynanış, R25–R29)
+Golem bir kurtarma seferindedir: yağmalanan köyleri kurtarır, kurtarılanlar ittifak ağını kurar, ağ bir bölgeyi güvene alır, bölgeler krallığı oluşturur.
+
+**Katmanlar**
+- Köy: yağmacıları temizle, onar; kurtarılan köy haritada mavi, ittifak listesinde (R26). Seviyeler köy → kasaba → şehir; kaynak üretir; hızlı yolculuk noktasıdır.
+- İttifak ağı: kurtarılan köyler birbirini destekler (üretim, ticaret, görev); köy kaybedilmez, savunma olayında yalnız üretimi durur.
+- Bölge (R27): 4–6 köy, 1 haydut ini, 1 zindan, 1 patron, tehdit göstergesi (yağmacı baskısı).
+- Krallık: tüm bölgeler kurtarılınca oyun sonu; sonrası oyun sonu içeriği.
+
+**Süre hedefi (taslak)**
+| Katman | Hedef süre |
+|---|---|
+| Köy | 20–40 dk |
+| Bölge (4–6 köy + in + zindan + patron) | 3–5 sa |
+| Ana oyun (5–6 bölge) | 20–30 sa |
+| Oyun sonu | açık uçlu |
+
+**İlerleme:** golem bölgeye bağlı malzeme kademeleri, setler ve rünlerle gelişir (R29). İçerik şablon + seed ile üretilir, önemli anlar (patronlar, hikâye perdeleri) elle yazılır (R28).
+
+**Dil:** ana dil İngilizce, isimler İngilizce/fantastik, Türkçe ikinci dil (R23).
+
+**Açık kararlar**
+- Ana düşman yer tutucu: "the Bone Lord" (hikâye sonra yazılacak).
+- Bölge sayısı, şehir/krallık biçimi, savunma olayı sıklığı, kademe sayısı: ilk dikey kesitte (Aşama 29) ölçülüp kararlaştırılır.
+
 ## Bosslar
 - Dünyada belirli noktalarda bölge bossları bulunur. Ayrıca zindanların sonunda bosslar olur.
 - Her boss'un uyarı göstergeli (telegraph) skilleri, dodge çözümleri ve faz sistemi vardır.

@@ -19,13 +19,20 @@ Kullanıcı istekleri, kimlikleriyle olduğu gibi. Durum: **yapıldı** / **kıs
 | R13 | Köyde usta/öğretmen NPC: yetenek geliştirme sistemi. | yapıldı (Aşama 16: Usta NPC "Yetenek Geliştir", rank maliyeti `ranks[].cost` altın + malzeme, seviye şartı) |
 | R14 | Oyun tamamen dokunmatik. Klavye/fare kısayolu (M, F, Esc vb.) yok. | yapıldı (kod tabanında klavye kısayolu yok; Aşama 10'da da eklenmedi) |
 | R15 | Oyun tek oyunculu (co-op belki sonra, MMO yok). | karar (Aşama 18) |
-| R16 | Haritalar arası geçiş teleport / scroll ile. | planlı (Aşama 27, Godot) |
-| R17 | Başlangıç haritası öğretici, kolay bitmeyecek; zindan / haydut ini bölgeleri eklenecek. | planlı (Aşama 29, Godot) |
-| R18 | Yaratık, XP, görev, NPC, skill dahil her şey zamanla dengelenecek. | planlı (Aşama 30+, denge/ses) |
+| R16 | Haritalar arası geçiş teleport / scroll ile. | planlı (Aşama 27, Godot; hızlı yolculuk dahil) |
+| R17 | Başlangıç haritası öğretici, kolay bitmeyecek; zindan / haydut ini bölgeleri eklenecek. | planlı (Aşama 29, Godot: dikey kesit) |
+| R18 | Yaratık, XP, görev, NPC, skill dahil her şey zamanla dengelenecek. | planlı (Aşama 33+, denge/ses) |
 | R19 | Motor Godot. Ortam: tablette Termux + Ubuntu/Debian proot, kablosuz adb sürekli bağlı. | planlı (Aşama 21 deneme, 22–25 taşıma, 26 eşitlik) |
-| R20 | Grafik yenileme: model değişimi, palet yeşilden sarı/gri tonlara. | planlı (Aşama 28, Godot) |
+| R20 | Grafik yenileme: model değişimi, palet yeşilden sarı/gri tonlara. | planlı (Aşama 32, Godot) |
 | R21 | Alt sekme çubuğu (Harita, Çanta, Görevler, Codex, Yetenekler). | yapıldı (Aşama 18) |
 | R22 | Üretim yalnız Demirci'den (tarif defteri ve Atölye istasyonu etkileşimi yok). | yapıldı (Aşama 18) |
+| R23 | Ana dil İngilizce; karakter, yer, bölge isimleri İngilizce/fantastik. Türkçe ikinci dil. Godot'ta görünen tüm metin anahtarla (`tr()`), CSV dil dosyası. | karar (Aşama 22–25'te uygulanır) |
+| R24 | Motor Godot; geliştirme ortamı tabletteki Termux proot Ubuntu/Debian içindeki Claude Code, kablosuz adb. | karar |
+| R25 | Uzun oynanış: kurtarma seferi yapısı (köy → ittifak ağı → bölge → krallık), hedef 20–30 sa ana oyun + oyun sonu. | karar (GDD "Kurtarma seferi") |
+| R26 | Kurtarılan köyler haritada mavi, ittifak listesinde; köy seviyeleri (köy / kasaba / şehir), kaynak üretimi, hızlı yolculuk noktası. Köy kaybedilmez; savunma olayında yalnız üretim durur. | planlı (Aşama 28) |
+| R27 | Bölge: 4–6 köy, 1 haydut ini, 1 zindan, 1 patron, tehdit göstergesi. | planlı (Aşama 27 altyapı, 29 ilk bölge) |
+| R28 | İçerik şablon + seed ile üretilir; önemli anlar elle yazılır. | planlı (Aşama 30) |
+| R29 | Golem ilerlemesi bölgeye bağlı malzeme kademeleri, setler, rünler. | planlı (Aşama 31) |
 
 ## Aşama kayıtları
 - Aşama 9 (5h): görev ipucu (diyalog eksik listesi + kaynağı), iki satırlık HUD görev ilerlemesi, minimap + tam harita, renkli yığınlar. Minimap Aşama 10'da R8 gereği kaldırıldı.
@@ -36,15 +43,16 @@ Kullanıcı istekleri, kimlikleriyle olduğu gibi. Durum: **yapıldı** / **kıs
 - Aşama 12: token disiplini (CLAUDE.md sade, `docs/STATE.md`, `docs/CODEMAP.md`, `npm run check`, Read engelleri). Oyun davranışı değişmedi.
 - Aşama 18: TypeScript sürümünün son özellik aşaması (R21, R22, pencereler, envanter+golem birleşimi, Muhtar eşliği, balon azaltma, port hazırlığı). R9'daki "üretim (tarif defteri)" bölmesi R22 ile kalktı.
 
-## Aşama tablosu (aşama 19'dan sonra; 18 ve 19 TypeScript'te yapıldı)
+## Aşama tablosu (Aşama 20'den sonra; 18–20 TypeScript'te yapıldı)
 | Aşama | İçerik |
 |---|---|
-| 18 | TypeScript son özellik aşaması: sekme çubuğu, birleşik envanter, Muhtar eşliği (yapıldı) |
-| 19 | TypeScript hata düzeltme: arayüz ölçeği/tasarım dili, opak pencereler, Çanta sadeleştirme, ana menü, kayıt yuvaları (bu aşama) |
-| 20 | Godot denemesi (ortam, dilim, ölçüm) |
-| 21–24 | Godot'a taşıma (sim çekirdeği, dünya/render, UI, kayıt/ses) |
-| 25 | Eşitlik: `docs/golden/` ile TS ↔ Godot karşılaştırma |
-| 26 | Çoklu harita, teleport / scroll (R10, R16) |
-| 27 | Başlangıç haritası genişletme: öğretici, zindan, haydut ini (R17) |
-| 28 | Grafik yenileme (R20) |
-| 29+ | Denge (R18), ses |
+| 21 | Godot denemesi (ortam, dilim, ölçüm) |
+| 22–25 | Godot'a taşıma (sim çekirdeği, dünya/render, UI, kayıt/ses); İngilizce metin + dil dosyası (CSV, `tr()`) baştan; envanter doluyken görev ödülü kaybolma hatası düzeltilir |
+| 26 | Eşitlik: `docs/golden/` ile TS ↔ Godot karşılaştırma |
+| 27 | Çoklu harita / bölge altyapısı + hızlı yolculuk (R10, R16, R27) |
+| 28 | İttifak sistemi: kurtarılan köyler, seviyeler, kaynak üretimi (R26) |
+| 29 | Dikey kesit: başlangıç bölgesi (3 köy + in + zindan + patron + savunma olayları) (R17, R27) |
+| 30 | İçerik üretim hattı: şablon + seed (R28) |
+| 31 | Golem ilerlemesi: kademeler, setler, rünler (R29) |
+| 32 | Grafik yenileme (R20) |
+| 33+ | Yeni bölgeler, hikâye perdeleri, şehir/krallık, ses, denge (R18) |
