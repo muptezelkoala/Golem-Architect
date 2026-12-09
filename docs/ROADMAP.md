@@ -19,11 +19,11 @@ Kullanıcı istekleri, kimlikleriyle olduğu gibi. Durum: **yapıldı** / **kıs
 | R13 | Köyde usta/öğretmen NPC: yetenek geliştirme sistemi. | yapıldı (Aşama 16: Usta NPC "Yetenek Geliştir", rank maliyeti `ranks[].cost` altın + malzeme, seviye şartı) |
 | R14 | Oyun tamamen dokunmatik. Klavye/fare kısayolu (M, F, Esc vb.) yok. | yapıldı (kod tabanında klavye kısayolu yok; Aşama 10'da da eklenmedi) |
 | R15 | Oyun tek oyunculu (co-op belki sonra, MMO yok). | karar (Aşama 18) |
-| R16 | Haritalar arası geçiş teleport / scroll ile. | planlı (Aşama 25, Godot) |
-| R17 | Başlangıç haritası öğretici, kolay bitmeyecek; zindan / haydut ini bölgeleri eklenecek. | planlı (Aşama 26, Godot) |
-| R18 | Yaratık, XP, görev, NPC, skill dahil her şey zamanla dengelenecek. | planlı (Aşama 28+) |
-| R19 | Motor Godot. Ortam: tablette Termux + Ubuntu/Debian proot, kablosuz adb sürekli bağlı. | planlı (Aşama 19 deneme, 20–23 taşıma, 24 eşitlik) |
-| R20 | Grafik yenileme: model değişimi, palet yeşilden sarı/gri tonlara. | planlı (Aşama 27, Godot) |
+| R16 | Haritalar arası geçiş teleport / scroll ile. | planlı (Aşama 26, Godot) |
+| R17 | Başlangıç haritası öğretici, kolay bitmeyecek; zindan / haydut ini bölgeleri eklenecek. | planlı (Aşama 27, Godot) |
+| R18 | Yaratık, XP, görev, NPC, skill dahil her şey zamanla dengelenecek. | planlı (Aşama 29+) |
+| R19 | Motor Godot. Ortam: tablette Termux + Ubuntu/Debian proot, kablosuz adb sürekli bağlı. | planlı (Aşama 20 deneme, 21–24 taşıma, 25 eşitlik) |
+| R20 | Grafik yenileme: model değişimi, palet yeşilden sarı/gri tonlara. | planlı (Aşama 28, Godot) |
 | R21 | Alt sekme çubuğu (Harita, Çanta, Görevler, Codex, Yetenekler). | yapıldı (Aşama 18) |
 | R22 | Üretim yalnız Demirci'den (tarif defteri ve Atölye istasyonu etkileşimi yok). | yapıldı (Aşama 18) |
 
@@ -36,14 +36,15 @@ Kullanıcı istekleri, kimlikleriyle olduğu gibi. Durum: **yapıldı** / **kıs
 - Aşama 12: token disiplini (CLAUDE.md sade, `docs/STATE.md`, `docs/CODEMAP.md`, `npm run check`, Read engelleri). Oyun davranışı değişmedi.
 - Aşama 18: TypeScript sürümünün son özellik aşaması (R21, R22, pencereler, envanter+golem birleşimi, Muhtar eşliği, balon azaltma, port hazırlığı). R9'daki "üretim (tarif defteri)" bölmesi R22 ile kalktı.
 
-## Aşama tablosu (aşama 18'den sonra)
+## Aşama tablosu (aşama 19'dan sonra; 18 ve 19 TypeScript'te yapıldı)
 | Aşama | İçerik |
 |---|---|
-| 18 | TypeScript son özellik aşaması (bu aşama); sonrasında TypeScript dondurulur (yalnız hata düzeltme) |
-| 19 | Godot denemesi (ortam, dilim, ölçüm) |
-| 20–23 | Godot'a taşıma (sim çekirdeği, dünya/render, UI, kayıt/ses) |
-| 24 | Eşitlik: `docs/golden/` ile TS ↔ Godot karşılaştırma |
-| 25 | Çoklu harita, teleport / scroll (R10, R16) |
-| 26 | Başlangıç haritası genişletme: öğretici, zindan, haydut ini (R17) |
-| 27 | Grafik yenileme (R20) |
-| 28+ | Denge (R18), ses |
+| 18 | TypeScript son özellik aşaması: sekme çubuğu, birleşik envanter, Muhtar eşliği (yapıldı) |
+| 19 | TypeScript hata düzeltme: arayüz ölçeği/tasarım dili, opak pencereler, Çanta sadeleştirme, ana menü, kayıt yuvaları (bu aşama) |
+| 20 | Godot denemesi (ortam, dilim, ölçüm) |
+| 21–24 | Godot'a taşıma (sim çekirdeği, dünya/render, UI, kayıt/ses) |
+| 25 | Eşitlik: `docs/golden/` ile TS ↔ Godot karşılaştırma |
+| 26 | Çoklu harita, teleport / scroll (R10, R16) |
+| 27 | Başlangıç haritası genişletme: öğretici, zindan, haydut ini (R17) |
+| 28 | Grafik yenileme (R20) |
+| 29+ | Denge (R18), ses |

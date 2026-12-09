@@ -18,7 +18,8 @@
     "prebuild": "npm run world",
     "test:related": "node tools/dev/test.mjs --related",
     "check": "node tools/dev/check.mjs",
-    "codemap": "node tools/dev/codemap.mjs"
+    "codemap": "node tools/dev/codemap.mjs",
+    "test:ui": "node tools/dev/uitest.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^9.0.2",
@@ -34,6 +35,7 @@
     "@gltf-transform/functions": "^4.5.1",
     "@types/three": "^0.187.0",
     "meshoptimizer": "^1.3.0",
+    "playwright-core": "^1.65.2",
     "pngjs": "^7.0.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",

@@ -7,6 +7,8 @@
 // v10 (Aşama 16, R4/R11/R13): golem.gold, progress.cd (repeatable quest cooldowns, ticks), introSeen (older saves: 0 gold, no cooldowns,
 //   intro seen = true: an existing player is not shown the new intro).
 // v11 (Aşama 18): story {bubbles: first-sight bubble flags "speaker|state", escort: the elder's walk to the village done} (older saves: none seen, escort done).
+// v12 (Aşama 19): playSec (play time shown in the slot list); the single save file became slots (src/save/slots.ts: auto + 3 manual; the old
+//   `golem.save` key migrates to the auto slot).
 // Plain versioned JSON (no class instances, no references) so it can move to a
 // cloud store later: the storage is an interface, localStorage is one backend.
 import { DEFAULT_LOADOUT, LIMBS_BY_ID, MAX_LEVEL, migrateSkillRanks, QUESTS_BY_ID, SLOTS, type Loadout } from '../sim/data';
@@ -17,11 +19,11 @@ import { cloneCodex, newCodex, sanitizeCodex, type Codex } from '../sim/codex';
 import { sanitizeGold } from '../sim/economy';
 import { TICK_RATE } from '../sim/constants';
 
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 12;
 export const SAVE_KEY = 'golem.save';
 
-export interface SaveV11 {
-  version: 11;
+export interface SaveV12 {
+  version: 12;
   /** ISO time of the save (shown later in a load screen / used to pick the newer of local and cloud). */
   savedAt: string;
   golem: {
@@ -57,12 +59,14 @@ export interface SaveV11 {
   introSeen: boolean;
   /** Aşama 18 (v11): first-sight bubbles already shown ("speaker|state") and whether the elder's escort to the village is done. */
   story: StoryFlags;
+  /** Aşama 19 (v12): seconds of play (older saves: 0). */
+  playSec: number;
 }
 export interface StoryFlags {
   bubbles: string[];
   escort: boolean;
 }
-export type SaveData = SaveV11;
+export type SaveData = SaveV12;
 
 export interface SaveSettings {
   /** FPS / performance HUD under the quest lines (default off). */
@@ -105,6 +109,7 @@ export const villageStates = (given?: unknown): Record<string, VillageSave> => v
 export interface SaveStorage {
   read(key: string): string | null;
   write(key: string, value: string): void;
+  remove?(key: string): void;
 }
 
 export const localStore: SaveStorage = {
@@ -122,9 +127,16 @@ export const localStore: SaveStorage = {
       /* storage full / private mode: the game goes on without saving */
     }
   },
+  remove: (k) => {
+    try {
+      localStorage.removeItem(k);
+    } catch {
+      /* ignore */
+    }
+  },
 };
 
-export function makeSave(g: { level: number; xp: number; loadout: Loadout; inventory?: readonly string[]; materials?: Readonly<Materials>; x: number; z: number; skillRanks?: Readonly<Record<string, number>>; gold?: number }, villages?: Readonly<Record<string, VillageSave>>, now = new Date(), progress: QuestLog = newQuestLog(), extra: { settings?: SaveSettings; codex?: Codex; introSeen?: boolean; story?: StoryFlags } = {}): SaveData {
+export function makeSave(g: { level: number; xp: number; loadout: Loadout; inventory?: readonly string[]; materials?: Readonly<Materials>; x: number; z: number; skillRanks?: Readonly<Record<string, number>>; gold?: number }, villages?: Readonly<Record<string, VillageSave>>, now = new Date(), progress: QuestLog = newQuestLog(), extra: { settings?: SaveSettings; codex?: Codex; introSeen?: boolean; story?: StoryFlags; playSec?: number } = {}): SaveData {
   return {
     version: SAVE_VERSION,
     savedAt: now.toISOString(),
@@ -135,8 +147,11 @@ export function makeSave(g: { level: number; xp: number; loadout: Loadout; inven
     codex: cloneCodex(extra.codex ?? newCodex()),
     introSeen: extra.introSeen ?? true,
     story: sanitizeStory(extra.story ?? { bubbles: [], escort: true }),
+    playSec: sanitizePlaySec(extra.playSec),
   };
 }
+
+export const sanitizePlaySec = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(3.6e7, Math.floor(v))) : 0);
 
 /** Story flags: strings only (at most 64), escort boolean. */
 export function sanitizeStory(x: unknown): StoryFlags {
@@ -181,7 +196,7 @@ export function parseSave(raw: string | null): SaveData | null {
   // v4-v8: look per village (ruined -> invaded, clean -> repaired); v9: state machine entries.
   const villages = s.version >= 9 ? villageSaves(w.villages) : migrateVillageLooks(s.version >= 4 ? w.villages : undefined);
   return {
-    version: 11,
+    version: 12,
     savedAt: typeof s.savedAt === 'string' ? s.savedAt : '',
     golem: {
       level: Math.max(1, Math.min(MAX_LEVEL, Math.floor(num(g.level, 1)))),
@@ -205,11 +220,12 @@ export function parseSave(raw: string | null): SaveData | null {
     introSeen: s.version >= 10 ? (s as { introSeen?: unknown }).introSeen === true : true,
     // v1-v10: nothing seen yet, but an existing game does not replay the escort.
     story: s.version >= 11 ? sanitizeStory((s as { story?: unknown }).story) : { bubbles: [], escort: true },
+    // v1-v11: no play time kept.
+    playSec: s.version >= 12 ? sanitizePlaySec((s as { playSec?: unknown }).playSec) : 0,
   };
 }
 
-export const loadSave = (store: SaveStorage = localStore): SaveData | null => parseSave(store.read(SAVE_KEY));
-export const writeSave = (data: SaveData, store: SaveStorage = localStore): void => store.write(SAVE_KEY, JSON.stringify(data));
+// Aşama 19: the single file became slots (src/save/slots.ts). `loadSave` = the newest slot, `writeSave` = the auto slot.
 
 /** Village entry with hysteresis: inside below r, outside again only beyond r + exitMargin. */
 export function villageEdge(wasInside: boolean, x: number, z: number, v: { x: number; z: number; r: number; exitMargin: number }): boolean {

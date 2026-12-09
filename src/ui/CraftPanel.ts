@@ -1,3 +1,4 @@
+import { MATERIAL_GLYPHS } from './icons';
 import { LIMBS_BY_ID, LOOT, MATERIALS, MATERIALS_BY_ID, NPC_ROLES, RECIPES, SLOTS, VILLAGES_BY_ID, type SlotId } from '../sim/data';
 import { PLACED } from '../sim/interact';
 import { canCraft, craft } from '../sim/craft';
@@ -9,7 +10,7 @@ export function materialChips(mats: Readonly<Materials>, sources?: (id: string) 
   return MATERIALS.map((m) => {
     const src = sources?.(m.id) ?? [];
     const from = src.length ? `<em class="mat-src">Kaynak: ${src.join(', ')}</em>` : '';
-    return `<span class="mat-chip${(mats[m.id] ?? 0) === 0 ? ' none' : ''}${sources ? ' with-src' : ''}"><i style="background:${m.color}"></i>${m.name} <b>${mats[m.id] ?? 0}</b><small>/${m.stack}</small>${from}</span>`;
+    return `<span class="mat-chip${(mats[m.id] ?? 0) === 0 ? ' none' : ''}${sources ? ' with-src' : ''}"><span class="mat-ic" style="color:${m.color}">${MATERIAL_GLYPHS[m.id] ?? ''}</span>${m.name} <b>${mats[m.id] ?? 0}</b><small>/${m.stack}</small>${from}</span>`;
   }).join('');
 }
 
@@ -80,7 +81,7 @@ export class CraftPanel {
             .map(([id, n]) => {
               const have = this.mats[id] ?? 0;
               const m = MATERIALS_BY_ID.get(id);
-              return `<span class="${have >= n ? 'ok' : 'short'}"><i style="background:${m?.color ?? '#fff'}"></i>${m?.name ?? id} ${have}/${n}</span>`;
+              return `<span class="${have >= n ? 'ok' : 'short'}"><span class="mat-ic" style="color:${m?.color ?? '#fff'}">${MATERIAL_GLYPHS[id] ?? ''}</span>${m?.name ?? id} ${have}/${n}</span>`;
             })
             .join('');
           const why = check === 'materials' ? 'Eksik materyal' : check === 'inventoryFull' ? 'Envanter dolu' : '';

@@ -1,6 +1,6 @@
 // Aşama 18: inventory window data (grid items, badges, detail card, Tak/Çıkar, sources) + icon glyphs.
 import { DEFAULT_LOADOUT, LIMBS, MATERIALS } from '../src/sim/data';
-import { itemDetail, limbItems, materialItems } from '../src/ui/inventoryView';
+import { gridItems, itemDetail, limbItems, materialItems } from '../src/ui/inventoryView';
 import { MATERIAL_GLYPHS } from '../src/ui/icons';
 import { SLOTS } from '../src/sim/data';
 
@@ -17,4 +17,15 @@ const mats = materialItems({ wood: 5 });
 ok(mats.length === MATERIALS.length && mats[0].count === 5, 'malzeme ızgarası: hepsi, rozet = taşınan');
 ok(itemDetail(mats[0], () => ['Goblin']).sources[0] === 'Goblin' && itemDetail(mats[0], () => []).action === null, 'malzeme detayı: gözlenen kaynak, eylem yok');
 ok(MATERIALS.every((m) => MATERIAL_GLYPHS[m.id]) && !!MATERIAL_GLYPHS.gold, 'her malzeme + altın için ikon');
+// Aşama 19: one grid: limbs by rarity (legendary first) then carried materials; every cell has a full name.
+{
+  const rank = ['common', 'rare', 'epic', 'legendary'];
+  const spares = LIMBS.filter((l) => !Object.values(DEFAULT_LOADOUT).includes(l.id)).slice(0, 8).map((l) => l.id);
+  const g = gridItems(spares, { wood: 3, stone: 0, iron: 2 });
+  const firstMat = g.findIndex((i) => i.kind === 'material');
+  const limbs = g.slice(0, firstMat < 0 ? g.length : firstMat);
+  ok(firstMat > 0 && g.slice(firstMat).every((i) => i.kind === 'material') && g.slice(firstMat).map((i) => i.id).join() === 'wood,iron', 'tek ızgara: önce uzuvlar, sonra yalnız taşınan malzemeler');
+  ok(limbs.every((l, i) => i === 0 || rank.indexOf(limbs[i - 1].rarity) >= rank.indexOf(l.rarity)), 'uzuvlar nadirliğe göre (efsanevi önce)');
+  ok(g.every((i) => i.name.length > 0 && !i.name.endsWith('…')), 'her hücrede kısaltmasız ad');
+}
 if (bad) process.exit(1);

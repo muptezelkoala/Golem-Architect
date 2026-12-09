@@ -20,7 +20,7 @@ Sütunlar: dosya · satır · ana dışa aktarımlar (en çok 6) · dosya başı
 | dosya | satır | dışa aktarım | açıklama |
 |---|---|---|---|
 | Benchmark.ts | 431 | BENCH, QUALITY_NAMES, BenchOptions, BenchEnvironment, BenchmarkRun, BenchMedian +12 | Benchmark (measurement only): the stress-test bot route, world and enemy count, at a chosen quality level, re… |
-| Game.ts | 1598 | Game | Wires the layers together: TouchInput --(Command)--> Simulation --(World state + events)--> Renderer / HUD No… |
+| Game.ts | 1685 | Game | Wires the layers together: TouchInput --(Command)--> Simulation --(World state + events)--> Renderer / HUD No… |
 | GameLoop.ts | 74 | GameLoop | Max ticks simulated per frame; avoids a "spiral of death" after a hitch. |
 | PerfMonitor.ts | 74 | PerfMonitor, PerfWindow | Rolling frame-time statistics for the performance overlay (Settings > FPS göstergesi). |
 | StressTest.ts | 604 | STRESS, StressDriver, SLOW_FRAME_MS, MetricsSummary, SPIKE_MS_LEGACY, spikeMsFor +8 | In-village stress loop (5d): a 5 u circle around the starting village's well square. |
@@ -47,7 +47,7 @@ Sütunlar: dosya · satır · ana dışa aktarımlar (en çok 6) · dosya başı
 | dosya | satır | dışa aktarım | açıklama |
 |---|---|---|---|
 | lifecycle.ts | 30 | LifecycleHandlers, isNative, installLifecycle, minimizeApp | – |
-| viewport.ts | 127 | setViewForTest, viewSize, onViewportChange, safeInsets, installViewport, ScreenReportExtra +1 | Viewport handling: the game always fills the *visible* area (address bar shown or hidden, fullscreen or not),… |
+| viewport.ts | 128 | setViewForTest, viewSize, onViewportChange, safeInsets, installViewport, ScreenReportExtra +1 | Viewport handling: the game always fills the *visible* area (address bar shown or hidden, fullscreen or not),… |
 
 ## src/render/
 
@@ -58,8 +58,9 @@ Sütunlar: dosya · satır · ana dışa aktarımlar (en çok 6) · dosya başı
 | EntityViews.ts | 266 | EntityViews | Mirrors simulation entities as views. |
 | Environment.ts | 301 | ThemeDef, THEMES, Environment | – |
 | GameRenderer.ts | 688 | GameRenderer, ResizeRecord | Read-only view of the simulation. |
+| GolemPreview.ts | 128 | GolemPreview | Golem preview inside the inventory window (Aşama 19). |
 | IsoCamera.ts | 79 | IsoCamera | Orthographic isometric camera locked onto a target. |
-| LimbIcons.ts | 72 | limbIconStats, limbIcon, warmLimbIcons | Limb icons for the inventory (Aşama 18): each limb's real model (limbShapes) drawn ONCE into a small offscree… |
+| LimbIcons.ts | 63 | limbIconStats, limbIcon, warmLimbIcons | Limb icons for the inventory (Aşama 18): each limb's real model (limbShapes) drawn ONCE into a small offscree… |
 | NodeViews.ts | 139 | NodeViews | Gathering nodes (R5, Aşama 14): ONE InstancedMesh per node type (log, rock, iron since Aşama 17: +3 draw call… |
 | Pickups.ts | 86 | Pickups | Material stacks on the ground: ONE InstancedMesh (one draw call whatever the count, no shadow pass), a small… |
 | Showroom.ts | 108 | Showroom | Character preview used by the menus: the golem on a stone pedestal, slowly turning, on a sunny meadow under a… |
@@ -101,6 +102,7 @@ Sütunlar: dosya · satır · ana dışa aktarımlar (en çok 6) · dosya başı
 | dosya | satır | dışa aktarım | açıklama |
 |---|---|---|---|
 | ground.ts | 19 | groundY, decalY | Ground height under a point (the same model the simulation uses). |
+| offscreen.ts | 42 | renderInto | Render scene through the MAIN renderer into its bottom-left corner (w x h css px) and copy the pixels to dst… |
 | renderConfig.ts | 41 | CorpseCfg, CanopyCutCfg, CORPSE, CANOPY, corpseCap | Render-only parameters (src/data/render.json, Aşama 14): corpse draw budget, canopy cut-out. |
 | views.ts | 389 | FxContext, View, PlayerView, EnemyView, ProjectileView | Shared services views can use for effects. |
 | wind.ts | 130 | windUniforms, withWind, windProfile, applyWindWeights | GPU wind for static, batched decor (no extra draw calls, no CPU work per plant). |
@@ -109,13 +111,15 @@ Sütunlar: dosya · satır · ana dışa aktarımlar (en çok 6) · dosya başı
 
 | dosya | satır | dışa aktarım | açıklama |
 |---|---|---|---|
-| save.ts | 219 | SAVE_VERSION, SAVE_KEY, SaveV11, StoryFlags, SaveData, SaveSettings +12 | Basic save (step 3d): golem position, level, XP and equipped limbs; v2 (step 6): + limb inventory; v3 (step 6… |
+| autosave.ts | 10 | AUTOSAVE_EVENTS, autosaveTicks, autosaveDue | Autosave triggers (Aşama 19), pure so tests can check them without the game. |
+| save.ts | 235 | SAVE_VERSION, SAVE_KEY, SaveV12, StoryFlags, SaveData, SaveSettings +11 | Basic save (step 3d): golem position, level, XP and equipped limbs; v2 (step 6): + limb inventory; v3 (step 6… |
+| slots.ts | 72 | LEGACY_KEY, AUTO, SAVE_CFG, SLOT_IDS, SlotId, slotKey +13 | Save slots (Aşama 19): 1 auto + N manual (src/data/saves.json). |
 
 ## src/settings/
 
 | dosya | satır | dışa aktarım | açıklama |
 |---|---|---|---|
-| Settings.ts | 60 | Quality, JoystickSide, JoystickSize, Settings, loadSettings, saveSettings +2 | – |
+| Settings.ts | 73 | Quality, JoystickSide, JoystickSize, Settings, UI_SCALE, clampUiScale +5 | – |
 
 ## src/sim/
 
@@ -169,19 +173,19 @@ Sütunlar: dosya · satır · ana dışa aktarımlar (en çok 6) · dosya başı
 |---|---|---|---|
 | ActionButtons.ts | 98 | ActionId, ButtonState, ActionButtons | – |
 | Bubbles.ts | 41 | Bubbles | Speech bubble layer (R2/R3, Aşama 15): a fixed pool of DOM nodes (zero draw calls), moved with transforms; te… |
-| CraftPanel.ts | 117 | materialChips, whereMade, CraftPanel | Carried materials as chips (color, name, amount / stack). |
-| Hud.ts | 275 | Hud | In-run HUD: stylized HP bar, banners, stats. |
+| CraftPanel.ts | 118 | materialChips, whereMade, CraftPanel | Carried materials as chips (color, name, amount / stack). |
+| Hud.ts | 279 | Hud | In-run HUD: stylized HP bar, banners, stats. |
 | Joystick.ts | 103 | Joystick | Fixed virtual joystick (placed by UiLayout). |
 | LayoutEditor.ts | 115 | LayoutEditor | Edit mode: drag any control, set its size / opacity, reset, done. |
 | LootLog.ts | 23 | LootLog | 5h diagnosis overlay (?debugloot=1): the last lines of the loot trail — every kill, every loot table roll, ev… |
 | MapView.ts | 322 | MapState, MapView | What the map shows (read from the paused sim by the game, never written). |
-| Menus.ts | 725 | Screen, MenuCallbacks, DEV_CRAFT, Menus | – |
+| Menus.ts | 828 | Screen, SlotApi, MenuCallbacks, DEV_CRAFT, Menus | ?debug shows the stress test button (Aşama 19). |
 | UiLayout.ts | 214 | UiId, UI_IDS, UI_NAMES, UiItem, SCALE_MIN, SCALE_MAX +3 | – |
-| VillageWindows.ts | 179 | TradeRow, TradeView, MasterSkillView, MasterView, VillageWindowCallbacks, goldText +3 | Village windows (Aşama 16): Ticaret (trader, R4), Yetenek Geliştir (master, R13) and the opening story (R11). |
-| icons.ts | 93 | ICONS, IconId, SLOT_ICONS, MATERIAL_GLYPHS | Inline SVG icons (no image files, crisp at any DPI, recolor via CSS). |
-| inventoryView.ts | 74 | InvCategory, InvItem, InvDetail, limbItems, materialItems, itemDetail | Inventory window data (Aşama 18, R21 layout), pure (no DOM): grid items per category (Uzuvlar / Malzemeler),… |
+| VillageWindows.ts | 180 | TradeRow, TradeView, MasterSkillView, MasterView, VillageWindowCallbacks, goldText +3 | Village windows (Aşama 16): Ticaret (trader, R4), Yetenek Geliştir (master, R13) and the opening story (R11). |
+| icons.ts | 95 | ICONS, IconId, SLOT_ICONS, MATERIAL_GLYPHS | Inline SVG icons (no image files, crisp at any DPI, recolor via CSS). |
+| inventoryView.ts | 80 | InvItem, InvDetail, limbItems, gridItems, materialItems, itemDetail | Inventory window data (Aşama 18, R21 layout), pure (no DOM): grid items per category (Uzuvlar / Malzemeler),… |
 | limbCard.ts | 35 | SLOT_NAMES, SLOT_SHORT, RARITY_NAMES, STAT_LABELS, limbCard | Shared limb display (golem screen, craft screen): names, stat labels, the limb card. |
-| tabBar.ts | 53 | TabId, TABS, Rect, TAB_MIN, TAB_WIDTH_SHARE, boxOf +2 | HUD tab bar (R21, Aşama 18): five icon buttons (Harita, Çanta, Görevler, Codex, Yetenekler) at the bottom, be… |
+| tabBar.ts | 56 | TabId, tabIcon, TABS, Rect, TAB_MIN, TAB_WIDTH_SHARE +3 | HUD tab bar (R21, Aşama 18): five icon buttons (Harita, Çanta, Görevler, Codex, Yetenekler) at the bottom, be… |
 
 ## src/world/
 
@@ -227,6 +231,7 @@ Sütunlar: dosya · satır · ana dışa aktarımlar (en çok 6) · dosya başı
 | logrun.mjs | 16 | – | node tools/dev/logrun.mjs <name> -- <cmd> [args...] Runs a long command (bench), full output to logs/<name>.l… |
 | pathcheck.ts | 13 | – | Path check helper (Aşama 16): does a walk (village-relative points "x,z;x,z;...") cross statics (ruined or re… |
 | test.mjs | 59 | TESTS, runTests | Headless test runner: full output to logs/test.log, one summary line on screen ("OK 465 test" or the first 20… |
+| uitest.mjs | 197 | – | Real-browser UI check (Aşama 19): headless Chromium (playwright-core) against the dev server. |
 
 ## tools/world/
 

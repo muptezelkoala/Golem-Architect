@@ -2,10 +2,11 @@ import * as THREE from 'three';
 import { LIMBS_BY_ID } from '../sim/data';
 import { buildLimb } from './golem/limbShapes';
 import { RARITY_COLORS } from './golem/materials';
+import { renderInto } from './offscreen';
 
 /**
  * Limb icons for the inventory (Aşama 18): each limb's real model (limbShapes) drawn ONCE into a small
- * offscreen canvas and kept as a data URL (cache). One temporary WebGL renderer for a batch, disposed after;
+ * offscreen canvas and kept as a data URL (cache). Drawn through the game's own renderer (offscreen.ts; no extra WebGL context);
  * nothing is drawn per frame. `bytes` = cache size (data URL characters), `lastMs` = time of the last batch.
  */
 const SIZE = 96;
@@ -17,20 +18,12 @@ export const limbIconStats = (): { icons: number; bytes: number; lastMs: number 
 export const limbIcon = (id: string): string | undefined => cache.get(id);
 
 /** Render every missing icon of `ids` in one batch (a few ms each, first time only). */
-export function warmLimbIcons(ids: readonly string[]): void {
+export function warmLimbIcons(ids: readonly string[], gl: THREE.WebGLRenderer | null): void {
   const todo = [...new Set(ids)].filter((id) => !cache.has(id) && LIMBS_BY_ID.has(id));
-  if (todo.length === 0) return;
+  if (todo.length === 0 || !gl) return;
   const t0 = performance.now();
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = SIZE;
-  let renderer: THREE.WebGLRenderer | null = null;
-  try {
-    renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
-  } catch {
-    return; // no WebGL: the grid shows the slot glyph instead
-  }
-  renderer.setSize(SIZE, SIZE, false);
-  renderer.setClearColor(0x000000, 0);
   const scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8478, 1.5));
   const sun = new THREE.DirectionalLight(0xffffff, 1.6);
@@ -56,7 +49,7 @@ export function warmLimbIcons(ids: readonly string[]): void {
     const cam = new THREE.OrthographicCamera(-r, r, r, -r, 0.1, r * 10);
     cam.position.set(c.x + r * 2, c.y + r * 1.6, c.z + r * 2);
     cam.lookAt(c);
-    renderer.render(scene, cam);
+    if (!renderInto(gl, scene, cam, canvas, SIZE, SIZE, 0x26242e)) break;
     const url = canvas.toDataURL('image/png');
     cache.set(id, url);
     bytes += url.length;
@@ -65,7 +58,5 @@ export function warmLimbIcons(ids: readonly string[]): void {
   stone.dispose();
   gold.dispose();
   glow.dispose();
-  renderer.dispose();
-  renderer.forceContextLoss();
   lastMs = performance.now() - t0;
 }

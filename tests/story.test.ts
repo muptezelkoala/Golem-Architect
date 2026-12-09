@@ -59,11 +59,11 @@ const V = VILLAGES[0];
 {
   const s = makeSave({ level: 3, xp: 0, loadout: { ...DEFAULT_LOADOUT }, x: 1, z: 2 }, undefined, new Date(0), newQuestLog(), { story: { bubbles: ['npc:elder|invaded'], escort: false } });
   const back = parseSave(JSON.stringify(s))!;
-  ok(SAVE_VERSION === 11 && back.version === 11 && back.story.bubbles.join() === 'npc:elder|invaded' && back.story.escort === false, 'v11 gidiş-dönüş: ilk-görüş bayrakları + eşlik');
+  ok(SAVE_VERSION === 12 && back.version === 12 && back.story.bubbles.join() === 'npc:elder|invaded' && back.story.escort === false, 'v11 gidiş-dönüş: ilk-görüş bayrakları + eşlik');
   const old = parseSave(JSON.stringify({ ...s, version: 10, story: undefined }))!;
-  ok(old.version === 11 && old.story.bubbles.length === 0 && old.story.escort === true, 'v10 → v11: bayrak yok, eşlik yapılmış sayılır');
+  ok(old.version === 12 && old.story.bubbles.length === 0 && old.story.escort === true, 'v10 → v11: bayrak yok, eşlik yapılmış sayılır');
   const v1 = parseSave(JSON.stringify({ version: 1, savedAt: '', golem: { level: 2, xp: 0, loadout: s.golem.loadout, pos: { x: 0, z: 0 } } }))!;
-  ok(v1.version === 11 && v1.story.escort === true, 'v1 kayıt açılır');
+  ok(v1.version === 12 && v1.story.escort === true, 'v1 kayıt açılır');
   const junk = parseSave(JSON.stringify({ ...s, story: { bubbles: [1, 'a|b', { x: 1 }], escort: 'yes' } }))!;
   ok(junk.story.bubbles.join() === 'a|b' && junk.story.escort === false, 'bozuk story alanı temizlenir');
 }
@@ -125,14 +125,17 @@ const V = VILLAGES[0];
   ok(w2.escort === null, 'eşlik yalnız yeni oyunda (ölüm sonrası yok, Muhtar karşılama noktasında bekler)');
 }
 
-// 4. Windows: opaque dark full-screen panels (CSS), opaque dialog.
+// 4. Windows: one opaque rule per window screen (real-browser check: tools/dev/uitest.mjs), opaque dark dialog, pause menu content.
 {
   const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
-  const need = ['golem', 'station', 'trade', 'master', 'quests', 'settings', 'codex', 'skills', 'map'];
-  ok(need.every((n) => css.includes(`[data-screen='${n}']`)) && /background:\s*#121118/.test(css) && /background:\s*#1b1a22/.test(css), 'pencerelerin opak koyu arka planı tanımlı (9 pencere)');
-  ok(/\.dialog-box\s*\{\s*background:\s*rgba\(255, 250, 238, 0\.99/.test(css), 'diyalog paneli daha opak');
+  const need = ['golem', 'station', 'trade', 'master', 'quests', 'settings', 'codex', 'skills', 'map', 'screeninfo', 'slots'];
+  const rule = css.slice(css.indexOf("#menus .screen:is([data-screen='golem']"));
+  ok(need.every((n) => rule.slice(0, 600).includes(`[data-screen='${n}']`)) && /background:\s*var\(--bg-win\)/.test(rule), 'pencerelerin tek opak arka plan kuralı (11 pencere)');
+  ok(!/\.screen\.side\[data-screen=["'](golem|station|codex|skills)["']\]/.test(css.replace(/\/\*[\s\S]*?\*\//g, '')), 'eski gradyanlı pencere kuralları silindi (Aşama 18 hatasının kökü)');
+  ok(/\.dialog-box \{[^}]*background: var\(--bg-panel\)/.test(css), 'diyalog paneli opak koyu');
   const menus = readFileSync(new URL('../src/ui/Menus.ts', import.meta.url), 'utf8');
-  ok(!menus.includes('data-act="book"') && !menus.includes('Üretim · tarif defteri') && menus.includes('data-act="save"'), 'pause menüsünde Üretim yok; Devam/Ayarlar/Kaydet/Çık');
+  ok(!menus.includes('data-act="book"') && ['resume', 'save', 'load', 'settings', 'main'].every((a) => menus.includes(`data-act="${a}"`)), 'pause menüsü: Devam, Kaydet, Yükle, Ayarlar, Ana Menü');
+  ok(!menus.includes('data-act="golem">') && !menus.includes('data-act="quests">Görevler') && menus.includes('data-act="new"') && menus.includes('data-need-save'), 'ana menü: Devam Et / Yeni Oyun / Yükle / Ayarlar (Golem ve Görevler yok)');
 }
 
 if (bad) process.exit(1);

@@ -210,13 +210,13 @@ ok(['elder', 'smith', 'gatherer', 'trader', 'master'].every((r) => NPCS.some((n)
 {
   const s = makeSave({ level: 3, xp: 5, loadout: DEFAULT_LOADOUT, x: 1, z: 2, gold: 777 }, undefined, new Date(), newQuestLog(), { introSeen: false });
   const back = parseSave(JSON.stringify(s))!;
-  ok(SAVE_VERSION === 11 && back.version === 11 && back.golem.gold === 777 && back.introSeen === false, 'v11 round trip: gold + intro not seen');
+  ok(SAVE_VERSION === 12 && back.version === 12 && back.golem.gold === 777 && back.introSeen === false, 'v11 round trip: gold + intro not seen');
   const v9 = JSON.parse(JSON.stringify(s));
   v9.version = 9;
   delete v9.introSeen;
   delete v9.golem.gold;
   const m = parseSave(JSON.stringify(v9))!;
-  ok(m.version === 11 && m.golem.gold === 0 && m.introSeen === true, 'v9 -> v11: 0 gold, intro counted as seen');
+  ok(m.version === 12 && m.golem.gold === 0 && m.introSeen === true, 'v9 -> v11: 0 gold, intro counted as seen');
   const big = parseSave(JSON.stringify({ ...s, golem: { ...s.golem, gold: 1e9 } }))!;
   ok(big.golem.gold === ECONOMY.goldCap, 'gold clamped to the cap on load');
   ok(INTRO.pages.length === 3 && INTRO.pages.every((p) => p.title && p.text), 'intro: 3 placeholder pages');

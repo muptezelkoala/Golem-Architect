@@ -1,7 +1,7 @@
 import { MARKER } from '../sim/data';
 import { ICONS } from './icons';
 import { goldText } from './VillageWindows';
-import { TABS, type Rect, type TabId } from './tabBar';
+import { TABS, tabIcon, type Rect, type TabId } from './tabBar';
 
 /** In-run HUD: stylized HP bar, banners, stats. */
 export class Hud {
@@ -47,7 +47,7 @@ export class Hud {
          <div id="banner"></div>
          <button id="btn-interact" hidden></button>
          <div id="stress" class="hidden"></div>
-         <div id="tabbar">${TABS.map((t) => `<button data-tab="${t.id}" aria-label="${t.label}">${ICONS[('tab' + {map:'Map',inventory:'Bag',quests:'Quest',codex:'Codex',skills:'Skill'}[t.id]) as 'tabMap']}</button>`).join('')}</div>
+         <div id="tabbar">${TABS.map((t) => `<button data-tab="${t.id}" aria-label="${t.label}">${tabIcon(t.id)}<span>${t.label}</span></button>`).join('')}</div>
          <button id="btn-pause" aria-label="Duraklat">${ICONS.pause}</button>
        </div>`,
     );
@@ -108,7 +108,11 @@ export class Hud {
     const name = document.createElement('small');
     name.textContent = i >= 0 ? text.slice(0, i) : text;
     el.appendChild(name);
-    if (i >= 0) el.append(text.slice(i + 3));
+    if (i >= 0) {
+      const prog = document.createElement('span');
+      prog.textContent = text.slice(i + 3);
+      el.appendChild(prog);
+    }
   }
 
   private markShown = '';

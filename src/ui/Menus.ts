@@ -1,7 +1,7 @@
 import type { QuestView } from '../sim/quests';
 import { computeStats, DEFAULT_LOADOUT, levelBonus, LIMBS_BY_ID, LOOT, SLOTS, type Loadout, type SlotId } from '../sim/data';
 import { equipFromInventory, previewEquip, type Materials } from '../sim/inventory';
-import type { Quality, Settings } from '../settings/Settings';
+import { applyUiScale, clampUiScale, type Quality, type Settings } from '../settings/Settings';
 import { CraftPanel } from './CraftPanel';
 import { MapView, type MapState } from './MapView';
 import type { MapDecor } from '../game/mapTerrain';
@@ -9,17 +9,35 @@ import { observedSources, type Codex } from '../sim/codex';
 import { ENEMIES, MATERIALS, MATERIALS_BY_ID, SKILLS, skillRank } from '../sim/data';
 import { SLOT_NAMES, SLOT_SHORT, STAT_LABELS } from './limbCard';
 
-import { TABS, type TabId } from './tabBar';
-import { itemDetail, limbItems, materialItems, type InvCategory, type InvItem } from './inventoryView';
+import { TABS, tabIcon, type TabId } from './tabBar';
+import { fmtPlay, VILLAGE_LABEL, type SlotEntry, type SlotId as SaveSlotId } from '../save/slots';
+import { gridItems, itemDetail, limbItems, materialItems, type InvItem } from './inventoryView';
+import { GolemPreview } from '../render/GolemPreview';
+import { limbIconStats } from '../render/LimbIcons';
 import { limbIcon, warmLimbIcons } from '../render/LimbIcons';
-import { MATERIAL_GLYPHS, SLOT_ICONS } from './icons';
-export type Screen = 'loading' | 'main' | 'golem' | 'settings' | 'screeninfo' | 'pause' | 'report' | 'station' | 'dialog' | 'quests' | 'map' | 'codex' | 'skills' | 'trade' | 'master' | 'intro' | 'none';
+import { ICONS, MATERIAL_GLYPHS, SLOT_ICONS } from './icons';
+/** `?debug` shows the stress test button (Aşama 19). */
+const DEBUG = new URLSearchParams(location.search).has('debug');
+export type Screen = 'loading' | 'slots' | 'main' | 'golem' | 'settings' | 'screeninfo' | 'pause' | 'report' | 'station' | 'dialog' | 'quests' | 'map' | 'codex' | 'skills' | 'trade' | 'master' | 'intro' | 'none';
 
+export interface SlotApi {
+  slots(): SlotEntry[];
+  canSaveNow(): boolean;
+  saveTo(id: SaveSlotId): boolean;
+  load(id: SaveSlotId): void;
+  remove(id: SaveSlotId): void;
+  newGame(): void;
+}
 export interface MenuCallbacks {
   onPlay(): void;
   onResume(): void;
   /** Pause menu "Kaydet" (Aşama 18). */
-  onSave(): void;
+  /** Save slots (Aşama 19). */
+  slotApi: SlotApi;
+  /** The game's WebGL renderer (inventory preview and limb icons draw through it). */
+  glRenderer(): import('three').WebGLRenderer | null;
+  /** A save exists (main menu shows "Devam Et"). */
+  hasSave(): boolean;
   onMainMenu(): void;
   onStress(): void;
   /** 60-second benchmark at a quality level (stress route + enemies, measurement only). */
@@ -102,11 +120,11 @@ export class Menus {
           <div class="side-panel">
             <h1 class="logo" lang="en">Golem<br>Architect</h1>
             <p class="sub">Golemini inşa et. Savaş. Güçlen.</p>
-            <button class="big" data-act="play">Oyna</button>
-            <button class="big alt" data-act="golem">Golem</button>
-            <button class="big alt" data-act="quests">Görevler</button>
+            <button class="big" data-act="play" data-need-save>Devam Et</button>
+            <button class="big alt" data-act="new">Yeni Oyun</button>
+            <button class="big alt" data-act="load">Yükle</button>
             <button class="big alt" data-act="settings">Ayarlar</button>
-            <button class="big alt stress-btn" data-act="stress">Stres Testi (geçici)</button>
+            ${DEBUG ? '<button class="big alt stress-btn" data-act="stress">Stres Testi (debug)</button>' : ''}
             <p class="ver">v${__APP_VERSION__} · ${__BUILD_ID__}</p>
           </div>
           <p class="hint">Golemi döndürmek için sürükle</p>
@@ -114,16 +132,15 @@ export class Menus {
 
         <div class="screen side" data-screen="golem">
           <div class="inv-root">
-            <div class="head inv-head"><button class="icon-btn" data-act="back">‹</button><h2 class="golem-title">Çanta</h2></div>
+            <div class="head inv-head"><button class="icon-btn" data-act="back" aria-label="Geri">${ICONS.back}</button><h2 class="golem-title">Çanta</h2></div>
             <div class="seg golem-tabs"${DEV_CRAFT ? '' : ' hidden'}><button data-tab="golem" class="on">Çanta</button><button data-tab="craft">Atölye</button></div>
             <div class="tab-golem inv-win">
               <div class="inv-left">
-                <div class="inv-stage"><p class="hint">Golemi döndürmek için sürükle</p></div>
+                <div class="inv-stage"></div>
                 <div class="slots inv-slots"></div>
                 <div class="stat-sheet"></div>
               </div>
               <div class="inv-right">
-                <div class="seg inv-cats"><button data-cat="limbs" class="on">Uzuvlar</button><button data-cat="materials">Malzemeler</button></div>
                 <div class="inv-grid"></div>
                 <div class="inv-detail" hidden></div>
                 <div class="inv-gold"></div>
@@ -135,7 +152,7 @@ export class Menus {
 
         <div class="screen side" data-screen="station">
           <div class="side-panel wide">
-            <div class="head"><button class="icon-btn" data-act="station-close">‹</button><h2>Atölye</h2></div>
+            <div class="head"><button class="icon-btn" data-act="station-close" aria-label="Geri">${ICONS.back}</button><h2>Atölye</h2></div>
             <p class="sub small station-sub"></p>
             <div class="station-craft"></div>
           </div>
@@ -143,7 +160,7 @@ export class Menus {
 
         <div class="screen dialog" data-screen="dialog">
           <div class="dialog-box">
-            <div class="head"><button class="icon-btn" data-act="dialog-close">‹</button><h2 class="dlg-speaker"></h2></div>
+            <div class="head"><button class="icon-btn" data-act="dialog-close" aria-label="Geri">${ICONS.back}</button><h2 class="dlg-speaker"></h2></div>
             <p class="dlg-text"></p>
             <div class="dlg-hint" hidden><b></b><ul></ul></div>
             <div class="dlg-choices"></div>
@@ -152,14 +169,14 @@ export class Menus {
 
         <div class="screen side" data-screen="trade">
           <div class="side-panel wide">
-            <div class="head"><button class="icon-btn" data-act="vw-close">‹</button><h2 class="vw-title">Ticaret</h2></div>
+            <div class="head"><button class="icon-btn" data-act="vw-close" aria-label="Geri">${ICONS.back}</button><h2 class="vw-title">Ticaret</h2></div>
             <div class="trade-body"></div>
           </div>
         </div>
 
         <div class="screen side" data-screen="master">
           <div class="side-panel wide">
-            <div class="head"><button class="icon-btn" data-act="vw-close">‹</button><h2 class="vw-title">Yetenek Geliştir</h2></div>
+            <div class="head"><button class="icon-btn" data-act="vw-close" aria-label="Geri">${ICONS.back}</button><h2 class="vw-title">Yetenek Geliştir</h2></div>
             <div class="master-body"></div>
           </div>
         </div>
@@ -170,14 +187,14 @@ export class Menus {
 
         <div class="screen center" data-screen="quests">
           <div class="panel quests-panel">
-            <div class="head"><button class="icon-btn" data-act="back">‹</button><h2>Görevler</h2></div>
+            <div class="head"><button class="icon-btn" data-act="back" aria-label="Geri">${ICONS.back}</button><h2>Görevler</h2></div>
             <div class="quest-list"></div>
           </div>
         </div>
 
         <div class="screen center" data-screen="settings">
           <div class="panel">
-            <div class="head"><button class="icon-btn" data-act="back">‹</button><h2>Ayarlar</h2></div>
+            <div class="head"><button class="icon-btn" data-act="back" aria-label="Geri">${ICONS.back}</button><h2>Ayarlar</h2></div>
             <h3>Grafik Kalitesi</h3>
             <div class="seg" id="quality">
               ${(['low', 'medium', 'high'] as Quality[]).map((q) => `<button data-q="${q}">${QUALITY_LABELS[q]}</button>`).join('')}
@@ -191,6 +208,8 @@ export class Menus {
             <div class="seg" id="joy-size">
               <button data-v="small">Küçük</button><button data-v="medium">Orta</button><button data-v="large">Büyük</button>
             </div>
+            <h3>Arayüz boyutu</h3>
+            <div class="range-row"><input type="range" id="ui-scale" min="80" max="120" step="5" aria-label="Arayüz boyutu"><b id="ui-scale-val">%100</b></div>
             <button class="big alt" data-act="edit-ui">Arayüzü düzenle</button>
             <label class="row"><input type="checkbox" id="chk-stats"> FPS / performans göstergesi</label>
             <label class="row"><input type="checkbox" id="chk-fps30"> 30 FPS sınırı (zayıf cihazlar, daha az ısınma)</label>
@@ -213,7 +232,7 @@ export class Menus {
 
         <div class="screen center" data-screen="screeninfo">
           <div class="panel report info">
-            <div class="head"><button class="icon-btn" data-act="back">‹</button><h2>Ekran bilgisi</h2></div>
+            <div class="head"><button class="icon-btn" data-act="back" aria-label="Geri">${ICONS.back}</button><h2>Ekran bilgisi</h2></div>
             <textarea class="report-text info-text" readonly></textarea>
             <div class="seg">
               <button data-act="copy-info">Kopyala</button>
@@ -222,24 +241,33 @@ export class Menus {
           </div>
         </div>
 
+        <div class="screen center" data-screen="slots">
+          <div class="panel slots-panel">
+            <div class="head"><button class="icon-btn" data-act="back" aria-label="Geri">${ICONS.back}</button><h2 class="slots-title">Yükle</h2></div>
+            <p class="sub small slots-sub"></p>
+            <div class="slot-list"></div>
+          </div>
+        </div>
+
         <div class="screen center" data-screen="pause">
           <div class="panel">
             <h2>Duraklatıldı</h2>
             <button class="big" data-act="resume">Devam Et</button>
-            <button class="big alt" data-act="settings">Ayarlar</button>
             <button class="big alt" data-act="save">Kaydet</button>
-            <button class="big alt" data-act="main">Çık</button>
+            <button class="big alt" data-act="load">Yükle</button>
+            <button class="big alt" data-act="settings">Ayarlar</button>
+            <button class="big alt" data-act="main">Ana Menü</button>
           </div>
         </div>
 
         <div class="screen map-screen" data-screen="map">
-          <div class="map-head"><button class="icon-btn" data-act="back">‹</button><h2>Harita</h2><span class="sub small">Sürükle · iki parmakla yakınlaştır · kırmızı noktaya dokun</span></div>
+          <div class="map-head"><button class="icon-btn" data-act="back" aria-label="Geri">${ICONS.back}</button><h2>Harita</h2><span class="sub small">Sürükle · iki parmakla yakınlaştır · kırmızı noktaya dokun</span></div>
           <div class="map-host"></div>
         </div>
 
         <div class="screen side" data-screen="codex">
           <div class="side-panel wide">
-            <div class="head"><button class="icon-btn" data-act="back">‹</button><h2>Codex</h2></div>
+            <div class="head"><button class="icon-btn" data-act="back" aria-label="Geri">${ICONS.back}</button><h2>Codex</h2></div>
             <div class="seg codex-tabs"><button data-ctab="enemies" class="on">Yaratıklar</button><button data-ctab="materials">Malzemeler</button></div>
             <p class="sub small">Yalnız gördüklerin: bir yaratığı öldürünce adı, ganimetini toplayınca loot satırı açılır.</p>
             <div class="codex-list"></div>
@@ -248,7 +276,7 @@ export class Menus {
 
         <div class="screen side" data-screen="skills">
           <div class="side-panel wide">
-            <div class="head"><button class="icon-btn" data-act="back">‹</button><h2>Yetenekler</h2></div>
+            <div class="head"><button class="icon-btn" data-act="back" aria-label="Geri">${ICONS.back}</button><h2>Yetenekler</h2></div>
             <div class="skill-list"></div>
           </div>
         </div>
@@ -267,7 +295,8 @@ export class Menus {
           </div>
         </div>
 
-        <div id="win-tabs">${TABS.map((t) => `<button data-act="${t.id}" aria-label="${t.label}">${t.label}</button>`).join('')}</div>
+        <div id="confirm" hidden><div class="confirm-box"><p></p><div class="seg"><button data-yes class="on">Evet</button><button data-no>Vazgeç</button></div></div></div>
+        <div id="win-tabs">${TABS.map((t) => `<button data-act="${t.id}" aria-label="${t.label}">${tabIcon(t.id)}<span>${t.label}</span></button>`).join('')}</div>
       </div>`,
     );
     this.root = parent.querySelector('#menus')!;
@@ -275,12 +304,12 @@ export class Menus {
     const on = (act: string, fn: () => void) =>
       this.root.querySelectorAll(`[data-act="${act}"]`).forEach((b) => b.addEventListener('click', fn));
     on('play', () => cb.onPlay());
-    on('golem', () => {
-      this.inRun = false;
-      this.renderSlots(); // materials may have grown during the last run
-      if (!this.root.querySelector<HTMLElement>('.tab-craft')!.hidden) this.craft.render();
-      this.push('golem');
+    on('new', () => {
+      const go = () => cb.slotApi.newGame();
+      if (cb.hasSave()) this.confirm('Yeni oyun otomatik kaydın üzerine yazar (elle kayıtların kalır). Devam edilsin mi?', 'Yeni Oyun').then((y) => y && go());
+      else go();
     });
+    on('load', () => this.openSlots('load'));
     this.craft = new CraftPanel(this.root.querySelector<HTMLElement>('.tab-craft')!, this.materials, this.inventory, (id) => {
       cb.onCraft(id);
       this.renderSlots();
@@ -297,13 +326,6 @@ export class Menus {
       // The "Konuş" prompt reacts on pointerdown: the same touch's click must not pick a choice.
       if (b && performance.now() - this.dialogShownAt > 400) cb.onDialogChoice(Number(b.dataset.i));
     });
-    this.root.querySelectorAll<HTMLButtonElement>('.inv-cats [data-cat]').forEach((b) =>
-      b.addEventListener('click', () => {
-        this.invCat = b.dataset.cat as InvCategory;
-        this.invKey = '';
-        this.renderSlots();
-      }),
-    );
     this.root.querySelectorAll<HTMLButtonElement>('.golem-tabs [data-tab]').forEach((b) =>
       b.addEventListener('click', () => this.golemTab(b.dataset.tab as 'golem' | 'craft')),
     );
@@ -348,12 +370,7 @@ export class Menus {
     on('edit-ui', () => cb.onEditLayout());
     on('intro-replay', () => cb.onReplayIntro?.());
     on('resume', () => cb.onResume());
-    on('save', () => {
-      cb.onSave();
-      const b = this.root.querySelector<HTMLButtonElement>('button[data-act="save"]')!;
-      b.textContent = 'Kaydedildi ✓';
-      setTimeout(() => (b.textContent = 'Kaydet'), 1500);
-    });
+    on('save', () => this.openSlots('save'));
     on('main', () => cb.onMainMenu());
     on('stress', () => cb.onStress());
     on('repeat', () => cb.onRepeat());
@@ -415,6 +432,13 @@ export class Menus {
         }),
       );
     }
+    const sc = this.root.querySelector<HTMLInputElement>('#ui-scale')!;
+    sc.addEventListener('input', () => {
+      this.settings.uiScale = clampUiScale(Number(sc.value) / 100);
+      applyUiScale(this.settings.uiScale);
+      this.root.querySelector('#ui-scale-val')!.textContent = `%${Math.round(this.settings.uiScale * 100)}`;
+    });
+    sc.addEventListener('change', () => cb.onSettingsChanged());
     const fps30 = this.root.querySelector<HTMLInputElement>('#chk-fps30')!;
     fps30.addEventListener('change', () => {
       this.settings.fps30 = fps30.checked;
@@ -453,7 +477,83 @@ export class Menus {
     this.root.classList.toggle('win', Menus.WINDOWS.includes(s));
     this.root.querySelectorAll<HTMLElement>('#win-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.act === (s === 'golem' ? 'inventory' : s)));
     if (s === 'none' || s === 'pause' || s === 'main') this.fromHud = false;
+    if (s === 'golem') {
+      const t0 = performance.now();
+      this.preview.open(this.root.querySelector<HTMLElement>('.inv-stage')!, this.loadout, this.cb.glRenderer());
+      const pv = performance.now() - t0, ic = limbIconStats();
+      this.lastOpenMs += pv;
+      console.log(`[ui] Çanta açılış: ${this.lastOpenMs.toFixed(1)} ms (liste+ikon ${(this.lastOpenMs - pv).toFixed(1)} + önizleme ${pv.toFixed(1)}), ikon önbelleği ${ic.icons} ikon / ${(ic.bytes / 1024).toFixed(0)} KB (son tur ${ic.lastMs.toFixed(1)} ms)`);
+    } else if (this.preview.isOpen) this.preview.close();
+    this.root.querySelectorAll<HTMLElement>('[data-need-save]').forEach((b) => (b.hidden = !this.cb.hasSave()));
     this.cb.onScreen(s);
+  }
+
+  /** Slot list: mode "load" (any slot with data) or "save" (pause menu: pick a manual slot). Rows: level, play time, date, village. */
+  private slotMode: 'load' | 'save' = 'load';
+  private slotConfirm: { id: string; kind: 'delete' | 'overwrite' } | null = null;
+  openSlots(mode: 'load' | 'save'): void {
+    this.slotMode = mode;
+    this.slotConfirm = null;
+    this.renderSlotList();
+    this.push('slots');
+  }
+  private renderSlotList(): void {
+    const api = this.cb.slotApi;
+    const list = this.root.querySelector<HTMLElement>('.slot-list')!;
+    const save = this.slotMode === 'save';
+    this.root.querySelector('.slots-title')!.textContent = save ? 'Kaydet' : 'Yükle';
+    this.root.querySelector('.slots-sub')!.textContent = save ? 'Bir yuva seç: üzerine yazılır. Otomatik kayıt yalnız oyunun kendisi tarafından yazılır.' : 'Bir yuvaya dokun: oyun o kayıttan başlar.';
+    const entries = api.slots().filter((e) => !(save && e.id === 'auto'));
+    list.innerHTML = entries
+      .map((e) => {
+        const name = e.id === 'auto' ? 'Otomatik' : `Yuva ${e.id}`;
+        const sm = e.summary;
+        const info = sm ? `<span>Sv ${sm.level}</span><span>${fmtPlay(sm.playSec)}</span><span>${new Date(sm.savedAt).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span><span>${VILLAGE_LABEL[sm.village] ?? sm.village}</span>` : '<span class="dim">Boş</span>';
+        const c = this.slotConfirm?.id === e.id ? this.slotConfirm.kind : null;
+        const del = sm && !save ? `<button class="slot-del" data-del="${e.id}" aria-label="Sil">${c === 'delete' ? 'Silinsin mi?' : 'Sil'}</button>` : '';
+        const dis = (!save && !sm) ;
+        return `<div class="slot-row${dis ? ' empty' : ''}"><button class="slot-main" data-slot="${e.id}"${dis ? ' disabled' : ''}><b>${name}</b><em>${info}</em>${c === 'overwrite' ? '<i>Üzerine yazılsın mı? Tekrar dokun</i>' : ''}</button>${del}</div>`;
+      })
+      .join('');
+    list.querySelectorAll<HTMLButtonElement>('[data-slot]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const id = b.dataset.slot!;
+        const has = !!api.slots().find((e) => e.id === id)?.data;
+        if (save) {
+          if (has && this.slotConfirm?.id !== id) {
+            this.slotConfirm = { id, kind: 'overwrite' };
+            return this.renderSlotList();
+          }
+          if (api.saveTo(id)) this.goBack();
+        } else api.load(id);
+      }),
+    );
+    list.querySelectorAll<HTMLButtonElement>('[data-del]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const id = b.dataset.del!;
+        if (this.slotConfirm?.id === id && this.slotConfirm.kind === 'delete') {
+          api.remove(id);
+          this.slotConfirm = null;
+        } else this.slotConfirm = { id, kind: 'delete' };
+        this.renderSlotList();
+      }),
+    );
+  }
+
+  /** Small yes/no box (overwrite warnings). */
+  confirm(text: string, yes: string): Promise<boolean> {
+    const box = this.root.querySelector<HTMLElement>('#confirm')!;
+    box.querySelector('p')!.textContent = text;
+    box.querySelector('[data-yes]')!.textContent = yes;
+    box.hidden = false;
+    return new Promise((res) => {
+      const done = (v: boolean) => {
+        box.hidden = true;
+        res(v);
+      };
+      box.querySelector<HTMLButtonElement>('[data-yes]')!.onclick = () => done(true);
+      box.querySelector<HTMLButtonElement>('[data-no]')!.onclick = () => done(false);
+    });
   }
 
   /** Window screens share the tab strip: switching between them keeps the history (back leaves the windows). */
@@ -591,10 +691,11 @@ export class Menus {
   }
 
   /** Inventory selection (Aşama 18): category and the selected grid item ("kind:id:worn"). */
-  private invCat: InvCategory = 'limbs';
   private invKey = '';
   /** Last open cost (ms) of the inventory window (render + icon batch), for the report. */
   lastOpenMs = 0;
+  /** Golem preview of the inventory window (own canvas, alive only while the window is open). */
+  readonly preview = new GolemPreview();
 
   /**
    * Inventory window (Aşama 18): left = preview stage + the 6 worn slots + stat summary, right = category tabs,
@@ -609,7 +710,7 @@ export class Menus {
     this.root.querySelector('[data-screen="golem"]')!.classList.toggle('in-run', run);
     const level = this.cb.golemLevel();
     const wornSet = new Set(SLOTS.map((sl) => this.loadout[sl]));
-    warmLimbIcons([...inv, ...wornSet]);
+    warmLimbIcons([...inv, ...wornSet], this.cb.glRenderer());
     const iconOf = (id: string, slot: SlotId) => {
       const url = limbIcon(id);
       return url ? `<img src="${url}" alt="">` : SLOT_ICONS[slot];
@@ -620,13 +721,12 @@ export class Menus {
     wrap.innerHTML = SLOTS.map((slot) => {
       const l = LIMBS_BY_ID.get(this.loadout[slot]);
       const key = `limb:${l?.id}:1`;
-      return `<button class="inv-cell rarity-${l?.rarity ?? 'common'}${this.invKey === key ? ' sel' : ''}" data-key="${key}" data-slot="${slot}" aria-label="${SLOT_NAMES[slot]}">${l ? iconOf(l.id, slot) : ''}<small>${SLOT_SHORT[slot]}</small></button>`;
+      return `<button class="inv-cell rarity-${l?.rarity ?? 'common'}${this.invKey === key ? ' sel' : ''}" data-key="${key}" data-slot="${slot}" aria-label="${SLOT_NAMES[slot]}"><span class="ic">${l ? iconOf(l.id, slot) : ''}</span><span class="nm">${SLOT_SHORT[slot]}</span></button>`;
     }).join('');
 
     // Grid of the category.
-    const items = this.invCat === 'limbs' ? limbItems(inv, this.loadout, []) : materialItems(this.materials);
+    const items = gridItems(inv, this.materials);
     const grid = g.querySelector('.inv-grid')!;
-    g.querySelectorAll<HTMLButtonElement>('.inv-cats [data-cat]').forEach((b) => b.classList.toggle('on', b.dataset.cat === this.invCat));
     grid.innerHTML = items.length
       ? items
           .map((it) => {
@@ -634,10 +734,10 @@ export class Menus {
             const slot = LIMBS_BY_ID.get(it.id)?.slot ?? 'head';
             const icon = it.kind === 'limb' ? iconOf(it.id, slot) : MATERIAL_GLYPHS[it.id] ?? '';
             const color = it.kind === 'material' ? ` style="color:${MATERIALS_BY_ID.get(it.id)?.color ?? '#fff'}"` : '';
-            return `<button class="inv-cell rarity-${it.rarity}${it.kind === 'material' && it.count === 0 ? ' none' : ''}${this.invKey === key ? ' sel' : ''}" data-key="${key}" data-id="${it.id}" data-kind="${it.kind}"${color} aria-label="${it.name}">${icon}${it.count > 1 || it.kind === 'material' ? `<b class="badge">${it.count}</b>` : ''}</button>`;
+            return `<button class="inv-cell rarity-${it.rarity}${it.kind === 'material' && it.count === 0 ? ' none' : ''}${this.invKey === key ? ' sel' : ''}" data-key="${key}" data-id="${it.id}" data-kind="${it.kind}"${color} aria-label="${it.name}"><span class="ic">${icon}</span><span class="nm">${it.name}</span>${it.count > 1 || it.kind === 'material' ? `<b class="badge">${it.count}</b>` : ''}</button>`;
           })
           .join('')
-      : `<p class="sub small inv-empty">${this.invCat === 'limbs' ? 'Çantada uzuv yok. Demirci\'den üretebilirsin.' : 'Malzeme yok.'}</p>`;
+      : '<p class="sub small inv-empty">Çanta boş. Düşmanlardan uzuv ve malzeme düşer; Demirci uzuv üretir.</p>';
     const pick = (b: HTMLElement) => {
       this.invKey = this.invKey === b.dataset.key ? '' : b.dataset.key!;
       this.renderSlots();
@@ -676,7 +776,7 @@ export class Menus {
       pv.querySelector<HTMLButtonElement>('[data-act-equip]')?.addEventListener('click', () => {
         const slot = equipFromInventory(this.loadout, inv, sel.index);
         this.invKey = '';
-        if (slot) this.cb.onEquip(slot, this.loadout[slot]);
+        if (slot) (this.cb.onEquip(slot, this.loadout[slot]), this.preview.setLimb(slot, this.loadout[slot]));
         this.renderSlots();
       });
       pv.querySelector<HTMLButtonElement>('[data-act-unequip]')?.addEventListener('click', () => {
@@ -685,6 +785,7 @@ export class Menus {
         this.loadout[slot] = DEFAULT_LOADOUT[slot];
         this.invKey = '';
         this.cb.onEquip(slot, this.loadout[slot]);
+        this.preview.setLimb(slot, this.loadout[slot]);
         this.renderSlots();
       });
     } else pv.innerHTML = '';
@@ -717,6 +818,8 @@ export class Menus {
         b.classList.toggle('on', b.dataset.v === this.settings[key]),
       );
     }
+    this.root.querySelector<HTMLInputElement>('#ui-scale')!.value = String(Math.round(this.settings.uiScale * 100));
+    this.root.querySelector('#ui-scale-val')!.textContent = `%${Math.round(this.settings.uiScale * 100)}`;
     this.root.querySelector<HTMLInputElement>('#chk-stats')!.checked = this.settings.showStats;
     this.root.querySelector<HTMLInputElement>('#chk-fps30')!.checked = this.settings.fps30;
     this.root.querySelector<HTMLInputElement>('#chk-dynres')!.checked = this.settings.dynRes;

@@ -1,0 +1,5 @@
+{
+  "_doc": "Kayıt yuvaları (Aşama 19). autoSaveSec: otomatik kayıt aralığı (sn, savaşta da çalışır; kayıt ~ms sürer, Game ölçer). manualSlots: elle kayıt yuvası sayısı. Otomatik kayıt olaylarda da yazılır (görev, köy durumu, ticaret/üretim/rütbe, seviye) ve uygulama arka plana geçince.",
+  "autoSaveSec": 60,
+  "manualSlots": 3
+}

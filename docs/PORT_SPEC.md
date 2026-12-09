@@ -1,6 +1,6 @@
-# Godot taşıma şartnamesi (R19; TypeScript sürümü Aşama 18'de dondu)
+# Godot taşıma şartnamesi (R19; TypeScript sürümü Aşama 19'da dondu (18: son özellik, 19: arayüz + kayıt düzeltmeleri))
 
-Amaç: sim çekirdeğini ve veriyi aynen taşımak; eşitlik `docs/golden/*.json` ile doğrulanır (Aşama 24).
+Amaç: sim çekirdeğini ve veriyi aynen taşımak; eşitlik `docs/golden/*.json` ile doğrulanır (Aşama 25).
 Kaynak yapısı için `docs/CODEMAP.md`, kurallar için `CLAUDE.md`. Godot'ta GDScript/C# serbest; **sim sabit 30 Hz**, render ayrı.
 
 ## 1. Sistem listesi (sim)
@@ -15,7 +15,7 @@ Kaynak yapısı için `docs/CODEMAP.md`, kurallar için `CLAUDE.md`. Godot'ta GD
 | Ekonomi | `economy.ts`, `economy.json` | altın, Tüccar stok/dolum (kayda girmez), RankUp |
 | Toplama | `nodes.ts`, `nodes.json` | deterministik yerleşim (`placement` + `extra` grupları), Topla süresi/yeniden oluşma |
 | Köy / NPC / görev / diyalog | `village.ts`, `villagers.ts`, `quests.ts`, `dialog.ts`, `villages.json`, `npcs.json`, `quests.json`, `dialogs.json` | durum makinesi invaded→cleared→repairing→repaired; kuyu iyileşme; Muhtar eşliği (`escortSystem`) |
-| Kayıt | `save/save.ts` (v11) | düz JSON; v1–v10 açılır; `story` = ilk-görüş bayrakları + eşlik |
+| Kayıt | `save/save.ts` (v12), `save/slots.ts`, `save/autosave.ts` | düz JSON; v1–v11 açılır; `story` = ilk-görüş bayrakları + eşlik; v12 `playSec`. Yuvalar: auto + 3 elle (`saves.json`), eski `golem.save` otomatik yuvaya taşınır; otomatik kayıt olaylarda + 60 sn + arka plana geçişte |
 | Dünya | `world/terrain.ts`, `layout.ts`, `collision.ts`, `colliders.ts`, `tools/world/bake.ts` | arazi yükseklik modeli sim ile paylaşılır; bake çıktısı `public/world/*.json` (sim yalnız colliders okur) |
 | UI/render (taşınmaz, yeniden yazılır) | `render/`, `ui/`, `game/Game.ts` | sekme çubuğu yerleşimi saf: `ui/tabBar.ts` |
 
@@ -40,7 +40,7 @@ Taşımada her dosya aynı denetimleri Godot'ta yeniden yazmalı; sayısal bekle
 | `skills.json` | Sv 1/5/10/15/20/25 için saldırı hasarı ve skill ham hasarı (rank 1–3), bekleme/alan/süre |
 | `economy.json` | satış/alış fiyatları, `economy.json` içeriği, rank maliyetleri |
 | `enemies.json` | enemyBalance sonrası can/hasar/zırh/hız/XP ve Sv 1 temel saldırı ortalama vuruş sayısı |
-Eşitlik ölçütü (Aşama 24): tablolar birebir; bot koşusu aynı seed ile aynı tick/konum (RNG ve sıra aynıysa), değilse süre ±%5, sayılar ±1 öldürme.
+Eşitlik ölçütü (Aşama 25): tablolar birebir; bot koşusu aynı seed ile aynı tick/konum (RNG ve sıra aynıysa), değilse süre ±%5, sayılar ±1 öldürme.
 Okuma engeli: `docs/golden/**` (CLAUDE.md); gerekirse `jq` ile özetle.
 
 ## 6. Davranış sözleşmesi (kısa)

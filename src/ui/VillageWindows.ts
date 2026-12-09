@@ -1,3 +1,4 @@
+import { MATERIAL_GLYPHS } from './icons';
 /**
  * Village windows (Aşama 16): Ticaret (trader, R4), Yetenek Geliştir (master,
  * R13) and the opening story (R11). DOM only; the screens live in Menus' markup
@@ -113,7 +114,7 @@ export class VillageWindows {
         this.qty.set(r.id, q);
         const price = (this.buy ? r.buy : r.sell) * q;
         const can = max >= 1;
-        return `<div class="trade-row"><span class="mat-chip"><i style="background:${r.color}"></i>${esc(r.name)}<small>${r.have}/${r.stack}</small></span>
+        return `<div class="trade-row"><span class="mat-chip"><span class="mat-ic" style="color:${r.color}">${MATERIAL_GLYPHS[r.id] ?? ''}</span>${esc(r.name)}<small>${r.have}/${r.stack}</small></span>
           <span class="tr-info">${this.buy ? `${r.buy} Altın · stok ${r.stock}` : `${r.sell} Altın`}</span>
           <span class="qty"><button class="qbtn" data-m="${r.id}" data-d="-1">−</button><b>${q}</b><button class="qbtn" data-m="${r.id}" data-d="1">+</button></span>
           <button class="big tr-go" data-m="${r.id}"${can ? '' : ' disabled'}>${this.buy ? 'Al' : 'Sat'} · ${price}</button></div>`;

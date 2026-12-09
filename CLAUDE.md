@@ -4,7 +4,7 @@
 TypeScript + Vite + Three.js (ortografik izometrik kamera) + Capacitor. PC yok: geliştirme ve test
 Samsung Galaxy Tab S10 FE üzerinde (tek hedef cihaz), derleme GitHub Actions'ta.
 
-**TypeScript sürümü dondurulmuştur (yalnız hata düzeltme).** Aşama 18 son özellik aşamasıdır; yeni özellikler Godot'ta (R19, `docs/ROADMAP.md` aşama tablosu).
+**TypeScript sürümü dondurulmuştur (yalnız hata düzeltme).** Aşama 18 son özellik, Aşama 19 son düzeltme aşamasıdır; yeni özellikler Godot'ta (R19, `docs/ROADMAP.md` aşama tablosu).
 
 ## Oryantasyon (token disiplini)
 - Yeni oturum yalnız şunları okur: bu dosya, `docs/STATE.md`, `docs/ROADMAP.md`'nin ilgili R satırı (`grep -n "| R1 " docs/ROADMAP.md`).
@@ -23,6 +23,7 @@ Samsung Galaxy Tab S10 FE üzerinde (tek hedef cihaz), derleme GitHub Actions'ta
   veya `npm run test:related -- camps activation` (dosya adı filtresi). `npm test` tam set (özet ekrana, tam çıktı `logs/test.log`).
 - `npm run bench:quick` / `npm run bench:tab -- …`: ekrana en çok 10 satır, tam çıktı `logs/bench-*.log`.
 - `npm run codemap`: `docs/CODEMAP.md` üretir.
+- `npm run test:ui`: gerçek tarayıcı (headless Chromium, playwright-core) UI denetimi: opaklık, kaplama, HUD gizleme, sürükleme, yazı/kontrast. Tarayıcı yoksa atlanır (`docs/DEV.md`).
 
 ## Temel kurallar
 1. **Data-driven:** içerik `src/data/*.json`'da; koda gömme. Asset id'leri koddan ayrı.

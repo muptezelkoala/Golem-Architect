@@ -6,6 +6,8 @@ const svg = (body: string) =>
   `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
 
 export const ICONS = {
+  /** Back arrow (window headers). */
+  back: svg(`<path d="M38 24 H11 M21 13 L10 24 21 35"/>`),
   /** Big stone fist smashing (basic attack). */
   attack: svg(
     `<path d="M14 30 L10 38 M34 30 L38 38" opacity=".55"/>
@@ -58,11 +60,11 @@ export const ICONS = {
      <path d="M12 22 l4 -4 4 4 4 -4 4 4 4 -4 4 4" opacity=".7"/>`,
   ),
   lock: svg(`<rect x="13" y="22" width="22" height="16" rx="3"/><path d="M17 22 v-5 a7 7 0 0 1 14 0 v5"/>`),
-  tabMap: svg(`<path d="M8 12 l10 -4 12 4 10 -4 v28 l-10 4 -12 -4 -10 4 z M18 8 v28 M30 12 v28"/>`),
-  tabBag: svg(`<path d="M12 18 h24 l3 20 h-30 z M18 18 v-4 a6 6 0 0 1 12 0 v4"/>`),
-  tabQuest: svg(`<path d="M13 8 h22 v32 h-22 z M18 17 h12 M18 24 h12 M18 31 h8"/>`),
-  tabCodex: svg(`<path d="M10 10 h14 a4 4 0 0 1 4 4 v26 a4 4 0 0 0 -4 -4 h-14 z M38 10 h-14 M38 10 v26 h-10"/>`),
-  tabSkill: svg(`<path d="M24 7 l5 11 12 1 -9 8 3 12 -11 -6 -11 6 3 -12 -9 -8 12 -1 z"/>`),
+  tabMap: svg(`<path d="M6 11 l12 -4 12 4 12 -4 v30 l-12 4 -12 -4 -12 4 z"/><path d="M18 7 v30 M30 11 v30"/>`),
+  tabBag: svg(`<path d="M15 19 a9 9 0 0 1 18 0"/><path d="M12 19 h24 a2 2 0 0 1 2 2 v17 a3 3 0 0 1 -3 3 h-22 a3 3 0 0 1 -3 -3 v-17 a2 2 0 0 1 2 -2 z"/><path d="M18 31 h12 v8 h-12 z M20 8 v-2 h8 v2"/>`),
+  tabQuest: svg(`<circle cx="24" cy="24" r="17"/><path d="M24 14 v13"/><path d="M24 33.5 v.5" stroke-width="4.5"/>`),
+  tabCodex: svg(`<path d="M10 22 a14 14 0 0 1 28 0 v5 a4 4 0 0 1 -4 4 v7 h-20 v-7 a4 4 0 0 1 -4 -4 z"/><circle cx="18" cy="24" r="3"/><circle cx="30" cy="24" r="3"/><path d="M20 38 v-5 M24 38 v-5 M28 38 v-5"/>`),
+  tabSkill: svg(`<path d="M28 5 L12 27 h11 l-3 16 17 -23 h-12 z" fill="currentColor" fill-opacity=".2"/>`),
   pause: svg(`<path d="M17 12 v24 M31 12 v24" stroke-width="5"/>`),
   heart: svg(`<path d="M24 40 C10 30 6 22 10 15 a8 8 0 0 1 14 0 a8 8 0 0 1 14 0 c4 7 0 15 -14 25 z" fill="currentColor"/>`),
   skull: svg(`<path d="M12 22 a12 12 0 0 1 24 0 v6 l-4 3 v5 h-16 v-5 l-4 -3 z" fill="currentColor" fill-opacity=".25"/><circle cx="19" cy="24" r="3"/><circle cx="29" cy="24" r="3"/>`),

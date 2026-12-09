@@ -12,15 +12,28 @@ export interface Settings {
   fps30: boolean;
   /** Lower the render resolution when the frame rate drops, raise it again when there is headroom. */
   dynRes: boolean;
+  /** Arayüz boyutu (Aşama 19): 0.8–1.2, 1 = varsayılan küçük ölçek. */
+  uiScale: number;
 }
 
 const KEY = 'golem.settings.v1';
-const DEFAULTS: Settings = { quality: 'medium', showStats: false, fps30: false, dynRes: true, joystickSide: 'left', joystickSize: 'medium' };
+const DEFAULTS: Settings = { quality: 'medium', showStats: false, fps30: false, dynRes: true, uiScale: 1, joystickSide: 'left', joystickSize: 'medium' };
+
+export const UI_SCALE = { min: 0.8, max: 1.2, step: 0.05 };
+export const clampUiScale = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? Math.round(Math.max(UI_SCALE.min, Math.min(UI_SCALE.max, v)) * 100) / 100 : 1);
+/** Writes the --ui-scale design variable (style.css :root): every font size / spacing follows it. */
+export function applyUiScale(v: number): void {
+  if (typeof document !== 'undefined') document.documentElement.style.setProperty('--ui-scale', String(clampUiScale(v)));
+}
 
 export function loadSettings(): Settings {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...DEFAULTS, ...JSON.parse(raw) };
+    if (raw) {
+      const o = { ...DEFAULTS, ...JSON.parse(raw) } as Settings;
+      o.uiScale = clampUiScale(o.uiScale);
+      return o;
+    }
   } catch {
     /* ignore: private mode / blocked storage */
   }

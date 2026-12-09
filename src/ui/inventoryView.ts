@@ -7,7 +7,6 @@ import { LIMBS_BY_ID, MATERIALS, MATERIALS_BY_ID, type SlotId } from '../sim/dat
 import type { Materials } from '../sim/inventory';
 import { RARITY_NAMES, SLOT_NAMES, STAT_LABELS } from './limbCard';
 
-export type InvCategory = 'limbs' | 'materials';
 export interface InvItem {
   kind: 'limb' | 'material';
   id: string;
@@ -39,6 +38,7 @@ export function limbItems(inv: readonly string[], loadout: Readonly<Record<SlotI
     if (l) out.push({ kind: 'limb', id: l.id, index: -1, name: l.name, rarity: l.rarity, count: 1, worn: true });
   }
   const seen = new Map<string, InvItem>();
+  const first = out.length;
   for (let i = inv.length - 1; i >= 0; i--) {
     const l = LIMBS_BY_ID.get(inv[i]);
     if (!l) continue;
@@ -50,8 +50,14 @@ export function limbItems(inv: readonly string[], loadout: Readonly<Record<SlotI
       out.push(it);
     }
   }
-  return out;
+  // Single grid order (Aşama 19): inventory limbs by rarity (legendary first), then by name; worn ones stay first.
+  const worn = out.slice(0, first), rest = out.slice(first).sort((a, b) => RARITY_ORDER.indexOf(b.rarity) - RARITY_ORDER.indexOf(a.rarity) || a.name.localeCompare(b.name, 'tr'));
+  return [...worn, ...rest];
 }
+const RARITY_ORDER = ['common', 'rare', 'epic', 'legendary'];
+
+/** The one inventory grid: limbs in the inventory (rarity order), then carried materials. */
+export const gridItems = (inv: readonly string[], mats: Readonly<Materials>): InvItem[] => [...limbItems(inv, {} as Record<SlotId, string>, []), ...materialItems(mats).filter((m) => m.count > 0)];
 
 /** Material grid: every material (empty ones dimmed by the UI), carried amount as the badge. */
 export const materialItems = (mats: Readonly<Materials>): InvItem[] =>

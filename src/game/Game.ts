@@ -6,11 +6,13 @@ import { onViewportChange, screenReport } from '../platform/viewport';
 import { GameRenderer } from '../render/GameRenderer';
 import { Showroom } from '../render/Showroom';
 import { windUniforms } from '../render/wind';
-import { loadSettings, saveSettings, type Quality } from '../settings/Settings';
+import { applyUiScale, loadSettings, saveSettings, type Quality } from '../settings/Settings';
 import type { Command } from '../sim/commands';
 import { TICK_RATE } from '../sim/constants';
 import { ACTIVATION, deathRespawnAt, DEFAULT_LOADOUT, LOOT, MATERIALS_BY_ID, MARKER, LIMBS, LIMBS_BY_ID, MATERIALS, SKILLS, SKILLS_BY_ID, SLOTS, TERRAIN, VILLAGES, VILLAGES_BY_ID, WORLD, xpToNext, DIALOGS_BY_ID, NPCS, NPCS_BY_ID, QUESTS_BY_ID, type Loadout, type NpcDef, type VillageDef } from '../sim/data';
-import { loadSave, makeSave, villageStates, writeSave, type SaveData } from '../save/save';
+import { makeSave, villageStates, type SaveData } from '../save/save';
+import { AUTOSAVE_EVENTS, autosaveDue } from '../save/autosave';
+import { AUTO, bootSave, deleteSlot, listSlots, writeSlot, type SlotEntry, type SlotId } from '../save/slots';
 import { cloneQuestLog, newQuestLog, npcMarker, questList, questStatus as questStatusOf, questSummary, type NpcMarker, type QuestLog } from '../sim/quests';
 import { resolveNode, visibleChoices } from '../sim/dialog';
 import type { SimEvent } from '../sim/events';
@@ -96,7 +98,23 @@ type Mode = 'loading' | 'menu' | 'playing' | 'paused' | 'ended';
 export class Game {
   private readonly settings = loadSettings();
   /** Last save (3d): where "Oyna" continues from. */
-  private save: SaveData | null = loadSave();
+  /** Boot choice (Aşama 19): a slot picked on the load screen / "new" (both reload the page), else the newest slot. */
+  private readonly boot = (() => {
+    try {
+      return sessionStorage.getItem('golem.boot');
+    } catch {
+      return null;
+    }
+  })();
+  private save: SaveData | null = bootSave(this.boot);
+  /** Play time (s), saved in the slot summary; autosave clock; a save was requested by an event (written once per frame at most). */
+  private playSec = this.save?.playSec ?? 0;
+  private autoTicks = 0;
+  private saveDirty = false;
+  /** Last save cost (ms) and the worst of this session: measured in writeAuto, logged to the console. */
+  lastSaveMs = 0;
+  maxSaveMs = 0;
+  saveCount = 0;
   private readonly loadout = this.save ? { ...this.save.golem.loadout } : loadLoadout();
   /** Unequipped limbs (step 6). Shared with the golem screen; the run's golem carries a copy. */
   private readonly inventory: string[] = devLoot(this.save ? [...this.save.golem.inventory] : loadInventory());
@@ -204,6 +222,7 @@ export class Game {
   constructor(private readonly root: HTMLElement) {
     // FPS HUD (v6): the save's value wins over the local setting (older saves: off).
     if (this.save) this.settings.showStats = this.save.settings.showFps;
+    applyUiScale(this.settings.uiScale);
     this.menus = new Menus(root, this.settings, this.loadout, this.inventory, this.materials, {
       onPlay: () => (this.introSeen ? this.startWorld() : this.showIntro(true)),
       onReplayIntro: () => this.showIntro(false),
@@ -226,7 +245,7 @@ export class Game {
         // The FPS HUD setting also travels with the save (v6).
         if (this.save && this.save.settings.showFps !== this.settings.showStats) {
           this.save = { ...this.save, settings: { ...this.save.settings, showFps: this.settings.showStats } };
-          writeSave(this.save);
+          this.writeAuto(this.save);
         }
         if (this.input && this.settings.joystickSide !== this.lastJoySide) this.input.layout.mirrorX('joystick');
         this.lastJoySide = this.settings.joystickSide;
@@ -265,7 +284,9 @@ export class Game {
       },
       mapDecor: () => (this.mapDecorCache ??= this.baseLayout ? decorFromLayout(this.baseLayout) : null),
       onScreen: (s) => this.onScreen(s),
-      onSave: () => this.saveNow(),
+      slotApi: this.slotApi(),
+      hasSave: () => this.save !== null,
+      glRenderer: () => this.renderer?.renderer ?? null,
     });
     this.windows = new VillageWindows(root.querySelector<HTMLElement>('#menus')!, {
       tradeData: () => this.tradeData(),
@@ -291,7 +312,7 @@ export class Game {
     this.introSeen = true;
     if (this.save && !this.save.introSeen) {
       this.save = { ...this.save, introSeen: true };
-      writeSave(this.save);
+      this.writeAuto(this.save);
     }
     if (this.introThenPlay) this.startWorld();
     else this.menus.show(this.introFrom, true);
@@ -512,6 +533,16 @@ export class Game {
     };
     this.toMainMenu();
     if (import.meta.env.DEV) this.maybeAutoBench();
+    // Load / new game reloaded the page: go straight into the run.
+    try {
+      if (sessionStorage.getItem('golem.autostart') === '1') {
+        sessionStorage.removeItem('golem.autostart');
+        if (this.introSeen) this.startWorld();
+        else this.showIntro(true);
+      }
+    } catch {
+      /* ignore */
+    }
   }
 
   /**
@@ -667,7 +698,7 @@ export class Game {
         this.villageSaves = saveVillages(w);
         if (this.save) {
           this.save = { ...this.save, world: { ...this.save.world, villages: this.villageSaves } };
-          writeSave(this.save);
+          this.writeAuto(this.save);
         }
         const name = VILLAGES_BY_ID.get(ev.village)?.name ?? 'Köy';
         if (ev.state === 'cleared') this.hud.showBanner(`${name} kurtarıldı`, 'Yangınlar sönüyor, köylüler evlerinden çıkıyor');
@@ -778,16 +809,57 @@ export class Game {
     }
     if (this.save) {
       this.save = { ...this.save, golem: { ...this.save.golem, loadout: { ...this.loadout }, inventory: [...this.inventory], materials: { ...this.materials } } };
-      writeSave(this.save);
+      this.writeAuto(this.save);
     }
   }
 
   /** Save the golem as it stands now (leaving to the menu, app to background). Not while dead or in the stress test. */
+  /** Write the auto slot and measure it (a combat save must not cost a frame). */
+  private writeAuto(d: SaveData): void {
+    const t0 = performance.now();
+    writeSlot(AUTO, d);
+    this.lastSaveMs = performance.now() - t0;
+    this.maxSaveMs = Math.max(this.maxSaveMs, this.lastSaveMs);
+    this.saveCount++;
+    this.autoTicks = 0;
+    if (this.saveCount <= 3 || this.lastSaveMs > 8) console.log(`[save] ${this.lastSaveMs.toFixed(2)} ms (en çok ${this.maxSaveMs.toFixed(2)}, ${this.saveCount}. kayıt, ${(JSON.stringify(d).length / 1024).toFixed(1)} KB)`);
+  }
+
+  /** Slot list / manual save / load / delete / new game (menus). Load and new reload the page: every field is rebuilt from the chosen save. */
+  private slotApi() {
+    const reload = (boot: string) => {
+      try {
+        sessionStorage.setItem('golem.boot', boot);
+        sessionStorage.setItem('golem.autostart', '1');
+      } catch {
+        /* ignore */
+      }
+      location.reload();
+    };
+    return {
+      slots: (): SlotEntry[] => listSlots(),
+      canSaveNow: () => this.runGolem() !== undefined && this.mode === 'paused',
+      saveTo: (id: SlotId): boolean => {
+        const p = this.runGolem();
+        if (!p) return false;
+        const d = this.makeSaveOf(p);
+        this.save = d;
+        writeSlot(id, d);
+        if (id !== AUTO) writeSlot(AUTO, d);
+        return true;
+      },
+      load: (id: SlotId): void => reload(id),
+      remove: (id: SlotId): void => deleteSlot(id),
+      newGame: (): void => reload('new'),
+    };
+  }
+
   private saveNow(): void {
     const p = this.playerId !== null ? this.sim?.world.get(this.playerId) : undefined;
     if (!p || this.stress || p.deadTicks > 0 || this.respawnTimer > 0) return;
     this.save = this.makeSaveOf(p);
-    writeSave(this.save);
+    this.saveDirty = false;
+    this.writeAuto(this.save);
   }
 
   /** NPC marker (5f): the nearest NPC with a marker, within MARKER.maxDistance (villages.json) and on screen (one DOM element). */
@@ -819,6 +891,7 @@ export class Game {
       settings: { showFps: this.settings.showStats },
       codex: this.syncCodex(p),
       introSeen: this.introSeen,
+      playSec: this.playSec,
     });
   }
 
@@ -850,7 +923,7 @@ export class Game {
     const v = villageAt(this.inVillage, p.pos.x, p.pos.z, VILLAGES);
     if (v && v !== this.inVillage) {
       this.save = this.makeSaveOf(p);
-      writeSave(this.save);
+      this.writeAuto(this.save);
       const invaded = this.sim!.world.villages.find((k) => k.id === v.id)?.state === 'invaded';
       this.hud.showBanner(v.name, invaded ? 'Yağmacıların elinde · güvenli bölge kapalı · oyun kaydedildi' : 'Köy · güvenli bölge · oyun kaydedildi');
     }
@@ -1267,6 +1340,10 @@ export class Game {
     else this.input.update();
     sim.step();
     this.runTicks++;
+    if (!this.stress) {
+      this.playSec += 1 / TICK_RATE;
+      if (autosaveDue(++this.autoTicks, TICK_RATE)) this.saveDirty = true; // periodic autosave (saves.json)
+    }
     const world = sim.world;
     const t1 = this.stress ? performance.now() : 0;
     this.renderer.sync(world);
@@ -1284,6 +1361,7 @@ export class Game {
       }
       if (ev.type === 'levelUp' && ev.id === this.playerId) this.hud.showBanner(`Seviye ${ev.level}`, 'Can doldu · güç arttı');
       if (!this.stress) this.onSimEvent(ev);
+      if (!this.stress && AUTOSAVE_EVENTS.has(ev.type)) this.saveDirty = true; // quest / village / trade / craft / rank / level: one write after the tick
       else if (ev.type === 'villageState' || ev.type === 'villageStage') this.onVillageEvent(ev); // bench `?village=repair`: the staged rebuild is what it measures
       if (ev.type === 'respawn' && ev.id === this.playerId) {
         this.input.enabled = !this.stress;
@@ -1420,6 +1498,7 @@ export class Game {
       // Full mirror (crafting at a station spends them in the sim too, so ids may disappear).
       this.mirrorGolem(p);
       this.updateInteract(p);
+      if (this.saveDirty && this.mode === 'playing') this.saveNow();
       if (this.escortTalkPending && this.mode === 'playing' && this.sim) {
         const el = this.sim.world.interactables.find((i) => i.npc === 'elder');
         this.escortTalkPending = false;
@@ -1476,20 +1555,28 @@ export class Game {
     this.menuRaf = 0;
   }
 
-  /** Drag on the empty part of the menu to spin the golem. */
+  /**
+   * Drag on the main menu to spin the golem. Root cause of the old "does not turn on touch": the layer had touch-action: auto,
+   * so Chrome took the touch for panning and fired pointercancel after the first pointermove (measured: down 1, move 1, cancel 1).
+   * Fix: touch-action: none on the main screen (style.css) + pointer capture here.
+   */
   private installShowroomDrag(): void {
-    let lastX: number | null = null;
+    let id: number | null = null, lastX = 0;
     const el = document.getElementById('menus')!;
     el.addEventListener('pointerdown', (e) => {
-      if (this.mode !== 'menu' || (e.target as HTMLElement).closest('.side-panel, .panel')) return;
+      if (this.mode !== 'menu' || this.menus.current !== 'main' || (e.target as HTMLElement).closest('.side-panel, .panel, button')) return;
+      id = e.pointerId;
       lastX = e.clientX;
+      el.setPointerCapture(e.pointerId);
     });
     el.addEventListener('pointermove', (e) => {
-      if (lastX === null) return;
+      if (id !== e.pointerId) return;
       this.renderer.showroom?.rotateBy((e.clientX - lastX) * 0.012);
       lastX = e.clientX;
     });
-    const up = () => (lastX = null);
+    const up = (e: PointerEvent) => {
+      if (id === e.pointerId) id = null;
+    };
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);
   }

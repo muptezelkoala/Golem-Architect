@@ -1,7 +1,8 @@
 // Basic save (3d): versioned format, validation / fallbacks, round trip into a new golem, village entry.
 import { DEFAULT_LOADOUT, LIMBS, MAX_LEVEL, SLOTS, WORLD } from '../src/sim/data';
 import { World } from '../src/sim/World';
-import { makeSave, parseSave, SAVE_KEY, SAVE_VERSION, loadSave, villageEdge, writeSave, type SaveStorage } from '../src/save/save';
+import { makeSave, parseSave, SAVE_VERSION, villageEdge, type SaveStorage } from '../src/save/save';
+import { AUTO, latestSlot, readSlot, slotKey, writeSlot } from '../src/save/slots';
 
 let bad = 0;
 const ok = (c: boolean, m: string) => {
@@ -11,7 +12,7 @@ const ok = (c: boolean, m: string) => {
 
 const mem = (): SaveStorage & { data: Map<string, string> } => {
   const data = new Map<string, string>();
-  return { data, read: (k) => data.get(k) ?? null, write: (k, v) => void data.set(k, v) };
+  return { data, read: (k) => data.get(k) ?? null, write: (k, v) => void data.set(k, v), remove: (k) => void data.delete(k) };
 };
 
 // a non-default loadout: the first non-common limb of each slot when there is one
@@ -22,9 +23,9 @@ for (const s of SLOTS) loadout[s] = (LIMBS.find((l) => l.slot === s && l.id !== 
 {
   const st = mem();
   const s = makeSave({ level: 4, xp: 57, loadout, x: 12.3456, z: -8.9 }, { start: 'clean' }, new Date('2026-12-08T12:00:00Z'));
-  writeSave(s, st);
-  const raw = st.data.get(SAVE_KEY)!;
-  const back = loadSave(st)!;
+  writeSlot(AUTO, s, st);
+  const raw = st.data.get(slotKey(AUTO))!;
+  const back = readSlot(AUTO, st)!;
   ok(JSON.parse(raw).version === SAVE_VERSION && back.version === SAVE_VERSION, `versioned (v${SAVE_VERSION})`);
   ok(back.golem.level === 4 && back.golem.xp === 57 && back.golem.pos.x === 12.35 && back.golem.pos.z === -8.9, 'position, level, XP kept');
   ok(SLOTS.every((sl) => back.golem.loadout[sl] === loadout[sl]), 'equipped limbs kept');

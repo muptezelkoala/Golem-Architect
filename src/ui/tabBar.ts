@@ -5,6 +5,9 @@
  * width, every button >= 48 css px (dp) tall and wide.
  */
 export type TabId = 'map' | 'inventory' | 'quests' | 'codex' | 'skills';
+import { ICONS } from './icons';
+/** Line icon of a tab (HUD bar and the window strip share them). */
+export const tabIcon = (id: TabId): string => ICONS[('tab' + { map: 'Map', inventory: 'Bag', quests: 'Quest', codex: 'Codex', skills: 'Skill' }[id]) as 'tabMap'];
 export const TABS: { id: TabId; label: string }[] = [
   { id: 'map', label: 'Harita' },
   { id: 'inventory', label: 'Çanta' },
@@ -33,7 +36,7 @@ export const boxOf = (c: { x: number; y: number }, size: number): Rect => ({ x: 
  * at least 5 × 48.
  */
 export function tabBarRect(view: { w: number; h: number }, insets: { l: number; r: number; b: number }, controls: readonly Rect[]): Rect {
-  const h = TAB_MIN + 6;
+  const h = TAB_MIN + 8; // icon + a small label under it
   const y = view.h - insets.b - 10 - h;
   const row = { y, h };
   let left = insets.l, right = view.w - insets.r;

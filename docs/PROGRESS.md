@@ -48,3 +48,4 @@ Tam geçmiş (ölçümler, teşhisler, cihaz geri bildirimleri): `docs/archive/P
   HUD: altın satırı, XP yazısı kontrastı, kadraj dışı düğüm işareti kaldırıldı; NPC düğmesi role göre, Demirci doğrudan Üret. Bot toplar/kazar. Test 673. Bot 1,0 / 1,7 dk.
 
 - **Aşama 18 (TS son aşama):** sekme çubuğu + opak pencereler, Üretim yalnız Demirci, birleşik envanter (ikon önbelleği), köprüde doğma + Muhtar eşliği, balon azaltma, kayıt v11, PORT_SPEC + altın veriler. Test 739.
+- **Aşama 19 (TS hata düzeltme):** CSS tasarım değişkenleri + Arayüz boyutu, opaklık hatası kökten (özgüllük), HUD pencerede gizli, sekme ikonları+etiket, Çanta tek ızgara + canlı önizleme (ana renderer'dan 2D canvas), ana menü Devam Et/Yeni Oyun/Yükle + dokunmatik sürükleme (touch-action), kayıt yuvaları v12 + otomatik kayıt. Gerçek tarayıcı testi `npm run test:ui`.

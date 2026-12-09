@@ -54,6 +54,7 @@ export function installViewport(): void {
     const st = document.documentElement.style;
     st.setProperty('--vw', `${m.w}px`);
     st.setProperty('--vh', `${m.h}px`);
+    st.setProperty('--vscale', String(Math.max(0.9, Math.min(1.3, m.h / 800)).toFixed(3)));
     if (changed) listeners.forEach((f) => f());
   };
   const schedule = () => {
