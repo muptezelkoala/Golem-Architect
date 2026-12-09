@@ -5,7 +5,14 @@ import { isNative } from './lifecycle';
 
 type Listener = () => void;
 const listeners = new Set<Listener>();
-let size = { w: window.innerWidth, h: window.innerHeight };
+let size = { w: typeof window === 'undefined' ? 1152 : window.innerWidth, h: typeof window === 'undefined' ? 720 : window.innerHeight };
+let fixedInsets: { t: number; r: number; b: number; l: number } | null = null;
+
+/** Tests only (no DOM): fix the view size and the safe-area insets. */
+export function setViewForTest(w: number, h: number, insets = { t: 0, r: 0, b: 0, l: 0 }): void {
+  size = { w, h };
+  fixedInsets = insets;
+}
 
 /** Size (CSS px) of the visible game area. Same numbers as the `#app` box. */
 export const viewSize = (): { w: number; h: number } => size;
@@ -26,6 +33,7 @@ let probe: HTMLElement | null = null;
 
 /** Safe-area insets in CSS px: the larger of the browser's env() and Capacitor's injected variables. */
 export function safeInsets(): { t: number; r: number; b: number; l: number } {
+  if (fixedInsets) return fixedInsets;
   if (!probe) {
     probe = document.createElement('div');
     const side = (s: string) => `max(env(safe-area-inset-${s},0px),var(--safe-area-inset-${s},0px))`;

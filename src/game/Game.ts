@@ -14,9 +14,10 @@ import { loadSave, makeSave, villageStates, writeSave, type SaveData } from '../
 import { cloneQuestLog, newQuestLog, npcMarker, questList, questStatus as questStatusOf, questSummary, type NpcMarker, type QuestLog } from '../sim/quests';
 import { resolveNode, visibleChoices } from '../sim/dialog';
 import type { SimEvent } from '../sim/events';
-import { fireLevel, forceVillageState, respawnPoint, repairedItems, saveVillages, spawnVillages, stagesDone, startRepair, villageStateMap, type VillageSave } from '../sim/village';
+import type { TabId } from '../ui/tabBar';
+import { escortBegin, fireLevel, forceVillageState, respawnPoint, repairedItems, saveVillages, spawnVillages, stagesDone, startRepair, villageStateMap, type VillageSave } from '../sim/village';
 import { firePoints, villagePeople, type Placed } from './villagers';
-import { pickBubbles, BUBBLES } from './bubbles';
+import { BubbleDirector, BUBBLES } from './bubbles';
 import { Bubbles } from '../ui/Bubbles';
 import villageLayoutJson from '../data/village.json';
 import { nearestNode, NODES_DATA, nodeReady } from '../sim/nodes';
@@ -129,6 +130,10 @@ export class Game {
   private readonly bubblePt = { x: 0, y: 0 };
   private readonly bubbleItems: { text: string; sx: number; sy: number }[] = [];
   private bubbleClock = 0;
+  /** Aşama 18: first-sight / ambient bubble director (flags in the save: story.bubbles). */
+  private bubbleDir = new BubbleDirector(this.save?.story.bubbles ?? []);
+  /** Aşama 18: open the elder's short escort dialog once the run is playing. */
+  private escortTalkPending = false;
   /** Staged repair measurement (Aşama 15): per stage the colliders ms, chunks rebuilt and the longest frame until they are attached. */
   private repairTrace: { stage: number; at: number; collidersMs: number; layoutMs: number; chunks: number; maxFrameMs: number; frames: number; settle: number } | null = null;
   private repairReports: { stage: number; collidersMs: number; layoutMs: number; chunks: number; maxFrameMs: number; frames: number }[] = [];
@@ -260,6 +265,7 @@ export class Game {
       },
       mapDecor: () => (this.mapDecorCache ??= this.baseLayout ? decorFromLayout(this.baseLayout) : null),
       onScreen: (s) => this.onScreen(s),
+      onSave: () => this.saveNow(),
     });
     this.windows = new VillageWindows(root.querySelector<HTMLElement>('#menus')!, {
       tradeData: () => this.tradeData(),
@@ -463,6 +469,9 @@ export class Game {
     ChunkManager.logToConsole = this.settings.showStats;
     this.input = new TouchInput(this.hud.root, (cmd) => this.dispatch(cmd), () => this.playerId, this.settings);
     this.input.enabled = false;
+    this.input.layout.onTabBar = (r) => this.hud.setTabBar(r);
+    this.input.layout.apply();
+    this.hud.onTab = (t) => this.openTab(t);
     this.editor = new LayoutEditor(this.hud.root, this.input.layout, this.input.elements);
 
     this.loop = new GameLoop(
@@ -617,6 +626,8 @@ export class Game {
       this.questDirty = true;
       world.spawnCamps();
       spawnVillages(world, this.villageSaves); // Aşama 15: states, raiders of an invaded village, zones / NPC places
+      // Aşama 18: a new game (no save) with the village invaded: the elder walks the golem in from the bridge.
+      this.escortTalkPending = !this.save && world.villages[0]?.state === 'invaded' && escortBegin(world, p);
       this.repairAt = VILLAGE_PARAM === 'repaired' && world.villages[0]?.state !== 'repairing' && world.villages[0]?.state !== 'repaired' ? TICK_RATE * 5 : -1;
       world.spawnNodes();
       // `?camps=N` (Aşama 11 stress): N synthetic camps around the golem, streamed like the real ones.
@@ -722,12 +733,19 @@ export class Game {
     }
     const sec = v.t / TICK_RATE;
     this.people = villagePeople(def, v.state, sec, VILLAGE_BENCH);
+    const es = w.escort;
+    const escorting = !!es && es.phase !== 'done';
+    if (es && escorting) {
+      const el = this.people.find((q) => q.key === 'npc:elder');
+      if (el) Object.assign(el, { x: es.x, z: es.z, rot: es.rot, walking: es.walking, visible: true });
+    }
     this.renderer.villagers.update(dt, this.people);
     this.renderer.villageFire.update(dt, fireLevel(def, v));
     const p = this.playerId !== null ? w.get(this.playerId) : undefined;
     if (!this.bubbles || !p || this.mode !== 'playing') return this.bubbles?.hide();
     this.bubbleClock += dt;
-    const list = pickBubbles(this.people, v.state, p.pos.x, p.pos.z, this.bubbleClock);
+    const list = this.bubbleDir.update(escorting ? this.people.filter((q) => q.key !== 'npc:elder') : this.people, v.state, p.pos.x, p.pos.z, this.bubbleClock, this.mode === 'playing');
+    if (this.bubbleDir.takeDirty()) this.saveNow(); // first-sight flags are kept right away
     const items = this.bubbleItems;
     items.length = 0;
     for (const b of list) {
@@ -797,6 +815,7 @@ export class Game {
     if (this.sim?.world.villages.length && !this.stress) this.villageSaves = saveVillages(this.sim.world);
     if (!this.stress) this.mirrorGolem(p);
     return makeSave({ level: p.level, xp: p.xp ?? 0, loadout: this.loadout, inventory: this.inventory, materials: p.materials ?? this.materials, x: p.pos.x, z: p.pos.z, skillRanks: p.skillRanks ?? this.skillRanks, gold: p.gold ?? this.gold }, this.villageSaves, new Date(), this.syncQuestLog(p), {
+      story: { bubbles: this.bubbleDir.flags(), escort: !(this.sim?.world.escort && this.sim.world.escort.phase !== 'done') },
       settings: { showFps: this.settings.showStats },
       codex: this.syncCodex(p),
       introSeen: this.introSeen,
@@ -858,7 +877,7 @@ export class Game {
       if (this.nearNode >= 0 && this.playerId !== null) this.dispatch({ type: 'Gather', entityId: this.playerId, node: this.nearNode });
       return;
     }
-    runInteraction(it, { openCraft: (s) => this.openStation(s), talk: (s) => this.openDialog(s) });
+    runInteraction(it, { openCraft: () => {}, talk: (s) => this.openDialog(s) });
   }
 
   /** Node marks (R5): DOM badges over the nearest ready nodes within nodes.json markRadius, on screen. */
@@ -1012,20 +1031,6 @@ export class Game {
   }
 
   /** Village craft station: the run pauses (sim stops: the golem is safe) and the craft screen opens. */
-  private openStation(it: PlacedInteractable): void {
-    if (this.mode !== 'playing') return;
-    // Aşama 15: the workshop of an invaded village is closed (the sim refuses the craft command too).
-    if (this.sim?.world.villages.find((v) => v.id === it.village)?.state === 'invaded') return this.hud.toast('Atölye yağmacılar gidene kadar kapalı');
-    this.mode = 'paused';
-    this.loop.stop();
-    this.input.enabled = false;
-    this.dispatchStop();
-    this.hud.setInteract(null);
-    this.hud.visible = false; // resume() shows it again
-    this.menus.openStation(it.label, `${VILLAGES_BY_ID.get(it.village)?.name ?? ''} · oyun duraklatıldı`);
-    this.renderOnce();
-  }
-
   /** Worst-case benchmark: 3x denser streamed decor, 32 enemies, auto-run, 2 minutes. */
   private startStress(): void {
     if (this.bench && !this.starting) this.endBenchmark();
@@ -1184,6 +1189,13 @@ export class Game {
       this.hud.visible = hudWas;
       this.menus.show(back, true);
     });
+  }
+
+  /** HUD tab bar (R21): pause, then open the window. */
+  private openTab(t: TabId): void {
+    if (this.mode !== 'playing' || this.editor?.isOpen) return;
+    this.pause();
+    this.menus.openFromHud(t);
   }
 
   pause(): void {
@@ -1408,6 +1420,11 @@ export class Game {
       // Full mirror (crafting at a station spends them in the sim too, so ids may disappear).
       this.mirrorGolem(p);
       this.updateInteract(p);
+      if (this.escortTalkPending && this.mode === 'playing' && this.sim) {
+        const el = this.sim.world.interactables.find((i) => i.npc === 'elder');
+        this.escortTalkPending = false;
+        if (el) this.openDialog(el); // the short escort dialog (dialogs.json elder escort_intro)
+      }
       if (this.questDirty) {
         this.questDirty = false;
         this.hud.setQuest(questSummary(p.quests, p.materials ?? {}, (id) => NPCS_BY_ID.get(id)?.name ?? id));

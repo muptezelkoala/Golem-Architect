@@ -6,6 +6,7 @@
 // v9 (Aşama 15, R2/R3): world.villages = village state machine {state, sec, dead?} (v4-v8 looks: ruined -> invaded, clean -> repaired).
 // v10 (Aşama 16, R4/R11/R13): golem.gold, progress.cd (repeatable quest cooldowns, ticks), introSeen (older saves: 0 gold, no cooldowns,
 //   intro seen = true: an existing player is not shown the new intro).
+// v11 (Aşama 18): story {bubbles: first-sight bubble flags "speaker|state", escort: the elder's walk to the village done} (older saves: none seen, escort done).
 // Plain versioned JSON (no class instances, no references) so it can move to a
 // cloud store later: the storage is an interface, localStorage is one backend.
 import { DEFAULT_LOADOUT, LIMBS_BY_ID, MAX_LEVEL, migrateSkillRanks, QUESTS_BY_ID, SLOTS, type Loadout } from '../sim/data';
@@ -16,11 +17,11 @@ import { cloneCodex, newCodex, sanitizeCodex, type Codex } from '../sim/codex';
 import { sanitizeGold } from '../sim/economy';
 import { TICK_RATE } from '../sim/constants';
 
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 export const SAVE_KEY = 'golem.save';
 
-export interface SaveV10 {
-  version: 10;
+export interface SaveV11 {
+  version: 11;
   /** ISO time of the save (shown later in a load screen / used to pick the newer of local and cloud). */
   savedAt: string;
   golem: {
@@ -54,8 +55,14 @@ export interface SaveV10 {
   codex: Codex;
   /** Opening story shown (v10; older saves: true). */
   introSeen: boolean;
+  /** Aşama 18 (v11): first-sight bubbles already shown ("speaker|state") and whether the elder's escort to the village is done. */
+  story: StoryFlags;
 }
-export type SaveData = SaveV10;
+export interface StoryFlags {
+  bubbles: string[];
+  escort: boolean;
+}
+export type SaveData = SaveV11;
 
 export interface SaveSettings {
   /** FPS / performance HUD under the quest lines (default off). */
@@ -117,7 +124,7 @@ export const localStore: SaveStorage = {
   },
 };
 
-export function makeSave(g: { level: number; xp: number; loadout: Loadout; inventory?: readonly string[]; materials?: Readonly<Materials>; x: number; z: number; skillRanks?: Readonly<Record<string, number>>; gold?: number }, villages?: Readonly<Record<string, VillageSave>>, now = new Date(), progress: QuestLog = newQuestLog(), extra: { settings?: SaveSettings; codex?: Codex; introSeen?: boolean } = {}): SaveData {
+export function makeSave(g: { level: number; xp: number; loadout: Loadout; inventory?: readonly string[]; materials?: Readonly<Materials>; x: number; z: number; skillRanks?: Readonly<Record<string, number>>; gold?: number }, villages?: Readonly<Record<string, VillageSave>>, now = new Date(), progress: QuestLog = newQuestLog(), extra: { settings?: SaveSettings; codex?: Codex; introSeen?: boolean; story?: StoryFlags } = {}): SaveData {
   return {
     version: SAVE_VERSION,
     savedAt: now.toISOString(),
@@ -127,7 +134,15 @@ export function makeSave(g: { level: number; xp: number; loadout: Loadout; inven
     settings: { ...DEFAULT_SAVE_SETTINGS, ...(extra.settings ?? {}) },
     codex: cloneCodex(extra.codex ?? newCodex()),
     introSeen: extra.introSeen ?? true,
+    story: sanitizeStory(extra.story ?? { bubbles: [], escort: true }),
   };
+}
+
+/** Story flags: strings only (at most 64), escort boolean. */
+export function sanitizeStory(x: unknown): StoryFlags {
+  const o = (x && typeof x === 'object' ? x : {}) as { bubbles?: unknown; escort?: unknown };
+  const bubbles = Array.isArray(o.bubbles) ? o.bubbles.filter((b): b is string => typeof b === 'string' && b.length < 40).slice(0, 64) : [];
+  return { bubbles: [...new Set(bubbles)], escort: o.escort === true };
 }
 
 const round = (v: number) => Math.round(v * 100) / 100;
@@ -166,7 +181,7 @@ export function parseSave(raw: string | null): SaveData | null {
   // v4-v8: look per village (ruined -> invaded, clean -> repaired); v9: state machine entries.
   const villages = s.version >= 9 ? villageSaves(w.villages) : migrateVillageLooks(s.version >= 4 ? w.villages : undefined);
   return {
-    version: 10,
+    version: 11,
     savedAt: typeof s.savedAt === 'string' ? s.savedAt : '',
     golem: {
       level: Math.max(1, Math.min(MAX_LEVEL, Math.floor(num(g.level, 1)))),
@@ -188,6 +203,8 @@ export function parseSave(raw: string | null): SaveData | null {
     codex: s.version >= 6 ? sanitizeCodex((s as { codex?: unknown }).codex) : newCodex(),
     // v1-v9: a player who already played does not get the new intro.
     introSeen: s.version >= 10 ? (s as { introSeen?: unknown }).introSeen === true : true,
+    // v1-v10: nothing seen yet, but an existing game does not replay the escort.
+    story: s.version >= 11 ? sanitizeStory((s as { story?: unknown }).story) : { bubbles: [], escort: true },
   };
 }
 

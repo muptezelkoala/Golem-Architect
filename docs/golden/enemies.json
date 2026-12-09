@@ -1,0 +1,38 @@
+{
+ "minion": {
+  "hp": 102,
+  "damage": 6,
+  "armor": 0,
+  "speed": 3.4,
+  "xp": 10,
+  "level": 1,
+  "meanHitsToKill": 6.97
+ },
+ "rogue": {
+  "hp": 72,
+  "damage": 5,
+  "armor": 0,
+  "speed": 4.6,
+  "xp": 14,
+  "level": 2,
+  "meanHitsToKill": 4.99
+ },
+ "warrior": {
+  "hp": 155,
+  "damage": 18,
+  "armor": 2,
+  "speed": 2.6,
+  "xp": 30,
+  "level": 3,
+  "meanHitsToKill": 11.91
+ },
+ "mage": {
+  "hp": 59,
+  "damage": 12,
+  "armor": 0,
+  "speed": 2.8,
+  "xp": 18,
+  "level": 2,
+  "meanHitsToKill": 4.14
+ }
+}

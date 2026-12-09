@@ -210,13 +210,13 @@ ok(['elder', 'smith', 'gatherer', 'trader', 'master'].every((r) => NPCS.some((n)
 {
   const s = makeSave({ level: 3, xp: 5, loadout: DEFAULT_LOADOUT, x: 1, z: 2, gold: 777 }, undefined, new Date(), newQuestLog(), { introSeen: false });
   const back = parseSave(JSON.stringify(s))!;
-  ok(SAVE_VERSION === 10 && back.version === 10 && back.golem.gold === 777 && back.introSeen === false, 'v10 round trip: gold + intro not seen');
+  ok(SAVE_VERSION === 11 && back.version === 11 && back.golem.gold === 777 && back.introSeen === false, 'v11 round trip: gold + intro not seen');
   const v9 = JSON.parse(JSON.stringify(s));
   v9.version = 9;
   delete v9.introSeen;
   delete v9.golem.gold;
   const m = parseSave(JSON.stringify(v9))!;
-  ok(m.version === 10 && m.golem.gold === 0 && m.introSeen === true, 'v9 -> v10: 0 gold, intro counted as seen');
+  ok(m.version === 11 && m.golem.gold === 0 && m.introSeen === true, 'v9 -> v11: 0 gold, intro counted as seen');
   const big = parseSave(JSON.stringify({ ...s, golem: { ...s.golem, gold: 1e9 } }))!;
   ok(big.golem.gold === ECONOMY.goldCap, 'gold clamped to the cap on load');
   ok(INTRO.pages.length === 3 && INTRO.pages.every((p) => p.title && p.text), 'intro: 3 placeholder pages');
@@ -226,12 +226,10 @@ ok(['elder', 'smith', 'gatherer', 'trader', 'master'].every((r) => NPCS.some((n)
 {
   const { w, p } = mk('repaired');
   near(w, p, 'smith');
-  const st = w.interactables.find((i) => i.type === 'craftStation')!;
-  p.pos.x = st.wx + 5; // out of the station's reach, next to the smith
   const sm = w.interactables.find((i) => i.npc === 'smith')!;
-  p.pos.x = sm.wx + (sm.wx - st.wx > 0 ? 1 : -1) * 1.5;
+  p.pos.x = sm.wx + 1.5;
   p.pos.z = sm.wz + 1;
-  const stationReach = Math.hypot(p.pos.x - st.wx, p.pos.z - st.wz) > st.range;
+  const stationReach = !w.interactables.some((i) => i.type === 'craftStation');
   w.events = [];
   w.step([{ type: 'Craft', entityId: p.id, limbId: 'nope' }]);
   const ev = w.events.find((e) => e.type === 'crafted');

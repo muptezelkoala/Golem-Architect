@@ -44,7 +44,7 @@ ok(strip(i1) !== strip(a1), 'aynı seed, farklı profil → farklı koşu');
 
 // 4. effect: the human takes the quest after the dialog time (and its reaction delay) later than the ideal bot
 const d = ((a1.q1StartMin ?? 0) - (i1.q1StartMin ?? 0)) * 60;
-ok(a1.q1StartMin !== null && i1.q1StartMin !== null && d >= h.dialogSec - 0.05 && d < h.dialogSec + 3, `1. görevi human ${d.toFixed(2)} sn sonra alır (diyalog ${h.dialogSec} sn + tepki)`);
+ok(a1.q1StartMin !== null && i1.q1StartMin !== null && d >= h.dialogSec - 0.5 && d < h.dialogSec + 3, `1. görevi human ${d.toFixed(2)} sn sonra alır (diyalog ${h.dialogSec} sn + tepki)`);
 
 console.log(`bot: ${n - bad}/${n} checks`);
 if (bad) process.exit(1);

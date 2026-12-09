@@ -58,6 +58,11 @@ export const ICONS = {
      <path d="M12 22 l4 -4 4 4 4 -4 4 4 4 -4 4 4" opacity=".7"/>`,
   ),
   lock: svg(`<rect x="13" y="22" width="22" height="16" rx="3"/><path d="M17 22 v-5 a7 7 0 0 1 14 0 v5"/>`),
+  tabMap: svg(`<path d="M8 12 l10 -4 12 4 10 -4 v28 l-10 4 -12 -4 -10 4 z M18 8 v28 M30 12 v28"/>`),
+  tabBag: svg(`<path d="M12 18 h24 l3 20 h-30 z M18 18 v-4 a6 6 0 0 1 12 0 v4"/>`),
+  tabQuest: svg(`<path d="M13 8 h22 v32 h-22 z M18 17 h12 M18 24 h12 M18 31 h8"/>`),
+  tabCodex: svg(`<path d="M10 10 h14 a4 4 0 0 1 4 4 v26 a4 4 0 0 0 -4 -4 h-14 z M38 10 h-14 M38 10 v26 h-10"/>`),
+  tabSkill: svg(`<path d="M24 7 l5 11 12 1 -9 8 3 12 -11 -6 -11 6 3 -12 -9 -8 12 -1 z"/>`),
   pause: svg(`<path d="M17 12 v24 M31 12 v24" stroke-width="5"/>`),
   heart: svg(`<path d="M24 40 C10 30 6 22 10 15 a8 8 0 0 1 14 0 a8 8 0 0 1 14 0 c4 7 0 15 -14 25 z" fill="currentColor"/>`),
   skull: svg(`<path d="M12 22 a12 12 0 0 1 24 0 v6 l-4 3 v5 h-16 v-5 l-4 -3 z" fill="currentColor" fill-opacity=".25"/><circle cx="19" cy="24" r="3"/><circle cx="29" cy="24" r="3"/>`),
@@ -73,4 +78,15 @@ export const SLOT_ICONS: Record<string, string> = {
   arm_r: svg(`<path d="M18 8 l6 14 l-2 12 l6 6" /><rect x="22" y="34" width="12" height="9" rx="2" fill="currentColor" fill-opacity=".25"/>`),
   leg_l: svg(`<path d="M28 6 v18 l-4 12 h-10" /><path d="M14 40 h14" />`),
   leg_r: svg(`<path d="M20 6 v18 l4 12 h10" /><path d="M20 40 h14" />`),
+};
+
+/** Inventory material glyphs (Aşama 18): simple drawn symbols per material id, plus the gold coin. */
+export const MATERIAL_GLYPHS: Record<string, string> = {
+  wood: svg(`<path d="M8 16 h28 a4 4 0 0 1 0 16 h-28 z"/><circle cx="36" cy="24" r="8" fill="currentColor" fill-opacity=".25"/><circle cx="36" cy="24" r="3"/><path d="M12 22 h14 M12 27 h10"/>`),
+  stone: svg(`<path d="M8 32 l5 -14 12 -6 12 7 4 13 -8 6 h-17 z" fill="currentColor" fill-opacity=".22"/><path d="M13 18 l8 6 16 -5 M21 24 l-2 14"/>`),
+  iron: svg(`<path d="M10 30 l6 -12 h20 l6 12 z" fill="currentColor" fill-opacity=".3"/><path d="M10 30 v6 h32 v-6 M16 18 l-4 12 M36 18 l4 12"/>`),
+  leather: svg(`<path d="M10 14 l6 -4 8 4 8 -4 6 4 -2 10 4 6 -6 8 h-20 l-6 -8 4 -6 z" fill="currentColor" fill-opacity=".25"/><path d="M18 22 l4 3 4 -3 M20 32 h8" stroke-dasharray="2 3"/>`),
+  bone: svg(`<path d="M12 12 a4 4 0 1 1 6 4 l16 16 a4 4 0 1 1 -2 6 a4 4 0 1 1 -6 -2 l-16 -16 a4 4 0 1 1 2 -8 z" fill="currentColor" fill-opacity=".25"/>`),
+  cloth: svg(`<path d="M8 14 q8 -6 16 0 t16 0 v20 q-8 6 -16 0 t-16 0 z" fill="currentColor" fill-opacity=".25"/><path d="M8 24 q8 -6 16 0 t16 0"/>`),
+  gold: svg(`<circle cx="24" cy="24" r="14" fill="currentColor" fill-opacity=".3"/><circle cx="24" cy="24" r="9"/><path d="M24 18 v12 M20 21 h6 a2 2 0 0 1 0 4 h-6"/>`),
 };

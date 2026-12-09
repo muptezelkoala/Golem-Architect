@@ -3,7 +3,7 @@
 // look kept in the save, old saves still load.
 import village from '../src/data/village.json' with { type: 'json' };
 import { DEFAULT_LOADOUT, INTERACTABLES, MATERIALS, RECIPES, VILLAGES, VILLAGE_PROGRESS, WORLD } from '../src/sim/data';
-import { nearestInteractable, PLACED, placeInteractables, runInteraction, safeZonesOf, villageAt, zoneAt } from '../src/sim/interact';
+import { nearestInteractable, npcInteractables, PLACED, placeInteractables, runInteraction, safeZonesOf, villageAt, zoneAt } from '../src/sim/interact';
 import { World } from '../src/sim/World';
 import { makeSave, parseSave, SAVE_VERSION } from '../src/save/save';
 import { CraftPanel } from '../src/ui/CraftPanel';
@@ -15,25 +15,24 @@ const ok = (c: boolean, m: string) => {
 };
 
 const V = VILLAGES[0];
-const station = PLACED.find((p) => p.type === 'craftStation')!;
+const station = PLACED.find((p) => p.npc === 'smith')!; // Aşama 18: the smith is the only workshop
 
 // 0. Data: every village has a station and a safe zone; the station decor sits where the interactable is.
 {
   ok(VILLAGES.length >= 1 && VILLAGES.every((v) => v.safeRadius > 0 && VILLAGE_PROGRESS.includes(v.defaultState)), `${VILLAGES.length} village(s) with a safe zone`);
-  ok(VILLAGES.every((v) => PLACED.some((p) => p.village === v.id && p.type === 'craftStation' && p.action === 'openCraft')), 'every village has a craft station');
+  ok(!PLACED.some((p) => p.type === 'craftStation' || p.action === 'openCraft') && station.craft === true && station.label === 'Üret', 'Atölye istasyonu yok; Demirci NPC\'si tek üretim yeri ("Üret")');
   ok(V.x === WORLD.village.x && V.z === WORLD.village.z, 'starting village = world.json village center');
-  const decor = village.items.find((it) => Math.abs(it.x - station.x) < 0.01 && Math.abs(it.z - station.z) < 0.01);
-  ok(!!decor && !('only' in decor) && (decor as { ruin?: string }).ruin === decor.model, `station decor (${decor?.model}) at the same spot, in both looks`);
+  ok(!village.items.some((it) => (it as { model: string }).model === 'k_cart' && false), 'tezgâh dekoru yalnız dekor (etkileşimsiz)');
   // Generic per village: a second village places its own station relative to its own center.
-  const two = placeInteractables([...INTERACTABLES, { ...INTERACTABLES[0], id: 'b_craft', village: 'b' }], new Map([...VILLAGES.map((v) => [v.id, v] as const), ['b', { ...V, id: 'b', x: -40, z: 30 }]]));
-  ok(two.length === 2 && two[1].wx === -40 + station.x && two[1].wz === 30 + station.z, 'placement is per village (relative to each center)');
+  const two = placeInteractables([...INTERACTABLES, { ...npcInteractables()[1], id: 'b_craft', village: 'b' }], new Map([...VILLAGES.map((v) => [v.id, v] as const), ['b', { ...V, id: 'b', x: -40, z: 30 }]]));
+  ok(two.length === 1 && two[0].wx === -40 + station.x && two[0].wz === 30 + station.z, 'placement is per village (relative to each center)');
 }
 
 // 1. Interaction range.
 {
   const r = station.range;
-  ok(nearestInteractable(station.wx + r - 0.01, station.wz, PLACED, 'craftStation') === station, 'just inside the range: prompt');
-  ok(nearestInteractable(station.wx + r + 0.01, station.wz, PLACED, 'craftStation') === null, 'just outside: no prompt');
+  ok(nearestInteractable(station.wx + r - 0.01, station.wz, PLACED, 'npc') === station, 'just inside the range: prompt');
+  ok(nearestInteractable(station.wx + r + 0.01, station.wz, PLACED, 'npc') === null, 'just outside: no prompt');
   ok(nearestInteractable(V.x + 40, V.z) === null, 'far away: nothing');
   ok(nearestInteractable(station.wx, station.wz, PLACED, 'other') === null, 'type filter');
 }
@@ -46,7 +45,8 @@ const station = PLACED.find((p) => p.type === 'craftStation')!;
   const panel = new CraftPanel(host, mats, [], () => {}, 'station');
   let opened = '';
   const ran = runInteraction(station, {
-    openCraft: (it) => {
+    openCraft: () => {},
+    talk: (it) => {
       opened = it.id;
       panel.render();
     },

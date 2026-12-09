@@ -1,5 +1,6 @@
 import type { Settings } from '../settings/Settings';
 import { onViewportChange, safeInsets, viewSize } from '../platform/viewport';
+import { boxOf, tabBarRect, type Rect } from './tabBar';
 
 export type UiId = 'joystick' | 'attack' | 'skill1' | 'skill2' | 'skill3' | 'skill4' | 'dodge';
 export const UI_IDS: UiId[] = ['joystick', 'attack', 'skill1', 'skill2', 'skill3', 'skill4', 'dodge'];
@@ -64,6 +65,14 @@ export class UiLayout {
   constructor(private readonly settings: Pick<Settings, 'joystickSide' | 'joystickSize'>) {
     this.load();
     onViewportChange(() => this.apply());
+  }
+
+  /** Aşama 18: called after every layout pass with the tab bar rectangle (HUD moves its bar there). */
+  onTabBar: (r: Rect) => void = () => {};
+
+  /** Boxes of every control at its current spot (tab bar placement, tests). */
+  controlBoxes(): Rect[] {
+    return UI_IDS.map((id) => boxOf(this.center(id), this.size(id)));
   }
 
   register(id: UiId, el: HTMLElement, onSize?: (px: number) => void): void {
@@ -159,6 +168,7 @@ export class UiLayout {
       s.setProperty('--ui-opacity', String(this.item(id).opacity));
       e.onSize?.(size);
     }
+    this.onTabBar(tabBarRect(viewSize(), this.insets(), this.controlBoxes()));
   }
 
   /** Store the dragged centre (already clamped by `center`). */

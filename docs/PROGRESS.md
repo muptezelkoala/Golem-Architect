@@ -46,3 +46,5 @@ Tam geçmiş (ölçümler, teşhisler, cihaz geri bildirimleri): `docs/archive/P
   Doğu 3 savaşçı (+1 Batı, +1 Güneybatı), Tahta düşüşü 0,25 / 0,15. Demir madeni (8, 1,5 sn, 240 sn, benekli kaya, +1 draw), +8 kütük/kaya (41 düğüm),
   toplanamayan kaya/kütük dekoru silindi (−477 örnek). Doğma noktası köy durumuna göre (dışarıda Muhtar yanı / onarılınca kuyu yanı), kuyuda iyileşme (4 can/sn),
   HUD: altın satırı, XP yazısı kontrastı, kadraj dışı düğüm işareti kaldırıldı; NPC düğmesi role göre, Demirci doğrudan Üret. Bot toplar/kazar. Test 673. Bot 1,0 / 1,7 dk.
+
+- **Aşama 18 (TS son aşama):** sekme çubuğu + opak pencereler, Üretim yalnız Demirci, birleşik envanter (ikon önbelleği), köprüde doğma + Muhtar eşliği, balon azaltma, kayıt v11, PORT_SPEC + altın veriler. Test 739.

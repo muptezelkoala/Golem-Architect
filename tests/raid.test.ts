@@ -9,7 +9,7 @@ import { resolveNode } from '../src/sim/dialog';
 import { dealDamage } from '../src/sim/systems/combat';
 import { World, CORPSE_TICKS } from '../src/sim/World';
 import { fireLevel, forceVillageState, itemStages, raidCampId, repairedItems, repairStage, respawnPoint, saveVillages, spawnVillages, stagesDone, startRepair, villageSaves, villageStateMap } from '../src/sim/village';
-import { pickBubbles, BUBBLES } from '../src/game/bubbles';
+import { BUBBLES } from '../src/game/bubbles';
 import { villagePeople } from '../src/game/villagers';
 import { applyVillageState, villageChunkKeys, villageMix, INSTANCE_STRIDE, type WorldLayout } from '../src/world/layout';
 import { makeSave, parseSave } from '../src/save/save';
@@ -71,12 +71,13 @@ const step = (w: World, sec: number, out: SimEvent[] = []) => {
   ok(w.safeZones[0].off === true && zoneAt(w.safeZones, V.x, V.z) < 0 && !combatBlockedAt(w.safeZones, p.pos.x, p.pos.z), 'invaded: safe zone off, combat allowed inside (allowCombatInside in effect)');
   const elder = w.interactables.find((i) => i.npc === npc.id)!;
   ok(Math.hypot(elder.wx - V.x, elder.wz - V.z) > V.safeRadius, `elder waits outside the village (${Math.hypot(elder.wx - V.x, elder.wz - V.z).toFixed(1)} u > ${V.safeRadius})`);
-  const st = w.interactables.find((i) => i.type === 'craftStation')!;
-  p.pos.x = st.wx;
-  p.pos.z = st.wz;
+  const sm = NPCS.find((n) => n.role === 'smith')!;
+  ok(!w.interactables.some((i) => i.type === 'craftStation' || i.craft), 'invaded: no workshop interactable at all (no station, smith not out yet)');
+  p.pos.x = V.x + sm.x;
+  p.pos.z = V.z + sm.z;
   p.materials = { wood: 99, stone: 99, bone: 99, iron: 99, crystal: 99, ember: 99 };
   w.step([{ type: 'Craft', entityId: p.id, limbId: 'arm_rare' } as never]);
-  ok(w.events.some((e) => e.type === 'crafted' && e.result === 'invaded'), 'workshop closed while invaded (craft refused: invaded)');
+  ok(w.events.some((e) => e.type === 'crafted' && e.result === 'noStation'), 'workshop closed while invaded (craft refused: no smith yet)');
   ok(respawnPoint(villageStateMap(w)).x === V.x + V.outsideSpawn!.x && Math.hypot(WORLD.respawn.x - V.x, WORLD.respawn.z - V.z) < V.safeRadius, 'death while invaded: respawn outside (the usual point is inside)');
   ok(resolveNode(DIALOGS_BY_ID.get(npc.dialog)!, 'root', { log: p.quests, mats: {}, villages: villageStateMap(w) })?.id === 'intro', 'dialog: elder outside -> intro');
 }
@@ -101,7 +102,7 @@ const step = (w: World, sec: number, out: SimEvent[] = []) => {
   const cleared = NPCS.filter((n) => !n.unlock || n.unlock.state === 'invaded' || n.unlock.state === 'cleared').length; // elder + smith (Aşama 16)
   ok(w.npcBlockers.length === cleared + V.villagers!.list.length, `villagers out: ${w.npcBlockers.length - cleared} body circles + ${cleared} NPC`);
   ok(resolveNode(DIALOGS_BY_ID.get(npc.dialog)!, 'root', { log: p.quests, mats: {}, villages: villageStateMap(w) })?.id === 'raiders_done', 'dialog: cleared + ready -> raiders_done');
-  const st = w.interactables.find((i) => i.type === 'craftStation')!;
+  const st = w.interactables.find((i) => i.craft)!;
   p.pos.x = st.wx;
   p.pos.z = st.wz;
   w.step([{ type: 'Craft', entityId: p.id, limbId: 'arm_rare' } as never]);
@@ -181,16 +182,7 @@ const step = (w: World, sec: number, out: SimEvent[] = []) => {
   ok(Math.hypot(v0.x - (V.x + door[0]), v0.z - (V.z + door[1])) < 1.5 && v0.walking && !out0[out0.length - 1].visible, 'cleared: first villager steps out of its door, later ones still inside');
   const present = out9.filter((x) => x.visible);
   ok(present.every((x) => !x.walking) && present.length === 6 + cleared && V.villagers!.list.length === 6, `a minute later: 6 villagers + ${cleared} NPC standing at their spots (later NPCs not yet)`);
-  const far = BUBBLES.helpRadius + 1;
-  ok(pickBubbles(inv, 'invaded', elder.x + BUBBLES.helpRadius - 1, elder.z, 3).length === 1 && pickBubbles(inv, 'invaded', elder.x + far, elder.z, 3).length === 0, `help bubble from ${BUBBLES.helpRadius} u, not beyond`);
   ok(BUBBLES.helpRadius >= 35 && BUBBLES.lines.help.includes('Yardım edin!') && BUBBLES.lines.thanks.some((l) => l.includes('Taş golem gerçekmiş')), 'lines from bubbles.json (help + thanks)');
-  const many = [...out9, ...out9.map((x) => ({ ...x, key: x.key + 'b' }))];
-  let maxSeen = 0;
-  for (let t = 0; t < 60; t += 0.25) maxSeen = Math.max(maxSeen, pickBubbles(many, 'cleared', V.x, V.z, t).length);
-  ok(maxSeen === BUBBLES.maxShown && BUBBLES.maxShown === 4, `never more than ${BUBBLES.maxShown} at once (seen ${maxSeen})`);
-  const a = JSON.stringify(pickBubbles(out9, 'cleared', V.x, V.z, 17.3)), b = JSON.stringify(pickBubbles(out9, 'cleared', V.x, V.z, 17.3));
-  ok(a === b && a.length > 2, 'line choice deterministic (same time -> same lines)');
-  ok(pickBubbles(out9, 'cleared', V.x + 100, V.z, 17.3).length === 0, 'no bubbles far away');
 }
 
 // 8. Staged layout: per item ruined / repaired, chunk keys, colliders between the two looks.

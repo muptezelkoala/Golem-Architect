@@ -1,15 +1,50 @@
 {
-  "_doc": "Konuşma balonları (R2/R3, Aşama 15; DOM katmanı, sıfır draw call). maxShown: aynı anda en çok balon. helpRadius: invaded durumunda Muhtar'ın yardım balonu golem bu mesafedeyken (u) görünür. thanksRadius: köy temizlendikten sonra köylü balonlarının görünme mesafesi. cycleSec: her konuşmacının döngüsü, showSec: döngüde balonun açık kaldığı süre (konuşmacıya göre kaydırılır). heightAboveGround: balon dibi ayaktan bu kadar yukarıda (u). Satır seçimi deterministik: konuşmacı sırası × döngü numarası hash'i. help: Muhtar (invaded), thanks: köylüler ve Muhtar (cleared, repairing), repaired: onarım bittikten sonra (taslak metinler).",
+  "_doc": "Konuşma balonları (R2/R3, Aşama 15; Aşama 18'de yeniden: döngü yok). İlk görüş: her konuşmacı için durum başına BİR kez, golem yarıçap içine ilk girince (invaded: help satırları helpRadius u'dan, diğer durumlar: thanks / repairing / repaired satırları thanksRadius u'dan); bayraklar kayıtta (story.bubbles). showSec: balon açık kalma süresi, maxShown: aynı anda en çok balon, heightAboveGround: balon dibi ayaktan yukarıda (u). Ambiyans (nadir): ambient.cooldownSec global bekleme (≥ 240), tek balon, golem ambient.radius u içinde bir kişiye yakınken ve pencere/diyalog kapalıyken; satır lines.ambient havuzundan (hash). Satır seçimi deterministik.",
   "maxShown": 4,
   "helpRadius": 35,
   "thanksRadius": 14,
-  "cycleSec": 9,
-  "showSec": 4.5,
+  "showSec": 5,
   "heightAboveGround": 2.2,
   "lines": {
-    "help": ["Yardım edin!", "Yağmacılar köyümüzü yaktı!", "Kimse yok mu? Köyümüz yanıyor!", "Taş golem, bize yardım et!"],
-    "thanks": ["Taş golem gerçekmiş, hayatımızı kurtardı, teşekkürler!", "Evlerimizi yeniden kurabiliriz!", "Yağmacılar gitti, sonunda!", "Sana minnettarız, golem!", "Yangın sönüyor, şükürler olsun."],
-    "repairing": ["Bu duvar akşama biter!", "Tahtaları bu tarafa getir!", "Köyümüz yeniden kuruluyor!"],
-    "repaired": ["Köyümüz eskisinden güzel oldu!", "Hoş geldin, golem!", "Atölye senin için hep açık."]
+    "help": [
+      "Yardım edin!",
+      "Yağmacılar köyümüzü yaktı!",
+      "Kimse yok mu? Köyümüz yanıyor!",
+      "Taş golem, bize yardım et!"
+    ],
+    "thanks": [
+      "Taş golem gerçekmiş, hayatımızı kurtardı, teşekkürler!",
+      "Evlerimizi yeniden kurabiliriz!",
+      "Yağmacılar gitti, sonunda!",
+      "Sana minnettarız, golem!",
+      "Yangın sönüyor, şükürler olsun."
+    ],
+    "repairing": [
+      "Bu duvar akşama biter!",
+      "Tahtaları bu tarafa getir!",
+      "Köyümüz yeniden kuruluyor!"
+    ],
+    "repaired": [
+      "Köyümüz eskisinden güzel oldu!",
+      "Hoş geldin, golem!",
+      "Ferhat'ın ocağı senin için hep yanıyor."
+    ],
+    "ambient": [
+      "Bugün rüzgâr taş kokuyor.",
+      "Golem mi? Gerçekten yaşıyor!",
+      "Ocağın sesi hâlâ kulağımda.",
+      "Bir ara şu duvara da bak, golem.",
+      "Yağmacılar bir daha gelirse?",
+      "Çocuklar sana taş toplamış.",
+      "Kuyunun suyu bugün çok soğuk.",
+      "Bu köy seni unutmaz.",
+      "Ormanda garip sesler var.",
+      "Sen yürüyünce yer sallanıyor!"
+    ]
+  },
+  "ambient": {
+    "cooldownSec": 240,
+    "radius": 12,
+    "showSec": 4
   }
 }

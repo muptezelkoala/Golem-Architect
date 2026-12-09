@@ -1,0 +1,170 @@
+{
+ "sell": {
+  "wood": 1,
+  "stone": 1,
+  "bone": 2,
+  "leather": 3,
+  "cloth": 4,
+  "iron": 6
+ },
+ "buy": {
+  "wood": 3,
+  "stone": 3,
+  "bone": 5,
+  "leather": 8,
+  "cloth": 10,
+  "iron": 15
+ },
+ "economy": {
+  "_doc": "Ekonomi (R4, Aşama 16; ilk tahmin). goldCap: golemin taşıyabileceği en çok Altın (fazlası kaybolur). buyMult: Tüccar'ın satış fiyatı = ceil(satış fiyatı × buyMult) (golemin alış fiyatı). sell: golemin Tüccar'a sattığı materyalin adet fiyatı (Altın). stock: Tüccar'ın materyal başına en çok stoğu (golem yalnız bunu satın alabilir); restockSec: stok her bu kadar oyun saniyesinde tam dolar (kayda girmez, yeni oyunda/yüklemede dolu). Altın düşüşü loot.json gold'da; görev ödülü quests.json rewards.gold; rank maliyeti skills.json ranks[].cost.",
+  "goldCap": 99999,
+  "buyMult": 2.5,
+  "restockSec": 300,
+  "sell": {
+   "wood": 1,
+   "stone": 1,
+   "bone": 2,
+   "leather": 3,
+   "cloth": 4,
+   "iron": 6
+  },
+  "stock": {
+   "wood": 30,
+   "stone": 30,
+   "bone": 15,
+   "leather": 12,
+   "cloth": 10,
+   "iron": 8
+  }
+ },
+ "rankCosts": {
+  "groundSlam": [
+   {
+    "unlock": {
+     "level": 1
+    },
+    "cost": null
+   },
+   {
+    "unlock": {
+     "level": 8
+    },
+    "cost": {
+     "gold": 150,
+     "materials": {
+      "stone": 10,
+      "wood": 10
+     }
+    }
+   },
+   {
+    "unlock": {
+     "level": 16
+    },
+    "cost": {
+     "gold": 400,
+     "materials": {
+      "stone": 20,
+      "iron": 8
+     }
+    }
+   }
+  ],
+  "stoneDust": [
+   {
+    "unlock": {
+     "level": 5
+    },
+    "cost": null
+   },
+   {
+    "unlock": {
+     "level": 12
+    },
+    "cost": {
+     "gold": 200,
+     "materials": {
+      "stone": 12,
+      "cloth": 6
+     }
+    }
+   },
+   {
+    "unlock": {
+     "level": 18
+    },
+    "cost": {
+     "gold": 500,
+     "materials": {
+      "stone": 24,
+      "cloth": 12
+     }
+    }
+   }
+  ],
+  "headbutt": [
+   {
+    "unlock": {
+     "level": 10
+    },
+    "cost": null
+   },
+   {
+    "unlock": {
+     "level": 16
+    },
+    "cost": {
+     "gold": 300,
+     "materials": {
+      "bone": 10,
+      "iron": 6
+     }
+    }
+   },
+   {
+    "unlock": {
+     "level": 20
+    },
+    "cost": {
+     "gold": 650,
+     "materials": {
+      "bone": 20,
+      "iron": 12
+     }
+    }
+   }
+  ],
+  "quake": [
+   {
+    "unlock": {
+     "level": 15
+    },
+    "cost": null
+   },
+   {
+    "unlock": {
+     "level": 20
+    },
+    "cost": {
+     "gold": 450,
+     "materials": {
+      "stone": 20,
+      "iron": 10
+     }
+    }
+   },
+   {
+    "unlock": {
+     "level": 25
+    },
+    "cost": {
+     "gold": 900,
+     "materials": {
+      "stone": 40,
+      "iron": 20
+     }
+    }
+   }
+  ]
+ }
+}

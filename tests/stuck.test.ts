@@ -4,7 +4,7 @@
 // rounds an obstacle hit head-on, enemies keep the plain push-out.
 import { makeBotWorld } from '../tools/bot/bot';
 import type { Entity } from '../src/sim/entity';
-import { CAMPS, TERRAIN } from '../src/sim/data';
+import { CAMPS, TERRAIN, WORLD } from '../src/sim/data';
 import type { World } from '../src/sim/World';
 
 let bad = 0, n = 0;
@@ -31,7 +31,7 @@ function open(w: World, x: number, z: number, ux: number, uz: number): { x: numb
 }
 
 function emptyWorld(state: 'ruined' | 'clean'): { w: World; p: Entity } {
-  const { world, player } = makeBotWorld(7, state);
+  const { world, player } = makeBotWorld(7, state, null, WORLD.spawn);
   for (const e of [...world.entities.values()]) if (e.kind === 'enemy') world.entities.delete(e.id);
   return { w: world, p: player };
 }
@@ -81,7 +81,7 @@ for (const state of ['ruined', 'clean'] as const) {
   ok(r.arrived && r.still <= STILL_TICKS, `kuyuya tam karşıdan yürüyen golem etrafından dolanır (en uzun duruş ${(r.still / 30).toFixed(2)} sn)`);
 }
 {
-  const { world: w } = makeBotWorld(7);
+  const { world: w } = makeBotWorld(7, 'ruined', null, WORLD.spawn);
   const enemy = [...w.entities.values()].find((e) => e.kind === 'enemy')!;
   for (const e of [...w.entities.values()]) if (e.kind === 'enemy' && e !== enemy) w.entities.delete(e.id);
   w.campSleep = false;

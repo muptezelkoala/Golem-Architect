@@ -10,6 +10,32 @@
             {
               "if": [
                 {
+                  "flag": "escort_pending",
+                  "set": true
+                },
+                {
+                  "flag": "escort_go",
+                  "set": false
+                }
+              ],
+              "goto": "escort_intro"
+            },
+            {
+              "if": [
+                {
+                  "flag": "escort_go",
+                  "set": true
+                },
+                {
+                  "flag": "escort_done",
+                  "set": false
+                }
+              ],
+              "goto": "escort_walk"
+            },
+            {
+              "if": [
+                {
                   "quest": "return_goods",
                   "is": "done"
                 },
@@ -127,7 +153,7 @@
           ]
         },
         "accepted": {
-          "text": "Taş kadar sağlam ol! Köy şimdi onların elinde: içeride sana da saldırırlar. Atölye de yağmacılar gidene kadar kullanılamaz.",
+          "text": "Taş kadar sağlam ol! Köy şimdi onların elinde: içeride sana da saldırırlar. Demirci de yağmacılar gidene kadar dükkânını açamaz.",
           "choices": [
             {
               "text": "Gidiyorum.",
@@ -145,7 +171,7 @@
           ]
         },
         "raiders_done": {
-          "text": "Başardın! Yağmacılar gitti, köylüler evlerinden çıkıyor! Demirci Ferhat da atölyesine döndü. Ama çaldıkları eşyalar olmadan evleri onaramayız...",
+          "text": "Başardın! Yağmacılar gitti, köylüler evlerinden çıkıyor! Demirci Ferhat da ocağının başına döndü. Ama çaldıkları eşyalar olmadan evleri onaramayız...",
           "choices": [
             {
               "text": "Eşyaları ben getiririm. (Görev: Yağmalanan eşyaları geri getir)",
@@ -232,7 +258,7 @@
           ]
         },
         "after": {
-          "text": "Köy senin sayende yeniden canlandı. Demirci Ferhat atölyede, Toplayıcı Elif iş arıyor, Tüccar Nuri pazarda; Usta Kerem de yeteneklerini geliştirebilir.",
+          "text": "Köy senin sayende yeniden canlandı. Demirci Ferhat ocağın başında, Toplayıcı Elif iş arıyor, Tüccar Nuri pazarda; Usta Kerem de yeteneklerini geliştirebilir.",
           "choices": [
             {
               "text": "Hoşça kal.",
@@ -264,10 +290,33 @@
           ]
         },
         "repairing": {
-          "text": "Onarım sürüyor; birkaç dakikaya köyümüz eskisi gibi olacak. Demirci Ferhat atölyede, onunla uzuv üretebilirsin. Evler bittikçe başkaları da dükkânlarını açacak.",
+          "text": "Onarım sürüyor; birkaç dakikaya köyümüz eskisi gibi olacak. Uzuv üretmek için Demirci Ferhat'a git. Evler bittikçe başkaları da dükkânlarını açacak.",
           "choices": [
             {
               "text": "Kolay gelsin.",
+              "goto": null
+            }
+          ]
+        },
+        "escort_intro": {
+          "text": "Taş golem! Demek efsaneler doğruymuş... Yağmacılar köyümüzü bastı. Seni köyün girişine kadar götüreyim, yanımdan ayrılma.",
+          "choices": [
+            {
+              "text": "Yürü, arkandayım.",
+              "actions": [
+                {
+                  "setFlag": "escort_go"
+                }
+              ],
+              "goto": null
+            }
+          ]
+        },
+        "escort_walk": {
+          "text": "Köye doğru yürüyorum. Yetiş, golem; yağmacılar her yerde olabilir.",
+          "choices": [
+            {
+              "text": "Geliyorum.",
               "goto": null
             }
           ]

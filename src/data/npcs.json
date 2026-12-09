@@ -4,12 +4,12 @@
     "elder": { "label": "Muhtar", "glyph": "★", "color": "#f2c94c" },
     "smith": { "label": "Demirci", "glyph": "⚒", "color": "#b8c4d6", "prompt": "Üret", "direct": true },
     "gatherer": { "label": "Toplayıcı", "glyph": "✿", "color": "#9fd88a" },
-    "trader": { "label": "Tüccar", "glyph": "¤", "color": "#f0b45e", "prompt": "Ticaret" },
-    "master": { "label": "Usta", "glyph": "✦", "color": "#b9a6f2", "prompt": "Yetenek Geliştir" }
+    "trader": { "label": "Tüccar", "glyph": "¤", "color": "#f0b45e", "prompt": "Ticaret", "direct": true },
+    "master": { "label": "Usta", "glyph": "✦", "color": "#b9a6f2", "prompt": "Yetenek Geliştir", "direct": true }
   },
   "npcs": [
     { "id": "elder", "role": "elder", "name": "Köy Muhtarı", "village": "start", "x": -1.5, "z": -2.5, "rot": 40, "dialog": "elder", "range": 3, "radius": 0.45, "color": "#c9a46a", "scale": 1.08,
-      "unlock": { "state": "invaded" }, "outside": { "x": -13.5, "z": 13.5, "rot": 135 }, "path": [[-4, 9], [-1.5, 4]] },
+      "unlock": { "state": "invaded" }, "outside": { "x": -2.7, "z": -18.5, "rot": 180 }, "path": [[-4, 9], [-1.5, 4]] },
     { "id": "smith", "role": "smith", "name": "Demirci Ferhat", "village": "start", "x": 6.6, "z": -1.6, "rot": 200, "dialog": "smith", "range": 3, "radius": 0.45, "color": "#9aa3b5", "scale": 1.12,
       "unlock": { "state": "cleared" }, "from": { "house": 4 }, "path": [], "open": "craft" },
     { "id": "gatherer", "role": "gatherer", "name": "Toplayıcı Elif", "village": "start", "x": -3.5, "z": 4.5, "rot": 150, "dialog": "gatherer", "range": 3, "radius": 0.45, "color": "#8fc78a", "scale": 0.95,

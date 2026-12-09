@@ -1,5 +1,5 @@
 import type { Command } from './commands';
-import { stationOpen, villageSystem, wellSystem, type VillageSim } from './village';
+import { escortSystem, stationOpen, villageSystem, wellSystem, type EscortState, type VillageSim } from './village';
 import { ARENA_HALF_SIZE, DODGE, MOVE_DIR_MAX, TICK_RATE } from './constants';
 import { CAMPS, computeStats, ENEMIES, MAX_LEVEL, migrateSkillRanks, SKILL_LEGACY_IDS, SKILLS, TERRAIN, type CampDef, type Loadout } from './data';
 import { skillCooldownTicks } from './golemStats';
@@ -131,6 +131,8 @@ export class World {
 
   /** Village safe zones (5d): enemies stay out and never target a golem inside. Config like the colliders: set by the game, not serialized. */
   safeZones: SafeZone[] = [];
+  /** Aşama 18: the elder's escort walk (null = none; new game only, not saved). */
+  escort: EscortState | null = null;
   /** Interactables with world positions (5d): the craft command needs a station in reach. */
   /** Golem-only static circles (5f: NPC bodies). */
   npcBlockers: Blocker[] = [];
@@ -384,6 +386,7 @@ export class World {
     nodeSystem(this);
     villageSystem(this);
     wellSystem(this);
+    escortSystem(this);
     questSystem(this);
     codexSystem(this);
     this.cleanup();

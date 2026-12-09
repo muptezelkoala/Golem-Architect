@@ -1,0 +1,584 @@
+{
+ "level1": {
+  "attackDamage": 15,
+  "skills": {
+   "groundSlam": [
+    {
+     "rank": 1,
+     "raw": 33,
+     "cooldown": 7,
+     "area": 1,
+     "duration": 1
+    },
+    {
+     "rank": 2,
+     "raw": 37.95,
+     "cooldown": 6.44,
+     "area": 1.1,
+     "duration": 1.1
+    },
+    {
+     "rank": 3,
+     "raw": 42.9,
+     "cooldown": 5.95,
+     "area": 1.2,
+     "duration": 1.2
+    }
+   ],
+   "stoneDust": [
+    {
+     "rank": 1,
+     "raw": 6,
+     "cooldown": 14,
+     "area": 1,
+     "duration": 1
+    },
+    {
+     "rank": 2,
+     "raw": 6.9,
+     "cooldown": 12.88,
+     "area": 1.1,
+     "duration": 1.1
+    },
+    {
+     "rank": 3,
+     "raw": 7.8,
+     "cooldown": 11.9,
+     "area": 1.2,
+     "duration": 1.2
+    }
+   ],
+   "headbutt": [
+    {
+     "rank": 1,
+     "raw": 45,
+     "cooldown": 9,
+     "area": 1,
+     "duration": 1
+    },
+    {
+     "rank": 2,
+     "raw": 51.75,
+     "cooldown": 8.28,
+     "area": 1.1,
+     "duration": 1.1
+    },
+    {
+     "rank": 3,
+     "raw": 58.5,
+     "cooldown": 7.65,
+     "area": 1.2,
+     "duration": 1.2
+    }
+   ],
+   "quake": [
+    {
+     "rank": 1,
+     "raw": 18,
+     "cooldown": 24,
+     "area": 1,
+     "duration": 1
+    },
+    {
+     "rank": 2,
+     "raw": 20.7,
+     "cooldown": 22.08,
+     "area": 1.1,
+     "duration": 1.1
+    },
+    {
+     "rank": 3,
+     "raw": 23.4,
+     "cooldown": 20.4,
+     "area": 1.2,
+     "duration": 1.2
+    }
+   ]
+  }
+ },
+ "level5": {
+  "attackDamage": 19.8,
+  "skills": {
+   "groundSlam": [
+    {
+     "rank": 1,
+     "raw": 43.56,
+     "cooldown": 7,
+     "area": 1,
+     "duration": 1
+    },
+    {
+     "rank": 2,
+     "raw": 50.09,
+     "cooldown": 6.44,
+     "area": 1.1,
+     "duration": 1.1
+    },
+    {
+     "rank": 3,
+     "raw": 56.63,
+     "cooldown": 5.95,
+     "area": 1.2,
+     "duration": 1.2
+    }
+   ],
+   "stoneDust": [
+    {
+     "rank": 1,
+     "raw": 7.92,
+     "cooldown": 14,
+     "area": 1,
+     "duration": 1
+    },
+    {
+     "rank": 2,
+     "raw": 9.11,
+     "cooldown": 12.88,
+     "area": 1.1,
+     "duration": 1.1
+    },
+    {
+     "rank": 3,
+     "raw": 10.3,
+     "cooldown": 11.9,
+     "area": 1.2,
+     "duration": 1.2
+    }
+   ],
+   "headbutt": [
+    {
+     "rank": 1,
+     "raw": 59.4,
+     "cooldown": 9,
+     "area": 1,
+     "duration": 1
+    },
+    {
+     "rank": 2,
+     "raw": 68.31,
+     "cooldown": 8.28,
+     "area": 1.1,
+     "duration": 1.1
+    },
+    {
+     "rank": 3,
+     "raw": 77.22,
+     "cooldown": 7.65,
+     "area": 1.2,
+     "duration": 1.2
+    }
+   ],
+   "quake": [
+    {
+     "rank": 1,
+     "raw": 23.76,
+     "cooldown": 24,
+     "area": 1,
+     "duration": 1
+    },
+    {
+     "rank": 2,
+     "raw": 27.32,
+     "cooldown": 22.08,
+     "area": 1.1,
+     "duration": 1.1
+    },
+    {
+     "rank": 3,
+     "raw": 30.89,
+     "cooldown": 20.4,
+     "area": 1.2,
+     "duration": 1.2
+    }
+   ]
+  }
+ },
+ "level10": {
+  "attackDamage": 25.8,
+  "skills": {
+   "groundSlam": [
+    {
+     "rank": 1,
+     "raw": 56.76,
+     "cooldown": 7,
+     "area": 1,
+     "duration": 1
+    },
+    {
+     "rank": 2,
+     "raw": 65.27,
+     "cooldown": 6.44,
+     "area": 1.1,
+     "duration": 1.1
+    },
+    {
+     "rank": 3,
+     "raw": 73.79,
+     "cooldown": 5.95,
+     "area": 1.2,
+     "duration": 1.2
+    }
+   ],
+   "stoneDust": [
+    {
+     "rank": 1,
+     "raw": 10.32,
+     "cooldown": 14,
+     "area": 1,
+     "duration": 1
+    },
+    {
+     "rank": 2,
+     "raw": 11.87,
+     "cooldown": 12.88,
+     "area": 1.1,
+     "duration": 1.1
+    },
+    {
+     "rank": 3,
+     "raw": 13.42,
+     "cooldown": 11.9,
+     "area": 1.2,
+     "duration": 1.2
+    }
+   ],
+   "headbutt": [
+    {
+     "rank": 1,
+     "raw": 77.4,
+     "cooldown": 9,
+     "area": 1,
+     "duration": 1
+    },
+    {
+     "rank": 2,
+     "raw": 89.01,
+     "cooldown": 8.28,
+     "area": 1.1,
+     "duration": 1.1
+    },
+    {
+     "rank": 3,
+     "raw": 100.62,
+     "cooldown": 7.65,
+     "area": 1.2,
+     "duration": 1.2
+    }
+   ],
+   "quake": [
+    {
+     "rank": 1,
+     "raw": 30.96,
+     "cooldown": 24,
+     "area": 1,
+     "duration": 1
+    },
+    {
+     "rank": 2,
+     "raw": 35.6,
+     "cooldown": 22.08,
+     "area": 1.1,
+     "duration": 1.1
+    },
+    {
+     "rank": 3,
+     "raw": 40.25,
+     "cooldown": 20.4,
+     "area": 1.2,
+     "duration": 1.2
+    }
+   ]
+  }
+ },
+ "level15": {
+  "attackDamage": 31.8,
+  "skills": {
+   "groundSlam": [
+    {
+     "rank": 1,
+     "raw": 69.96,
+     "cooldown": 7,
+     "area": 1,
+     "duration": 1
+    },
+    {
+     "rank": 2,
+     "raw": 80.45,
+     "cooldown": 6.44,
+     "area": 1.1,
+     "duration": 1.1
+    },
+    {
+     "rank": 3,
+     "raw": 90.95,
+     "cooldown": 5.95,
+     "area": 1.2,
+     "duration": 1.2
+    }
+   ],
+   "stoneDust": [
+    {
+     "rank": 1,
+     "raw": 12.72,
+     "cooldown": 14,
+     "area": 1,
+     "duration": 1
+    },
+    {
+     "rank": 2,
+     "raw": 14.63,
+     "cooldown": 12.88,
+     "area": 1.1,
+     "duration": 1.1
+    },
+    {
+     "rank": 3,
+     "raw": 16.54,
+     "cooldown": 11.9,
+     "area": 1.2,
+     "duration": 1.2
+    }
+   ],
+   "headbutt": [
+    {
+     "rank": 1,
+     "raw": 95.4,
+     "cooldown": 9,
+     "area": 1,
+     "duration": 1
+    },
+    {
+     "rank": 2,
+     "raw": 109.71,
+     "cooldown": 8.28,
+     "area": 1.1,
+     "duration": 1.1
+    },
+    {
+     "rank": 3,
+     "raw": 124.02,
+     "cooldown": 7.65,
+     "area": 1.2,
+     "duration": 1.2
+    }
+   ],
+   "quake": [
+    {
+     "rank": 1,
+     "raw": 38.16,
+     "cooldown": 24,
+     "area": 1,
+     "duration": 1
+    },
+    {
+     "rank": 2,
+     "raw": 43.88,
+     "cooldown": 22.08,
+     "area": 1.1,
+     "duration": 1.1
+    },
+    {
+     "rank": 3,
+     "raw": 49.61,
+     "cooldown": 20.4,
+     "area": 1.2,
+     "duration": 1.2
+    }
+   ]
+  }
+ },
+ "level20": {
+  "attackDamage": 37.8,
+  "skills": {
+   "groundSlam": [
+    {
+     "rank": 1,
+     "raw": 83.16,
+     "cooldown": 7,
+     "area": 1,
+     "duration": 1
+    },
+    {
+     "rank": 2,
+     "raw": 95.63,
+     "cooldown": 6.44,
+     "area": 1.1,
+     "duration": 1.1
+    },
+    {
+     "rank": 3,
+     "raw": 108.11,
+     "cooldown": 5.95,
+     "area": 1.2,
+     "duration": 1.2
+    }
+   ],
+   "stoneDust": [
+    {
+     "rank": 1,
+     "raw": 15.12,
+     "cooldown": 14,
+     "area": 1,
+     "duration": 1
+    },
+    {
+     "rank": 2,
+     "raw": 17.39,
+     "cooldown": 12.88,
+     "area": 1.1,
+     "duration": 1.1
+    },
+    {
+     "rank": 3,
+     "raw": 19.66,
+     "cooldown": 11.9,
+     "area": 1.2,
+     "duration": 1.2
+    }
+   ],
+   "headbutt": [
+    {
+     "rank": 1,
+     "raw": 113.4,
+     "cooldown": 9,
+     "area": 1,
+     "duration": 1
+    },
+    {
+     "rank": 2,
+     "raw": 130.41,
+     "cooldown": 8.28,
+     "area": 1.1,
+     "duration": 1.1
+    },
+    {
+     "rank": 3,
+     "raw": 147.42,
+     "cooldown": 7.65,
+     "area": 1.2,
+     "duration": 1.2
+    }
+   ],
+   "quake": [
+    {
+     "rank": 1,
+     "raw": 45.36,
+     "cooldown": 24,
+     "area": 1,
+     "duration": 1
+    },
+    {
+     "rank": 2,
+     "raw": 52.16,
+     "cooldown": 22.08,
+     "area": 1.1,
+     "duration": 1.1
+    },
+    {
+     "rank": 3,
+     "raw": 58.97,
+     "cooldown": 20.4,
+     "area": 1.2,
+     "duration": 1.2
+    }
+   ]
+  }
+ },
+ "level25": {
+  "attackDamage": 43.8,
+  "skills": {
+   "groundSlam": [
+    {
+     "rank": 1,
+     "raw": 96.36,
+     "cooldown": 7,
+     "area": 1,
+     "duration": 1
+    },
+    {
+     "rank": 2,
+     "raw": 110.81,
+     "cooldown": 6.44,
+     "area": 1.1,
+     "duration": 1.1
+    },
+    {
+     "rank": 3,
+     "raw": 125.27,
+     "cooldown": 5.95,
+     "area": 1.2,
+     "duration": 1.2
+    }
+   ],
+   "stoneDust": [
+    {
+     "rank": 1,
+     "raw": 17.52,
+     "cooldown": 14,
+     "area": 1,
+     "duration": 1
+    },
+    {
+     "rank": 2,
+     "raw": 20.15,
+     "cooldown": 12.88,
+     "area": 1.1,
+     "duration": 1.1
+    },
+    {
+     "rank": 3,
+     "raw": 22.78,
+     "cooldown": 11.9,
+     "area": 1.2,
+     "duration": 1.2
+    }
+   ],
+   "headbutt": [
+    {
+     "rank": 1,
+     "raw": 131.4,
+     "cooldown": 9,
+     "area": 1,
+     "duration": 1
+    },
+    {
+     "rank": 2,
+     "raw": 151.11,
+     "cooldown": 8.28,
+     "area": 1.1,
+     "duration": 1.1
+    },
+    {
+     "rank": 3,
+     "raw": 170.82,
+     "cooldown": 7.65,
+     "area": 1.2,
+     "duration": 1.2
+    }
+   ],
+   "quake": [
+    {
+     "rank": 1,
+     "raw": 52.56,
+     "cooldown": 24,
+     "area": 1,
+     "duration": 1
+    },
+    {
+     "rank": 2,
+     "raw": 60.44,
+     "cooldown": 22.08,
+     "area": 1.1,
+     "duration": 1.1
+    },
+    {
+     "rank": 3,
+     "raw": 68.33,
+     "cooldown": 20.4,
+     "area": 1.2,
+     "duration": 1.2
+    }
+   ]
+  }
+ }
+}

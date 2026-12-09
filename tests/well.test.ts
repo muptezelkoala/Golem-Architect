@@ -1,7 +1,7 @@
 // Aşama 17: spawn point by village state (new game + death), safe zone flag (safeZoneFrom),
 // well healing (rate, conditions, pause after damage, '+' events).
 import { readFileSync } from 'node:fs';
-import { computeStats, DEFAULT_LOADOUT, NPCS, VILLAGES, WORLD, type VillageProgress } from '../src/sim/data';
+import { computeStats, DEFAULT_LOADOUT, TERRAIN, VILLAGES, WORLD, type VillageProgress } from '../src/sim/data';
 import { TICK_RATE } from '../src/sim/constants';
 import { PLACED, safeZonesOf, zoneAt } from '../src/sim/interact';
 import { StaticGrid } from '../src/sim/collision';
@@ -20,7 +20,6 @@ const ok = (c: boolean, m: string) => {
 const V = VILLAGES[0];
 const W = V.well!;
 const wellX = V.x + W.x, wellZ = V.z + W.z;
-const elder = NPCS.find((n) => n.id === 'elder')!;
 
 // 1. Spawn point per state: outside (by the elder's outside spot) until repaired, then by the well.
 {
@@ -35,8 +34,9 @@ const elder = NPCS.find((n) => n.id === 'elder')!;
       const dw = Math.hypot(at.x - wellX, at.z - wellZ);
       ok(dv < V.safeRadius && dw <= W.radius && free, `${s}: köy içinde kuyu yanında (${at.x.toFixed(1)}, ${at.z.toFixed(1)}; kuyuya ${dw.toFixed(1)} u, engel yok)`);
     } else {
-      const de = Math.hypot(at.x - (V.x + elder.outside!.x), at.z - (V.z + elder.outside!.z));
-      ok(dv > V.safeRadius + V.exitMargin && de < 4 && free, `${s}: köy dışında Muhtar yanında (köye ${dv.toFixed(1)} u, Muhtar'a ${de.toFixed(1)} u, engel yok)`);
+      const br = TERRAIN.bridges[0];
+      const db = Math.hypot(at.x - br.x, at.z - br.z);
+      ok(dv > 38 && dv < 46 && db < 2 && free, `${s}: köprüde, köyden ${dv.toFixed(1)} u (köprüye ${db.toFixed(1)} u, engel yok)`);
     }
   }
   // New game (bot world = Game.startWorld without a save): starts at the same point.

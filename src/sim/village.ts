@@ -1,7 +1,8 @@
 import { computeStats, DEFAULT_LOADOUT, INTERACTABLES, NPCS, VILLAGES, VILLAGES_BY_ID, VILLAGE_PROGRESS, WORLD, type CampDef, type NpcDef, type VillageDef, type VillageProgress } from './data';
 import villageLayoutJson from '../data/village.json';
 const VILLAGE_ITEMS = (villageLayoutJson as unknown as { items: { x: number; z: number }[] }).items;
-import { TICK_RATE } from './constants';
+import { DT, TICK_RATE } from './constants';
+import { newQuestLog } from './quests';
 import { npcInteractables, placeInteractables, type Blocker, type PlacedInteractable } from './interact';
 import type { CampState, World } from './World';
 
@@ -161,6 +162,7 @@ export function syncVillages(world: World): void {
   const sims = villageSimMap(world);
   world.interactables = placeVillageInteractables(st, sims);
   world.npcBlockers = villageBlockers(st, sims);
+  syncEscort(world); // Aşama 18: the elder on the road while his escort runs
 }
 
 export const villageStateMap = (world: World): Record<string, VillageProgress> => Object.fromEntries(world.villages.map((v) => [v.id, v.state]));
@@ -401,4 +403,89 @@ export function forceVillageState(world: World, id: string, state: VillageProgre
     }
   }
   setState(world, v, state);
+}
+
+/** Aşama 18: the elder's escort walk (new game). World coordinates; not saved (a loaded game starts with the elder at the welcome point). */
+export interface EscortState {
+  phase: 'talk' | 'walk' | 'done';
+  x: number;
+  z: number;
+  rot: number;
+  walking: boolean;
+  /** Route index of the next point. */
+  wp: number;
+  /** Waiting for the golem to catch up. */
+  held: boolean;
+}
+
+/** Start the escort for `village` (the golem `p` was just spawned at the bridge): elder next to it, waiting for the short dialog. */
+export function escortBegin(world: World, p: { quests?: { flags: string[] } }, village = VILLAGES[0]): boolean {
+  const e = village.escort;
+  if (!e) return false;
+  world.escort = { phase: 'talk', x: village.x + e.start.x, z: village.z + e.start.z, rot: 0, walking: false, wp: 1, held: false };
+  const flags = (p.quests ??= newQuestLog()).flags;
+  if (!flags.includes('escort_pending')) flags.push('escort_pending');
+  syncEscort(world);
+  return true;
+}
+
+/** Put the elder's interactable where the escort has him. */
+export function syncEscort(world: World): void {
+  const es = world.escort;
+  if (!es || es.phase === 'done') return;
+  const it = world.interactables.find((i) => i.npc === 'elder');
+  if (it) {
+    it.wx = es.x;
+    it.wz = es.z;
+  }
+}
+
+/** Every tick: talk -> walk (flag escort_go) -> wait / walk along the route -> done (flag escort_done, elder at the welcome point). */
+export function escortSystem(world: World): void {
+  const es = world.escort;
+  if (!es || es.phase === 'done') return;
+  const def = VILLAGES[0];
+  const cfg = def.escort;
+  const p = [...world.entities.values()].find((e) => e.kind === 'player' && e.deadTicks === 0);
+  if (!cfg || !p) return;
+  const flags = (p.quests ??= newQuestLog()).flags;
+  const d = Math.hypot(p.pos.x - es.x, p.pos.z - es.z);
+  es.walking = false;
+  if (es.phase === 'talk') {
+    es.rot = Math.atan2(p.pos.x - es.x, p.pos.z - es.z);
+    if (flags.includes('escort_go')) es.phase = 'walk';
+  }
+  if (es.phase === 'walk') {
+    if (d > cfg.waitDist) es.held = true;
+    else if (d <= cfg.resumeDist) es.held = false;
+    if (es.held) es.rot = Math.atan2(p.pos.x - es.x, p.pos.z - es.z);
+    else {
+      let step = p.moveSpeed * cfg.speedFactor * DT;
+      while (step > 0 && es.wp < cfg.route.length) {
+        const tx = def.x + cfg.route[es.wp][0], tz = def.z + cfg.route[es.wp][1];
+        const dx = tx - es.x, dz = tz - es.z, len = Math.hypot(dx, dz);
+        es.rot = Math.atan2(dx, dz);
+        es.walking = true;
+        if (len <= step) {
+          es.x = tx;
+          es.z = tz;
+          step -= len;
+          es.wp++;
+        } else {
+          es.x += (dx / len) * step;
+          es.z += (dz / len) * step;
+          step = 0;
+        }
+      }
+      if (es.wp >= cfg.route.length) {
+        es.phase = 'done';
+        es.walking = false;
+        if (!flags.includes('escort_done')) flags.push('escort_done');
+        world.events.push({ type: 'escortDone' });
+        syncVillages(world); // the elder's interactable goes to his outside spot = the welcome point
+        return;
+      }
+    }
+  }
+  syncEscort(world);
 }

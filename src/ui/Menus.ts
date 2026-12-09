@@ -1,19 +1,25 @@
 import type { QuestView } from '../sim/quests';
-import { computeStats, levelBonus, LIMBS_BY_ID, LOOT, SLOTS, type Loadout, type SlotId } from '../sim/data';
+import { computeStats, DEFAULT_LOADOUT, levelBonus, LIMBS_BY_ID, LOOT, SLOTS, type Loadout, type SlotId } from '../sim/data';
 import { equipFromInventory, previewEquip, type Materials } from '../sim/inventory';
 import type { Quality, Settings } from '../settings/Settings';
-import { CraftPanel, materialChips } from './CraftPanel';
+import { CraftPanel } from './CraftPanel';
 import { MapView, type MapState } from './MapView';
 import type { MapDecor } from '../game/mapTerrain';
 import { observedSources, type Codex } from '../sim/codex';
 import { ENEMIES, MATERIALS, MATERIALS_BY_ID, SKILLS, skillRank } from '../sim/data';
-import { limbCard, SLOT_NAMES, SLOT_SHORT, STAT_LABELS } from './limbCard';
+import { SLOT_NAMES, SLOT_SHORT, STAT_LABELS } from './limbCard';
 
-export type Screen = 'loading' | 'main' | 'golem' | 'settings' | 'screeninfo' | 'pause' | 'report' | 'station' | 'dialog' | 'quests' | 'map' | 'codex' | 'skills' | 'book' | 'trade' | 'master' | 'intro' | 'none';
+import { TABS, type TabId } from './tabBar';
+import { itemDetail, limbItems, materialItems, type InvCategory, type InvItem } from './inventoryView';
+import { limbIcon, warmLimbIcons } from '../render/LimbIcons';
+import { MATERIAL_GLYPHS, SLOT_ICONS } from './icons';
+export type Screen = 'loading' | 'main' | 'golem' | 'settings' | 'screeninfo' | 'pause' | 'report' | 'station' | 'dialog' | 'quests' | 'map' | 'codex' | 'skills' | 'trade' | 'master' | 'intro' | 'none';
 
 export interface MenuCallbacks {
   onPlay(): void;
   onResume(): void;
+  /** Pause menu "Kaydet" (Aşama 18). */
+  onSave(): void;
   onMainMenu(): void;
   onStress(): void;
   /** 60-second benchmark at a quality level (stress route + enemies, measurement only). */
@@ -107,20 +113,21 @@ export class Menus {
         </div>
 
         <div class="screen side" data-screen="golem">
-          <div class="side-panel wide">
-            <div class="head"><button class="icon-btn" data-act="back">‹</button><h2 class="golem-title">Golem</h2></div>
-            <div class="seg golem-tabs"${DEV_CRAFT ? '' : ' hidden'}><button data-tab="golem" class="on">Golem</button><button data-tab="craft">Atölye</button></div>
-            <div class="tab-golem">
-              <p class="sub small golem-sub">Takılı uzuvlar. Bir slota dokun: envanteri o slota göre süz. Bir uzva dokun: stat farkını gör, "Tak".</p>
-              <div class="slots"></div>
-              <h3 class="inv-head stat-head"></h3>
-              <div class="stat-sheet"></div>
-              <h3 class="inv-head">Materyaller</h3>
-              <div class="mat-list"></div>
-              <h3 class="inv-head">Envanter <span class="inv-count"></span></h3>
-              <div class="inv-filter"></div>
-              <div class="inv-list slots"></div>
-              <div class="inv-preview" hidden></div>
+          <div class="inv-root">
+            <div class="head inv-head"><button class="icon-btn" data-act="back">‹</button><h2 class="golem-title">Çanta</h2></div>
+            <div class="seg golem-tabs"${DEV_CRAFT ? '' : ' hidden'}><button data-tab="golem" class="on">Çanta</button><button data-tab="craft">Atölye</button></div>
+            <div class="tab-golem inv-win">
+              <div class="inv-left">
+                <div class="inv-stage"><p class="hint">Golemi döndürmek için sürükle</p></div>
+                <div class="slots inv-slots"></div>
+                <div class="stat-sheet"></div>
+              </div>
+              <div class="inv-right">
+                <div class="seg inv-cats"><button data-cat="limbs" class="on">Uzuvlar</button><button data-cat="materials">Malzemeler</button></div>
+                <div class="inv-grid"></div>
+                <div class="inv-detail" hidden></div>
+                <div class="inv-gold"></div>
+              </div>
             </div>
             <div class="tab-craft" hidden></div>
           </div>
@@ -219,16 +226,9 @@ export class Menus {
           <div class="panel">
             <h2>Duraklatıldı</h2>
             <button class="big" data-act="resume">Devam Et</button>
-            <div class="pause-grid">
-              <button class="big alt" data-act="map">Harita</button>
-              <button class="big alt" data-act="inventory">Envanter</button>
-              <button class="big alt" data-act="codex">Codex</button>
-              <button class="big alt" data-act="skills">Yetenekler</button>
-              <button class="big alt" data-act="quests">Görevler</button>
-              <button class="big alt" data-act="book">Üretim</button>
-            </div>
             <button class="big alt" data-act="settings">Ayarlar</button>
-            <button class="big alt" data-act="main">Ana Menü</button>
+            <button class="big alt" data-act="save">Kaydet</button>
+            <button class="big alt" data-act="main">Çık</button>
           </div>
         </div>
 
@@ -253,12 +253,6 @@ export class Menus {
           </div>
         </div>
 
-        <div class="screen side" data-screen="book">
-          <div class="side-panel wide">
-            <div class="head"><button class="icon-btn" data-act="back">‹</button><h2>Üretim · tarif defteri</h2></div>
-            <div class="book-craft"></div>
-          </div>
-        </div>
 
         <div class="screen center" data-screen="report">
           <div class="panel report">
@@ -273,6 +267,7 @@ export class Menus {
           </div>
         </div>
 
+        <div id="win-tabs">${TABS.map((t) => `<button data-act="${t.id}" aria-label="${t.label}">${t.label}</button>`).join('')}</div>
       </div>`,
     );
     this.root = parent.querySelector('#menus')!;
@@ -302,6 +297,13 @@ export class Menus {
       // The "Konuş" prompt reacts on pointerdown: the same touch's click must not pick a choice.
       if (b && performance.now() - this.dialogShownAt > 400) cb.onDialogChoice(Number(b.dataset.i));
     });
+    this.root.querySelectorAll<HTMLButtonElement>('.inv-cats [data-cat]').forEach((b) =>
+      b.addEventListener('click', () => {
+        this.invCat = b.dataset.cat as InvCategory;
+        this.invKey = '';
+        this.renderSlots();
+      }),
+    );
     this.root.querySelectorAll<HTMLButtonElement>('.golem-tabs [data-tab]').forEach((b) =>
       b.addEventListener('click', () => this.golemTab(b.dataset.tab as 'golem' | 'craft')),
     );
@@ -333,19 +335,25 @@ export class Menus {
       this.renderSkills();
       this.push('skills');
     });
-    this.book = new CraftPanel(this.root.querySelector<HTMLElement>('.book-craft')!, this.materials, this.inventory, () => {}, 'book');
-    on('book', () => {
-      this.book.render();
-      this.push('book');
-    });
     on('quests', () => {
       this.renderQuests(cb.questData());
       this.push('quests');
     });
-    on('back', () => this.goBack());
+    on('back', () => {
+      if (this.fromHud && Menus.WINDOWS.includes(this.screen) && this.back.length === 0) {
+        this.fromHud = false;
+        cb.onResume();
+      } else this.goBack();
+    });
     on('edit-ui', () => cb.onEditLayout());
     on('intro-replay', () => cb.onReplayIntro?.());
     on('resume', () => cb.onResume());
+    on('save', () => {
+      cb.onSave();
+      const b = this.root.querySelector<HTMLButtonElement>('button[data-act="save"]')!;
+      b.textContent = 'Kaydedildi ✓';
+      setTimeout(() => (b.textContent = 'Kaydet'), 1500);
+    });
     on('main', () => cb.onMainMenu());
     on('stress', () => cb.onStress());
     on('repeat', () => cb.onRepeat());
@@ -442,13 +450,28 @@ export class Menus {
       el.classList.toggle('active', el.dataset.screen === s);
     });
     this.root.classList.toggle('open', s !== 'none');
+    this.root.classList.toggle('win', Menus.WINDOWS.includes(s));
+    this.root.querySelectorAll<HTMLElement>('#win-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.act === (s === 'golem' ? 'inventory' : s)));
+    if (s === 'none' || s === 'pause' || s === 'main') this.fromHud = false;
     this.cb.onScreen(s);
   }
+
+  /** Window screens share the tab strip: switching between them keeps the history (back leaves the windows). */
+  private static readonly WINDOWS: readonly Screen[] = ['map', 'golem', 'quests', 'codex', 'skills'];
+  /** Opened from the HUD tab bar: back resumes the run instead of showing the pause menu. */
+  private fromHud = false;
 
   private push(s: Screen): void {
     const from = this.screen;
     this.show(s, true);
-    this.back.push(from);
+    if (!Menus.WINDOWS.includes(from)) this.back.push(from);
+  }
+
+  /** HUD tab bar: open window `tab` over the paused game (Game paused it already). */
+  openFromHud(tab: TabId): void {
+    this.fromHud = true;
+    this.root.querySelector<HTMLButtonElement>(`#win-tabs button[data-act="${tab}"]`)!.click();
+    this.back = []; // back = resume
   }
 
   /** Quests screen (5f): active quests with objective progress, then done ones. */
@@ -483,11 +506,8 @@ export class Menus {
   }
 
   /** Golem screen: what the inventory shows (one slot or all) and the selected item (index into the inventory). */
-  private invFilter: SlotId | 'all' = 'all';
-  private invSel = -1;
   /** Craft screen ("Atölye" tab; a separate component so it can move to a village station). */
   private craft!: CraftPanel;
-  private book!: CraftPanel;
   /** Map window (Aşama 10). */
   mapView!: MapView;
   /** Golem screen opened from the pause menu ("Envanter"): no equipping (the run's golem is in the sim), observed sources shown. */
@@ -570,111 +590,122 @@ export class Menus {
     this.root.querySelector('[data-screen="golem"] .side-panel')!.scrollTop = 0;
   }
 
+  /** Inventory selection (Aşama 18): category and the selected grid item ("kind:id:worn"). */
+  private invCat: InvCategory = 'limbs';
+  private invKey = '';
+  /** Last open cost (ms) of the inventory window (render + icon batch), for the report. */
+  lastOpenMs = 0;
+
   /**
-   * Golem screen (step 6): the 6 equipped limbs (tap = show only that slot's
-   * inventory), the inventory (filter, capacity), and for the selected item the
-   * stat change it would make + "Tak" (the old limb goes back to the inventory).
+   * Inventory window (Aşama 18): left = preview stage + the 6 worn slots + stat summary, right = category tabs,
+   * item grid (icon, rarity frame, count badge), detail card (Tak / Çıkar, observed sources), gold at the bottom.
+   * Equipping happens here only (in a run the limbs are read-only: the sim golem keeps its limbs).
    */
   private renderSlots(): void {
+    const t0 = performance.now();
     const inv = this.inventory;
     const g = this.root.querySelector<HTMLElement>('.tab-golem')!;
     const run = this.inRun;
     this.root.querySelector('[data-screen="golem"]')!.classList.toggle('in-run', run);
-    this.root.querySelector('.golem-title')!.textContent = run ? 'Envanter' : 'Golem';
-    this.root.querySelector('.golem-sub')!.textContent = run
-      ? 'Takılı uzuvlar, materyaller (taşınan / yığın sınırı) ve uzuv envanteri. Uzuv takmak ana menüdeki Golem ekranında.'
-      : 'Takılı uzuvlar. Bir slota dokun: envanteri o slota göre süz. Bir uzva dokun: stat farkını gör, "Tak".';
-    // Sources only as observed by the player (codex), never from the data.
-    const gold = this.cb.gold?.() ?? 0;
-    g.querySelector('.mat-list')!.innerHTML = `<span class="mat-chip gold-chip"><i style="background:#ffd84a"></i>Altın<small>${gold.toLocaleString('tr-TR')}</small></span>` + materialChips(this.materials, (id) => observedSources(this.cb.codexData(), id));
-    if (this.invSel >= inv.length) this.invSel = -1;
-    const wrap = g.querySelector('.slots')!;
-    wrap.innerHTML = SLOTS.map((slot) =>
-      limbCard(LIMBS_BY_ID.get(this.loadout[slot]), slot, `data-slot="${slot}"`, this.invFilter === slot ? 'filter-on' : ''),
-    ).join('');
-    wrap.querySelectorAll<HTMLButtonElement>('[data-slot]').forEach((b) =>
-      b.addEventListener('click', () => {
-        const slot = b.dataset.slot as SlotId;
-        this.invFilter = this.invFilter === slot ? 'all' : slot;
-        this.invSel = -1;
-        this.renderSlots();
-      }),
-    );
-
-    // Inventory: filter buttons, list (newest first), capacity.
-    g.querySelector('.inv-count')!.textContent = `${inv.length} / ${LOOT.inventoryCapacity}`;
-    const filters = g.querySelector('.inv-filter')!;
-    filters.innerHTML = (['all', ...SLOTS] as const)
-      .map((f) => {
-        const n = f === 'all' ? inv.length : inv.filter((id) => LIMBS_BY_ID.get(id)?.slot === f).length;
-        return `<button data-f="${f}" class="${this.invFilter === f ? 'on' : ''}">${f === 'all' ? 'Tümü' : SLOT_SHORT[f]} <small>${n}</small></button>`;
-      })
-      .join('');
-    filters.querySelectorAll<HTMLButtonElement>('[data-f]').forEach((b) =>
-      b.addEventListener('click', () => {
-        this.invFilter = b.dataset.f as SlotId | 'all';
-        this.invSel = -1;
-        this.renderSlots();
-      }),
-    );
-    const list = g.querySelector('.inv-list')!;
-    const shown = inv
-      .map((id, i) => ({ id, i, l: LIMBS_BY_ID.get(id) }))
-      .filter((x) => x.l && (this.invFilter === 'all' || x.l.slot === this.invFilter))
-      .reverse();
-    list.innerHTML = shown.length
-      ? shown.map((x) => limbCard(x.l, x.l!.slot, `data-i="${x.i}"`, `item${x.i === this.invSel ? ' sel' : ''}`)).join('')
-      : `<p class="sub small inv-empty">${inv.length ? 'Bu slot için uzuv yok.' : 'Envanter boş. Düşmanlar ölünce uzuv düşürebilir; üstünden geçince toplanır.'}</p>`;
-    list.querySelectorAll<HTMLButtonElement>('[data-i]').forEach((b) =>
-      b.addEventListener('click', () => {
-        const i = Number(b.dataset.i);
-        this.invSel = this.invSel === i ? -1 : i;
-        this.renderSlots();
-      }),
-    );
-
-    // Selected item: equipped vs new + "Tak".
-    const pv = g.querySelector<HTMLElement>('.inv-preview')!;
-    const selId = this.invSel >= 0 ? inv[this.invSel] : undefined;
-    const sel = selId ? LIMBS_BY_ID.get(selId) : undefined;
     const level = this.cb.golemLevel();
-    const preview = sel ? previewEquip(this.loadout, sel.id, level) : null;
+    const wornSet = new Set(SLOTS.map((sl) => this.loadout[sl]));
+    warmLimbIcons([...inv, ...wornSet]);
+    const iconOf = (id: string, slot: SlotId) => {
+      const url = limbIcon(id);
+      return url ? `<img src="${url}" alt="">` : SLOT_ICONS[slot];
+    };
+
+    // Worn slots (tap = select it: detail with "Çıkar").
+    const wrap = g.querySelector('.inv-slots')!;
+    wrap.innerHTML = SLOTS.map((slot) => {
+      const l = LIMBS_BY_ID.get(this.loadout[slot]);
+      const key = `limb:${l?.id}:1`;
+      return `<button class="inv-cell rarity-${l?.rarity ?? 'common'}${this.invKey === key ? ' sel' : ''}" data-key="${key}" data-slot="${slot}" aria-label="${SLOT_NAMES[slot]}">${l ? iconOf(l.id, slot) : ''}<small>${SLOT_SHORT[slot]}</small></button>`;
+    }).join('');
+
+    // Grid of the category.
+    const items = this.invCat === 'limbs' ? limbItems(inv, this.loadout, []) : materialItems(this.materials);
+    const grid = g.querySelector('.inv-grid')!;
+    g.querySelectorAll<HTMLButtonElement>('.inv-cats [data-cat]').forEach((b) => b.classList.toggle('on', b.dataset.cat === this.invCat));
+    grid.innerHTML = items.length
+      ? items
+          .map((it) => {
+            const key = `${it.kind}:${it.id}:${it.worn ? 1 : 0}`;
+            const slot = LIMBS_BY_ID.get(it.id)?.slot ?? 'head';
+            const icon = it.kind === 'limb' ? iconOf(it.id, slot) : MATERIAL_GLYPHS[it.id] ?? '';
+            const color = it.kind === 'material' ? ` style="color:${MATERIALS_BY_ID.get(it.id)?.color ?? '#fff'}"` : '';
+            return `<button class="inv-cell rarity-${it.rarity}${it.kind === 'material' && it.count === 0 ? ' none' : ''}${this.invKey === key ? ' sel' : ''}" data-key="${key}" data-id="${it.id}" data-kind="${it.kind}"${color} aria-label="${it.name}">${icon}${it.count > 1 || it.kind === 'material' ? `<b class="badge">${it.count}</b>` : ''}</button>`;
+          })
+          .join('')
+      : `<p class="sub small inv-empty">${this.invCat === 'limbs' ? 'Çantada uzuv yok. Demirci\'den üretebilirsin.' : 'Malzeme yok.'}</p>`;
+    const pick = (b: HTMLElement) => {
+      this.invKey = this.invKey === b.dataset.key ? '' : b.dataset.key!;
+      this.renderSlots();
+    };
+    grid.querySelectorAll<HTMLButtonElement>('[data-key]').forEach((b) => b.addEventListener('click', () => pick(b)));
+    wrap.querySelectorAll<HTMLButtonElement>('[data-key]').forEach((b) => b.addEventListener('click', () => pick(b)));
+
+    // Detail card of the selected item.
+    const [kind, id, worn] = this.invKey ? this.invKey.split(':') : ['', '', ''];
+    const sel: InvItem | undefined =
+      kind === 'limb'
+        ? limbItems(inv, this.loadout, SLOTS).find((x) => x.id === id && x.worn === (worn === '1'))
+        : kind === 'material'
+          ? materialItems(this.materials).find((x) => x.id === id)
+          : undefined;
+    const pv = g.querySelector<HTMLElement>('.inv-detail')!;
     pv.hidden = !sel;
-    if (sel && preview) {
-      const cur = LIMBS_BY_ID.get(this.loadout[sel.slot]);
-      const diffs = Object.entries(preview.diff)
-        .map(([k, d]) => {
-          const [name, fmt] = STAT_LABELS[k];
-          const better = k === 'dodgeCooldown' ? d < 0 : d > 0;
-          const txt = k === 'critChance' ? `%${Math.round(Math.abs(d) * 100)}` : fmt(Math.abs(d)).replace(/^%/, '');
-          return `<span class="${better ? 'up' : 'down'}">${name} ${d > 0 ? '+' : '−'}${txt}</span>`;
-        })
-        .join('');
-      pv.innerHTML = `<div class="pv-names"><span>${SLOT_NAMES[sel.slot]}:</span> <s class="rarity-${cur?.rarity ?? 'common'}">${cur?.name ?? '-'}</s> → <b class="rarity-${sel.rarity}">${sel.name}</b></div>
-        <div class="pv-diff">${diffs || '<span>Stat farkı yok</span>'}</div>
-        ${run ? '<p class="sub small">Takmak için: Ana Menü → Golem.</p>' : '<button class="big" data-act-equip>Tak</button>'}`;
+    const preview = sel && sel.kind === 'limb' && !sel.worn ? previewEquip(this.loadout, sel.id, level) : null;
+    if (sel) {
+      const d = itemDetail(sel, (m) => observedSources(this.cb.codexData(), m));
+      const diffs = preview
+        ? Object.entries(preview.diff)
+            .map(([k, v]) => {
+              const [name, fmt] = STAT_LABELS[k];
+              const better = k === 'dodgeCooldown' ? v < 0 : v > 0;
+              const txt = k === 'critChance' ? `%${Math.round(Math.abs(v) * 100)}` : fmt(Math.abs(v)).replace(/^%/, '');
+              return `<span class="${better ? 'up' : 'down'}">${name} ${v > 0 ? '+' : '−'}${txt}</span>`;
+            })
+            .join('')
+        : '';
+      const canUnequip = d.action === 'unequip' && sel.id !== DEFAULT_LOADOUT[LIMBS_BY_ID.get(sel.id)!.slot] && inv.length < LOOT.inventoryCapacity;
+      pv.innerHTML = `<div class="dt-head rarity-${d.rarity}"><b>${d.name}</b><small>${d.rarityName}</small></div>
+        <div class="pv-diff">${(diffs || d.lines.map((l) => `<span>${l}</span>`).join('')) || '<span>Stat yok</span>'}</div>
+        ${d.sources.length ? `<p class="sub small">Gözlenen kaynak: ${d.sources.join(', ')}</p>` : sel.kind === 'material' ? '<p class="sub small">Kaynağı henüz gözlemlemedin.</p>' : ''}
+        ${run && d.action ? '<p class="sub small">Takmak/çıkarmak için: Ana Menü → Çanta.</p>' : d.action === 'equip' ? '<button class="big" data-act-equip>Tak</button>' : canUnequip ? '<button class="big alt" data-act-unequip>Çıkar</button>' : ''}`;
       pv.querySelector<HTMLButtonElement>('[data-act-equip]')?.addEventListener('click', () => {
-        const slot = equipFromInventory(this.loadout, inv, this.invSel);
-        this.invSel = -1;
+        const slot = equipFromInventory(this.loadout, inv, sel.index);
+        this.invKey = '';
         if (slot) this.cb.onEquip(slot, this.loadout[slot]);
+        this.renderSlots();
+      });
+      pv.querySelector<HTMLButtonElement>('[data-act-unequip]')?.addEventListener('click', () => {
+        const slot = LIMBS_BY_ID.get(sel.id)!.slot;
+        inv.push(this.loadout[slot]);
+        this.loadout[slot] = DEFAULT_LOADOUT[slot];
+        this.invKey = '';
+        this.cb.onEquip(slot, this.loadout[slot]);
         this.renderSlots();
       });
     } else pv.innerHTML = '';
 
-    // Totals; with an item selected: current -> new value.
-    // Limbs + level bonus; the level's share is shown next to the total ("+N Sv").
+    // Gold at the bottom.
+    const gold = this.cb.gold?.() ?? 0;
+    g.querySelector('.inv-gold')!.innerHTML = `<span class="gold-line-inv">${MATERIAL_GLYPHS.gold}<b>${gold.toLocaleString('tr-TR')}</b> Altın</span><small>Uzuv ${inv.length} / ${LOOT.inventoryCapacity}</small>`;
+
+    // Summary stats (limbs + level bonus; with a limb selected: current -> new).
     const s = computeStats(this.loadout, level);
     const lb = levelBonus(level);
-    g.querySelector('.stat-head')!.innerHTML = `Statlar <small>Seviye ${level}${level > 1 ? ' · <i class="lvl">yeşil</i> = seviyeden gelen' : ''}</small>`;
-    g.querySelector('.stat-sheet')!.innerHTML = (['maxHp', 'armor', 'damage', 'attackSpeed', 'moveSpeed', 'critChance', 'critMult', 'range', 'dodgeCooldown'] as const)
+    g.querySelector('.stat-sheet')!.innerHTML = (['maxHp', 'armor', 'damage', 'attackSpeed', 'moveSpeed', 'critChance'] as const)
       .map((k) => {
         const d = preview?.diff[k];
-        const fromLvl = lb[k] ? `<i class="lvl">+${STAT_LABELS[k][1](lb[k]!).replace(/^%/, '%')}</i>` : '';
+        const fromLvl = lb[k] ? `<i class="lvl">+${STAT_LABELS[k][1](lb[k]!)}</i>` : '';
         if (d === undefined) return `<div><span>${STAT_LABELS[k][0]}</span><b>${STAT_LABELS[k][1](s[k])}${fromLvl}</b></div>`;
-        const better = k === 'dodgeCooldown' ? d < 0 : d > 0;
+        const better = d > 0;
         return `<div><span>${STAT_LABELS[k][0]}</span><b class="${better ? 'up' : 'down'}">${STAT_LABELS[k][1](s[k])} → ${STAT_LABELS[k][1](preview!.after[k])}</b></div>`;
       })
       .join('');
+    this.lastOpenMs = performance.now() - t0;
   }
 
   private refreshSettings(): void {

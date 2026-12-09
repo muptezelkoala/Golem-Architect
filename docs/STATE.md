@@ -1,6 +1,6 @@
 # Durum (yeni oturum yalnız CLAUDE.md + bu dosya + ilgili ROADMAP satırını okur)
 
-Son güncelleme: 2026-12-09 · son aşama: 17 (denge: yaratık canı/hasarı, kamp/drop; demir madeni, dekor temizliği, doğma noktası, kuyu) · her aşama sonunda güncelle (en çok 60 satır).
+Son güncelleme: 2026-12-09 · son aşama: 18 (TS son özellik aşaması; sekme çubuğu, birleşik envanter, Muhtar eşliği, köprüde doğma, balon azaltma, kayıt v11, Godot şartnamesi) · önceki: 17 (denge: yaratık canı/hasarı, kamp/drop; demir madeni, dekor temizliği, doğma noktası, kuyu) · her aşama sonunda güncelle (en çok 60 satır).
 
 ## Güncel durum
 - Açık dünya çayır (300×300), tek köy, 3 kamp, görev zinciri (Köy Muhtarı), loot → craft → Tak, XP/seviye. Dünya akışı (R1): kamp yalnız golemin 36 u'sunda aktif (çıkış 44 u), en çok 32 aktif yaratık; uyuyan kamp soyut.
@@ -14,7 +14,8 @@ Son güncelleme: 2026-12-09 · son aşama: 17 (denge: yaratık canı/hasarı, ka
   → repairing (Q2 ödülü; 3 aşama / 180 sn, yalnız köy chunk'ları işçide yeniden kurulur) → repaired. Q1 "Köyü kurtar" = clear hedefi.
 - Köylüler: prosedürel insansı, tek InstancedMesh (+1 draw). Yangın/duman 2 instanced (+2, sönünce 0). Balonlar DOM (`bubbles.json`, en çok 4). R6: ağaç gövdeleri çarpıştırıcı, kamp temizliği spread + 12 u, ağaç tepesi dither kesimi (`render.json` canopyCut). Ceset çizimi en çok 8, 1,2 sn.
 - Skill'ler (R7): Yer Vuruşu / Taş Tozu / Kafa Darbesi / Deprem (Sv 1/5/10/15), durumlar havada/yerde/kör (`status.json`), alanlar `world.zones`. Rank yükseltme Usta'da (R13).
-- Pause menüsü: harita, envanter, codex, yetenekler, görevler, tarif defteri. HUD sol üst: can, XP, altın (Aşama 17), görev, FPS.
+- Aşama 18: TS dondu. Sekme çubuğu alt orta (Harita/Çanta/Görevler/Codex/Yetenekler, `ui/tabBar.ts`, ≥48 dp, joystick/skill'e binmez, test). Pause: Devam/Ayarlar/Kaydet/Çık. Pencereler opak koyu tam ekran. Üretim yalnız Demirci (Atölye + tarif defteri kalktı). Envanter+Golem tek pencere (`inventoryView.ts`, `render/LimbIcons.ts` bir kez çizilen uzuv ikonu önbelleği, malzeme glifleri, Tak/Çıkar yalnız burada). Doğma: köprü (`outsideSpawn`), yeni oyunda Muhtar eşliği (`villages.json` escort, `escortSystem`, bayraklar escort_pending/go/done); balonlar ilk görüşte bir kez + nadir ambiyans (≥240 sn, `BubbleDirector`). Kayıt v11 (`story`). `docs/PORT_SPEC.md`, `docs/golden/` (`npx tsx tools/dev/golden.ts`, test golden).
+- Pause menüsü (eski): harita, envanter, codex, yetenekler, görevler. HUD sol üst: can, XP, altın (Aşama 17), görev, FPS.
 - Aşama 17: doğma noktası (yeni oyun + ölüm) `villages.json` outsideSpawn (repaired değilken, Muhtar yanı) / insideSpawn (repaired, kuyu yanı); `safeZoneFrom` (varsayılan cleared).
   Kuyu (`well`): cleared+ köyde 3 u içinde 4 can/sn (= Sv 1 başlangıç maks. can / 30 sn, mutlak), hasarda 2 sn durur, yeşil "+" (`wellSystem`).
   Düşman dengesi `levels.json` enemyBalance (can çarpanı tür başına, büyücü hasarı ×1,334). Sv 1 temel saldırı: büyücü 4,1 / haydut 5,0 / er 6,9 / savaşçı 11,8 vuruş.
@@ -56,4 +57,5 @@ Aşama 17 (demir madeni beneği, XP yazısı/altın satırı, doğma noktası, k
 - Düğümlerin çarpıştırıcısı yok (içinden geçilir). Kuyu güvenli bölge içinde: savaş duraklaması yalnız bölge kapalıyken (safeZoneFrom repaired) işler. Uzak/kalabalık yaratıklar ağaç tepesinde kaybolabilir. Yerdeki yığınlar ve kamp durumu kayda girmez. Tak yalnız ana menüdeki golem ekranında.
 
 ## Sonraki aşama
+Aşama 19: Godot denemesi (ROADMAP aşama tablosu). Aşama 18 cihaz testi bekliyor (sekme çubuğu yerleşimi, envanter ikonları/açılış süresi, Muhtar eşliği, köprü doğması).
 Kullanıcının promptu (şablon `docs/STAGE_TEMPLATE.md`); özellik metni ROADMAP R maddesinden okunur.

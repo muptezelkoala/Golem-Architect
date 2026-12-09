@@ -1,6 +1,7 @@
 import { MARKER } from '../sim/data';
 import { ICONS } from './icons';
 import { goldText } from './VillageWindows';
+import { TABS, type Rect, type TabId } from './tabBar';
 
 /** In-run HUD: stylized HP bar, banners, stats. */
 export class Hud {
@@ -46,6 +47,7 @@ export class Hud {
          <div id="banner"></div>
          <button id="btn-interact" hidden></button>
          <div id="stress" class="hidden"></div>
+         <div id="tabbar">${TABS.map((t) => `<button data-tab="${t.id}" aria-label="${t.label}">${ICONS[('tab' + {map:'Map',inventory:'Bag',quests:'Quest',codex:'Codex',skills:'Skill'}[t.id]) as 'tabMap']}</button>`).join('')}</div>
          <button id="btn-pause" aria-label="Duraklat">${ICONS.pause}</button>
        </div>`,
     );
@@ -63,6 +65,13 @@ export class Hud {
     this.lvl = this.root.querySelector('#xp .lvl b')!;
     this.stats = this.root.querySelector('#stats')!;
     this.root.querySelector('#btn-pause')!.addEventListener('click', onPause);
+    this.root.querySelectorAll<HTMLButtonElement>('#tabbar button').forEach((b) =>
+      b.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.onTab(b.dataset.tab as TabId);
+      }),
+    );
     this.interact = this.root.querySelector('#btn-interact')!;
     // pointerdown like the action buttons: reacts while the other thumb is on the joystick.
     this.interact.addEventListener('pointerdown', (e) => {
@@ -70,6 +79,17 @@ export class Hud {
       e.stopPropagation();
       this.onInteract();
     });
+  }
+
+  /** Aşama 18 (R21): tab bar buttons open the window (the game pauses). */
+  onTab: (t: TabId) => void = () => {};
+  /** Place the tab bar (UiLayout.onTabBar). */
+  setTabBar(r: Rect): void {
+    const el = this.root.querySelector<HTMLElement>('#tabbar')!;
+    el.style.left = `${r.x}px`;
+    el.style.top = `${r.y}px`;
+    el.style.width = `${r.w}px`;
+    el.style.height = `${r.h}px`;
   }
 
   private questShown: string | null = null;

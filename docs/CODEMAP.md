@@ -20,11 +20,11 @@ Sütunlar: dosya · satır · ana dışa aktarımlar (en çok 6) · dosya başı
 | dosya | satır | dışa aktarım | açıklama |
 |---|---|---|---|
 | Benchmark.ts | 431 | BENCH, QUALITY_NAMES, BenchOptions, BenchEnvironment, BenchmarkRun, BenchMedian +12 | Benchmark (measurement only): the stress-test bot route, world and enemy count, at a chosen quality level, re… |
-| Game.ts | 1581 | Game | Wires the layers together: TouchInput --(Command)--> Simulation --(World state + events)--> Renderer / HUD No… |
+| Game.ts | 1598 | Game | Wires the layers together: TouchInput --(Command)--> Simulation --(World state + events)--> Renderer / HUD No… |
 | GameLoop.ts | 74 | GameLoop | Max ticks simulated per frame; avoids a "spiral of death" after a hitch. |
 | PerfMonitor.ts | 74 | PerfMonitor, PerfWindow | Rolling frame-time statistics for the performance overlay (Settings > FPS göstergesi). |
 | StressTest.ts | 604 | STRESS, StressDriver, SLOW_FRAME_MS, MetricsSummary, SPIKE_MS_LEGACY, spikeMsFor +8 | In-village stress loop (5d): a 5 u circle around the starting village's well square. |
-| bubbles.ts | 67 | BubblesData, BUBBLES, Bubble, bubbleLines, pickBubbles | Speech bubbles (R2/R3, Aşama 15), pure: which speakers show which line now. |
+| bubbles.ts | 114 | BubblesData, BUBBLES, Bubble, bubbleLines, BubbleDirector | Speech bubbles (R2/R3, Aşama 15; Aşama 18: no loop), pure + deterministic. |
 | mapMarkers.ts | 107 | MarkerKind, MapMarker, mapMarkers, MapEnemy, getMapEnemies, enemyCard +3 | Map data (Aşama 10), pure (no DOM): markers from the existing JSON (villages + their NPCs, craft stations, ca… |
 | mapTerrain.ts | 125 | MapImage, MapDecor, decorFromLayout, buildMapImage | Map terrain image (Aşama 10), pure: RGBA pixels of the walkable world seen from above, built ONCE from the te… |
 | stressRoute.ts | 115 | STRESS_HALF, STRESS_ROUTE, RouteFollower | Pure data (no DOM): the stress-test bot's patrol over the terrain. |
@@ -47,7 +47,7 @@ Sütunlar: dosya · satır · ana dışa aktarımlar (en çok 6) · dosya başı
 | dosya | satır | dışa aktarım | açıklama |
 |---|---|---|---|
 | lifecycle.ts | 30 | LifecycleHandlers, isNative, installLifecycle, minimizeApp | – |
-| viewport.ts | 119 | viewSize, onViewportChange, safeInsets, installViewport, ScreenReportExtra, screenReport | Viewport handling: the game always fills the *visible* area (address bar shown or hidden, fullscreen or not),… |
+| viewport.ts | 127 | setViewForTest, viewSize, onViewportChange, safeInsets, installViewport, ScreenReportExtra +1 | Viewport handling: the game always fills the *visible* area (address bar shown or hidden, fullscreen or not),… |
 
 ## src/render/
 
@@ -59,6 +59,7 @@ Sütunlar: dosya · satır · ana dışa aktarımlar (en çok 6) · dosya başı
 | Environment.ts | 301 | ThemeDef, THEMES, Environment | – |
 | GameRenderer.ts | 688 | GameRenderer, ResizeRecord | Read-only view of the simulation. |
 | IsoCamera.ts | 79 | IsoCamera | Orthographic isometric camera locked onto a target. |
+| LimbIcons.ts | 72 | limbIconStats, limbIcon, warmLimbIcons | Limb icons for the inventory (Aşama 18): each limb's real model (limbShapes) drawn ONCE into a small offscree… |
 | NodeViews.ts | 139 | NodeViews | Gathering nodes (R5, Aşama 14): ONE InstancedMesh per node type (log, rock, iron since Aşama 17: +3 draw call… |
 | Pickups.ts | 86 | Pickups | Material stacks on the ground: ONE InstancedMesh (one draw call whatever the count, no shadow pass), a small… |
 | Showroom.ts | 108 | Showroom | Character preview used by the menus: the golem on a stone pedestal, slowly turning, on a sunny meadow under a… |
@@ -108,7 +109,7 @@ Sütunlar: dosya · satır · ana dışa aktarımlar (en çok 6) · dosya başı
 
 | dosya | satır | dışa aktarım | açıklama |
 |---|---|---|---|
-| save.ts | 202 | SAVE_VERSION, SAVE_KEY, SaveV10, SaveData, SaveSettings, DEFAULT_SAVE_SETTINGS +10 | Basic save (step 3d): golem position, level, XP and equipped limbs; v2 (step 6): + limb inventory; v3 (step 6… |
+| save.ts | 219 | SAVE_VERSION, SAVE_KEY, SaveV11, StoryFlags, SaveData, SaveSettings +12 | Basic save (step 3d): golem position, level, XP and equipped limbs; v2 (step 6): + limb inventory; v3 (step 6… |
 
 ## src/settings/
 
@@ -121,18 +122,18 @@ Sütunlar: dosya · satır · ana dışa aktarımlar (en çok 6) · dosya başı
 | dosya | satır | dışa aktarım | açıklama |
 |---|---|---|---|
 | Simulation.ts | 32 | Simulation | Owns the World and a queue of tick-stamped commands. |
-| World.ts | 607 | WorldSnapshot, CampSlot, CampState, CORPSE_TICKS, World | – |
+| World.ts | 610 | WorldSnapshot, CampSlot, CampState, CORPSE_TICKS, World | – |
 | codex.ts | 147 | CODEX_VERSION, CodexEnemy, CodexSource, Codex, newCodex, cloneCodex +7 | Codex (Aşama 10, R8): what the player has OBSERVED, never what the data says. |
 | collision.ts | 177 | StaticGrid | Static collision for the simulation (no DOM / three.js). |
 | commands.ts | 36 | Command, CommandType, TickCommand | Every player intent becomes a Command. |
 | constants.ts | 17 | TICK_RATE, DT, ARENA_HALF_SIZE, MOVE_DIR_MAX, DODGE | Fixed simulation rate. |
 | contentCheck.ts | 103 | checkQuests, checkDialogs | Checks of the hand-edited quest / dialog / NPC data (5e). |
 | craft.ts | 43 | CraftCheck, missingFor, canCraft, craft | Crafting (step 6): limbs are only obtained here. |
-| data.ts | 615 | Rarity, SlotId, SLOTS, GolemStats, LimbDef, EnemyDef +89 | Game content lives in src/data/*.json. |
+| data.ts | 617 | Rarity, SlotId, SLOTS, GolemStats, LimbDef, EnemyDef +89 | Game content lives in src/data/*.json. |
 | dialog.ts | 43 | DialogCtx, condOk, allOk, resolveNode, visibleChoices | Dialog trees (5e, dialogs.json): pure reading of conditions and routing. |
 | economy.ts | 171 | ShopState, goldCap, sanitizeGold, goldFor, dropGold, sellPrice +12 | – |
 | entity.ts | 164 | EntityId, EntityKind, Team, StatusState, MoveState, DodgeState +9 | – |
-| events.ts | 64 | SimEvent | Things that happened during a tick. |
+| events.ts | 66 | SimEvent | Things that happened during a tick. |
 | golemStats.ts | 38 | applyGolemStats, skillCooldownTicks | Golem stats -> entity fields (spawn and every level-up use this, so limbs and level bonus are always summed t… |
 | hints.ts | 97 | MaterialSource, materialSources, nodeSources, missingFor, sourceLine, missingLines +2 | Quest hints (5h): where each material comes from, generated from the data only (loot.json drop tables x camps… |
 | interact.ts | 107 | PlacedInteractable, placeInteractables, npcPrompt, npcInteractables, PLACED, nearestInteractable +9 | Interactions and village safe zones (5d). |
@@ -160,7 +161,7 @@ Sütunlar: dosya · satır · ana dışa aktarımlar (en çok 6) · dosya başı
 
 | dosya | satır | dışa aktarım | açıklama |
 |---|---|---|---|
-| village.ts | 405 | VillageSim, VillageSave, isProgress, raidCampId, raidCampDef, raiderTotal +29 | Village state machine (R2/R3, Aşama 15; parameters in villages.json):  invaded --(every raider dead)--> clear… |
+| village.ts | 492 | VillageSim, VillageSave, isProgress, raidCampId, raidCampDef, raiderTotal +33 | Village state machine (R2/R3, Aşama 15; parameters in villages.json):  invaded --(every raider dead)--> clear… |
 
 ## src/ui/
 
@@ -168,17 +169,19 @@ Sütunlar: dosya · satır · ana dışa aktarımlar (en çok 6) · dosya başı
 |---|---|---|---|
 | ActionButtons.ts | 98 | ActionId, ButtonState, ActionButtons | – |
 | Bubbles.ts | 41 | Bubbles | Speech bubble layer (R2/R3, Aşama 15): a fixed pool of DOM nodes (zero draw calls), moved with transforms; te… |
-| CraftPanel.ts | 116 | materialChips, whereMade, CraftPanel | Carried materials as chips (color, name, amount / stack). |
-| Hud.ts | 255 | Hud | In-run HUD: stylized HP bar, banners, stats. |
+| CraftPanel.ts | 117 | materialChips, whereMade, CraftPanel | Carried materials as chips (color, name, amount / stack). |
+| Hud.ts | 275 | Hud | In-run HUD: stylized HP bar, banners, stats. |
 | Joystick.ts | 103 | Joystick | Fixed virtual joystick (placed by UiLayout). |
 | LayoutEditor.ts | 115 | LayoutEditor | Edit mode: drag any control, set its size / opacity, reset, done. |
 | LootLog.ts | 23 | LootLog | 5h diagnosis overlay (?debugloot=1): the last lines of the loot trail — every kill, every loot table roll, ev… |
 | MapView.ts | 322 | MapState, MapView | What the map shows (read from the paused sim by the game, never written). |
-| Menus.ts | 694 | Screen, MenuCallbacks, DEV_CRAFT, Menus | – |
-| UiLayout.ts | 204 | UiId, UI_IDS, UI_NAMES, UiItem, SCALE_MIN, SCALE_MAX +3 | – |
+| Menus.ts | 725 | Screen, MenuCallbacks, DEV_CRAFT, Menus | – |
+| UiLayout.ts | 214 | UiId, UI_IDS, UI_NAMES, UiItem, SCALE_MIN, SCALE_MAX +3 | – |
 | VillageWindows.ts | 179 | TradeRow, TradeView, MasterSkillView, MasterView, VillageWindowCallbacks, goldText +3 | Village windows (Aşama 16): Ticaret (trader, R4), Yetenek Geliştir (master, R13) and the opening story (R11). |
-| icons.ts | 77 | ICONS, IconId, SLOT_ICONS | Inline SVG icons (no image files, crisp at any DPI, recolor via CSS). |
+| icons.ts | 93 | ICONS, IconId, SLOT_ICONS, MATERIAL_GLYPHS | Inline SVG icons (no image files, crisp at any DPI, recolor via CSS). |
+| inventoryView.ts | 74 | InvCategory, InvItem, InvDetail, limbItems, materialItems, itemDetail | Inventory window data (Aşama 18, R21 layout), pure (no DOM): grid items per category (Uzuvlar / Malzemeler),… |
 | limbCard.ts | 35 | SLOT_NAMES, SLOT_SHORT, RARITY_NAMES, STAT_LABELS, limbCard | Shared limb display (golem screen, craft screen): names, stat labels, the limb card. |
+| tabBar.ts | 53 | TabId, TABS, Rect, TAB_MIN, TAB_WIDTH_SHARE, boxOf +2 | HUD tab bar (R21, Aşama 18): five icon buttons (Harita, Çanta, Görevler, Codex, Yetenekler) at the bottom, be… |
 
 ## src/world/
 
@@ -220,6 +223,7 @@ Sütunlar: dosya · satır · ana dışa aktarımlar (en çok 6) · dosya başı
 |---|---|---|---|
 | check.mjs | 24 | – | npm run check: build + full test set; one line on success ("OK build, 465 test"), else only the first 20 line… |
 | codemap.mjs | 64 | – | npm run codemap: writes docs/CODEMAP.md (src/ + tools/: file, lines, main exports, one-line description from… |
+| golden.ts | 78 | botGolden, skillGolden, economyGolden, enemyGolden, GOLDEN_FILES | Golden data for the Godot port equality check (Aşama 18): seeded, deterministic tables written to docs/golden… |
 | logrun.mjs | 16 | – | node tools/dev/logrun.mjs <name> -- <cmd> [args...] Runs a long command (bench), full output to logs/<name>.l… |
 | pathcheck.ts | 13 | – | Path check helper (Aşama 16): does a walk (village-relative points "x,z;x,z;...") cross statics (ruined or re… |
 | test.mjs | 59 | TESTS, runTests | Headless test runner: full output to logs/test.log, one summary line on screen ("OK 465 test" or the first 20… |

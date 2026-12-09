@@ -156,7 +156,7 @@ function golemWorld(seed: number) {
   const by = (role: string) => NPCS.filter((n) => n.role === role).map((n) => label.get(n.id));
   ok(by('smith').every((l) => l === 'Üret') && by('trader').every((l) => l === 'Ticaret') && by('master').every((l) => l === 'Yetenek Geliştir'), 'Demirci "Üret", Tüccar "Ticaret", Usta "Yetenek Geliştir"');
   ok(by('elder').every((l) => l === 'Konuş') && by('gatherer').every((l) => l === 'Konuş'), 'diğerleri "Konuş"');
-  ok(NPC_ROLES.smith.direct === true && NPCS.find((n) => n.role === 'smith')?.open === 'craft' && !NPC_ROLES.trader.direct && !NPC_ROLES.master.direct, 'yalnız Demirci diyaloğu atlar (Üret = Atölye)');
+  ok(NPC_ROLES.smith.direct === true && NPCS.find((n) => n.role === 'smith')?.open === 'craft' && NPC_ROLES.trader.direct === true && NPC_ROLES.master.direct === true, 'Demirci, Tüccar, Usta diyaloğu atlar (Aşama 18)');
 }
 
 if (bad) {

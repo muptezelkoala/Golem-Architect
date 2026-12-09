@@ -12,6 +12,8 @@ export type SimEvent =
   | { type: 'windup'; id: EntityId; ticks: number; x: number; z: number; facing: number; telegraph?: TelegraphShape }
   | { type: 'strike'; id: EntityId }
   | { type: 'damage'; target: EntityId; source: EntityId; amount: number; crit: boolean; x: number; z: number }
+  /** Aşama 18: the elder's escort reached the welcome point. */
+  | { type: 'escortDone' }
   /** Aşama 17: well healing (villages.json well), once per tickSec while it heals. */
   | { type: 'heal'; id: EntityId; amount: number; x: number; z: number }
   /** by (Aşama 10): the entity whose hit killed it (codex credits golem kills). */

@@ -102,14 +102,14 @@ const layoutOf = (world: World) => {
 };
 
 /** The starting world as Game.startWorld builds it for a new save. */
-export function makeBotWorld(seed: number, village: 'ruined' | 'clean' = 'ruined', save: SaveData | null = null): { world: World; player: Entity } {
+export function makeBotWorld(seed: number, village: 'ruined' | 'clean' = 'ruined', save: SaveData | null = null, startAt?: { x: number; z: number }): { world: World; player: Entity } {
   const world = new World(seed);
   world.halfSize = WORLD.halfSize;
   world.walkHalf = WORLD.walkHalf ?? WORLD.halfSize;
   // 5h: a (migrated) save starts the bot like Game does: its golem, materials, quest log, village look and position.
   const g = save?.golem;
   // Aşama 17: a new game starts at the village spawn point (outside while not repaired).
-  const at = g && Number.isFinite(g.pos.x) && Number.isFinite(g.pos.z) ? g.pos : respawnPoint({ [VILLAGES[0].id]: village === 'clean' ? 'repaired' : 'invaded' });
+  const at = startAt ?? (g && Number.isFinite(g.pos.x) && Number.isFinite(g.pos.z) ? g.pos : respawnPoint({ [VILLAGES[0].id]: village === 'clean' ? 'repaired' : 'invaded' }));
   const player = world.spawnPlayer(g ? { ...g.loadout } : DEFAULT_LOADOUT, at.x, at.z, 0, { level: g?.level ?? 1, xp: g?.xp ?? 0 }, g ? [...g.inventory] : [], g ? { ...g.materials } : {});
   player.quests = save ? cloneQuestLog(save.progress) : newQuestLog();
   world.safeZones = safeZonesOf(VILLAGES);
@@ -675,7 +675,7 @@ export class PlayBot {
     }
     this.wantCraft ??= this.affordableUpgrade();
     if (this.wantCraft) {
-      const st = this.world.interactables.find((i) => i.type === 'craftStation')!;
+      const st = this.world.interactables.find((i) => i.craft) ?? this.world.interactables.find((i) => i.npc === 'smith')!; // Aşama 18: only the smith crafts
       this.phase = 'post:craft';
       this.target = `craft ${this.wantCraft.limb}`;
       if (Math.hypot(this.p.pos.x - st.wx, this.p.pos.z - st.wz) > st.range - 0.4) return this.walk(st.wx, st.wz, st.range - 0.6, emit);

@@ -445,6 +445,8 @@ export interface VillageDef {
   exitMargin: number;
   /** State when the save has no entry for this village (Aşama 15: invaded). */
   defaultState: VillageProgress;
+  /** Aşama 18: the elder's walk from the bridge to the village (village-relative points). */
+  escort?: { start: { x: number; z: number }; route: [number, number][]; welcome: { x: number; z: number; rot: number }; speedFactor: number; waitDist: number; resumeDist: number };
   /** Aşama 17: spawn point (new game, after death) while the village is not repaired; relative to the village. */
   outsideSpawn?: { x: number; z: number };
   /** Aşama 17: spawn point once repaired (by the well); relative to the village. */

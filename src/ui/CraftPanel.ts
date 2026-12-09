@@ -1,4 +1,4 @@
-import { LIMBS_BY_ID, LOOT, MATERIALS, MATERIALS_BY_ID, RECIPES, SLOTS, VILLAGES_BY_ID, type SlotId } from '../sim/data';
+import { LIMBS_BY_ID, LOOT, MATERIALS, MATERIALS_BY_ID, NPC_ROLES, RECIPES, SLOTS, VILLAGES_BY_ID, type SlotId } from '../sim/data';
 import { PLACED } from '../sim/interact';
 import { canCraft, craft } from '../sim/craft';
 import type { Materials } from '../sim/inventory';
@@ -22,7 +22,8 @@ export function materialChips(mats: Readonly<Materials>, sources?: (id: string) 
  */
 /** Recipe book: the craft stations that can make a recipe (villages.json openCraft interactables). */
 export function whereMade(village: string | null): string {
-  const st = PLACED.filter((it) => it.action === 'openCraft' && (!village || it.village === village));
+  // Aşama 18 (R22): the smith NPC is the only place to craft (the workshop station is gone).
+  const st = PLACED.filter((it) => it.craft && (!village || it.village === village)).map((it) => ({ ...it, label: NPC_ROLES.smith?.label ?? 'Demirci' }));
   return st.length ? st.map((it) => `${it.label} (${VILLAGES_BY_ID.get(it.village)?.name ?? it.village})`).join(', ') : 'henüz yok';
 }
 
@@ -62,7 +63,7 @@ export class CraftPanel {
     this.el.innerHTML = `
       <p class="sub small">${
         this.where === 'book'
-          ? 'Tarif defteri: ne gerektiğini ve nerede üretildiğini gösterir. Üretim köy Atölyesi\'nde, istasyonun yanında yapılır.'
+          ? 'Tarif defteri: ne gerektiğini ve nerede üretildiğini gösterir. Üretim köyde Demirci\'de yapılır.'
           : `Yaratıkların köylerden yağmaladığı materyallerle uzuv üret. Üretilen uzuv envantere girer; ana menüdeki Golem ekranından takılır.${this.where === 'menu' ? ' (Geliştirme: ?devcraft=1)' : ''}`
       }</p>
       <div class="mat-list">${materialChips(this.mats)}</div>

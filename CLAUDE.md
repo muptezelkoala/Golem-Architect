@@ -4,13 +4,15 @@
 TypeScript + Vite + Three.js (ortografik izometrik kamera) + Capacitor. PC yok: geliştirme ve test
 Samsung Galaxy Tab S10 FE üzerinde (tek hedef cihaz), derleme GitHub Actions'ta.
 
+**TypeScript sürümü dondurulmuştur (yalnız hata düzeltme).** Aşama 18 son özellik aşamasıdır; yeni özellikler Godot'ta (R19, `docs/ROADMAP.md` aşama tablosu).
+
 ## Oryantasyon (token disiplini)
 - Yeni oturum yalnız şunları okur: bu dosya, `docs/STATE.md`, `docs/ROADMAP.md`'nin ilgili R satırı (`grep -n "| R1 " docs/ROADMAP.md`).
 - Kod yapısı için `docs/CODEMAP.md`'yi oku, dosyayı değil. CODEMAP'i yenile: `npm run codemap` (dosya ekleyince/silince).
 - Dosyaları tamamen okuma: önce CODEMAP/`grep -n`, 300+ satırlık dosyalarda yalnız ilgili aralığı oku (offset/limit, `sed -n`).
 - `docs/GDD.md` tasarım referansı: tamamını okuma; `grep -n "^## " docs/GDD.md` ile başlık bul, yalnız o bölümü oku.
 - Ayrıntılar (klasörler, ek komutlar, URL bayrakları, ADB, bölme önerileri): `docs/DEV.md`. Geçmiş: `docs/PROGRESS.md` (kısa), `docs/archive/` (tam).
-- Read engelli (`.claude/settings.json`): `docs/perf/data/**`, `docs/balance/data/**`, `docs/archive/**`, `dist/**`,
+- Read engelli (`.claude/settings.json`): `docs/perf/data/**`, `docs/balance/data/**`, `docs/golden/**`, `docs/archive/**`, `dist/**`,
   `node_modules/**`, `*.apk`, `package-lock.json`, `logs/**`. Gerekirse bash ile özetle: `jq '.fps' dosya.json`, `head -40`, `grep -n`, `tail -20 logs/test.log`.
 - Komut çıktısını kısa tut: uzun çıktıyı dosyaya yaz, `tail`/`grep` ile özet bak.
 

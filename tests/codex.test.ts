@@ -164,7 +164,7 @@ const kill = (w: World, p: ReturnType<World['spawnPlayer']>, def: string, x = 2,
 {
   const mk = mapMarkers();
   ok(checkMapData(mk).length === 0, 'harita işaret verisi geçerli');
-  ok(mk.filter((m) => m.kind === 'station').length === 1 && mk.find((m) => m.kind === 'station')!.label === 'Atölye', 'Atölye işareti (villages.json openCraft)');
+  ok(mk.filter((m) => m.kind === 'station').length === 0, 'Atölye işareti yok (Aşama 18: üretim Demirci NPC\'sinde, harita NPC ikonu)');
   ok(mk.filter((m) => m.kind === 'camp').length === CAMPS.camps.length && mk.filter((m) => m.kind === 'npc').length === NPCS.length && mk.filter((m) => m.kind === 'village').length === VILLAGES.length, 'köy, NPC, kamp işaretleri JSON\'dan');
   ok(['golem', 'village', 'npc', 'camp', 'station', 'target'].every((k) => (MAP.icons as Record<string, unknown>)[k]), 'golem oku, köy, NPC, kamp, Atölye, görev halkası ikonları tanımlı');
   const [sx, sy] = toScreen(3, -7);
@@ -200,7 +200,7 @@ const kill = (w: World, p: ReturnType<World['spawnPlayer']>, def: string, x = 2,
   const el = { innerHTML: '', querySelectorAll: () => [] as unknown[] } as unknown as HTMLElement;
   const book = new CraftPanel(el, mats, inv, () => crafted++, 'book');
   book.render();
-  ok(!el.innerHTML.includes('data-craft') && el.innerHTML.includes('Nerede: Atölye') && el.innerHTML.includes('malzeme yeterli'), 'tarif defteri: "Üret" yok, nerede üretildiği yazar');
+  ok(!el.innerHTML.includes('data-craft') && el.innerHTML.includes('Nerede: Demirci') && el.innerHTML.includes('malzeme yeterli'), 'tarif defteri: "Üret" yok, nerede üretildiği yazar');
   ok(crafted === 0 && inv.length === 0 && Object.values(mats).every((v) => v === 99), 'tarif defteri üretim yapmaz');
   const st = new CraftPanel({ innerHTML: '', querySelectorAll: () => [] } as unknown as HTMLElement, mats, inv, () => crafted++, 'station');
   st.render();

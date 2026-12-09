@@ -281,7 +281,7 @@ const S = (id: string) => SKILLS_BY_ID.get(id)!;
 {
   const v3 = { ...makeSave({ level: 12, xp: 30, loadout: DEFAULT_LOADOUT, inventory: [], materials: { wood: 2 }, x: 0, z: 0 }), version: 3, world: { village: 'clean' } };
   const s = parseSave(JSON.stringify(v3))!;
-  ok(SAVE_VERSION === 10 && s.version === 10 && s.golem.level === 12 && s.golem.materials.wood === 2 && Object.keys(s.golem.skillRanks).length === 0, 'v3 save loads as v10 (no ranks = rank 1)');
+  ok(SAVE_VERSION === 11 && s.version === 11 && s.golem.level === 12 && s.golem.materials.wood === 2 && Object.keys(s.golem.skillRanks).length === 0, 'v3 save loads as v11 (no ranks = rank 1)');
   const w = new World(1);
   const p = w.spawnPlayer(s.golem.loadout, 0, 0, 0, s.golem, [], {}, s.golem.skillRanks);
   ok([0, 1, 2].every((i) => skillUnlocked(p, i)) && !skillUnlocked(p, 3), 'loaded level 12 golem: skills 1-3 open, 4 locked');

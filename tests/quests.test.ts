@@ -134,7 +134,7 @@ function testQuest(q: Omit<QuestDef, 'name' | 'desc'>): QuestDef {
   const oneCraft = testQuest({ id: 't_craft_one', giver: null, turnIn: 'elder', objectives: [{ type: 'craft', limb: RECIPES[1].limb, count: 1 }], rewards: {} });
   applyDialogAction(w, p, npc.id, { startQuest: anyCraft.id });
   applyDialogAction(w, p, npc.id, { startQuest: oneCraft.id });
-  const station = PLACED.find((i) => i.type === 'craftStation')!;
+  const station = PLACED.find((i) => i.npc === 'smith')!;
   p.pos.x = station.wx;
   p.pos.z = station.wz + 1;
   Object.assign(p.materials!, r.cost);
