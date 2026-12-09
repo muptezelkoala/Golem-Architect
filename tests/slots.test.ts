@@ -1,9 +1,9 @@
-// Aşama 19: save slots (1 auto + 3 manual): save / load / delete, summaries, legacy migration, boot choice ("Devam Et" = newest), autosave triggers.
+// Aşama 19: save slots (1 auto + 5 manual): save / load / delete, summaries, legacy migration, boot choice ("Devam Et" = newest), autosave triggers.
 import { DEFAULT_LOADOUT } from '../src/sim/data';
-import { TICK_RATE } from '../src/sim/constants';
 import { makeSave, parseSave, type SaveStorage } from '../src/save/save';
-import { AUTO, SAVE_CFG, SLOT_IDS, bootSave, deleteSlot, fmtPlay, latestSlot, listSlots, migrateLegacy, readSlot, slotKey, summaryOf, writeSlot, LEGACY_KEY } from '../src/save/slots';
-import { AUTOSAVE_EVENTS, autosaveDue, autosaveTicks } from '../src/save/autosave';
+import { AUTO, SAVE_CFG, SLOT_IDS, bootSave, deleteSlot, fmtPlay, latestSlot, listSlots, migrateLegacy, readSlot, saveManual, slotKey, summaryOf, writeSlot, LEGACY_KEY } from '../src/save/slots';
+import { villageSaveDue } from '../src/save/autosave';
+import savesJson from '../src/data/saves.json';
 
 let bad = 0;
 const ok = (c: boolean, m: string) => {
@@ -18,7 +18,7 @@ const save = (level: number, iso: string, playSec = 0, village: 'invaded' | 'cle
   makeSave({ level, xp: 0, loadout: { ...DEFAULT_LOADOUT }, x: 1, z: 2 }, { start: { state: village, sec: 0 } }, new Date(iso), undefined, { playSec });
 
 // 1. layout
-ok(SLOT_IDS.length === 1 + SAVE_CFG.manualSlots && SLOT_IDS[0] === AUTO && SAVE_CFG.manualSlots === 3, `1 otomatik + ${SAVE_CFG.manualSlots} elle yuva`);
+ok(SLOT_IDS.length === 1 + SAVE_CFG.manualSlots && SLOT_IDS[0] === AUTO && SAVE_CFG.manualSlots === 5, `1 otomatik + ${SAVE_CFG.manualSlots} elle yuva`);
 
 // 2. save / load / delete + summary
 {
@@ -70,11 +70,31 @@ ok(SLOT_IDS.length === 1 + SAVE_CFG.manualSlots && SLOT_IDS[0] === AUTO && SAVE_
   ok(sm.level === 6, 'özet okunur');
 }
 
-// 5. autosave triggers
+// 5. manual save writes ONLY the chosen slot (Aşama 20: it used to write the auto slot too, two slots per manual save)
 {
-  ok(['quest', 'villageState', 'villageStage', 'trade', 'rankUp', 'crafted', 'levelUp'].every((t) => AUTOSAVE_EVENTS.has(t)), 'olay tetikleyicileri: görev, köy durumu/aşaması, ticaret, üretim, rütbe, seviye');
-  ok(!AUTOSAVE_EVENTS.has('hit') && !AUTOSAVE_EVENTS.has('death') && !AUTOSAVE_EVENTS.has('pickup'), 'vuruş / ölüm / toplama kaydetmez');
-  ok(SAVE_CFG.autoSaveSec === 60 && autosaveTicks(TICK_RATE) === 60 * TICK_RATE, `periyodik kayıt ${SAVE_CFG.autoSaveSec} sn (JSON)`);
-  ok(!autosaveDue(autosaveTicks(TICK_RATE) - 1, TICK_RATE) && autosaveDue(autosaveTicks(TICK_RATE), TICK_RATE), '60 sn dolunca kayıt zamanı');
+  const st = mem();
+  writeSlot(AUTO, save(4, '2026-12-09T10:00:00Z'), st);
+  writeSlot('2', save(5, '2026-12-09T10:30:00Z'), st);
+  const before = [...st.data.entries()].map(([k, v]) => `${k}=${v}`).sort().join('|');
+  ok(saveManual('3', save(9, '2026-12-09T12:00:00Z'), st), 'elle kayıt yuva 3');
+  ok(readSlot('3', st)!.golem.level === 9 && readSlot(AUTO, st)!.golem.level === 4 && readSlot('2', st)!.golem.level === 5, 'elle kayıt yalnız seçilen yuvayı değiştirdi (otomatik ve diğer yuva aynı)');
+  ok(st.data.size === 3, `elle kayıt sonrası 3 anahtar (iki yuva üretmedi): ${st.data.size}`);
+  ok(!saveManual(AUTO, save(1, '2026-12-09T13:00:00Z'), st) && !saveManual('9', save(1, '2026-12-09T13:00:00Z'), st) && readSlot(AUTO, st)!.golem.level === 4, 'elle kayıt otomatik/bilinmeyen yuvaya yazmaz');
+  const fresh = mem();
+  saveManual('1', save(2, '2026-12-09T09:00:00Z'), fresh);
+  ok(fresh.data.size === 1 && !fresh.data.has(slotKey(AUTO)), 'boş depoda elle kayıt otomatik yuva oluşturmaz');
+  ok(before.length > 0, 'taban');
+}
+
+// 6. auto slot: one fixed slot, village-entry trigger with a cooldown; the 60 s / event triggers are gone
+{
+  const cd = SAVE_CFG.villageCooldownSec;
+  ok(cd > 0 && !('autoSaveSec' in (savesJson as object)), `köy girişi bekleme süresi ${cd} sn (JSON); 60 sn zamanlayıcısı yok`);
+  ok(villageSaveDue(-1e9, 0), 'ilk köy girişi kaydeder');
+  ok(!villageSaveDue(100, 100 + cd - 1) && villageSaveDue(100, 100 + cd), 'bekleme süresi içinde sınırdan çıkıp girmek tekrar kaydetmez');
+  const st = mem();
+  writeSlot(AUTO, save(4, '2026-12-09T10:00:00Z'), st);
+  writeSlot(AUTO, save(5, '2026-12-09T11:00:00Z'), st);
+  ok(st.data.size === 1 && readSlot(AUTO, st)!.golem.level === 5, 'otomatik yuva tek ve kendi üzerine yazılır');
 }
 if (bad) process.exit(1);

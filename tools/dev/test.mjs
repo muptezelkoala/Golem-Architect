@@ -9,7 +9,7 @@ import { basename } from 'node:path';
 
 export const TESTS = [
   'sim', 'collision', 'dynres', 'camps', 'activation', 'xp', 'save', 'village', 'loot', 'craft',
-  'skills', 'interact', 'quests', 'explore', 'stuck', 'bot', 'hints', 'codex', 'nodes', 'raid', 'economy', 'well', 'balance', 'tabbar', 'story', 'golden', 'inventory', 'slots', 'ui',
+  'skills', 'interact', 'quests', 'explore', 'stuck', 'bot', 'hints', 'codex', 'nodes', 'raid', 'economy', 'well', 'balance', 'tabbar', 'story', 'golden', 'inventory', 'slots', 'decor', 'ui',
 ].map((n) => `tests/${n}.test.ts`);
 
 function related(filters) {

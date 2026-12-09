@@ -14,11 +14,10 @@ const ok = (c: boolean, m: string) => {
 {
   const ids = MATERIALS.map((m) => m.id);
   ok(MATERIALS.length >= 5 && new Set(ids).size === ids.length, `materials: ${ids.length}, unique ids`);
-  ok(MATERIALS.every((m) => m.name && /^#[0-9a-f]{6}$/i.test(m.color) && Number.isInteger(m.stack) && m.stack > 0), 'materials: name, #rrggbb color, positive stack');
+  ok(MATERIALS.every((m) => m.name && /^#[0-9a-f]{6}$/i.test(m.color) && !('stack' in m)), 'materials: name, #rrggbb color, no stack limit (Aşama 20)');
   ok(RECIPES.length >= 8 && new Set(RECIPES.map((r) => r.limb)).size === RECIPES.length, `recipes: ${RECIPES.length}, one per limb`);
   ok(RECIPES.every((r) => LIMBS_BY_ID.has(r.limb)), 'every recipe makes a known limb');
   ok(RECIPES.every((r) => Object.entries(r.cost).length > 0 && Object.entries(r.cost).every(([id, n]) => MATERIALS_BY_ID.has(id) && Number.isInteger(n) && n > 0)), 'every cost: known material, positive whole amount');
-  ok(RECIPES.every((r) => Object.entries(r.cost).every(([id, n]) => n <= MATERIALS_BY_ID.get(id)!.stack)), 'every cost fits in the stack limit (craftable at all)');
   ok(RECIPES.every((r) => r.village === null || typeof r.village === 'string'), 'village field: null or an id');
   const slots = new Set(RECIPES.map((r) => LIMBS_BY_ID.get(r.limb)!.slot));
   const tiers = new Set(RECIPES.map((r) => LIMBS_BY_ID.get(r.limb)!.rarity));
@@ -45,9 +44,16 @@ const ok = (c: boolean, m: string) => {
   ok(Object.values(missingFor(mats, r)).every((n) => n > 0) && Object.keys(missingFor(mats, r)).length === Object.keys(r.cost).length, 'missingFor lists what is short');
   ok(craft(mats, inv, 'head_common') === 'unknown' && craft(mats, inv, 'nope') === 'unknown', 'no recipe: refused');
   const rich: Record<string, number> = {};
-  for (const m of MATERIALS) rich[m.id] = m.stack;
-  const fullInv = Array(LOOT.inventoryCapacity).fill('head_rare');
-  ok(craft(rich, fullInv, 'arm_r_epic') === 'inventoryFull' && rich.iron === MATERIALS_BY_ID.get('iron')!.stack, 'full limb inventory: refused, materials kept');
+  for (const m of MATERIALS) rich[m.id] = 500;
+  const fullInv = Array(LOOT.inventorySlots - MATERIALS.length).fill('head_rare');
+  ok(craft(rich, fullInv, 'arm_r_epic') === 'inventoryFull' && rich.iron === 500, 'no free place (limbs + material types = 100): refused, materials kept');
+  // The cost may empty a material type: that place is free for the new limb.
+  const cost = RECIPES.find((x) => x.limb === 'arm_r_epic')!.cost;
+  const tight: Record<string, number> = { ...cost };
+  const tightInv = Array(LOOT.inventorySlots - Object.keys(tight).length).fill('head_rare');
+  ok(craft(tight, tightInv, 'arm_r_epic') === 'ok' && tightInv.length === LOOT.inventorySlots - Object.keys(cost).length + 1 && Object.keys(tight).length === 0, 'tüm maliyet türleri tükenirse yerleri boşalır: 100/100 iken üretim olur');
+  const tight2: Record<string, number> = Object.fromEntries(Object.entries(cost).map(([k, n]) => [k, n + 1]));
+  ok(craft(tight2, Array(LOOT.inventorySlots - Object.keys(tight2).length).fill('head_rare'), 'arm_r_epic') === 'inventoryFull', 'türler kalıyorsa yer açılmaz: 100/100 iken üretim reddedilir');
   // Exact amount spends to zero (the key disappears).
   const exact = { ...r.cost };
   craft(exact, [], 'arm_r_epic');
@@ -67,6 +73,6 @@ const ok = (c: boolean, m: string) => {
   const m1 = parseSave(JSON.stringify(v1))!;
   ok(m1.version === SAVE_VERSION && m1.golem.inventory.length === 0 && Object.keys(m1.golem.materials).length === 0, 'v1 -> v3: empty inventory and materials');
   const bad = sanitizeMaterials({ wood: 5.7, iron: -3, bone: 9999, nope: 4, cloth: 'x' });
-  ok(bad.wood === 5 && !('iron' in bad) && bad.bone === MATERIALS_BY_ID.get('bone')!.stack && !('nope' in bad) && !('cloth' in bad), 'damaged materials: floored, clamped to the stack, unknown dropped');
+  ok(bad.wood === 5 && !('iron' in bad) && bad.bone === 9999 && !('nope' in bad) && !('cloth' in bad), 'damaged materials: floored, kept whole (no stack cap), unknown dropped');
   ok(Object.keys(sanitizeMaterials([1, 2])).length === 0 && Object.keys(sanitizeMaterials(null)).length === 0, 'non-object materials -> empty');
 }

@@ -2,7 +2,7 @@ import { MATERIAL_GLYPHS } from './icons';
 import { LIMBS_BY_ID, LOOT, MATERIALS, MATERIALS_BY_ID, NPC_ROLES, RECIPES, SLOTS, VILLAGES_BY_ID, type SlotId } from '../sim/data';
 import { PLACED } from '../sim/interact';
 import { canCraft, craft } from '../sim/craft';
-import type { Materials } from '../sim/inventory';
+import { slotsUsed, type Materials } from '../sim/inventory';
 import { limbCard, SLOT_SHORT } from './limbCard';
 
 /** Carried materials as chips (color, name, amount / stack). Golem screen and craft screen. */
@@ -10,7 +10,7 @@ export function materialChips(mats: Readonly<Materials>, sources?: (id: string) 
   return MATERIALS.map((m) => {
     const src = sources?.(m.id) ?? [];
     const from = src.length ? `<em class="mat-src">Kaynak: ${src.join(', ')}</em>` : '';
-    return `<span class="mat-chip${(mats[m.id] ?? 0) === 0 ? ' none' : ''}${sources ? ' with-src' : ''}"><span class="mat-ic" style="color:${m.color}">${MATERIAL_GLYPHS[m.id] ?? ''}</span>${m.name} <b>${mats[m.id] ?? 0}</b><small>/${m.stack}</small>${from}</span>`;
+    return `<span class="mat-chip${(mats[m.id] ?? 0) === 0 ? ' none' : ''}${sources ? ' with-src' : ''}"><span class="mat-ic" style="color:${m.color}">${MATERIAL_GLYPHS[m.id] ?? ''}</span>${m.name} <b>×${mats[m.id] ?? 0}</b>${from}</span>`;
   }).join('');
 }
 
@@ -56,7 +56,8 @@ export class CraftPanel {
   }
 
   render(): void {
-    const full = this.inv.length >= LOOT.inventoryCapacity;
+    const used = slotsUsed(this.inv, this.mats);
+    const full = used >= LOOT.inventorySlots;
     const recipes = RECIPES.filter((r) => {
       const l = LIMBS_BY_ID.get(r.limb);
       return l && (this.filter === 'all' || l.slot === this.filter);
@@ -72,7 +73,7 @@ export class CraftPanel {
         .map((f) => `<button data-f="${f}" class="${this.filter === f ? 'on' : ''}">${f === 'all' ? 'Tümü' : SLOT_SHORT[f]}</button>`)
         .join('')}</div>
       ${this.note ? `<p class="craft-note">${this.note}</p>` : ''}
-      <p class="sub small craft-cap${full ? ' full' : ''}">Uzuv envanteri ${this.inv.length} / ${LOOT.inventoryCapacity}${full ? ' · dolu: üretmek için yer aç' : ''}</p>
+      <p class="sub small craft-cap${full ? ' full' : ''}">Envanter yeri ${used} / ${LOOT.inventorySlots}${full ? ' · dolu: üretmek için yer aç' : ''}</p>
       <div class="recipes">${recipes
         .map((r) => {
           const l = LIMBS_BY_ID.get(r.limb)!;

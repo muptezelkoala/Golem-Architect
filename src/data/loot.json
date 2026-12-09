@@ -1,6 +1,6 @@
 {
-  "_doc": "Ganimet (6b). Düşmanlar uzuv düşürmez; köylerden yağmaladıkları materyalleri düşürür. drops[düşman id]: her satır ayrı zar (chance 0..1), tutarsa min..max adet tek yığın olarak yere düşer. inventoryCapacity: uzuv envanteri (craft edilen uzuvlar). pickup.maxOnGround: yerde aynı anda en çok bu kadar yığın (aşılırsa en eskisi en yakın golemin envanterine, yer yoksa kaybolur), collectRadius: toplama mesafesi, scatter: düşme saçılması. gold (Aşama 16, ilk tahmin): her düşman ölümünde kesin Altın yığını, drops[düşman] = [min, max]; color + pickupScale: yerdeki Altın yığınının görünümü (aynı pickup modeli, renk/ölçek farkı, ek draw yok). Miktar ve saçılma düşman kimliğinden hash ile belirlenir (lootRng kullanılmaz: malzeme düşüşleri değişmez).",
-  "inventoryCapacity": 24,
+  "_doc": "Ganimet (6b). Düşmanlar uzuv düşürmez; köylerden yağmaladıkları materyalleri düşürür. drops[düşman id]: her satır ayrı zar (chance 0..1), tutarsa min..max adet tek yığın olarak yere düşer. inventorySlots (Aşama 20): toplam envanter yeri; her takılmamış uzuv 1 yer, her malzeme türü 1 yer, malzeme yığını sınırsız. pickup.maxOnGround: yerde aynı anda en çok bu kadar yığın (aşılırsa en eskisi en yakın golemin envanterine, yer yoksa kaybolur), collectRadius: toplama mesafesi, scatter: düşme saçılması. gold (Aşama 16, ilk tahmin): her düşman ölümünde kesin Altın yığını, drops[düşman] = [min, max]; color + pickupScale: yerdeki Altın yığınının görünümü (aynı pickup modeli, renk/ölçek farkı, ek draw yok). Miktar ve saçılma düşman kimliğinden hash ile belirlenir (lootRng kullanılmaz: malzeme düşüşleri değişmez).",
+  "inventorySlots": 100,
   "pickup": {
     "maxOnGround": 24,
     "collectRadius": 1.3,

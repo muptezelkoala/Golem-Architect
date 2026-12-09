@@ -45,8 +45,18 @@ export interface PlacementDef {
   glow?: { color: string; size: number; y: number };
 }
 
+/** Aşama 20: share of generated decor kept (themes.json decorKeep): trees (id has _tree_) and everything else on the ground. */
+export interface DecorKeep {
+  tree: number;
+  ground: number;
+}
+/** Even thinning: keep item i when floor((i+1)·keep) > floor(i·keep). Deterministic, consumes no rng. */
+export const keepIndex = (i: number, keep: number): boolean => Math.floor((i + 1) * keep + 1e-9) > Math.floor(i * keep + 1e-9);
+export const isTreeId = (id: string): boolean => id.includes('_tree_');
+
 export interface LayoutTheme {
   decor: DecorDef[];
+  decorKeep?: DecorKeep;
   placements?: PlacementDef[];
   clearings?: { x: number; z: number; r: number }[];
 }
@@ -439,8 +449,14 @@ export function generateLayout(theme: LayoutTheme, terrain: Terrain, opts: Layou
         if (c && ok(c[0], c[1])) push(c[0], c[1]);
       }
     }
-    for (const t of list) {
-      add(d.id, t, d.shadow);
+    const keep = Math.min(1, Math.max(0, (isTreeId(d.id) ? theme.decorKeep?.tree : theme.decorKeep?.ground) ?? 1)); // also in the stress world, so bench:quick shows the gain
+    for (let li = 0; li < list.length; li++) {
+      const t = list[li];
+      add(d.id, t, d.shadow); // always runs (its rng draws keep every later placement identical) ...
+      if (!keepIndex(li, keep)) {
+        out.pop(); // ... and the thinned instance is dropped again
+        continue;
+      }
       if (d.glow) glows.push({ x: t.x, y: terrain.heightAt(t.x, t.z) + d.glow.y * t.scale, z: t.z, color: d.glow.color, size: d.glow.size * t.scale });
     }
   }

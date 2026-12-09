@@ -222,8 +222,6 @@ export interface MaterialDef {
   name: string;
   /** "#rrggbb": ground stone + pickup text. */
   color: string;
-  /** Most a golem can carry of this material. */
-  stack: number;
   /** 5h: ground stone x/y/z proportions (instance scale of the one shared model). */
   pickupScale?: [number, number, number];
 }
@@ -252,8 +250,8 @@ export interface DropDef {
 
 /** loot.json: material drops per enemy type, limb inventory and ground limits (step 6). */
 export interface LootDef {
-  /** Limb inventory slots of a golem (crafted, unequipped limbs). */
-  inventoryCapacity: number;
+  /** Aşama 20: total inventory places: every unequipped limb 1, every carried material type 1, a material stack is unlimited. */
+  inventorySlots: number;
   pickup: {
     /** At most this many stacks on the ground at once (oldest is auto-collected / removed). */
     maxOnGround: number;

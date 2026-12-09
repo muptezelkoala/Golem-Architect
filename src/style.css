@@ -18,7 +18,7 @@
   --sp-4: calc(16px * var(--u));
   --radius: calc(8px * var(--u));
   --radius-lg: calc(12px * var(--u));
-  --win-bar: max(44px, calc(44px * var(--u)));
+  --win-bar: max(52px, calc(52px * var(--u)));
   --ui-pad: calc(10px * var(--u));
   /* Koyu opak yüzeyler ve açık metin: hepsi >= 4.5:1 (tests/ui.test.ts hesaplar). */
   --bg-win: #121118;
@@ -106,22 +106,17 @@ button { font: inherit; color: inherit; }
   align-items: center;
   justify-content: center;
   font: 700 13px/1 ui-monospace, monospace;
+  color: #fff;
   text-shadow: 0 1px 2px #000, 0 0 4px #000;
 }
 
 
-/* XP bar + level badge (3c), under the HP bar */
-#xp {
-  position: absolute;
-  top: calc(var(--sa-top) + var(--ui-pad) + 34px);
-  left: calc(var(--sa-left) + var(--ui-pad));
-  display: flex;
-  align-items: center;
-  gap: calc(8px * var(--u));
-}
+/* XP bar + level badge (3c; Aşama 20): the XP bar sits right under the HP bar, same width and height, orange fill,
+   white text in the HP text style; the small level badge stands in the left column (beside the bars, never over them). */
+#xp { display: flex; align-items: center; gap: calc(8px * var(--u)); }
 #xp .lvl {
-  width: 30px;
-  height: 30px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   display: flex;
   flex-direction: column;
@@ -129,29 +124,31 @@ button { font: inherit; color: inherit; }
   justify-content: center;
   background: radial-gradient(circle at 40% 35%, #fff3cf, #e9b866 60%, #b07a2e);
   border: 2px solid #5a4a3a;
-  box-shadow: 0 0 0 1px #000, 0 2px 6px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 0 0 1px #000;
   color: #3a2a14;
   line-height: 1;
+  flex: none;
+  box-sizing: border-box;
 }
-#xp .lvl small { font: 700 var(--fs-label)/1 system-ui; letter-spacing: 0.5px; margin-bottom: -1px; }
-#xp .lvl b { font: 800 var(--fs-body)/1 system-ui; }
+#xp .lvl small { display: none; }
+#xp .lvl b { font: 800 var(--fs-label)/1 system-ui; }
 .xp-bar {
   position: relative;
   width: min(300px, 32vw);
-  height: 14px;
-  border-radius: calc(3px * var(--u));
+  height: 24px;
+  border-radius: calc(4px * var(--u));
   background: linear-gradient(#1a1416, #0d0a0b);
   border: 2px solid #5a4a3a;
-  box-shadow: 0 0 0 1px #000, inset 0 2px 4px rgba(0, 0, 0, 0.8);
+  box-shadow: 0 0 0 1px #000, inset 0 2px 6px rgba(0, 0, 0, 0.8);
   overflow: hidden;
-  clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
 }
 .xp-fill {
   position: absolute;
   inset: 0;
   transform-origin: left;
   transform: scaleX(0);
-  background: linear-gradient(#bfe8ff, #6cb8e8 55%, #3d86b8);
+  background: linear-gradient(#ffb15c, #f07a1c 55%, #b24d08);
   transition: transform 0.25s ease-out;
 }
 .xp-text {
@@ -160,19 +157,10 @@ button { font: inherit; color: inherit; }
   display: flex;
   align-items: center;
   justify-content: center;
-  /* Aşama 17: white on a dark stroke (was hard to read over the blue fill) */
   color: #fff;
-  font: 800 var(--fs-label)/1 system-ui, sans-serif;
-  letter-spacing: 0.3px;
-  -webkit-text-stroke: 2.5px #0b1620;
-  paint-order: stroke fill;
-  text-shadow: 0 1px 1px #000;
+  font: 700 13px/1 ui-monospace, monospace;
+  text-shadow: 0 1px 2px #000, 0 0 4px #000;
 }
-/* Aşama 17: carried gold, small, under the XP bar */
-#gold { display: flex; align-items: center; gap: calc(5px * var(--u)); margin-left: calc(6px * var(--u)); font: 800 var(--fs-body)/1 system-ui, sans-serif; color: #ffe27a;
-  -webkit-text-stroke: 3px #3a2a06; paint-order: stroke fill; pointer-events: none; }
-#gold i { width: 11px; height: 11px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff4b8, #ffd84a 55%, #b8861a); box-shadow: 0 0 0 1.5px #3a2a06; }
-#hud-tl > #gold { position: relative; }
 #xp.up .lvl { animation: lvl-up 0.9s ease; }
 #xp.up .xp-bar { animation: xp-glow 0.9s ease; }
 @keyframes lvl-up { 30% { transform: scale(1.45); box-shadow: 0 0 22px rgba(255, 214, 120, 0.95); } }
@@ -237,17 +225,18 @@ button { font: inherit; color: inherit; }
   pointer-events: auto;
   position: absolute;
   left: 50%;
-  bottom: calc(var(--sa-bottom, 0px) + 15%);
+  /* Aşama 20: smaller, and above the tab bar (bar = 10 px + 56 px + safe-area bottom) */
+  bottom: calc(var(--sa-bottom, 0px) + 84px);
   transform: translateX(-50%);
-  padding: calc(14px * var(--u)) calc(30px * var(--u)) calc(14px * var(--u)) calc(22px * var(--u));
-  border-radius: calc(40px * var(--u));
-  border: 3px solid #e0b060;
+  padding: calc(7px * var(--u)) calc(16px * var(--u)) calc(7px * var(--u)) calc(12px * var(--u));
+  border-radius: calc(24px * var(--u));
+  border: 2px solid #e0b060;
   background: rgba(40, 30, 20, 0.78);
   color: #ffe2b0;
   font-family: var(--display);
-  font-size: var(--fs-display);
+  font-size: var(--fs-title);
   font-weight: 800;
-  letter-spacing: 1px;
+  letter-spacing: 0.5px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
   animation: interact-pulse 1.6s ease-in-out infinite;
 }
@@ -439,8 +428,7 @@ button { font: inherit; color: inherit; }
 @keyframes ready { 40% { transform: scale(1.12); box-shadow: 0 0 18px rgba(255, 200, 120, 0.8); } }
 
 @media (max-height: 420px) {
-  .hp-bar { width: 200px; }
-  .xp-bar { width: 200px; }
+  .hp-bar, .xp-bar { width: 200px; }
 }
 
 /* ================= Menus ================= */
@@ -792,13 +780,6 @@ button.big:active { transform: translateY(2px); }
 #btn-interact.gathering { animation: none; border-color: transparent; background:
   linear-gradient(rgba(40, 30, 20, 0.86), rgba(40, 30, 20, 0.86)) padding-box,
   conic-gradient(#ffd27a var(--gp, 0deg), rgba(255, 226, 176, 0.18) 0) border-box; }
-.node-mark {
-  position: absolute; left: 0; top: 0; pointer-events: none;
-  width: 22px; height: 22px; border-radius: 50% 50% 50% 0; rotate: -45deg;
-  background: #ffe7a6; border: 3px solid #6b4a1e; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
-  opacity: 0.92;
-}
-.node-mark[hidden] { display: none; }
 /* Speech bubbles (Aşama 15, R2/R3): DOM pool over the villagers. */
 #bubbles { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .bubble {
@@ -947,38 +928,61 @@ button.big:active { transform: translateY(2px); }
 /* Window tab strip: its own row above the window content (content gets padding-top, nothing overlaps). */
 #win-tabs { display: none; position: absolute; top: var(--sa-top); left: 0; right: 0; height: var(--win-bar); z-index: 5; pointer-events: auto; align-items: stretch; justify-content: center; gap: var(--sp-1); padding: 0 calc(var(--sa-right) + var(--sp-3)) 0 calc(var(--sa-left) + var(--sp-3)); background: var(--bg-panel); border-bottom: 1px solid var(--edge); }
 #menus.win #win-tabs { display: flex; }
-#win-tabs button { flex: 0 1 calc(120px * var(--u)); min-width: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 2px var(--sp-2); border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: transparent; color: var(--muted); font: 600 var(--fs-label)/1 system-ui, sans-serif; }
-#win-tabs button svg { width: 20px; height: 20px; flex: none; }
+#win-tabs button { flex: 0 1 calc(120px * var(--u)); min-width: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 2px var(--sp-2); border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: transparent; color: var(--muted); font: 600 var(--fs-label)/1 system-ui, sans-serif; }
+#win-tabs button { container-type: inline-size; }
+#win-tabs button span { white-space: nowrap; font-size: min(var(--fs-label), 14cqw); }
+#win-tabs button svg { width: 100%; max-height: calc(var(--win-bar) - 20px); }
 #win-tabs button.on { color: var(--accent); border-bottom-color: var(--accent); background: transparent; }
 /* HUD tab bar: icon + small label. */
 #tabbar { position: absolute; display: flex; gap: var(--sp-1); pointer-events: auto; z-index: 3; }
-#tabbar button { flex: 1; min-width: 48px; min-height: 48px; padding: 2px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border: 1px solid rgba(255, 226, 176, 0.35); border-radius: var(--radius); background: rgba(24, 21, 28, 0.78); color: #fff1d6; font: 600 var(--fs-label)/1 system-ui, sans-serif; touch-action: manipulation; }
-#tabbar button svg { width: 22px; height: 22px; flex: none; }
-#tabbar button span { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+#tabbar button { flex: 1; min-width: 48px; min-height: 48px; padding: 3px 1px 2px; display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 0; border: 1px solid rgba(255, 226, 176, 0.35); border-radius: var(--radius); background: rgba(24, 21, 28, 0.82); color: #fff1d6; font: 700 var(--fs-label)/1 system-ui, sans-serif; touch-action: manipulation; container-type: inline-size; overflow: hidden; }
+/* Aşama 20: the duotone icon fills the upper part of the button; the label is a small line at the bottom, its font shrinks with the button width (container units) so "Yetenekler" is never cut. */
+#tabbar button svg, #win-tabs button svg { flex: 1 1 0; min-height: 0; width: 100%; height: auto; }
+#tabbar button span { display: block; text-align: center; white-space: nowrap; overflow: visible; font-size: min(calc(var(--fs-label) - 1px), 14cqw); letter-spacing: 0; }
+#tabbar button[data-tab="map"], #win-tabs button[data-act="map"] { --tab-c: #6fd08c; }
+#tabbar button[data-tab="inventory"], #win-tabs button[data-act="inventory"] { --tab-c: #f2a24e; }
+#tabbar button[data-tab="quests"], #win-tabs button[data-act="quests"] { --tab-c: #ffe27a; }
+#tabbar button[data-tab="codex"], #win-tabs button[data-act="codex"] { --tab-c: #7fb8ff; }
+#tabbar button[data-tab="skills"], #win-tabs button[data-act="skills"] { --tab-c: #d894ff; }
+#tabbar button svg, #win-tabs button svg { color: var(--tab-c, currentColor); }
 #tabbar button:active { background: rgba(217, 134, 30, 0.7); }
 /* A window is open: the whole HUD (skills, joystick, bars, tab bar) is gone. */
 #hud.under-window { display: none; }
 /* Inventory (Çanta): left = preview + 6 slots + stats, right = one grid + fixed detail strip + gold. */
 #menus .inv-root { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
-#menus .inv-win { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 36%) minmax(0, 1fr); gap: var(--sp-3); }
-#menus .inv-left, #menus .inv-right { display: flex; flex-direction: column; gap: var(--sp-2); min-height: 0; min-width: 0; }
+#menus .inv-win { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 54%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto; gap: var(--sp-2) var(--sp-3); }
+#menus .inv-left { min-height: 0; min-width: 0; display: flex; flex-direction: row; gap: var(--sp-2); }
+/* Aşama 20: big golem preview on the left, the 6 small limb slots under it, the stats in their own narrow column. */
+#menus .inv-stagebox { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: var(--sp-1); }
+#menus .inv-right { min-height: 0; min-width: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; border-radius: var(--radius); background: var(--bg-card); border: 1px solid var(--edge); }
 #menus .inv-stage { flex: 1; min-height: 120px; position: relative; border-radius: var(--radius); background: var(--bg-panel); border: 1px solid var(--edge); overflow: hidden; }
 #menus .inv-preview-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-#menus .inv-slots { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--sp-1); }
-#menus .inv-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(84px * var(--u)), 1fr)); gap: var(--sp-2); align-content: start; padding: 2px; }
-#menus .inv-cell { position: relative; min-width: 48px; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: var(--sp-1); border-radius: var(--radius); background: var(--bg-card); border: 2px solid var(--r-common); color: var(--text); }
-#menus .inv-cell .ic { display: grid; place-items: center; width: calc(40px * var(--u)); height: calc(40px * var(--u)); }
+#menus .inv-slots { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--sp-1); flex: none; }
+#menus .inv-left .stat-sheet { flex: 0 0 calc(104px * var(--u)); display: flex; flex-direction: column; justify-content: space-between; gap: var(--sp-1); padding: var(--sp-2); overflow: hidden; }
+#menus .inv-left .stat-sheet div { flex-direction: column; justify-content: flex-start; gap: 0; }
+#menus .inv-left .stat-sheet span { font-size: var(--fs-label); }
+#menus .inv-left .stat-sheet b { font-size: var(--fs-body); white-space: normal; overflow-wrap: anywhere; }
+/* Item list (text only, touch rows >= 40 dp, scrolls) */
+#menus .inv-list { display: flex; flex-direction: column; }
+#menus .inv-row { width: 100%; min-height: max(44px, calc(44px * var(--u))); display: flex; align-items: center; gap: var(--sp-2); padding: 0 var(--sp-3); border: 0; border-bottom: 1px solid var(--edge); border-radius: 0; background: transparent; color: var(--text); font-size: var(--fs-body); text-align: left; touch-action: manipulation; }
+#menus .inv-row .nm { flex: none; max-width: 70%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#menus .inv-row .dots { flex: 1; min-width: 12px; align-self: center; height: 0; border-bottom: 2px dotted var(--edge); opacity: 0.8; }
+#menus .inv-row .ct { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
+#menus .inv-row.rarity-common .nm { color: var(--r-common); }
+#menus .inv-row.rarity-rare .nm { color: var(--r-rare); }
+#menus .inv-row.rarity-epic .nm { color: var(--r-epic); }
+#menus .inv-row.rarity-legendary .nm { color: var(--r-legendary); }
+#menus .inv-row.sel { background: rgba(217, 134, 30, 0.22); outline: 2px solid var(--accent); outline-offset: -2px; }
+#menus .inv-cell { position: relative; min-width: 40px; min-height: 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 2px; border-radius: var(--radius); background: var(--bg-card); border: 2px solid var(--r-common); color: var(--text); touch-action: manipulation; }
+#menus .inv-cell .ic { display: grid; place-items: center; width: calc(28px * var(--u)); height: calc(28px * var(--u)); }
 #menus .inv-cell .ic svg, #menus .inv-cell .ic img { width: 100%; height: 100%; object-fit: contain; }
-#menus .inv-cell .nm { max-width: 100%; font-size: var(--fs-label); line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
-#menus .inv-cell .badge { position: absolute; top: 2px; right: 3px; min-width: 18px; padding: 0 5px; border-radius: 9px; background: #000; color: #fff; font-size: var(--fs-label); text-align: center; }
+#menus .inv-cell .nm { max-width: 100%; font-size: var(--fs-label); line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
 #menus .inv-cell.rarity-rare { border-color: var(--r-rare); }
 #menus .inv-cell.rarity-epic { border-color: var(--r-epic); }
 #menus .inv-cell.rarity-legendary { border-color: var(--r-legendary); }
 #menus .inv-cell.sel { outline: 3px solid #fff; outline-offset: 1px; }
-#menus .inv-slots .inv-cell { padding: 2px; }
-#menus .inv-slots .inv-cell .ic { width: calc(28px * var(--u)); height: calc(28px * var(--u)); }
-#menus .inv-detail { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); padding: var(--sp-2) var(--sp-3); border-radius: var(--radius); background: var(--bg-card); border: 1px solid var(--edge); max-height: 32%; overflow-y: auto; }
-#menus .inv-detail[hidden] { display: none; }
+#menus .inv-detail { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); padding: var(--sp-2) var(--sp-3); border-radius: var(--radius); background: var(--bg-card); border: 1px solid var(--edge); min-height: calc(56px * var(--u)); max-height: 34vh; overflow-y: auto; overflow-wrap: anywhere; }
+#menus .inv-detail .dt-src { flex: 1; font-size: var(--fs-body); color: var(--muted); }
 #menus .inv-detail .dt-head { display: flex; flex-direction: column; min-width: 0; }
 #menus .inv-detail .dt-head b { font-size: var(--fs-title); }
 #menus .inv-detail .dt-head small { font-size: var(--fs-label); color: var(--muted); }
@@ -988,10 +992,12 @@ button.big:active { transform: translateY(2px); }
 #menus .inv-detail .pv-diff { display: flex; flex-wrap: wrap; gap: 0 var(--sp-3); font-size: var(--fs-body); flex: 1; }
 #menus .inv-detail p { margin: 0; flex-basis: 100%; }
 #menus .inv-detail button.big { width: auto; min-height: 44px; padding: 0 var(--sp-4); font-size: var(--fs-body); flex: none; }
-#menus .inv-gold { flex: none; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--edge); padding-top: var(--sp-2); font-size: var(--fs-body); }
+#menus .inv-gold { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--edge); padding-top: var(--sp-2); font-size: var(--fs-body); }
 #menus .gold-line-inv { display: inline-flex; align-items: center; gap: var(--sp-2); color: var(--gold); }
 #menus .gold-line-inv svg { width: 20px; height: 20px; }
 #menus .inv-gold small { color: var(--muted); }
+#menus .inv-slots-line b { color: var(--text); }
+#menus .inv-slots-line.full { color: var(--warn); }
 /* Save slots */
 #menus .slot-list { display: flex; flex-direction: column; gap: var(--sp-2); }
 #menus .slot-row { display: flex; gap: var(--sp-2); }
@@ -1006,15 +1012,17 @@ button.big:active { transform: translateY(2px); }
 #confirm .confirm-box { width: min(calc(380px * var(--u)), 90vw); padding: var(--sp-4); border-radius: var(--radius-lg); background: var(--bg-panel); border: 1px solid var(--edge); display: flex; flex-direction: column; gap: var(--sp-3); }
 #confirm p { margin: 0; font-size: var(--fs-title); }
 /* HUD: smaller bars, level badge, gold and a two-line quest tracker. */
-#hud .hp-icon { width: 22px; height: 22px; }
 #hud .hp-bar { width: min(calc(190px * var(--u)), 26vw); height: calc(16px * var(--u)); }
 #hud .hp-text, #hud .xp-text { font-size: var(--fs-label); }
-#hud #xp { top: calc(var(--sa-top) + var(--ui-pad) + 26px); }
-#hud #xp .lvl { width: 22px; height: 22px; }
-#hud #xp .lvl small { display: none; }
-#hud #xp .lvl b { font-size: var(--fs-label); }
-#hud .xp-bar { width: min(calc(150px * var(--u)), 22vw); height: calc(10px * var(--u)); }
-#hud #gold { font-size: var(--fs-label); }
+#hud .xp-bar { width: min(calc(190px * var(--u)), 26vw); height: calc(16px * var(--u)); }
+#hud #hud-tl { gap: 0; }
+#hud #hud-tl > #xp { margin-top: -2px; }
+/* rows are exactly one bar high (icon / badge may poke out a little) so the XP bar touches the HP bar */
+#hud #hp, #hud #xp { height: calc(16px * var(--u)); }
+#hud .hp-icon { width: 18px; height: 16px; flex: none; }
+#hud #xp .lvl { width: 18px; height: 18px; }
+#hud #xp .lvl b { font-size: calc(var(--fs-label) - 1px); }
+#hud #hud-tl > #quest { margin-top: calc(8px * var(--u)); }
 #hud #quest { font-size: var(--fs-label); max-width: min(34vw, 340px); padding: 3px 8px; border-radius: var(--radius); line-height: 1.25; }
 #hud #quest small, #hud #quest span { display: block; font-size: var(--fs-label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #hud #btn-pause { width: 40px; height: 40px; padding: 9px; top: calc(var(--sa-top) + var(--ui-pad)); }

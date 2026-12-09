@@ -5,7 +5,7 @@ import { localStore, parseSave, type SaveData, type SaveStorage } from './save';
 
 export const LEGACY_KEY = 'golem.save';
 export const AUTO = 'auto';
-export const SAVE_CFG = savesJson as { autoSaveSec: number; manualSlots: number };
+export const SAVE_CFG = savesJson as { manualSlots: number; villageCooldownSec: number };
 export const SLOT_IDS: string[] = [AUTO, ...Array.from({ length: SAVE_CFG.manualSlots }, (_, i) => String(i + 1))];
 export type SlotId = string;
 export const slotKey = (id: SlotId): string => `golem.save.slot.${id}`;
@@ -42,6 +42,12 @@ export function migrateLegacy(store: SaveStorage = localStore): boolean {
 export const readSlot = (id: SlotId, store: SaveStorage = localStore): SaveData | null => (isSlot(id) ? parseSave(store.read(slotKey(id))) : null);
 export function writeSlot(id: SlotId, data: SaveData, store: SaveStorage = localStore): void {
   if (isSlot(id)) store.write(slotKey(id), JSON.stringify(data));
+}
+/** Manual save (Aşama 20): writes ONLY the chosen manual slot (never the auto slot, which is the game's own). */
+export function saveManual(id: SlotId, data: SaveData, store: SaveStorage = localStore): boolean {
+  if (!isSlot(id) || id === AUTO) return false;
+  store.write(slotKey(id), JSON.stringify(data));
+  return true;
 }
 export function deleteSlot(id: SlotId, store: SaveStorage = localStore): void {
   if (isSlot(id)) store.remove?.(slotKey(id));

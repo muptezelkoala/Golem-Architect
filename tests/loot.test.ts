@@ -1,7 +1,7 @@
 // Loot (step 6): enemies drop materials (never limbs), deterministic per seed,
 // ground cap, pickup, stack limits; equip swap + stat recompute.
 import { computeStats, DEFAULT_LOADOUT, ENEMIES, LIMBS_BY_ID, LOOT, MATERIALS_BY_ID, type Loadout } from '../src/sim/data';
-import { addMaterial, equipFromInventory, previewEquip } from '../src/sim/inventory';
+import { addMaterial, equipFromInventory, previewEquip, slotsUsed } from '../src/sim/inventory';
 import { pickupSystem, rollDrop, spawnPickup } from '../src/sim/systems/loot';
 import { World } from '../src/sim/World';
 import type { SimEvent } from '../src/sim/events';
@@ -76,18 +76,32 @@ function drops(seed: number, defId: string, n: number): Extract<SimEvent, { type
   spawnPickup(w, 'cloth', 1, 55, 50);
   pickupSystem(w);
   ok(w.pickups.length === 1, 'a stack out of reach stays on the ground');
-  // Stack limit: only what fits is taken, the rest stays, one "full" message.
+  // Aşama 20: no stack limit; a NEW material type needs a free place (100 places: limbs + material types).
   w.pickups.length = 0;
-  const cap = MATERIALS_BY_ID.get('cloth')!.stack;
-  p.materials!.cloth = cap - 1;
+  p.materials!.cloth = 250;
   spawnPickup(w, 'cloth', 3, 50, 50.3);
   w.events = [];
   pickupSystem(w);
+  ok(p.materials!.cloth === 253 && w.pickups.length === 0 && !w.events.some((e) => e.type === 'materialFull'), 'yığın sınırsız: 250 + 3 = 253, "dolu" yok');
+  const slots = LOOT.inventorySlots;
+  p.inventory = Array(slots - Object.values(p.materials!).filter((n) => n > 0).length).fill('head_rare');
+  ok(slotsUsed(p.inventory, p.materials!) === slots, `envanter dolu: ${slotsUsed(p.inventory, p.materials!)} / ${slots} yer`);
+  delete p.materials!.bone;
+  p.inventory.push('head_rare', 'head_rare'); // one place freed by the bone, then 2 limbs: 1 over -> trim
+  p.inventory.length = slots - Object.values(p.materials!).filter((n) => n > 0).length;
+  spawnPickup(w, 'bone', 4, 50, 50.3);
+  w.events = [];
   pickupSystem(w);
-  ok(p.materials!.cloth === cap && w.pickups.length === 1 && w.pickups[0].count === 2, `stack limit ${cap}: 1 taken, 2 stay on the ground`);
-  ok(w.events.filter((e) => e.type === 'materialFull').length === 1, 'stack full: one message, not one per tick');
-  const m: Record<string, number> = { bone: MATERIALS_BY_ID.get('bone')!.stack };
-  ok(addMaterial(m, 'bone', 5) === 0 && addMaterial(m, 'nope', 5) === 0 && addMaterial(m, 'wood', 3) === 3, 'addMaterial: full / unknown refused, room accepted');
+  pickupSystem(w);
+  ok(!p.materials!.bone && w.pickups.length === 1 && w.pickups[0].count === 4, 'yer yok: yeni tür alınmaz, yığın yerde kalır');
+  ok(w.events.filter((e) => e.type === 'materialFull').length === 1, 'yer yok: tek uyarı (her tickte değil)');
+  p.inventory.pop();
+  pickupSystem(w);
+  ok(p.materials!.bone === 4 && w.pickups.length === 0, 'yer açılınca aynı yığın alınır');
+  p.materials!.cloth = 100000;
+  ok(addMaterial(p.materials!, 'cloth', 7, p.inventory) === 7 && p.materials!.cloth === 100007, 'mevcut türe ekleme: yığın sınırsız (yer gerekmez)');
+  const m: Record<string, number> = {};
+  ok(addMaterial(m, 'nope', 5) === 0 && addMaterial(m, 'wood', 3) === 3 && addMaterial(m, 'wood', 0) === 0, 'addMaterial: bilinmeyen / sıfır reddedilir, yer varsa alınır');
 }
 
 // 3. Equip: swap with the slot, stats recomputed, preview matches.

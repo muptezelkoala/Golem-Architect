@@ -42,10 +42,10 @@ const tok = (n: string): string => root.match(new RegExp(`--${n}:\\s*([^;]+);`))
   ok(cr('#1a1208', tok('accent')) >= 4.5, `birincil düğme metni/vurgu ${cr('#1a1208', tok('accent')).toFixed(1)}:1`);
 }
 
-// 3. tab icons: 5 distinct line icons (same stroke weight), labels, HUD and window strip share them
+// 3. tab icons: 5 distinct Phosphor duotone icons (Aşama 20, MIT; fill, not stroke), labels, HUD and window strip share them
 {
   const icons = TABS.map((t) => tabIcon(t.id));
-  ok(new Set(icons).size === 5 && icons.every((i) => i.includes('<svg') && i.includes('stroke-width="3"') && i === ICONS[('tab' + ({ map: 'Map', inventory: 'Bag', quests: 'Quest', codex: 'Codex', skills: 'Skill' } as Record<string, string>)[TABS[icons.indexOf(i)].id]) as 'tabMap']), '5 ayrı çizgi ikon, aynı çizgi kalınlığı');
+  ok(new Set(icons).size === 5 && icons.every((i) => i.includes('<svg') && i.includes('class="ph"') && i.includes('fill="currentColor"') && i.includes('opacity="0.2"') && i === ICONS[('tab' + ({ map: 'Map', inventory: 'Bag', quests: 'Quest', codex: 'Codex', skills: 'Skill' } as Record<string, string>)[TABS[icons.indexOf(i)].id]) as 'tabMap']), '5 ayrı Phosphor duotone simge (dolgu, currentColor)');
   ok(TABS.map((t) => t.label).join() === 'Harita,Çanta,Görevler,Codex,Yetenekler', 'etiketler: Harita, Çanta, Görevler, Codex, Yetenekler');
   // bar height leaves room for icon + label and never gets under the 48 css px target
   setViewForTest(1280, 576);

@@ -35,6 +35,7 @@
       "dark": "#93ab80"
     },
     "border": "none",
+    "decorKeep": { "_doc": "Aşama 20: dekor oranı (1 = hepsi). tree: id'si _tree_ içeren ağaçlar (%25 az = 0.75), ground: diğer zemin dekoru (çalı, ot, çiçek, mantar; %50 az = 0.5). Üretimden sonra eşit aralıklı seyreltilir (rng akışı değişmez); gövde çarpıştırıcıları kalan ağaçlarla gelir; düğüm/kamp/yol/açıklık kuralları aynı.", "tree": 0.75, "ground": 0.5 },
     "decor": [
       {
         "id": "k_tree_pineRoundA",

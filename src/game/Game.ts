@@ -11,8 +11,8 @@ import type { Command } from '../sim/commands';
 import { TICK_RATE } from '../sim/constants';
 import { ACTIVATION, deathRespawnAt, DEFAULT_LOADOUT, LOOT, MATERIALS_BY_ID, MARKER, LIMBS, LIMBS_BY_ID, MATERIALS, SKILLS, SKILLS_BY_ID, SLOTS, TERRAIN, VILLAGES, VILLAGES_BY_ID, WORLD, xpToNext, DIALOGS_BY_ID, NPCS, NPCS_BY_ID, QUESTS_BY_ID, type Loadout, type NpcDef, type VillageDef } from '../sim/data';
 import { makeSave, villageStates, type SaveData } from '../save/save';
-import { AUTOSAVE_EVENTS, autosaveDue } from '../save/autosave';
-import { AUTO, bootSave, deleteSlot, listSlots, writeSlot, type SlotEntry, type SlotId } from '../save/slots';
+import { villageSaveDue } from '../save/autosave';
+import { AUTO, bootSave, deleteSlot, listSlots, saveManual, writeSlot, type SlotEntry, type SlotId } from '../save/slots';
 import { cloneQuestLog, newQuestLog, npcMarker, questList, questStatus as questStatusOf, questSummary, type NpcMarker, type QuestLog } from '../sim/quests';
 import { resolveNode, visibleChoices } from '../sim/dialog';
 import type { SimEvent } from '../sim/events';
@@ -22,7 +22,7 @@ import { firePoints, villagePeople, type Placed } from './villagers';
 import { BubbleDirector, BUBBLES } from './bubbles';
 import { Bubbles } from '../ui/Bubbles';
 import villageLayoutJson from '../data/village.json';
-import { nearestNode, NODES_DATA, nodeReady } from '../sim/nodes';
+import { nearestNode } from '../sim/nodes';
 import { combatBlockedAt, nearestInteractable, npcBlockers, PLACED, runInteraction, safeZonesOf, villageAt, type PlacedInteractable } from '../sim/interact';
 import { CAMPS } from '../sim/data';
 import type { Entity, EntityId } from '../sim/entity';
@@ -46,7 +46,7 @@ import { villageChunkKeys, villageMix, type WorldLayout } from '../world/layout'
 import { deviceInfo, spikeMsFor, STRESS, StressDriver, StressMetrics } from './StressTest';
 import { autoBenchFromUrl, BENCH, benchEnvironment, buildRun, buildSeries, downloadResult, postAutoResult, QUALITY_NAMES, resultTable, storeResult, type BenchmarkRun, type BenchmarkSeries, type BenchOptions } from './Benchmark';
 import { PerfMonitor, type PerfWindow } from './PerfMonitor';
-import { addMaterial, addToInventory, sanitizeInventory, sanitizeMaterials, type Materials } from '../sim/inventory';
+import { addMaterial, addToInventory, canTakeMaterial, sanitizeInventory, sanitizeMaterials, type Materials } from '../sim/inventory';
 
 const LOADOUT_KEY = 'golem.loadout.v1';
 const SKILL_BUTTONS = ['skill1', 'skill2', 'skill3', 'skill4'] as const;
@@ -107,10 +107,11 @@ export class Game {
     }
   })();
   private save: SaveData | null = bootSave(this.boot);
-  /** Play time (s), saved in the slot summary; autosave clock; a save was requested by an event (written once per frame at most). */
+  /** Play time (s), saved in the slot summary. */
   private playSec = this.save?.playSec ?? 0;
-  private autoTicks = 0;
-  private saveDirty = false;
+  /** Aşama 20: play time (s) of the last village-entry autosave (cooldown, saves.json villageCooldownSec); the in-memory save holds changes the auto slot has not seen yet. */
+  private lastVillageSave = -1e9;
+  private autoPending = false;
   /** Last save cost (ms) and the worst of this session: measured in writeAuto, logged to the console. */
   lastSaveMs = 0;
   maxSaveMs = 0;
@@ -175,9 +176,6 @@ export class Game {
   private mapDecorCache: MapDecor | null = null;
   /** Ready gathering node in reach ("Topla"), -1 when none (R5). */
   private nearNode = -1;
-  private readonly markIdx = [-1, -1, -1];
-  private readonly markD = [0, 0, 0];
-  private readonly nodePts = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }];
   /** Interactable in reach (prompt shown), null when none. */
   private nearInteract: PlacedInteractable | null = null;
   /** The loaded world layout before the village look is applied. */
@@ -245,7 +243,7 @@ export class Game {
         // The FPS HUD setting also travels with the save (v6).
         if (this.save && this.save.settings.showFps !== this.settings.showStats) {
           this.save = { ...this.save, settings: { ...this.save.settings, showFps: this.settings.showStats } };
-          this.writeAuto(this.save);
+          this.autoPending = true;
         }
         if (this.input && this.settings.joystickSide !== this.lastJoySide) this.input.layout.mirrorX('joystick');
         this.lastJoySide = this.settings.joystickSide;
@@ -312,7 +310,7 @@ export class Game {
     this.introSeen = true;
     if (this.save && !this.save.introSeen) {
       this.save = { ...this.save, introSeen: true };
-      this.writeAuto(this.save);
+      this.autoPending = true;
     }
     if (this.introThenPlay) this.startWorld();
     else this.menus.show(this.introFrom, true);
@@ -331,7 +329,6 @@ export class Game {
 
   private closeWindow(): void {
     this.windowNpc = null;
-    this.saveNow();
     this.resume();
   }
 
@@ -371,7 +368,7 @@ export class Game {
       restockSec: restockIn(w, this.windowNpc),
       rows: TRADE_MATERIALS().map((id) => {
         const m = MATERIALS_BY_ID.get(id)!;
-        return { id, name: m.name, color: m.color, have: p.materials?.[id] ?? 0, stack: m.stack, stock: shop.stock[id] ?? 0, buy: buyPrice(id), sell: sellPrice(id) };
+        return { id, name: m.name, color: m.color, have: p.materials?.[id] ?? 0, canTake: canTakeMaterial(p.inventory ?? [], p.materials ?? {}, id), stock: shop.stock[id] ?? 0, buy: buyPrice(id), sell: sellPrice(id) };
       }),
     };
   }
@@ -698,7 +695,7 @@ export class Game {
         this.villageSaves = saveVillages(w);
         if (this.save) {
           this.save = { ...this.save, world: { ...this.save.world, villages: this.villageSaves } };
-          this.writeAuto(this.save);
+          this.autoPending = true;
         }
         const name = VILLAGES_BY_ID.get(ev.village)?.name ?? 'Köy';
         if (ev.state === 'cleared') this.hud.showBanner(`${name} kurtarıldı`, 'Yangınlar sönüyor, köylüler evlerinden çıkıyor');
@@ -776,7 +773,7 @@ export class Game {
     if (!this.bubbles || !p || this.mode !== 'playing') return this.bubbles?.hide();
     this.bubbleClock += dt;
     const list = this.bubbleDir.update(escorting ? this.people.filter((q) => q.key !== 'npc:elder') : this.people, v.state, p.pos.x, p.pos.z, this.bubbleClock, this.mode === 'playing');
-    if (this.bubbleDir.takeDirty()) this.saveNow(); // first-sight flags are kept right away
+    if (this.bubbleDir.takeDirty()) this.autoPending = true; // first-sight flags go into the next village / background save
     const items = this.bubbleItems;
     items.length = 0;
     for (const b of list) {
@@ -809,7 +806,7 @@ export class Game {
     }
     if (this.save) {
       this.save = { ...this.save, golem: { ...this.save.golem, loadout: { ...this.loadout }, inventory: [...this.inventory], materials: { ...this.materials } } };
-      this.writeAuto(this.save);
+      this.autoPending = true;
     }
   }
 
@@ -821,7 +818,6 @@ export class Game {
     this.lastSaveMs = performance.now() - t0;
     this.maxSaveMs = Math.max(this.maxSaveMs, this.lastSaveMs);
     this.saveCount++;
-    this.autoTicks = 0;
     if (this.saveCount <= 3 || this.lastSaveMs > 8) console.log(`[save] ${this.lastSaveMs.toFixed(2)} ms (en çok ${this.maxSaveMs.toFixed(2)}, ${this.saveCount}. kayıt, ${(JSON.stringify(d).length / 1024).toFixed(1)} KB)`);
   }
 
@@ -844,8 +840,9 @@ export class Game {
         if (!p) return false;
         const d = this.makeSaveOf(p);
         this.save = d;
-        writeSlot(id, d);
-        if (id !== AUTO) writeSlot(AUTO, d);
+        // Aşama 20: a manual save writes ONLY the chosen slot (the auto slot used to be written too: two slots per manual save).
+        if (!saveManual(id, d)) return false;
+        this.autoPending = true;
         return true;
       },
       load: (id: SlotId): void => reload(id),
@@ -854,12 +851,25 @@ export class Game {
     };
   }
 
-  private saveNow(): void {
+  /** In-memory save of the run as it stands (no storage write): "Ana menü" -> "Oyna" continues here. */
+  private snapshot(): boolean {
     const p = this.playerId !== null ? this.sim?.world.get(this.playerId) : undefined;
-    if (!p || this.stress || p.deadTicks > 0 || this.respawnTimer > 0) return;
+    if (!p || this.stress || p.deadTicks > 0 || this.respawnTimer > 0) return false;
     this.save = this.makeSaveOf(p);
-    this.saveDirty = false;
-    this.writeAuto(this.save);
+    this.autoPending = true;
+    return true;
+  }
+
+  /** The ONE auto slot, overwritten (village entry, app to background). */
+  private saveNow(): void {
+    if (this.snapshot()) {
+      this.autoPending = false;
+      this.writeAuto(this.save!);
+    } else if (this.autoPending && this.save && !this.stress) {
+      // No live run (main menu): flush what changed in memory.
+      this.autoPending = false;
+      this.writeAuto(this.save);
+    }
   }
 
   /** NPC marker (5f): the nearest NPC with a marker, within MARKER.maxDistance (villages.json) and on screen (one DOM element). */
@@ -922,8 +932,13 @@ export class Game {
     if (!p || this.stress || p.deadTicks > 0) return;
     const v = villageAt(this.inVillage, p.pos.x, p.pos.z, VILLAGES);
     if (v && v !== this.inVillage) {
-      this.save = this.makeSaveOf(p);
-      this.writeAuto(this.save);
+      // Aşama 20: village entry = the auto-save trigger (a cooldown keeps border dithering from rewriting it).
+      if (villageSaveDue(this.lastVillageSave, this.playSec)) {
+        this.lastVillageSave = this.playSec;
+        this.save = this.makeSaveOf(p);
+        this.autoPending = false;
+        this.writeAuto(this.save);
+      }
       const invaded = this.sim!.world.villages.find((k) => k.id === v.id)?.state === 'invaded';
       this.hud.showBanner(v.name, invaded ? 'Yağmacıların elinde · güvenli bölge kapalı · oyun kaydedildi' : 'Köy · güvenli bölge · oyun kaydedildi');
     }
@@ -951,36 +966,6 @@ export class Game {
       return;
     }
     runInteraction(it, { openCraft: () => {}, talk: (s) => this.openDialog(s) });
-  }
-
-  /** Node marks (R5): DOM badges over the nearest ready nodes within nodes.json markRadius, on screen. */
-  private updateNodeMarks(px: number, pz: number): void {
-    const w = this.sim?.world;
-    let n = 0;
-    if (w && this.mode === 'playing') {
-      const best = this.markIdx, bd = this.markD;
-      const max = Math.min(NODES_DATA.markNearest, best.length);
-      const r2 = NODES_DATA.markRadius ** 2;
-      for (let k = 0; k < max; k++) (best[k] = -1), (bd[k] = r2);
-      for (let i = 0; i < w.nodes.length; i++) {
-        if (!nodeReady(w, i)) continue;
-        const d2 = (w.nodes[i].x - px) ** 2 + (w.nodes[i].z - pz) ** 2;
-        for (let k = 0; k < max; k++) {
-          if (d2 >= bd[k]) continue;
-          for (let j = max - 1; j > k; j--) (best[j] = best[j - 1]), (bd[j] = bd[j - 1]);
-          (best[k] = i), (bd[k] = d2);
-          break;
-        }
-      }
-      for (let k = 0; k < max; k++) {
-        if (best[k] < 0) break;
-        const nd = w.nodes[best[k]];
-        // Aşama 17: only over a node that is itself in the frame (a node just past the top edge put a lone pin at the top of the screen).
-        const gy = TERRAIN.heightAt(nd.x, nd.z);
-        if (this.renderer.screenOf(nd.x, gy, nd.z, this.nodePts[n], NODES_DATA.markEdge) && this.renderer.screenOf(nd.x, gy + 1.4, nd.z, this.nodePts[n], NODES_DATA.markEdge)) n++;
-      }
-    }
-    this.hud.setNodeMarks(this.nodePts, n);
   }
 
   /** NPC: the run pauses (like the craft station) and the dialog opens at its start node. */
@@ -1038,7 +1023,6 @@ export class Game {
       this.renderer.handleEvents(evs, this.sim.world, this.playerId);
       for (const ev of evs) this.onSimEvent(ev);
     }
-    if (c.actions?.some((a) => !('open' in a))) this.saveNow();
     if (open) return this.openWindow(open.open, dl.npc);
     if (c.goto === null) return this.closeDialog();
     dl.node = c.goto;
@@ -1084,7 +1068,7 @@ export class Game {
       else log.add(`  zar ${name(ev.material)} %${Math.round(ev.chance * 100)}: ${ev.roll.toFixed(2)} → ${ev.hit ? `DÜŞTÜ ×${ev.count}` : 'tutmadı'}`);
     } else if (ev.type === 'drop') log.add(`  yerde: ${name(ev.material)} ×${ev.count} #${ev.id} (golem ${dist(ev.x, ev.z)} u, toplama ${LOOT.pickup.collectRadius} u)`);
     else if (ev.type === 'pickup' && ev.id === this.playerId) log.add(`TOPLANDI ${name(ev.material)} +${ev.count}${ev.auto ? ' (yer sınırı: otomatik)' : ''} → elde ${p?.materials?.[ev.material] ?? '?'}`);
-    else if (ev.type === 'materialFull' && ev.id === this.playerId) log.add(`DOLU: ${name(ev.material)} (stack ${MATERIALS_BY_ID.get(ev.material)?.stack}), yerde kaldı`);
+    else if (ev.type === 'materialFull' && ev.id === this.playerId) log.add(`DOLU: ${name(ev.material)} (envanter yeri yok), yerde kaldı`);
     else if (ev.type === 'pickupLost') log.add(`KAYBOLDU #${ev.pickupId} (yerde ${LOOT.pickup.maxOnGround} yığın sınırı, golemde yer yok)`);
   }
 
@@ -1114,7 +1098,7 @@ export class Game {
   /** Settings > Benchmark: `opts.repeats` stress runs of BENCH.durationSec at quality `q` (measurement only). */
   private startBenchmark(q: Quality, opts: BenchOptions): void {
     if (this.starting) return;
-    if (this.sim && !this.stress) this.saveNow(); // leaving a normal run: keep the spot, as "Ana menü" does
+    if (this.sim && !this.stress) this.snapshot(); // leaving a normal run: keep the spot in memory, as "Ana menü" does
     const prevQuality = this.bench?.prevQuality ?? this.settings.quality;
     const prevDynRes = this.bench?.prevDynRes ?? this.settings.dynRes;
     const prevFps30 = this.bench?.prevFps30 ?? this.settings.fps30;
@@ -1294,7 +1278,7 @@ export class Game {
   }
 
   toMainMenu(): void {
-    this.saveNow(); // "Ana menü" -> "Oyna" continues right here
+    this.snapshot(); // "Ana menü" -> "Oyna" continues right here (memory only; storage at village entry / background)
     this.loop?.stop();
     this.input && (this.input.enabled = false);
     this.hud && (this.hud.visible = false);
@@ -1342,7 +1326,6 @@ export class Game {
     this.runTicks++;
     if (!this.stress) {
       this.playSec += 1 / TICK_RATE;
-      if (autosaveDue(++this.autoTicks, TICK_RATE)) this.saveDirty = true; // periodic autosave (saves.json)
     }
     const world = sim.world;
     const t1 = this.stress ? performance.now() : 0;
@@ -1361,7 +1344,6 @@ export class Game {
       }
       if (ev.type === 'levelUp' && ev.id === this.playerId) this.hud.showBanner(`Seviye ${ev.level}`, 'Can doldu · güç arttı');
       if (!this.stress) this.onSimEvent(ev);
-      if (!this.stress && AUTOSAVE_EVENTS.has(ev.type)) this.saveDirty = true; // quest / village / trade / craft / rank / level: one write after the tick
       else if (ev.type === 'villageState' || ev.type === 'villageStage') this.onVillageEvent(ev); // bench `?village=repair`: the staged rebuild is what it measures
       if (ev.type === 'respawn' && ev.id === this.playerId) {
         this.input.enabled = !this.stress;
@@ -1489,7 +1471,6 @@ export class Game {
     this.hud.setHp(p.hp, p.maxHp, dt);
     const level = p.level, xp = p.xp ?? 0;
     this.hud.setXp(level, xp, xpToNext(level));
-    this.hud.setGold(p.gold ?? 0);
     if (!this.stress) {
       // Kept between runs of this session (saved to storage in step 3d).
       this.progress.level = level;
@@ -1498,7 +1479,6 @@ export class Game {
       // Full mirror (crafting at a station spends them in the sim too, so ids may disappear).
       this.mirrorGolem(p);
       this.updateInteract(p);
-      if (this.saveDirty && this.mode === 'playing') this.saveNow();
       if (this.escortTalkPending && this.mode === 'playing' && this.sim) {
         const el = this.sim.world.interactables.find((i) => i.npc === 'elder');
         this.escortTalkPending = false;
@@ -1512,7 +1492,6 @@ export class Game {
       }
       this.updateMarkers(p.pos.x, p.pos.z);
       this.updateRoleLabel(p.pos.x, p.pos.z);
-      this.updateNodeMarks(p.pos.x, p.pos.z);
       if (this.lootLog) this.logGround(dt);
     }
     const b = this.input.buttons;

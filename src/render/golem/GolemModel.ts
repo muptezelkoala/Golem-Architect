@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { LIMBS_BY_ID, SLOTS, WORLD, type Loadout, type Rarity, type SlotId } from '../../sim/data';
 import { buildLimb, GOLEM_RIG } from './limbShapes';
+import { HitFlash } from './hitFlash';
 import { createMaterials, glowTexture, RARITY_COLORS, STONE_COLORS, type GolemMaterialSet } from './materials';
 
 interface LimbSlot {
@@ -48,7 +49,7 @@ export class GolemModel {
   private walkBlend = 0;
   /** Attack animation: time since start (s), side and kind. */
   private swing = { t: 9, side: 1 as 1 | -1, slam: false };
-  private flashT = 0;
+  private readonly hit = new HitFlash();
   private deathT = -1;
   /** Stone pieces the golem breaks into (one instanced mesh, built once, reused every death). */
   private readonly shards: THREE.InstancedMesh;
@@ -140,7 +141,7 @@ export class GolemModel {
   }
 
   flash(): void {
-    this.flashT = 0.12;
+    this.hit.trigger();
   }
 
   die(): void {
@@ -167,6 +168,7 @@ export class GolemModel {
   }
 
   revive(): void {
+    this.hit.clear();
     this.deathT = -1;
     this.shattered = false;
     this.shatterFx = false;
@@ -185,8 +187,8 @@ export class GolemModel {
   update(dt: number, input: GolemAnimInput): void {
     this.t += dt;
     const t = this.t;
-    for (const m of this.mats.values()) m.flash.value = this.flashT > 0 ? 0.6 : 0;
-    this.flashT = Math.max(0, this.flashT - dt);
+    const fv = this.hit.step(dt);
+    for (const m of this.mats.values()) m.flash.value = fv;
 
     const S = this.slots;
     if (this.deathT >= 0) {

@@ -5,7 +5,7 @@ import themes from '../src/data/themes.json';
 import world from '../src/data/world.json';
 import campsJson from '../src/data/camps.json';
 import villageJson from '../src/data/village.json';
-import { CAMPS, MATERIALS_BY_ID, TERRAIN, VILLAGES, DEFAULT_LOADOUT, WORLD } from '../src/sim/data';
+import { CAMPS, LOOT, MATERIALS_BY_ID, TERRAIN, VILLAGES, DEFAULT_LOADOUT, WORLD } from '../src/sim/data';
 import { defaultPlacementCtx, nearestNode, nodeClearings, nodeReady, NODES, NODES_DATA, nodeSiteProblem, placeNodes } from '../src/sim/nodes';
 import { newCodex, observedSources, sanitizeCodex } from '../src/sim/codex';
 import { nodeSources, sourceLine } from '../src/sim/hints';
@@ -125,15 +125,20 @@ const gatherTicks = Math.round(NODES_DATA.gatherSec * 30);
   ok(JSON.stringify(a) !== JSON.stringify(c), 'farklı seed farklı dizi');
   ok(a.every((v) => v >= lo && v <= hi) && a.includes(lo) && a.includes(hi), `verim ${lo}-${hi} aralığında, uçlar görülüyor (ort ${(a.reduce((s, v) => s + v, 0) / a.length).toFixed(2)})`);
 }
-// Full stack: "X dolu", nothing starts, the node stays; nearly full: what fits, then "dolu", node used up.
+// Aşama 20: no stack limit; no free place for a NEW type -> "X dolu", nothing starts; a carried type keeps gathering.
 {
-  const stack = MATERIALS_BY_ID.get('wood')!.stack;
-  const { w, p, i } = setup(5, { wood: stack });
+  const full = (p: { inventory?: string[]; materials?: Record<string, number> }) => {
+    const used = Object.values(p.materials ?? {}).filter((n) => n > 0).length;
+    p.inventory = Array(LOOT.inventorySlots - used).fill('head_rare');
+  };
+  const { w, p, i } = setup(5, { stone: 3 });
+  full(p);
   const evs = run(w, gatherTicks + 2, [{ type: 'Gather', entityId: p.id, node: i }]);
-  ok(evs.some((e) => e.type === 'materialFull' && e.material === 'wood') && !evs.some((e) => e.type === 'gather') && nodeReady(w, i), 'yığın dolu: "Tahta dolu", toplama başlamaz, düğüm kalır');
-  const s2 = setup(5, { wood: stack - 1 });
+  ok(evs.some((e) => e.type === 'materialFull' && e.material === 'wood') && !evs.some((e) => e.type === 'gather') && nodeReady(w, i), 'envanter dolu, yeni tür: "Tahta dolu", toplama başlamaz, düğüm kalır');
+  const s2 = setup(5, { wood: 5000, stone: 3 });
+  full(s2.p);
   const evs2 = run(s2.w, gatherTicks + 2, [{ type: 'Gather', entityId: s2.p.id, node: s2.i }]);
-  ok(s2.p.materials!.wood === stack && evs2.some((e) => e.type === 'materialFull') && !nodeReady(s2.w, s2.i), 'neredeyse dolu: sığan kadar alınır, "dolu", düğüm tükenir');
+  ok(s2.p.materials!.wood > 5000 && !evs2.some((e) => e.type === 'materialFull') && !nodeReady(s2.w, s2.i), 'taşınan tür: yığın sınırsız, envanter dolu olsa da toplanır');
 }
 // Cancel by moving; out of reach does not start.
 {

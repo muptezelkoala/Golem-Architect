@@ -14,6 +14,7 @@
     "bench:tab": "node tools/dev/logrun.mjs bench-tab -- node tools/bench/tab.mjs",
     "bench:quick": "node tools/dev/logrun.mjs bench-quick -- node tools/bench/tab.mjs --only q=medium,dr=off,enemies=32,reps=1 --sec 30 --pause 0 --tag quick",
     "world": "tsx tools/world/bake.ts",
+    "icons": "node tools/dev/icons.mjs",
     "predev": "npm run world",
     "prebuild": "npm run world",
     "test:related": "node tools/dev/test.mjs --related",

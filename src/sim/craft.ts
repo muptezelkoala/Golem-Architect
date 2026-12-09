@@ -1,5 +1,5 @@
 import { RECIPES_BY_LIMB, type RecipeDef } from './data';
-import { addToInventory, type Materials } from './inventory';
+import { addToInventory, slotsUsed, type Materials } from './inventory';
 import { LOOT } from './data';
 
 /**
@@ -20,16 +20,19 @@ export function missingFor(mats: Readonly<Materials>, recipe: RecipeDef): Record
   return out;
 }
 
-export function canCraft(mats: Readonly<Materials>, inv: readonly string[], limbId: string, capacity = LOOT.inventoryCapacity): CraftCheck {
+export function canCraft(mats: Readonly<Materials>, inv: readonly string[], limbId: string, capacity = LOOT.inventorySlots): CraftCheck {
   const r = RECIPES_BY_LIMB.get(limbId);
   if (!r) return 'unknown';
   if (Object.keys(missingFor(mats, r)).length) return 'materials';
-  if (inv.length >= capacity) return 'inventoryFull';
+  // The cost may empty a material type (frees its place); the new limb takes one.
+  let freed = 0;
+  for (const [id, n] of Object.entries(r.cost)) if ((mats[id] ?? 0) <= n) freed++;
+  if (slotsUsed(inv, mats) - freed + 1 > capacity) return 'inventoryFull';
   return 'ok';
 }
 
 /** Craft `limbId`: on 'ok' the cost is taken from `mats` and the limb is added to `inv` (both mutated). */
-export function craft(mats: Materials, inv: string[], limbId: string, capacity = LOOT.inventoryCapacity): CraftCheck {
+export function craft(mats: Materials, inv: string[], limbId: string, capacity = LOOT.inventorySlots): CraftCheck {
   const c = canCraft(mats, inv, limbId, capacity);
   if (c !== 'ok') return c;
   for (const [id, n] of Object.entries(RECIPES_BY_LIMB.get(limbId)!.cost)) {
@@ -37,6 +40,6 @@ export function craft(mats: Materials, inv: string[], limbId: string, capacity =
     if (left > 0) mats[id] = left;
     else delete mats[id];
   }
-  addToInventory(inv, limbId, capacity);
+  addToInventory(inv, limbId, mats, capacity);
   return 'ok';
 }

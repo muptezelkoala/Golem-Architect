@@ -1,7 +1,7 @@
 import { ECONOMY, GOLD_ID, LOOT, MATERIALS_BY_ID, NPCS_BY_ID, SKILLS, SKILLS_BY_ID, type NpcOpen } from './data';
 import { TICK_RATE } from './constants';
 import type { Entity } from './entity';
-import { addMaterial } from './inventory';
+import { addMaterial, canTakeMaterial } from './inventory';
 import { skillCooldownTicks } from './golemStats';
 import { addGold, spawnPickup } from './systems/loot';
 export { addGold };
@@ -91,9 +91,9 @@ export function trade(world: World, e: Entity, npc: string, mat: string, count: 
     const cost = buyPrice(mat) * n;
     if ((shop.stock[mat] ?? 0) < n) return 'stock';
     if ((e.gold ?? 0) < cost) return 'gold';
-    if ((mats[mat] ?? 0) + n > def.stack) return 'full';
+    if (!canTakeMaterial(e.inventory ?? [], mats, mat)) return 'full';
     e.gold = (e.gold ?? 0) - cost;
-    addMaterial(mats, mat, n);
+    addMaterial(mats, mat, n, e.inventory ?? []);
     shop.stock[mat] -= n;
     world.events.push({ type: 'trade', id: e.id, npc, material: mat, count: n, buy, gold: -cost });
     return 'ok';

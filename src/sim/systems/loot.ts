@@ -1,7 +1,7 @@
 import { ECONOMY, GOLD_ID, LOOT, MATERIALS_BY_ID, TERRAIN } from '../data';
 import type { Entity } from '../entity';
 import { quantize } from '../math';
-import { addMaterial } from '../inventory';
+import { addMaterial, canTakeMaterial } from '../inventory';
 import type { World } from '../World';
 
 /** A stack of material lying on the ground until a golem walks over it. Part of snapshots. */
@@ -72,15 +72,14 @@ export function addGold(e: Entity, n: number): number {
   return add;
 }
 
-/** How much more of `id` (material or gold) golem `e` can carry. */
+/** How much more of `id` (material or gold) golem `e` can carry: gold up to its cap, a material without limit once its type has a place. */
 function roomFor(e: Entity, id: string): number {
   if (id === GOLD_ID) return ECONOMY.goldCap - (e.gold ?? 0);
-  const def = MATERIALS_BY_ID.get(id);
-  return def ? def.stack - (e.materials?.[id] ?? 0) : 0;
+  return canTakeMaterial(e.inventory ?? [], e.materials ?? {}, id) ? Number.MAX_SAFE_INTEGER : 0;
 }
 
 /** A golem takes `n` of a ground stack (material or gold); returns the amount that fit. */
-const collect = (e: Entity, id: string, n: number): number => (id === GOLD_ID ? addGold(e, n) : addMaterial((e.materials ??= {}), id, n));
+const collect = (e: Entity, id: string, n: number): number => (id === GOLD_ID ? addGold(e, n) : addMaterial((e.materials ??= {}), id, n, e.inventory ?? []));
 
 function evictOldest(world: World): void {
   const p = world.pickups.shift();

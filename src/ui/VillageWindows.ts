@@ -13,7 +13,8 @@ export interface TradeRow {
   name: string;
   color: string;
   have: number;
-  stack: number;
+  /** Aşama 20: a place is free for this material (type already carried or a free inventory place). */
+  canTake: boolean;
   stock: number;
   buy: number;
   sell: number;
@@ -109,12 +110,12 @@ export class VillageWindows {
     if (!d) return;
     const rows = d.rows
       .map((r) => {
-        const max = this.buy ? Math.min(r.stock, r.stack - r.have, r.buy > 0 ? Math.floor(d.gold / r.buy) : 0) : r.have;
+        const max = this.buy ? Math.min(r.stock, r.canTake ? Number.MAX_SAFE_INTEGER : 0, r.buy > 0 ? Math.floor(d.gold / r.buy) : 0) : r.have;
         let q = Math.max(1, Math.min(this.qty.get(r.id) ?? 1, Math.max(1, max)));
         this.qty.set(r.id, q);
         const price = (this.buy ? r.buy : r.sell) * q;
         const can = max >= 1;
-        return `<div class="trade-row"><span class="mat-chip"><span class="mat-ic" style="color:${r.color}">${MATERIAL_GLYPHS[r.id] ?? ''}</span>${esc(r.name)}<small>${r.have}/${r.stack}</small></span>
+        return `<div class="trade-row"><span class="mat-chip"><span class="mat-ic" style="color:${r.color}">${MATERIAL_GLYPHS[r.id] ?? ''}</span>${esc(r.name)}<small>×${r.have}</small></span>
           <span class="tr-info">${this.buy ? `${r.buy} Altın · stok ${r.stock}` : `${r.sell} Altın`}</span>
           <span class="qty"><button class="qbtn" data-m="${r.id}" data-d="-1">−</button><b>${q}</b><button class="qbtn" data-m="${r.id}" data-d="1">+</button></span>
           <button class="big tr-go" data-m="${r.id}"${can ? '' : ' disabled'}>${this.buy ? 'Al' : 'Sat'} · ${price}</button></div>`;

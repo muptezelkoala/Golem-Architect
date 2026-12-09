@@ -1,6 +1,6 @@
 # Godot taşıma şartnamesi (R19; TypeScript sürümü Aşama 19'da dondu (18: son özellik, 19: arayüz + kayıt düzeltmeleri))
 
-Amaç: sim çekirdeğini ve veriyi aynen taşımak; eşitlik `docs/golden/*.json` ile doğrulanır (Aşama 25).
+Amaç: sim çekirdeğini ve veriyi aynen taşımak; eşitlik `docs/golden/*.json` ile doğrulanır (Aşama 26).
 Kaynak yapısı için `docs/CODEMAP.md`, kurallar için `CLAUDE.md`. Godot'ta GDScript/C# serbest; **sim sabit 30 Hz**, render ayrı.
 
 ## 1. Sistem listesi (sim)
@@ -40,7 +40,7 @@ Taşımada her dosya aynı denetimleri Godot'ta yeniden yazmalı; sayısal bekle
 | `skills.json` | Sv 1/5/10/15/20/25 için saldırı hasarı ve skill ham hasarı (rank 1–3), bekleme/alan/süre |
 | `economy.json` | satış/alış fiyatları, `economy.json` içeriği, rank maliyetleri |
 | `enemies.json` | enemyBalance sonrası can/hasar/zırh/hız/XP ve Sv 1 temel saldırı ortalama vuruş sayısı |
-Eşitlik ölçütü (Aşama 25): tablolar birebir; bot koşusu aynı seed ile aynı tick/konum (RNG ve sıra aynıysa), değilse süre ±%5, sayılar ±1 öldürme.
+Eşitlik ölçütü (Aşama 26): tablolar birebir; bot koşusu aynı seed ile aynı tick/konum (RNG ve sıra aynıysa), değilse süre ±%5, sayılar ±1 öldürme.
 Okuma engeli: `docs/golden/**` (CLAUDE.md); gerekirse `jq` ile özetle.
 
 ## 6. Davranış sözleşmesi (kısa)

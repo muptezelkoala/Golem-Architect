@@ -32,7 +32,7 @@
 ## Gerçek tarayıcı UI testi (Aşama 19)
 `npm run test:ui` (`tools/dev/uitest.mjs`): dev sunucusunu açar, headless Chromium (playwright-core, SwiftShader) ile 16:10 / 20:9 / 16:9'da oyunu başlatır;
 her pencerede hesaplanmış arka plan alfası = 1, tam ekran, noktasal sızıntı yok, HUD gizli, sekme şeridi ayrı satır, yazı boyutu/kontrast, Çanta ızgarası + önizleme
-canvas'ı + sürükleme, ana menü dokunmatik sürükleme, kayıt süresi. Yalnız sayı; sonuç `logs/ui-test.json`. `npm run check`'e dahil değil (yavaş).
+canvas'ı + sürükleme, ana menü dokunmatik sürükleme, kayıt süresi. Aşama 20: HUD çubuk hizası/boyutu, rozet ve etkileşim düğmesi çakışması, sekme etiketi taşması (3 en-boy, %80/100/120), Çanta metin listesi, golem flaş sıfırlama, kayıt tetikleyicileri. Yalnız sayı; sonuç `logs/ui-test.json`. `npm run check`'e dahil değil (yavaş).
 Kurulum (tek sefer, tablette kök yok): `npx playwright-core install chromium-headless-shell`; eksik sistem kütüphanelerini `apt-get download` ile indirip
 `dpkg-deb -x` ile bir klasöre aç, `LD_LIBRARY_PATH` ver (libglib, libnss3, libnspr4, libatk, libdbus, libXcomposite/Damage/Fixes/Randr/Render/Xi/XRes, libgbm, libxkbcommon, libasound, libatspi, libdrm, libatomic).
 Tarayıcı/kütüphane yoksa test "atlandı" der. SwiftShader bazen bağlam veremez: sayfa 4 kez yeniden denenir, her görünüm ayrı tarayıcıdır.

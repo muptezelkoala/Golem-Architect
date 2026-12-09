@@ -18,3 +18,6 @@ colors by `tools/assets/kenney.mjs` + `tools/assets/palette.mjs`.
 
 The optimized files in `public/models/` are produced by `npm run assets`
 (`tools/assets/build.mjs` + `tools/assets/manifest.json`).
+
+## Simgeler (Aşama 20)
+- Alt sekme çubuğu ve pencere şeridi simgeleri: [Phosphor Icons](https://phosphoricons.com) 2.1.1, duotone ağırlığı (`map-trifold`, `backpack`, `scroll`, `book-open`, `lightning`), © 2023 Phosphor Icons, MIT Lisansı. SVG dosyaları `src/assets/icons/phosphor/`, lisans metni `docs/LICENSE-phosphor-icons.txt`. Ayarlar → "Hakkında / Atıflar" satırında anılır.

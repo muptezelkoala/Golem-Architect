@@ -75,5 +75,5 @@ export function itemDetail(it: InvItem, sourcesOf: (material: string) => string[
     return { name: l.name, rarity: l.rarity, rarityName: `${RARITY_NAMES[l.rarity]} · ${SLOT_NAMES[l.slot]} · Sv ${l.level}`, lines, action: it.worn ? 'unequip' : 'equip', sources: [] };
   }
   const m = MATERIALS_BY_ID.get(it.id)!;
-  return { name: m.name, rarity: 'common', rarityName: `Malzeme · ${it.count} / ${m.stack}`, lines: [], action: null, sources: sourcesOf(it.id) };
+  return { name: m.name, rarity: 'common', rarityName: `Malzeme · ×${it.count}`, lines: [], action: null, sources: sourcesOf(it.id) };
 }

@@ -1,6 +1,6 @@
 import type { QuestView } from '../sim/quests';
 import { computeStats, DEFAULT_LOADOUT, levelBonus, LIMBS_BY_ID, LOOT, SLOTS, type Loadout, type SlotId } from '../sim/data';
-import { equipFromInventory, previewEquip, type Materials } from '../sim/inventory';
+import { equipFromInventory, hasFreeSlot, previewEquip, slotsUsed, type Materials } from '../sim/inventory';
 import { applyUiScale, clampUiScale, type Quality, type Settings } from '../settings/Settings';
 import { CraftPanel } from './CraftPanel';
 import { MapView, type MapState } from './MapView';
@@ -136,15 +136,15 @@ export class Menus {
             <div class="seg golem-tabs"${DEV_CRAFT ? '' : ' hidden'}><button data-tab="golem" class="on">Çanta</button><button data-tab="craft">Atölye</button></div>
             <div class="tab-golem inv-win">
               <div class="inv-left">
-                <div class="inv-stage"></div>
-                <div class="slots inv-slots"></div>
+                <div class="inv-stagebox">
+                  <div class="inv-stage"></div>
+                  <div class="slots inv-slots"></div>
+                </div>
                 <div class="stat-sheet"></div>
               </div>
-              <div class="inv-right">
-                <div class="inv-grid"></div>
-                <div class="inv-detail" hidden></div>
-                <div class="inv-gold"></div>
-              </div>
+              <div class="inv-right"><div class="inv-list"></div></div>
+              <div class="inv-detail"></div>
+              <div class="inv-gold"></div>
             </div>
             <div class="tab-craft" hidden></div>
           </div>
@@ -216,6 +216,8 @@ export class Menus {
             <label class="row"><input type="checkbox" id="chk-dynres"> Dinamik çözünürlük (FPS düşünce çözünürlüğü azaltır)</label>
             <button class="big alt" data-act="intro-replay">Girişi yeniden izle</button>
             <button class="big alt" data-act="screen-info">Ekran bilgisi</button>
+            <h3>Hakkında / Atıflar</h3>
+            <p class="sub small credits-line">Sekme ve pencere şeridi simgeleri: <b>Phosphor Icons</b> (duotone), © 2023 Phosphor Icons, MIT Lisansı (lisans metni: docs/LICENSE-phosphor-icons.txt). 3B modeller: Kenney ve KayKit (CC0). Ayrıntı: CREDITS.md.</p>
             <h3>Benchmark (60 sn)</h3>
             <div class="seg" id="bench-reps">
               <button data-v="1">1 koşu</button><button data-v="3">3 koşu</button><button data-v="5">5 koşu</button>
@@ -502,7 +504,7 @@ export class Menus {
     const list = this.root.querySelector<HTMLElement>('.slot-list')!;
     const save = this.slotMode === 'save';
     this.root.querySelector('.slots-title')!.textContent = save ? 'Kaydet' : 'Yükle';
-    this.root.querySelector('.slots-sub')!.textContent = save ? 'Bir yuva seç: üzerine yazılır. Otomatik kayıt yalnız oyunun kendisi tarafından yazılır.' : 'Bir yuvaya dokun: oyun o kayıttan başlar.';
+    this.root.querySelector('.slots-sub')!.textContent = save ? 'Bir yuva seç: yalnız o yuva yazılır. Otomatik yuva köye girişte ve uygulama arka plana geçince güncellenir.' : 'Bir yuvaya dokun: oyun o kayıttan başlar.';
     const entries = api.slots().filter((e) => !(save && e.id === 'auto'));
     list.innerHTML = entries
       .map((e) => {
@@ -692,6 +694,7 @@ export class Menus {
 
   /** Inventory selection (Aşama 18): category and the selected grid item ("kind:id:worn"). */
   private invKey = '';
+  private invScroll = 0;
   /** Last open cost (ms) of the inventory window (render + icon batch), for the report. */
   lastOpenMs = 0;
   /** Golem preview of the inventory window (own canvas, alive only while the window is open). */
@@ -710,7 +713,7 @@ export class Menus {
     this.root.querySelector('[data-screen="golem"]')!.classList.toggle('in-run', run);
     const level = this.cb.golemLevel();
     const wornSet = new Set(SLOTS.map((sl) => this.loadout[sl]));
-    warmLimbIcons([...inv, ...wornSet], this.cb.glRenderer());
+    warmLimbIcons([...wornSet], this.cb.glRenderer()); // Aşama 20: the list has no icons, only the 6 worn slots
     const iconOf = (id: string, slot: SlotId) => {
       const url = limbIcon(id);
       return url ? `<img src="${url}" alt="">` : SLOT_ICONS[slot];
@@ -724,28 +727,29 @@ export class Menus {
       return `<button class="inv-cell rarity-${l?.rarity ?? 'common'}${this.invKey === key ? ' sel' : ''}" data-key="${key}" data-slot="${slot}" aria-label="${SLOT_NAMES[slot]}"><span class="ic">${l ? iconOf(l.id, slot) : ''}</span><span class="nm">${SLOT_SHORT[slot]}</span></button>`;
     }).join('');
 
-    // Grid of the category.
+    // Text list (Aşama 20): limbs first (rarity order), then materials; "Ad ...... ×adet".
     const items = gridItems(inv, this.materials);
-    const grid = g.querySelector('.inv-grid')!;
-    grid.innerHTML = items.length
+    const list = g.querySelector('.inv-list')!;
+    list.innerHTML = items.length
       ? items
           .map((it) => {
             const key = `${it.kind}:${it.id}:${it.worn ? 1 : 0}`;
-            const slot = LIMBS_BY_ID.get(it.id)?.slot ?? 'head';
-            const icon = it.kind === 'limb' ? iconOf(it.id, slot) : MATERIAL_GLYPHS[it.id] ?? '';
-            const color = it.kind === 'material' ? ` style="color:${MATERIALS_BY_ID.get(it.id)?.color ?? '#fff'}"` : '';
-            return `<button class="inv-cell rarity-${it.rarity}${it.kind === 'material' && it.count === 0 ? ' none' : ''}${this.invKey === key ? ' sel' : ''}" data-key="${key}" data-id="${it.id}" data-kind="${it.kind}"${color} aria-label="${it.name}"><span class="ic">${icon}</span><span class="nm">${it.name}</span>${it.count > 1 || it.kind === 'material' ? `<b class="badge">${it.count}</b>` : ''}</button>`;
+            const rar = it.kind === 'limb' ? ` rarity-${it.rarity}` : '';
+            return `<button class="inv-row${rar}${this.invKey === key ? ' sel' : ''}" data-key="${key}" data-id="${it.id}" data-kind="${it.kind}"><span class="nm">${it.name}</span><span class="dots"></span><span class="ct">×${it.count}</span></button>`;
           })
           .join('')
-      : '<p class="sub small inv-empty">Çanta boş. Düşmanlardan uzuv ve malzeme düşer; Demirci uzuv üretir.</p>';
+      : '<p class="sub small inv-empty">Çanta boş. Düşmanlardan malzeme düşer; Demirci uzuv üretir.</p>';
     const pick = (b: HTMLElement) => {
       this.invKey = this.invKey === b.dataset.key ? '' : b.dataset.key!;
       this.renderSlots();
     };
-    grid.querySelectorAll<HTMLButtonElement>('[data-key]').forEach((b) => b.addEventListener('click', () => pick(b)));
+    const keepScroll = this.invScroll;
+    list.querySelectorAll<HTMLButtonElement>('[data-key]').forEach((b) => b.addEventListener('click', () => pick(b)));
     wrap.querySelectorAll<HTMLButtonElement>('[data-key]').forEach((b) => b.addEventListener('click', () => pick(b)));
+    (list.parentElement as HTMLElement).scrollTop = keepScroll;
+    (list.parentElement as HTMLElement).onscroll = (e) => (this.invScroll = (e.currentTarget as HTMLElement).scrollTop);
 
-    // Detail card of the selected item.
+    // Fixed detail strip of the selected item (text wraps, nothing overflows).
     const [kind, id, worn] = this.invKey ? this.invKey.split(':') : ['', '', ''];
     const sel: InvItem | undefined =
       kind === 'limb'
@@ -754,24 +758,15 @@ export class Menus {
           ? materialItems(this.materials).find((x) => x.id === id)
           : undefined;
     const pv = g.querySelector<HTMLElement>('.inv-detail')!;
-    pv.hidden = !sel;
     const preview = sel && sel.kind === 'limb' && !sel.worn ? previewEquip(this.loadout, sel.id, level) : null;
     if (sel) {
       const d = itemDetail(sel, (m) => observedSources(this.cb.codexData(), m));
-      const diffs = preview
-        ? Object.entries(preview.diff)
-            .map(([k, v]) => {
-              const [name, fmt] = STAT_LABELS[k];
-              const better = k === 'dodgeCooldown' ? v < 0 : v > 0;
-              const txt = k === 'critChance' ? `%${Math.round(Math.abs(v) * 100)}` : fmt(Math.abs(v)).replace(/^%/, '');
-              return `<span class="${better ? 'up' : 'down'}">${name} ${v > 0 ? '+' : '−'}${txt}</span>`;
-            })
-            .join('')
-        : '';
-      const canUnequip = d.action === 'unequip' && sel.id !== DEFAULT_LOADOUT[LIMBS_BY_ID.get(sel.id)!.slot] && inv.length < LOOT.inventoryCapacity;
-      pv.innerHTML = `<div class="dt-head rarity-${d.rarity}"><b>${d.name}</b><small>${d.rarityName}</small></div>
-        <div class="pv-diff">${(diffs || d.lines.map((l) => `<span>${l}</span>`).join('')) || '<span>Stat yok</span>'}</div>
-        ${d.sources.length ? `<p class="sub small">Gözlenen kaynak: ${d.sources.join(', ')}</p>` : sel.kind === 'material' ? '<p class="sub small">Kaynağı henüz gözlemlemedin.</p>' : ''}
+      const canUnequip = d.action === 'unequip' && sel.id !== DEFAULT_LOADOUT[LIMBS_BY_ID.get(sel.id)!.slot] && hasFreeSlot(inv, this.materials);
+      const body =
+        sel.kind === 'limb'
+          ? `<div class="pv-diff">${d.lines.map((l) => `<span>${l}</span>`).join('')}</div>`
+          : `<p class="dt-src">${d.sources.length ? `Kaynak: ${d.sources.join(', ')}` : 'Kaynak: henüz gözlemlenmedi'}</p>`;
+      pv.innerHTML = `<div class="dt-head rarity-${d.rarity}"><b>${d.name}</b><small>${d.rarityName}</small></div>${body}
         ${run && d.action ? '<p class="sub small">Takmak/çıkarmak için: Ana Menü → Çanta.</p>' : d.action === 'equip' ? '<button class="big" data-act-equip>Tak</button>' : canUnequip ? '<button class="big alt" data-act-unequip>Çıkar</button>' : ''}`;
       pv.querySelector<HTMLButtonElement>('[data-act-equip]')?.addEventListener('click', () => {
         const slot = equipFromInventory(this.loadout, inv, sel.index);
@@ -788,11 +783,12 @@ export class Menus {
         this.preview.setLimb(slot, this.loadout[slot]);
         this.renderSlots();
       });
-    } else pv.innerHTML = '';
+    } else pv.innerHTML = '<p class="sub small">Bir öğeye dokun: ayrıntısı burada görünür.</p>';
 
-    // Gold at the bottom.
+    // Bottom line: places used and gold.
     const gold = this.cb.gold?.() ?? 0;
-    g.querySelector('.inv-gold')!.innerHTML = `<span class="gold-line-inv">${MATERIAL_GLYPHS.gold}<b>${gold.toLocaleString('tr-TR')}</b> Altın</span><small>Uzuv ${inv.length} / ${LOOT.inventoryCapacity}</small>`;
+    const used = slotsUsed(inv, this.materials);
+    g.querySelector('.inv-gold')!.innerHTML = `<span class="inv-slots-line${used >= LOOT.inventorySlots ? ' full' : ''}">Yer <b>${used}</b>/${LOOT.inventorySlots}</span><span class="gold-line-inv">${MATERIAL_GLYPHS.gold}<b>${gold.toLocaleString('tr-TR')}</b> Altın</span>`;
 
     // Summary stats (limbs + level bonus; with a limb selected: current -> new).
     const s = computeStats(this.loadout, level);

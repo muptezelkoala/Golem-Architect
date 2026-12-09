@@ -1,6 +1,5 @@
 import { MARKER } from '../sim/data';
 import { ICONS } from './icons';
-import { goldText } from './VillageWindows';
 import { TABS, tabIcon, type Rect, type TabId } from './tabBar';
 
 /** In-run HUD: stylized HP bar, banners, stats. */
@@ -37,13 +36,11 @@ export class Hud {
            <div class="hp-bar"><div class="hp-trail"></div><div class="hp-fill"></div><div class="hp-shine"></div><span class="hp-text"></span></div>
          </div>
          <div id="xp"><span class="lvl"><small>Sv</small><b>1</b></span><div class="xp-bar"><div class="xp-fill"></div><span class="xp-text"></span></div></div>
-         <div id="gold"><i></i><span>0</span></div>
          <div id="quest" hidden></div>
          <div id="stats"></div>
          </div>
          <div id="toast"></div>
          <div id="npc-mark" hidden></div>
-         <div class="node-mark" hidden></div><div class="node-mark" hidden></div><div class="node-mark" hidden></div>
          <div id="banner"></div>
          <button id="btn-interact" hidden></button>
          <div id="stress" class="hidden"></div>
@@ -155,21 +152,7 @@ export class Hud {
     this.toastT = 1.4;
   }
 
-  private nodeMarks: HTMLElement[] | null = null;
   private gatherShown = -1;
-
-  /**
-   * Gathering node marks (R5): up to three small DOM badges over the nearest ready nodes
-   * (screen px). `n` = how many of `pts` are used; the rest are hidden.
-   */
-  setNodeMarks(pts: readonly { x: number; y: number }[], n: number): void {
-    const els = (this.nodeMarks ??= [...this.root.querySelectorAll<HTMLElement>('.node-mark')]);
-    for (let i = 0; i < els.length; i++) {
-      const on = i < n;
-      if (els[i].hidden === on) els[i].hidden = !on;
-      if (on) els[i].style.transform = `translate(${pts[i].x.toFixed(0)}px, ${pts[i].y.toFixed(0)}px) translate(-50%, -100%)`;
-    }
-  }
 
   /** Gather progress ring on the prompt (0..1), null = not gathering. */
   setGather(progress: number | null): void {
@@ -232,14 +215,6 @@ export class Hud {
     this.hpTrail.style.transform = `scaleX(${this.trail})`;
     this.hpText.textContent = `${Math.ceil(hp)} / ${max}`;
     this.root.querySelector('#hp')!.classList.toggle('low', k < 0.3);
-  }
-
-  private goldShown = -1;
-  /** Aşama 17: carried gold, small line under the XP bar. DOM touched only on change. */
-  setGold(n: number): void {
-    if (n === this.goldShown) return;
-    this.goldShown = n;
-    this.root.querySelector<HTMLElement>('#gold span')!.textContent = goldText(n);
   }
 
   /** Level badge + XP bar (`need` = Infinity at the max level). Cheap when unchanged. */

@@ -2,6 +2,11 @@
  * Inline SVG icons (no image files, crisp at any DPI, recolor via CSS).
  * Stroke/fill use currentColor.
  */
+import { PHOSPHOR } from './phosphorIcons';
+
+/** Phosphor duotone (MIT, docs/LICENSE-phosphor-icons.txt): filled shapes with a 20 % second tone, recolored via currentColor. */
+const ph = (raw: string) => raw.replace('<svg ', '<svg class="ph" ').trim();
+
 const svg = (body: string) =>
   `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
 
@@ -60,11 +65,11 @@ export const ICONS = {
      <path d="M12 22 l4 -4 4 4 4 -4 4 4 4 -4 4 4" opacity=".7"/>`,
   ),
   lock: svg(`<rect x="13" y="22" width="22" height="16" rx="3"/><path d="M17 22 v-5 a7 7 0 0 1 14 0 v5"/>`),
-  tabMap: svg(`<path d="M6 11 l12 -4 12 4 12 -4 v30 l-12 4 -12 -4 -12 4 z"/><path d="M18 7 v30 M30 11 v30"/>`),
-  tabBag: svg(`<path d="M15 19 a9 9 0 0 1 18 0"/><path d="M12 19 h24 a2 2 0 0 1 2 2 v17 a3 3 0 0 1 -3 3 h-22 a3 3 0 0 1 -3 -3 v-17 a2 2 0 0 1 2 -2 z"/><path d="M18 31 h12 v8 h-12 z M20 8 v-2 h8 v2"/>`),
-  tabQuest: svg(`<circle cx="24" cy="24" r="17"/><path d="M24 14 v13"/><path d="M24 33.5 v.5" stroke-width="4.5"/>`),
-  tabCodex: svg(`<path d="M10 22 a14 14 0 0 1 28 0 v5 a4 4 0 0 1 -4 4 v7 h-20 v-7 a4 4 0 0 1 -4 -4 z"/><circle cx="18" cy="24" r="3"/><circle cx="30" cy="24" r="3"/><path d="M20 38 v-5 M24 38 v-5 M28 38 v-5"/>`),
-  tabSkill: svg(`<path d="M28 5 L12 27 h11 l-3 16 17 -23 h-12 z" fill="currentColor" fill-opacity=".2"/>`),
+  tabMap: ph(PHOSPHOR['map-trifold-duotone']),
+  tabBag: ph(PHOSPHOR['backpack-duotone']),
+  tabQuest: ph(PHOSPHOR['scroll-duotone']),
+  tabCodex: ph(PHOSPHOR['book-open-duotone']),
+  tabSkill: ph(PHOSPHOR['lightning-duotone']),
   pause: svg(`<path d="M17 12 v24 M31 12 v24" stroke-width="5"/>`),
   heart: svg(`<path d="M24 40 C10 30 6 22 10 15 a8 8 0 0 1 14 0 a8 8 0 0 1 14 0 c4 7 0 15 -14 25 z" fill="currentColor"/>`),
   skull: svg(`<path d="M12 22 a12 12 0 0 1 24 0 v6 l-4 3 v5 h-16 v-5 l-4 -3 z" fill="currentColor" fill-opacity=".25"/><circle cx="19" cy="24" r="3"/><circle cx="29" cy="24" r="3"/>`),

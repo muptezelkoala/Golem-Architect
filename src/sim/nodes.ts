@@ -13,7 +13,7 @@ import themesJson from '../data/themes.json';
 import { CAMPS, MATERIALS_BY_ID, TERRAIN, VILLAGES, WORLD, type CampDef, type VillageDef } from './data';
 import { TICK_RATE } from './constants';
 import type { Entity } from './entity';
-import { addMaterial } from './inventory';
+import { addMaterial, canTakeMaterial } from './inventory';
 import { Rng } from './rng';
 import type { Terrain } from '../world/terrain';
 import type { World } from './World';
@@ -59,10 +59,6 @@ export interface NodesData {
   range: number;
   discoverRadius: number;
   renderRadius: number;
-  markNearest: number;
-  markRadius: number;
-  /** Aşama 17: a node's mark shows only while the node and its mark are within this NDC share of the frame (render). */
-  markEdge: number;
   clearing: number;
   placement: NodePlacementDef;
 }
@@ -206,10 +202,9 @@ export function startGather(world: World, e: Entity, i: number): void {
   const n = world.nodes[i];
   if (!n || !nodeReady(world, i) || Math.hypot(e.pos.x - n.x, e.pos.z - n.z) > NODES_DATA.range + 0.5) return;
   const mat = nodeMaterial(n.type);
-  const def = MATERIALS_BY_ID.get(mat);
-  if (!def) return;
-  if ((e.materials?.[mat] ?? 0) >= def.stack) {
-    // Same as walking onto a stack while full: "X dolu", nothing starts.
+  if (!MATERIALS_BY_ID.has(mat)) return;
+  if (!canTakeMaterial(e.inventory ?? [], e.materials ?? {}, mat)) {
+    // Same as walking onto a stack while the inventory has no free place: "X dolu", nothing starts.
     world.events.push({ type: 'materialFull', id: e.id, material: mat, x: n.x, z: n.z });
     return;
   }
@@ -251,7 +246,7 @@ export function nodeSystem(world: World): void {
     const def = NODES_DATA.types[n.type];
     const [lo, hi] = def.yield;
     const count = lo + Math.floor(world.nodeRng.next() * (hi - lo + 1));
-    const got = addMaterial((e.materials ??= {}), def.material, count);
+    const got = addMaterial((e.materials ??= {}), def.material, count, e.inventory ?? []);
     world.nodeState[g.node].regrowAt = world.tick + respawnTicks(n.type);
     delete e.gather;
     world.events.push({ type: 'gather', id: e.id, node: g.node, what: 'done', material: def.material, count: got, x: n.x, z: n.z, nodeType: n.type });

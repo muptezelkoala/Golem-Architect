@@ -1,5 +1,5 @@
 {
-  "_doc": "Kayıt yuvaları (Aşama 19). autoSaveSec: otomatik kayıt aralığı (sn, savaşta da çalışır; kayıt ~ms sürer, Game ölçer). manualSlots: elle kayıt yuvası sayısı. Otomatik kayıt olaylarda da yazılır (görev, köy durumu, ticaret/üretim/rütbe, seviye) ve uygulama arka plana geçince.",
-  "autoSaveSec": 60,
-  "manualSlots": 3
+  "_doc": "Kayıt yuvaları (Aşama 19, 20). manualSlots: elle kayıt yuvası sayısı (elle kayıt yalnız seçilen yuvayı yazar). Otomatik kayıt: tek sabit yuva ('auto'), kendi üzerine yazar; tetikleyiciler: köye giriş (köy sınırına girişte; villageCooldownSec oyun saniyesi içinde tekrar yazmaz) ve uygulamanın arka plana geçmesi. 60 sn ve olay (görev, ticaret, üretim, seviye ...) tetikleyicileri Aşama 20'de kalktı.",
+  "manualSlots": 5,
+  "villageCooldownSec": 120
 }

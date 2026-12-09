@@ -1,9 +1,7 @@
-// Autosave triggers (Aşama 19), pure so tests can check them without the game.
+// Autosave trigger (Aşama 20), pure so tests can check it without the game.
+// ONE fixed auto slot, overwritten. Triggers: entering a village and the app going to the background (Game.saveNow).
+// The 60 s timer and the event triggers (quest, trade, craft ...) are gone.
 import { SAVE_CFG } from './slots';
 
-/** Sim events that request a save: quest progress/completion, village state / repair stage, trade, craft, rank-up, level-up. */
-export const AUTOSAVE_EVENTS: ReadonlySet<string> = new Set(['quest', 'villageState', 'villageStage', 'trade', 'rankUp', 'crafted', 'levelUp']);
-/** Periodic autosave: every `autoSaveSec` (saves.json) of play, in sim ticks. */
-export const autosaveTicks = (tickRate: number): number => Math.max(1, Math.round(SAVE_CFG.autoSaveSec * tickRate));
-/** `true` when `ticksSinceSave` reached the interval. */
-export const autosaveDue = (ticksSinceSave: number, tickRate: number): boolean => ticksSinceSave >= autosaveTicks(tickRate);
+/** A village-entry autosave is due when none was written yet or the cooldown (saves.json villageCooldownSec, play seconds) passed. */
+export const villageSaveDue = (lastAtSec: number, nowSec: number, cooldownSec = SAVE_CFG.villageCooldownSec): boolean => nowSec - lastAtSec >= cooldownSec;

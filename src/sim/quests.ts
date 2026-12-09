@@ -135,7 +135,7 @@ function completeQuest(world: World, p: Entity, def: QuestDef): void {
   if (r.gold) addGold(p, r.gold);
   // Aşama 16: a repeatable quest cools down, then leaves the log (can be taken again).
   if (def.repeatable) (log.cd ??= {})[def.id] = Math.max(1, Math.round((def.cooldownSec ?? 0) * TICK_RATE));
-  if (r.materials) for (const [id, n] of Object.entries(r.materials)) addMaterial((p.materials ??= {}), id, n);
+  if (r.materials) for (const [id, n] of Object.entries(r.materials)) addMaterial((p.materials ??= {}), id, n, p.inventory ?? []);
   if (r.village?.action === 'repair') startRepair(world, r.village.id);
 }
 

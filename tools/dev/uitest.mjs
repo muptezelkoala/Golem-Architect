@@ -3,7 +3,7 @@
 //   on bare systems, the browser's shared libraries on LD_LIBRARY_PATH. Without a browser it prints "atlandı" and exits 0.
 // Checks per viewport (16:10, 20:9, 16:9): every window is opaque (alpha 1, no gradient), covers the viewport, nothing of the
 // world / HUD is hit inside it, the HUD is hidden, the tab strip is on its own row, fonts / contrast within limits, the inventory
-// grid order and preview canvas, the main menu touch drag turns the golem, save cost.
+// text-list order and preview canvas, HUD bars / badge / interact button, tab labels at 80/100/120 %, golem tint reset, save triggers, the main menu touch drag turns the golem, save cost.
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
@@ -94,6 +94,96 @@ for (const [name, [w, h]] of Object.entries(VIEWS)) {
   ok(!hud.rects.some((r) => ov(r, hud.tabbar)), L('sekme çubuğu joystick / skill düğmelerine binmiyor'));
   ok(hud.questLines <= 2, L(`görev izleyici ≤ 2 satır (${hud.questLines})`));
 
+  // --- Aşama 20: HUD bars, badge, gold, interact button
+  const hb = await p.evaluate(() => {
+    const r = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height, r: b.right, b: b.bottom }; };
+    const cs = (s, k) => { const e = document.querySelector(s); return e ? getComputedStyle(e)[k] : ''; };
+    return { hp: r('#hud .hp-bar'), xp: r('#hud .xp-bar'), lvl: r('#hud #xp .lvl'), gold: !!document.querySelector('#hud #gold'), fill: cs('#hud .xp-fill', 'backgroundImage'), xpColor: cs('#hud .xp-text', 'color'), xpFont: cs('#hud .xp-text', 'fontFamily') + cs('#hud .xp-text', 'fontWeight'), hpFont: cs('#hud .hp-text', 'fontFamily') + cs('#hud .hp-text', 'fontWeight'), hpColor: cs('#hud .hp-text', 'color') };
+  });
+  ok(Math.abs(hb.hp.w - hb.xp.w) < 0.6 && Math.abs(hb.hp.h - hb.xp.h) < 0.6, L(`XP çubuğu = can çubuğu boyutu (${hb.xp.w.toFixed(0)}×${hb.xp.h.toFixed(0)} / ${hb.hp.w.toFixed(0)}×${hb.hp.h.toFixed(0)})`));
+  ok(Math.abs(hb.xp.x - hb.hp.x) < 0.6 && hb.xp.y - hb.hp.b >= -3.5 && hb.xp.y - hb.hp.b <= 1, L(`XP çubuğu can çubuğunun hemen altında, bitişik (aralık ${(hb.xp.y - hb.hp.b).toFixed(1)} px, hizalı)`));
+  ok(hb.lvl.r <= hb.xp.x + 0.5 && hb.lvl.r <= hb.hp.x + 0.5 && hb.lvl.w <= 26, L(`seviye rozeti çubuklara binmiyor (sağ ${hb.lvl.r.toFixed(0)} ≤ çubuk sol ${hb.xp.x.toFixed(0)}), ${hb.lvl.w.toFixed(0)} px`));
+  ok(!hb.gold, L('altın HUD\'da yok'));
+  const rgbOf = (c) => (c.match(/[\d.]+/g) ?? []).map(Number);
+  const fillRgb = rgbOf(hb.fill).slice(3, 6); // middle stop of the gradient
+  ok(fillRgb.length === 3 && fillRgb[0] > 200 && fillRgb[1] > 90 && fillRgb[1] < 170 && fillRgb[2] < 60, L(`XP dolgusu turuncu (${hb.fill.slice(0, 40)}…)`));
+  ok(rgbOf(hb.xpColor).slice(0, 3).join() === '255,255,255' && hb.xpFont === hb.hpFont && hb.xpColor === hb.hpColor, L('XP yazısı beyaz, can çubuğu yazısıyla aynı stil'));
+
+  const clash = await p.evaluate(() => {
+    const g = window.golem.game;
+    g.hud.setInteract('Konuş');
+    const r = (e) => { const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; };
+    const it = r(document.querySelector('#btn-interact'));
+    const others = [...document.querySelectorAll('#hud .act, #hud .joy-base, #tabbar, #btn-pause, #hud-tl')].filter((e) => e.getClientRects().length).map((e) => ({ n: e.id || e.className, ...r(e) }));
+    const ov = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    const hit = others.filter((o) => ov(it, o)).map((o) => o.n);
+    g.hud.setInteract(null);
+    return { it, hit };
+  });
+  ok(clash.hit.length === 0 && clash.it.h <= 48, L(`etkileşim düğmesi küçük (${clash.it.w.toFixed(0)}×${clash.it.h.toFixed(0)}) ve sekme çubuğu / joystick / skill / rozetle çakışmıyor (${clash.hit.join(',') || 'yok'})`));
+
+  // tab labels never cut: 80 % / 100 % / 120 % interface size
+  for (const sc of [0.8, 1, 1.2]) {
+    const lab = await p.evaluate((k) => {
+      document.documentElement.style.setProperty('--ui-scale', String(k));
+      return [...document.querySelectorAll('#tabbar button')].map((b) => {
+        const sp = b.querySelector('span'), br = b.getBoundingClientRect(), sr = sp.getBoundingClientRect(), ic = b.querySelector('svg').getBoundingClientRect();
+        return { t: sp.textContent, w: sr.width, bw: br.width, inside: sr.left >= br.left - 0.5 && sr.right <= br.right + 0.5, over: sp.scrollWidth > sp.clientWidth + 1, fs: parseFloat(getComputedStyle(sp).fontSize), icH: ic.height, bh: br.height, icTop: ic.top - br.top };
+      });
+    }, sc);
+    const yet = lab.find((x) => x.t === 'Yetenekler');
+    ok(lab.every((x) => x.inside && !x.over && x.fs >= 7) && !!yet, L(`sekme etiketleri taşmıyor/kesilmiyor, %${Math.round(sc * 100)} (Yetenekler ${yet.w.toFixed(0)}/${yet.bw.toFixed(0)} px, yazı ${yet.fs.toFixed(1)} px)`));
+    if (sc === 1) ok(lab.every((x) => x.icH >= x.bh * 0.5 && x.icTop <= x.bh * 0.2), L(`ikon düğmenin üst yarısını dolduruyor (${lab[0].icH.toFixed(0)}/${lab[0].bh.toFixed(0)} px)`));
+  }
+  await p.evaluate(() => document.documentElement.style.setProperty('--ui-scale', '1'));
+
+  // pink golem: a hit flash never outlives a paused frame (dt = 0): materials back to default
+  const flash = await p.evaluate(() => {
+    const g = window.golem.game, gm = g.renderer.views.player.golem;
+    gm.flash();
+    g.renderer.render(1, 0, g.playerId); // what a dialog / window frame does
+    const vals = [...gm.mats.values()].map((m) => m.flash.value);
+    return { n: vals.length, max: Math.max(0, ...vals) };
+  });
+  ok(flash.n > 0 && flash.max === 0, L(`diyalog/pencere karesinde golem malzemeleri varsayılan (flaş ${flash.max}, ${flash.n} malzeme)`));
+
+  // saves: manual = chosen slot only, 5 manual slots, village entry -> auto, background -> auto
+  const sv0 = await p.evaluate(() => {
+    const g = window.golem.game;
+    for (const k of Object.keys(localStorage)) if (k.startsWith('golem.save')) localStorage.removeItem(k);
+    const api = g.slotApi();
+    const manual = api.slots().filter((e) => e.id !== 'auto').length;
+    api.saveTo('2');
+    return { manual, keys: Object.keys(localStorage).filter((k) => k.startsWith('golem.save.slot')).sort() };
+  });
+  ok(sv0.manual === 5 && sv0.keys.join() === 'golem.save.slot.2', L(`elle kayıt: 5 yuva, yalnız seçilen yuva yazıldı (${sv0.keys.join(',')})`));
+  const enter = await p.evaluate(async () => {
+    const g = window.golem.game, pl = g.sim.world.get(g.playerId);
+    const n0 = g.saveCount;
+    pl.pos.x = 17; pl.pos.z = -17; // village centre (world.json village)
+    await new Promise((r) => setTimeout(r, 900));
+    const auto1 = localStorage.getItem('golem.save.slot.auto');
+    const n1 = g.saveCount;
+    pl.pos.x = 60; pl.pos.z = 60;
+    await new Promise((r) => setTimeout(r, 600));
+    pl.pos.x = 17; pl.pos.z = -17; // re-entry inside the cooldown
+    await new Promise((r) => setTimeout(r, 900));
+    return { n0, n1, n2: g.saveCount, auto: !!auto1, slot2Only: !!localStorage.getItem('golem.save.slot.2') };
+  });
+  ok(enter.auto && enter.n1 === enter.n0 + 1 && enter.slot2Only, L(`köye giriş otomatik yuvayı yazdı (kayıt ${enter.n0} → ${enter.n1}), elle yuva korundu`));
+  ok(enter.n2 === enter.n1, L(`bekleme süresi içinde yeniden giriş tekrar yazmadı (${enter.n1} → ${enter.n2})`));
+  const bg = await p.evaluate(async () => {
+    const g = window.golem.game, n0 = g.saveCount;
+    Object.defineProperty(document, 'hidden', { get: () => true, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    const n1 = g.saveCount;
+    Object.defineProperty(document, 'hidden', { get: () => false, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    return { n0, n1 };
+  });
+  ok(bg.n1 === bg.n0 + 1, L(`arka plana geçiş otomatik yuvayı yazdı (${bg.n0} → ${bg.n1})`));
+  await p.evaluate(() => { const g = window.golem.game; if (g.mode === 'paused') g.resume?.(); });
+
   // --- windows
   const probe = (kind) => {
     const sc = document.querySelector('#menus .screen.active');
@@ -141,17 +231,28 @@ for (const [name, [w, h]] of Object.entries(VIEWS)) {
     ok(r.leaks === 0, L(`${tab}: ${r.samples} noktada dünya/HUD sızıntısı ${r.leaks}`));
     ok(r.hudHidden, L(`${tab}: HUD (skill, joystick, çubuk) gizli`));
     ok(r.stripShown && r.minTop >= r.stripBottom - 0.5, L(`${tab}: sekme şeridi kendi satırında (şerit alt ${r.stripBottom.toFixed(0)}, içerik üst ${r.minTop.toFixed(0)})`));
+    const wl = await p.evaluate(() => [...document.querySelectorAll('#win-tabs button')].map((b) => { const sp = b.querySelector('span'), br = b.getBoundingClientRect(), sr = sp.getBoundingClientRect(), ic = b.querySelector('svg').getBoundingClientRect(); return { t: sp.textContent, ok: sr.left >= br.left - 0.5 && sr.right <= br.right + 0.5 && sp.scrollWidth <= sp.clientWidth + 1, ic: ic.height, bh: br.height }; }));
+    ok(wl.length === 5 && wl.every((x) => x.ok && x.ic >= 14), L(`${tab}: pencere şeridi etiketleri taşmıyor, aynı ikonlar (simge ${wl[0].ic.toFixed(0)}/${wl[0].bh.toFixed(0)} px)`));
     ok(r.minFont >= 10.5 && r.maxFont <= 28, L(`${tab}: yazı boyutları ${r.minFont.toFixed(1)}–${r.maxFont.toFixed(1)} px`));
     ok(r.worst >= 4.5, L(`${tab}: en düşük kontrast ${r.worst.toFixed(2)} (${r.worstEl})`));
     if (tab === 'inventory') {
       const inv = await p.evaluate(() => {
-        const cells = [...document.querySelectorAll('.inv-grid .inv-cell')].map((c) => ({ kind: c.dataset.kind, name: c.querySelector('.nm')?.textContent ?? '', rarity: [...c.classList].find((k) => k.startsWith('rarity-')) }));
+        const rows = [...document.querySelectorAll('.inv-list .inv-row')].map((c) => ({ kind: c.dataset.kind, name: c.querySelector('.nm')?.textContent ?? '', ct: c.querySelector('.ct')?.textContent ?? '', h: c.getBoundingClientRect().height, dots: !!c.querySelector('.dots'), rarity: [...c.classList].find((k) => k.startsWith('rarity-')) ?? '', color: getComputedStyle(c.querySelector('.nm')).color }));
         const pv = window.golem.game.menus.preview;
-        return { cells, cats: document.querySelectorAll('.inv-cats').length, size: pv.size, open: pv.isOpen, openMs: window.golem.game.menus.lastOpenMs, slots: document.querySelectorAll('.inv-slots .inv-cell').length };
+        const q = (s) => document.querySelector(s)?.getBoundingClientRect();
+        const left = q('.inv-left'), stage = q('.inv-stage'), slots = q('.inv-slots'), stats = q('.stat-sheet'), right = q('.inv-right'), det = q('.inv-detail'), gold = q('.inv-gold');
+        return { rows, cells: document.querySelectorAll('.inv-grid, .inv-cat, .inv-cats').length, size: pv.size, open: pv.isOpen, openMs: window.golem.game.menus.lastOpenMs, slotCount: document.querySelectorAll('.inv-slots .inv-cell').length, stage, left, slots, stats, right, det, gold,
+          scroll: getComputedStyle(document.querySelector('.inv-right')).overflowY, goldText: document.querySelector('.inv-gold').textContent, listIcons: document.querySelectorAll('.inv-list svg, .inv-list img').length };
       });
-      const firstMat = inv.cells.findIndex((c) => c.kind === 'material');
-      ok(inv.cats === 0 && inv.slots === 6, L('envanter: kategori sekmesi yok, 6 slot'));
-      ok(inv.cells.length > 0 && (firstMat < 0 || inv.cells.slice(firstMat).every((c) => c.kind === 'material')) && inv.cells.every((c) => c.name.length > 0), L(`envanter: tek ızgara ${inv.cells.length} hücre, uzuvlar sonra malzemeler, adlar dolu`));
+      const firstMat = inv.rows.findIndex((c) => c.kind === 'material');
+      ok(inv.cells === 0 && inv.slotCount === 6, L('envanter: kategori sekmesi / ızgara yok, 6 uzuv slotu'));
+      ok(inv.rows.length > 0 && inv.listIcons === 0 && inv.rows.every((c) => c.dots && /^×\d+$/.test(c.ct) && c.name.length > 0), L(`envanter: görselsiz metin listesi, "Ad ........ ×adet" (${inv.rows.length} satır)`));
+      ok(firstMat > 0 && inv.rows.slice(firstMat).every((c) => c.kind === 'material') && inv.rows.slice(0, firstMat).every((c) => c.kind === 'limb'), L('envanter listesi: önce uzuvlar, sonra malzemeler'));
+      const limbRow = inv.rows.find((c) => c.kind === 'limb' && c.rarity !== 'rarity-common');
+      ok(inv.rows.every((c) => c.h >= 40) && inv.scroll === 'auto', L(`satır yüksekliği ≥ 40 (en az ${Math.min(...inv.rows.map((c) => c.h)).toFixed(0)}), liste kaydırılabilir`));
+      ok(!limbRow || limbRow.color !== inv.rows.find((c) => c.kind === 'material').color, L('uzuv adı nadirlik rengiyle'));
+      ok(inv.stage.height >= inv.left.height * 0.6 && inv.slots.height < inv.stage.height * 0.4 && inv.stats.left >= inv.stage.right - 1 && inv.stats.width < inv.left.width * 0.35, L(`büyük önizleme (${inv.stage.width.toFixed(0)}×${inv.stage.height.toFixed(0)} / sol ${inv.left.height.toFixed(0)}), slotlar altta küçük, statlar dar sütunda`));
+      ok(/Yer\s*\d+\/100/.test(inv.goldText) && /Altın/.test(inv.goldText), L(`altta "${inv.goldText.replace(/\s+/g, ' ').trim()}"`));
       ok(inv.open && inv.size.w > 20 && inv.size.h > 20, L(`önizleme canvas ${inv.size.w}x${inv.size.h} > 0`));
       const a0 = await p.evaluate(() => window.golem.game.menus.preview.angle);
       const box = await p.evaluate(() => { const b = document.querySelector('.inv-preview-canvas').getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; });
@@ -161,10 +262,18 @@ for (const [name, [w, h]] of Object.entries(VIEWS)) {
       const a1 = await p.evaluate(() => window.golem.game.menus.preview.angle);
       ok(a1 - a0 > 0.8, L(`önizleme sürükleyince döndü (+${(a1 - a0).toFixed(2)} rad)`));
       R.inventoryOpenMs = inv.openMs;
-      // detail strip must not cover the grid
-      await p.evaluate(() => document.querySelector('.inv-grid .inv-cell')?.click());
-      const gap = await p.evaluate(() => { const g = document.querySelector('.inv-grid').getBoundingClientRect(), d = document.querySelector('.inv-detail'); const dr = d.getBoundingClientRect(); return { hidden: d.hidden, gridBottom: g.bottom, detailTop: dr.top }; });
-      ok(!gap.hidden && gap.detailTop >= gap.gridBottom - 0.5, L('detay şeridi ızgaranın altında (üstünü kapatmıyor)'));
+      // detail strip: fixed at the bottom, wraps, never overflows; limb: name, rarity, stats, Tak; material: name, amount, source, no stat row
+      const det = async (kind) => {
+        await p.evaluate((k) => document.querySelector(`.inv-list .inv-row[data-kind="${k}"]`)?.click(), kind);
+        return p.evaluate(() => {
+          const d = document.querySelector('.inv-detail'), b = d.getBoundingClientRect(), list = document.querySelector('.inv-right').getBoundingClientRect();
+          return { text: d.textContent.replace(/\s+/g, ' ').trim(), stats: d.querySelectorAll('.pv-diff span').length, pv: !!d.querySelector('.pv-diff'), btn: !!d.querySelector('button'), over: d.scrollWidth > d.clientWidth + 1, below: b.top >= list.bottom - 0.5, inside: b.bottom <= innerHeight + 0.5 };
+        });
+      };
+      const dl = await det('limb');
+      ok(dl.stats > 0 && (dl.btn || /Takmak\/çıkarmak/.test(dl.text)) && !dl.over && dl.below && dl.inside, L(`uzuv detayı: ${dl.text.slice(0, 70)}…, Tak/Çıkar (oyun içinde yönlendirme) var, taşma yok, liste altında sabit`));
+      const dm = await det('material');
+      ok(!dm.pv && dm.stats === 0 && !/Stat yok/i.test(dm.text) && /×\d+/.test(dm.text) && /Kaynak/.test(dm.text) && !dm.over && dm.below, L(`malzeme detayı: stat satırı yok, "Stat yok" yok, adet + kaynak (${dm.text.slice(0, 60)})`));
     }
     await p.evaluate(() => window.golem.game.menus.show('none'));
     await p.evaluate(() => { window.golem.game.resume?.(); });
