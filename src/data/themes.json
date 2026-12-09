@@ -248,36 +248,6 @@
         }
       },
       {
-        "id": "k_log",
-        "count": 4,
-        "zone": "outer",
-        "scale": [
-          3.06,
-          4.08
-        ],
-        "shadow": 0.8
-      },
-      {
-        "id": "k_log_large",
-        "count": 2,
-        "zone": "outer",
-        "scale": [
-          3.06,
-          3.74
-        ],
-        "shadow": 0.9
-      },
-      {
-        "id": "k_stump_round",
-        "count": 4,
-        "zone": "any",
-        "scale": [
-          3.06,
-          4.08
-        ],
-        "shadow": 0.6
-      },
-      {
         "id": "k_mushroom_redGroup",
         "count": 2,
         "zone": "outer",
@@ -316,101 +286,6 @@
         "scale": [
           3.06,
           4.08
-        ]
-      },
-      {
-        "id": "k_stone_largeA",
-        "count": 2,
-        "zone": "any",
-        "scale": [
-          1.7,
-          3.23
-        ],
-        "shadow": 0.9,
-        "cluster": {
-          "size": [
-            1,
-            3
-          ],
-          "radius": 3
-        }
-      },
-      {
-        "id": "k_stone_largeB",
-        "count": 2,
-        "zone": "any",
-        "scale": [
-          1.7,
-          3.23
-        ],
-        "shadow": 0.9,
-        "cluster": {
-          "size": [
-            1,
-            3
-          ],
-          "radius": 3
-        }
-      },
-      {
-        "id": "k_stone_largeC",
-        "count": 2,
-        "zone": "outer",
-        "scale": [
-          1.7,
-          3.23
-        ],
-        "shadow": 0.9
-      },
-      {
-        "id": "k_stone_largeE",
-        "count": 1,
-        "zone": "edge",
-        "scale": [
-          1.7,
-          3.23
-        ],
-        "shadow": 0.9
-      },
-      {
-        "id": "k_stone_smallA",
-        "count": 5,
-        "zone": "any",
-        "scale": [
-          2.72,
-          5.1
-        ],
-        "cluster": {
-          "size": [
-            2,
-            4
-          ],
-          "radius": 2
-        }
-      },
-      {
-        "id": "k_stone_smallC",
-        "count": 4,
-        "zone": "any",
-        "scale": [
-          2.72,
-          5.1
-        ],
-        "cluster": {
-          "size": [
-            2,
-            4
-          ],
-          "radius": 2
-        }
-      },
-      {
-        "id": "k_stone_smallFlatA",
-        "count": 4,
-        "zone": "any",
-        "scale": [
-          3.06,
-          5.1
         ]
       },
       {

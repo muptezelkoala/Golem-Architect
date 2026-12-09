@@ -1,8 +1,49 @@
 {
-  "_doc": "Toplama düğümleri (R5, Aşama 14). types: tür id -> name (ekranda), material (materials.json id; yeni malzeme yok, çubuk = Tahta), yield [min, max] (seed'li, world.nodeRng), model (dekordaki hazır model, render), scale, tint (instance renk çarpanı: dekordan ayırt etmek için), mapColor. gatherSec: 'Topla' basılı tutulmadan süren toplama (hareket/saldırı/kaçış iptal eder). respawnSec: tükendikten sonra yeniden oluşma (sim zamanı, golem uzaklığına bakılmaz). range: golem merkezinden 'Topla' erişimi. discoverRadius: golem bu kadar yaklaşınca düğüm keşfedilir (codex, kayıt), haritada ikon. renderRadius: düğümlerin çizildiği en uzak mesafe (golemden). markNearest/markRadius: işaret (DOM ikonu) yalnız en yakın N hazır düğümde, bu mesafe içinde. placement (bake ve sim aynı saf fonksiyon, deterministik): seed, count, mix (tür -> pay), minR/maxR golemin başlangıç bölgesinin merkezinden (0,0) uzaklık, spacing: düğümler arası en az mesafe, road: yol kenarından en az, village: köy güvenli yarıçapına ek, camp: kamp (spread + clearing) yarıçapına ek, water: su kenarından en az, placementPad: elle yerleştirilmiş dekor/kapı noktalarından en az. clearing: bake sırasında düğüm çevresinde ağaç/çalı/kaya konmayan yarıçap (çimen/çiçek kalır). Değerler ilk tahmin.",
+  "_doc": "Toplama düğümleri (R5, Aşama 14). types: tür id -> name (ekranda), material (materials.json id; yeni malzeme yok, çubuk = Tahta), yield [min, max] (seed'li, world.nodeRng), model (dekordaki hazır model, render), scale, tint (instance renk çarpanı: dekordan ayırt etmek için), mapColor. gatherSec: 'Topla' basılı tutulmadan süren toplama (hareket/saldırı/kaçış iptal eder). respawnSec: tükendikten sonra yeniden oluşma (sim zamanı, golem uzaklığına bakılmaz). range: golem merkezinden 'Topla' erişimi. discoverRadius: golem bu kadar yaklaşınca düğüm keşfedilir (codex, kayıt), haritada ikon. renderRadius: düğümlerin çizildiği en uzak mesafe (golemden). markNearest/markRadius: işaret (DOM ikonu) yalnız en yakın N hazır düğümde, bu mesafe içinde. placement (bake ve sim aynı saf fonksiyon, deterministik): seed, count, mix (tür -> pay), minR/maxR golemin başlangıç bölgesinin merkezinden (0,0) uzaklık, spacing: düğümler arası en az mesafe, road: yol kenarından en az, village: köy güvenli yarıçapına ek, camp: kamp (spread + clearing) yarıçapına ek, water: su kenarından en az, placementPad: elle yerleştirilmiş dekor/kapı noktalarından en az. clearing: bake sırasında düğüm çevresinde ağaç/çalı/kaya konmayan yarıçap (çimen/çiçek kalır). Değerler ilk tahmin. Aşama 17: iron (Demir Madeni) = kaya modeli + metalik benek (speckle: renk, yüzey payı, ölçek; yalnız render), tür başına gatherSec/respawnSec. placement.extra: ilk gruptan sonra yerleşen gruplar (kimlikler devam eder, eski n0–n24 değişmez); around 'camps': halka kamp merkezinden (kamplar sırayla), diğer alanlar ana gruptan. markEdge (Aşama 17): işaret yalnız düğüm ve işaretin kendisi kadrajın bu payı (NDC, 0..1) içindeyken görünür (kadraj dışındaki düğümün işareti ekranın üst kenarında tek başına kalmasın).",
   "types": {
-    "log": { "name": "Kütük", "material": "wood", "yield": [2, 4], "model": "k_log_large", "scale": 2.2, "tint": "#ffe2a8", "mapColor": "#d9a15f" },
-    "rock": { "name": "Kaya", "material": "stone", "yield": [2, 3], "model": "k_stone_largeB", "scale": 2.4, "tint": "#e6eeff", "mapColor": "#c8c4ba" }
+    "log": {
+      "name": "Kütük",
+      "material": "wood",
+      "yield": [
+        2,
+        4
+      ],
+      "model": "k_log_large",
+      "scale": 2.2,
+      "tint": "#ffe2a8",
+      "mapColor": "#d9a15f"
+    },
+    "rock": {
+      "name": "Kaya",
+      "material": "stone",
+      "yield": [
+        2,
+        3
+      ],
+      "model": "k_stone_largeB",
+      "scale": 2.4,
+      "tint": "#e6eeff",
+      "mapColor": "#c8c4ba"
+    },
+    "iron": {
+      "name": "Demir Madeni",
+      "material": "iron",
+      "yield": [
+        1,
+        2
+      ],
+      "model": "k_stone_largeB",
+      "scale": 2.3,
+      "tint": "#c4ccd8",
+      "mapColor": "#6e8fb8",
+      "gatherSec": 1.5,
+      "respawnSec": 240,
+      "speckle": {
+        "color": "#7fb2e6",
+        "amount": 0.22,
+        "scale": 7
+      }
+    }
   },
   "gatherSec": 1,
   "respawnSec": 150,
@@ -11,11 +52,15 @@
   "renderRadius": 40,
   "markNearest": 3,
   "markRadius": 12,
+  "markEdge": 0.9,
   "clearing": 3.5,
   "placement": {
     "seed": 4242,
     "count": 25,
-    "mix": { "log": 13, "rock": 12 },
+    "mix": {
+      "log": 13,
+      "rock": 12
+    },
     "minR": 10,
     "maxR": 72,
     "spacing": 8,
@@ -23,6 +68,53 @@
     "village": 4,
     "camp": 3,
     "water": 1.5,
-    "placementPad": 4
+    "placementPad": 4,
+    "extra": [
+      {
+        "id": "iron_camps",
+        "seed": 5151,
+        "count": 4,
+        "mix": {
+          "iron": 4
+        },
+        "around": "camps",
+        "minR": 19,
+        "maxR": 28
+      },
+      {
+        "id": "iron_far",
+        "seed": 5252,
+        "count": 4,
+        "mix": {
+          "iron": 4
+        },
+        "minR": 50,
+        "maxR": 115,
+        "spacing": 14
+      },
+      {
+        "id": "fill_camps",
+        "seed": 5353,
+        "count": 6,
+        "mix": {
+          "log": 3,
+          "rock": 3
+        },
+        "around": "camps",
+        "minR": 19,
+        "maxR": 30
+      },
+      {
+        "id": "fill_mid",
+        "seed": 5454,
+        "count": 2,
+        "mix": {
+          "log": 1,
+          "rock": 1
+        },
+        "minR": 25,
+        "maxR": 60
+      }
+    ]
   }
 }

@@ -152,6 +152,10 @@ export interface Entity {
   gold?: number;
   /** Gather under way (players, R5; sim/nodes.ts). */
   gather?: GatherState;
+  /** Aşama 17 (players): tick of the last damage taken (well healing pauses after it). */
+  hurtTick?: number;
+  /** Aşama 17 (players): well healing accumulated since the last whole step (HP, fractional). */
+  healAcc?: number;
   /** Camp membership of an enemy (undefined = free enemy: always hunts the nearest golem). */
   camp?: CampMember;
   projectile?: ProjectileState;

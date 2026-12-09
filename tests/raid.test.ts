@@ -77,7 +77,7 @@ const step = (w: World, sec: number, out: SimEvent[] = []) => {
   p.materials = { wood: 99, stone: 99, bone: 99, iron: 99, crystal: 99, ember: 99 };
   w.step([{ type: 'Craft', entityId: p.id, limbId: 'arm_rare' } as never]);
   ok(w.events.some((e) => e.type === 'crafted' && e.result === 'invaded'), 'workshop closed while invaded (craft refused: invaded)');
-  ok(respawnPoint(villageStateMap(w)).x === V.outsideRespawn!.x && Math.hypot(WORLD.respawn.x - V.x, WORLD.respawn.z - V.z) < V.safeRadius, 'death while invaded: respawn outside (the usual point is inside)');
+  ok(respawnPoint(villageStateMap(w)).x === V.x + V.outsideSpawn!.x && Math.hypot(WORLD.respawn.x - V.x, WORLD.respawn.z - V.z) < V.safeRadius, 'death while invaded: respawn outside (the usual point is inside)');
   ok(resolveNode(DIALOGS_BY_ID.get(npc.dialog)!, 'root', { log: p.quests, mats: {}, villages: villageStateMap(w) })?.id === 'intro', 'dialog: elder outside -> intro');
 }
 

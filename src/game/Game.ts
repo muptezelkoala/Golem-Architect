@@ -745,7 +745,8 @@ export class Game {
     }
     const p = this.save?.golem.pos;
     if (p && Number.isFinite(p.x) && Number.isFinite(p.z) && Math.abs(p.x) < walkHalf - 1 && Math.abs(p.z) < walkHalf - 1 && !TERRAIN.isWater(p.x, p.z)) return p;
-    return WORLD.spawn;
+    // Aşama 17: a new game starts where a respawn would (outside a village that isn't repaired, else by its well).
+    return respawnPoint(Object.fromEntries(VILLAGES.map((v) => [v.id, this.villageSaves?.[v.id]?.state ?? v.defaultState])));
   }
 
   /** Limbs, inventory and materials changed on the golem / craft screen: store them (save + pre-save keys). */
@@ -882,7 +883,9 @@ export class Game {
       for (let k = 0; k < max; k++) {
         if (best[k] < 0) break;
         const nd = w.nodes[best[k]];
-        if (this.renderer.screenOf(nd.x, TERRAIN.heightAt(nd.x, nd.z) + 1.4, nd.z, this.nodePts[n])) n++;
+        // Aşama 17: only over a node that is itself in the frame (a node just past the top edge put a lone pin at the top of the screen).
+        const gy = TERRAIN.heightAt(nd.x, nd.z);
+        if (this.renderer.screenOf(nd.x, gy, nd.z, this.nodePts[n], NODES_DATA.markEdge) && this.renderer.screenOf(nd.x, gy + 1.4, nd.z, this.nodePts[n], NODES_DATA.markEdge)) n++;
       }
     }
     this.hud.setNodeMarks(this.nodePts, n);
@@ -899,6 +902,12 @@ export class Game {
     this.dispatchStop();
     this.hud.setInteract(null);
     this.hud.visible = false;
+    // Aşama 17: a "direct" role (smith: "Üret") opens its window on the first tap, no dialog in between.
+    if (npc.open && npc.role && NPC_ROLES[npc.role]?.direct) {
+      this.openWindow(npc.open, npc);
+      this.renderOnce();
+      return;
+    }
     this.dialog = { npc, node: d.start };
     this.showDialogNode();
     this.renderOnce();
@@ -1390,6 +1399,7 @@ export class Game {
     this.hud.setHp(p.hp, p.maxHp, dt);
     const level = p.level, xp = p.xp ?? 0;
     this.hud.setXp(level, xp, xpToNext(level));
+    this.hud.setGold(p.gold ?? 0);
     if (!this.stress) {
       // Kept between runs of this session (saved to storage in step 3d).
       this.progress.level = level;

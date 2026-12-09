@@ -37,7 +37,7 @@ for (const q of QUESTS) {
 // 2. Source extraction from loot.json x camps.json (not hard-coded): Taş only from warrior -> Doğu Kampı.
 {
   const stone = materialSources('stone');
-  ok(stone.length === 1 && stone[0].enemy === 'warrior' && stone[0].camps.map((c) => c.id).join() === 'east', `Taş: ${stone.map((s) => `${s.enemyName} – ${s.camps.map((c) => c.name).join(', ')}`).join('; ')}`);
+  ok(stone.length === 1 && stone[0].enemy === 'warrior' && stone[0].camps.map((c) => c.id).join() === CAMPS.camps.filter((c) => c.members.some((m) => m.enemy === 'warrior')).map((c) => c.id).join(), `Taş (savaşçının kampları, Aşama 17: üçü): ${stone.map((s) => `${s.enemyName} – ${s.camps.map((c) => c.name).join(', ')}`).join('; ')}`);
   const iron = materialSources('iron');
   ok(iron[0].enemy === 'warrior' && Math.abs(iron[0].perKill - 0.75) < 1e-9 && iron.some((s) => s.enemy === 'mage'), `Demir: savaşçı önce (0,75/öldürme), büyücü de (${iron.map((s) => `${s.enemy} ${s.perKill.toFixed(2)}`).join(', ')})`);
   // Generated: a table entry added at runtime shows up, camps follow camps.json membership.
@@ -46,7 +46,7 @@ for (const q of QUESTS) {
   ok(s2.some((s) => s.enemy === 'minion' && s.camps.length === CAMPS.camps.filter((c) => c.members.some((m) => m.enemy === 'minion')).length), 'yeni loot satırı ipucuna düşer (kod değil veri)');
   LOOT.drops.minion.pop();
   const lines = missingLines('return_goods', { wood: 7, iron: 2 });
-  ok(lines.length === 3 && lines[1] === `Taş 0/8: ${ENEMIES.warrior.name} – Doğu Kampı; Kaya`, `diyalog satırları: ${lines.join(' | ')}`);
+  ok(lines.length === 3 && lines[1] === `Taş 0/8: ${ENEMIES.warrior.name} – Batı Kampı, Doğu Kampı, Güneybatı Kampı; Kaya` && lines[2].endsWith('; Demir Madeni'), `diyalog satırları: ${lines.join(' | ')}`);
   ok(missingLines('return_goods', { wood: 10, stone: 8, iron: 5 }).length === 0, 'hepsi tamam: liste boş');
   ok(targetCampFor(missingFor('return_goods', {})) === 'east' && targetCampFor(missingFor('return_goods', { stone: 8, iron: 5 })) === 'west', 'hedef kamp: başta Doğu, yalnız tahta kalınca Batı');
   const log = { q: { return_goods: { s: 'active' as const, p: [0] } }, flags: [] };
@@ -94,7 +94,7 @@ for (const q of QUESTS) {
   ok(errs.length === 0, `harita verisi geçerli${errs.length ? ': ' + errs.join('; ') : ''}`);
   ok(mk.filter((m) => m.kind === 'camp').length === CAMPS.camps.length && mk.filter((m) => m.kind === 'village').length === VILLAGES.length && mk.filter((m) => m.kind === 'npc').length === NPCS.length, `işaretler JSON'dan: ${mk.length} (köy ${VILLAGES.length}, NPC ${NPCS.length}, kamp ${CAMPS.camps.length})`);
   const east = mk.find((m) => m.id === 'east')!;
-  ok(east.x === 23 && east.z === 21 && east.detail === `${ENEMIES.warrior.name} ×1, ${ENEMIES.minion.name} ×3`, `Doğu Kampı: ${east.detail}`);
+  ok(east.x === 23 && east.z === 21 && east.detail === `${ENEMIES.warrior.name} ×3, ${ENEMIES.minion.name} ×3`, `Doğu Kampı: ${east.detail}`);
   ok(checkMapData([...mk, { kind: 'dragon', id: 'x', x: 999, z: 0, label: '' }]).length === 2, 'bilinmeyen ikon + dünya dışı işaret yakalanır');
   const [sx, sy] = toScreen(1, 1);
   ok(Math.abs(sx) < 1e-9 && sy > 0 && MAP.zoom.max > MAP.zoom.min, 'harita kamera gibi döner (dünya +1,+1 = ekranda aşağı)');

@@ -1,5 +1,5 @@
 {
-  "_doc": "Seviye eğrisi ve seviye başına stat artışı (3c). xpToNext[i]: seviye i+1 → i+2 için gereken XP (son seviye = xpToNext.length + 1). perLevel: her seviyede golemin temel statlarına eklenir (uzuvlardan bağımsız). levelUpHeal: seviye atlayınca can dolar. levelDiff: düşman seviyesi − golem seviyesi; |fark| ≤ grace tam XP; düşman çok düşükse fark başına below kadar azalır, düşman yüksekse fark başına above kadar artar (aboveCap üst sınır); en az minShare. shareRange: düşman ölünce bu mesafedeki her canlı golem XP alır.",
+  "_doc": "Seviye eğrisi ve seviye başına stat artışı (3c). xpToNext[i]: seviye i+1 → i+2 için gereken XP (son seviye = xpToNext.length + 1). perLevel: her seviyede golemin temel statlarına eklenir (uzuvlardan bağımsız). levelUpHeal: seviye atlayınca can dolar. levelDiff: düşman seviyesi − golem seviyesi; |fark| ≤ grace tam XP; düşman çok düşükse fark başına below kadar azalır, düşman yüksekse fark başına above kadar artar (aboveCap üst sınır); en az minShare. shareRange: düşman ölünce bu mesafedeki her canlı golem XP alır. enemyBalance (Aşama 17, ilk tahmin): enemies.json can ve saldırı hasarı yüklenirken çarpılır (yuvarlanır): can = round(hp × hpScale × hp[tür]), hasar = round(damage × damage[tür]); eksik tür = 1. Hedef (Sv 1 başlangıç golemi, temel saldırı ort. vuruş): büyücü ~4 (kritik Yer Vuruşu dahil tek başına öldürmez), haydut ~5, er ~7, savaşçı ~12.",
   "xpToNext": [
     40,
     120,
@@ -44,5 +44,17 @@
     "aboveCap": 1.5,
     "minShare": 0.1
   },
-  "shareRange": 30
+  "shareRange": 30,
+  "enemyBalance": {
+    "hpScale": 1,
+    "hp": {
+      "minion": 3.4,
+      "rogue": 3.27,
+      "warrior": 1.72,
+      "mage": 2.27
+    },
+    "damage": {
+      "mage": 1.334
+    }
+  }
 }

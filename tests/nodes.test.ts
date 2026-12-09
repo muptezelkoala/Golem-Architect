@@ -5,7 +5,7 @@ import themes from '../src/data/themes.json';
 import world from '../src/data/world.json';
 import campsJson from '../src/data/camps.json';
 import villageJson from '../src/data/village.json';
-import { CAMPS, MATERIALS_BY_ID, TERRAIN, VILLAGES, DEFAULT_LOADOUT } from '../src/sim/data';
+import { CAMPS, MATERIALS_BY_ID, TERRAIN, VILLAGES, DEFAULT_LOADOUT, WORLD } from '../src/sim/data';
 import { defaultPlacementCtx, nearestNode, nodeClearings, nodeReady, NODES, NODES_DATA, nodeSiteProblem, placeNodes } from '../src/sim/nodes';
 import { newCodex, observedSources, sanitizeCodex } from '../src/sim/codex';
 import { nodeSources, sourceLine } from '../src/sim/hints';
@@ -37,10 +37,16 @@ const ok = (c: boolean, m: string) => {
 // 2. Placement: 25 nodes, mix, deterministic, off roads / village / camps / water, spaced.
 {
   const p = NODES_DATA.placement;
-  ok(NODES.length === p.count, `düğüm sayısı ${NODES.length} (JSON ${p.count})`);
-  const logs = NODES.filter((x) => x.type === 'log').length, rocks = NODES.filter((x) => x.type === 'rock').length;
-  ok(logs === p.mix.log && rocks === p.mix.rock, `tür dağılımı kütük ${logs} / kaya ${rocks}`);
-  ok(JSON.stringify(placeNodes(NODES_DATA, defaultPlacementCtx())) === JSON.stringify(NODES), 'yerleşim deterministik (aynı veri -> aynı konumlar)');
+  // Aşama 17: + placement.extra groups (iron mines, fill); every group places all of its nodes.
+  const groups = [p, ...(p.extra ?? [])];
+  const want = groups.reduce((s, g) => s + g.count, 0);
+  ok(NODES.length === want && want <= 45, `düğüm sayısı ${NODES.length} (JSON ${want}, ≤ 45)`);
+  const cnt = (t: string) => NODES.filter((x) => x.type === t).length;
+  const mixOf = (t: string) => groups.reduce((s, g) => s + (g.mix[t] ?? 0), 0);
+  ok(cnt('log') === mixOf('log') && cnt('rock') === mixOf('rock') && cnt('iron') === mixOf('iron') && cnt('iron') === 8, `tür dağılımı kütük ${cnt('log')} / kaya ${cnt('rock')} / demir ${cnt('iron')}`);
+  ok(JSON.stringify(placeNodes(NODES_DATA, defaultPlacementCtx(), WORLD.walkHalf ?? WORLD.halfSize)) === JSON.stringify(NODES), 'yerleşim deterministik (aynı veri -> aynı konumlar)');
+  const first = placeNodes({ ...NODES_DATA, placement: { ...p, extra: [] } }, defaultPlacementCtx(), WORLD.walkHalf ?? WORLD.halfSize);
+  ok(first.length === p.count && JSON.stringify(first) === JSON.stringify(NODES.slice(0, p.count)), `ilk grup (n0–n${p.count - 1}) ek gruplardan etkilenmez (codex kimlikleri)`);
   const ctx = defaultPlacementCtx();
   const probs = NODES.map((x) => nodeSiteProblem(x.x, x.z, p, ctx)).filter(Boolean);
   ok(probs.length === 0, `yol/köy/kamp/su/elle yerleşim dışı (${probs.join(',') || 'sorun yok'})`);
@@ -142,7 +148,7 @@ const gatherTicks = Math.round(NODES_DATA.gatherSec * 30);
 
 // 4. Hints and codex / save.
 {
-  ok(nodeSources('wood').join() === 'Kütük' && nodeSources('stone').join() === 'Kaya' && nodeSources('iron').length === 0, 'düğüm kaynakları: Tahta=Kütük, Taş=Kaya, Demir yok');
+  ok(nodeSources('wood').join() === 'Kütük' && nodeSources('stone').join() === 'Kaya' && nodeSources('iron').join() === 'Demir Madeni', 'düğüm kaynakları: Tahta=Kütük, Taş=Kaya, Demir=Demir Madeni');
   ok(/; Kaya$/.test(sourceLine('stone', 0, 8)), `ipucu satırı: "${sourceLine('stone', 0, 8)}"`);
   const c = newCodex();
   c.nodes.push(NODES[0].id, 'n999');

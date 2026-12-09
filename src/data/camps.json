@@ -23,6 +23,10 @@
         {
           "enemy": "rogue",
           "count": 2
+        },
+        {
+          "enemy": "warrior",
+          "count": 1
         }
       ]
     },
@@ -35,7 +39,7 @@
       "members": [
         {
           "enemy": "warrior",
-          "count": 1
+          "count": 3
         },
         {
           "enemy": "minion",
@@ -58,6 +62,10 @@
         {
           "enemy": "minion",
           "count": 3
+        },
+        {
+          "enemy": "warrior",
+          "count": 1
         }
       ]
     }

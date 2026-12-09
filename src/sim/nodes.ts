@@ -1,6 +1,6 @@
 /**
  * Gathering nodes (R5, Aşama 14; parameters src/data/nodes.json). Logs give
- * Tahta, rocks give Taş (no new material). Placement is a pure, seeded
+ * Tahta, rocks give Taş, iron mines (Aşama 17) Demir Hurdası (no new material). Placement is a pure, seeded
  * function of the data (terrain roads/water, village, camps, hand placements),
  * shared by the world bake (decor clearing around each node) and the sim.
  * Sim side: a 'Gather' command starts a short gather (moving / attacking /
@@ -26,6 +26,11 @@ export interface NodeTypeDef {
   scale: number;
   tint: string;
   mapColor: string;
+  /** Aşama 17: per-type gather / regrow time (else the shared gatherSec / respawnSec). */
+  gatherSec?: number;
+  respawnSec?: number;
+  /** Render only: metallic speckles (iron mine), color + share of the surface. */
+  speckle?: { color: string; amount: number; scale: number };
 }
 export interface NodePlacementDef {
   seed: number;
@@ -39,6 +44,13 @@ export interface NodePlacementDef {
   camp: number;
   water: number;
   placementPad: number;
+  /**
+   * Aşama 17: more groups placed after this one (ids continue, so the first
+   * group's ids never change). Each group overrides seed / count / mix /
+   * minR / maxR (and optionally any other field); around 'camps': the ring is
+   * measured from a camp center (camps taken in turn) instead of (0, 0).
+   */
+  extra?: (Partial<Omit<NodePlacementDef, 'extra'>> & { id: string; seed: number; count: number; mix: Record<string, number>; around?: 'camps' })[];
 }
 export interface NodesData {
   types: Record<string, NodeTypeDef>;
@@ -49,6 +61,8 @@ export interface NodesData {
   renderRadius: number;
   markNearest: number;
   markRadius: number;
+  /** Aşama 17: a node's mark shows only while the node and its mark are within this NDC share of the frame (render). */
+  markEdge: number;
   clearing: number;
   placement: NodePlacementDef;
 }
@@ -104,8 +118,16 @@ export function nodeSiteProblem(x: number, z: number, p: NodePlacementDef, ctx: 
  * random spot in the minR..maxR ring that passes nodeSiteProblem and keeps
  * `spacing` from the others. Deterministic for the same data.
  */
-export function placeNodes(data: NodesData, ctx: PlacementCtx): NodeDef[] {
-  const p = data.placement;
+export function placeNodes(data: NodesData, ctx: PlacementCtx, walkHalf = Infinity): NodeDef[] {
+  const base = data.placement;
+  const out: NodeDef[] = [];
+  const groups = [base, ...(base.extra ?? []).map((g) => ({ ...base, ...g }))];
+  for (const p of groups) placeGroup(data, ctx, p, (p as { around?: string }).around === 'camps', walkHalf, out);
+  return out;
+}
+
+/** One placement group (types interleaved by `mix`), appended to `out` (spacing checked against every node so far). */
+function placeGroup(data: NodesData, ctx: PlacementCtx, p: NodePlacementDef, aroundCamps: boolean, walkHalf: number, out: NodeDef[]): void {
   const rng = new Rng(p.seed);
   const types = Object.keys(p.mix).filter((t) => data.types[t] && p.mix[t] > 0);
   const total = types.reduce((s, t) => s + p.mix[t], 0);
@@ -121,20 +143,21 @@ export function placeNodes(data: NodesData, ctx: PlacementCtx): NodeDef[] {
     done[best] = (done[best] ?? 0) + 1;
     order.push(best);
   }
-  const out: NodeDef[] = [];
-  for (const type of order) {
+  for (let k = 0; k < order.length; k++) {
+    const type = order[k];
+    const c = aroundCamps && ctx.camps.length ? ctx.camps[k % ctx.camps.length] : { x: 0, z: 0 };
     for (let tries = 0; tries < 400; tries++) {
       const a = rng.range(0, Math.PI * 2);
       const rr = Math.sqrt(rng.range(p.minR * p.minR, p.maxR * p.maxR));
-      const x = r2(Math.cos(a) * rr), z = r2(Math.sin(a) * rr);
+      const x = r2(c.x + Math.cos(a) * rr), z = r2(c.z + Math.sin(a) * rr);
       const rot = r2(rng.range(0, Math.PI * 2));
+      if (Math.abs(x) > walkHalf - 4 || Math.abs(z) > walkHalf - 4) continue;
       if (nodeSiteProblem(x, z, p, ctx)) continue;
       if (out.some((n) => Math.hypot(n.x - x, n.z - z) < p.spacing)) continue;
       out.push({ id: `n${out.length}`, type, x, z, rot });
       break;
     }
   }
-  return out;
 }
 
 /** The starting map's context (data only). */
@@ -150,7 +173,7 @@ export function defaultPlacementCtx(): PlacementCtx {
 }
 
 /** The starting map's nodes. */
-export const NODES: readonly NodeDef[] = placeNodes(NODES_DATA, defaultPlacementCtx());
+export const NODES: readonly NodeDef[] = placeNodes(NODES_DATA, defaultPlacementCtx(), WORLD.walkHalf ?? WORLD.halfSize);
 export const NODES_BY_ID = new Map(NODES.map((n, i) => [n.id, i]));
 
 /** Bake: decor-free circles around the nodes. */
@@ -158,8 +181,9 @@ export const nodeClearings = (nodes: readonly NodeDef[] = NODES, r = NODES_DATA.
 
 export const nodeMaterial = (type: string): string => NODES_DATA.types[type]?.material ?? '';
 export const nodeTypeName = (type: string): string => NODES_DATA.types[type]?.name ?? type;
-const gatherTicks = () => Math.max(1, Math.round(NODES_DATA.gatherSec * TICK_RATE));
-const respawnTicks = () => Math.max(1, Math.round(NODES_DATA.respawnSec * TICK_RATE));
+/** Gather / regrow ticks of a node type (per-type override, else the shared value). */
+export const gatherTicks = (type: string) => Math.max(1, Math.round((NODES_DATA.types[type]?.gatherSec ?? NODES_DATA.gatherSec) * TICK_RATE));
+export const respawnTicks = (type: string) => Math.max(1, Math.round((NODES_DATA.types[type]?.respawnSec ?? NODES_DATA.respawnSec) * TICK_RATE));
 
 export const nodeReady = (world: World, i: number): boolean => (world.nodeState[i]?.regrowAt ?? 1) === 0;
 
@@ -189,7 +213,7 @@ export function startGather(world: World, e: Entity, i: number): void {
     world.events.push({ type: 'materialFull', id: e.id, material: mat, x: n.x, z: n.z });
     return;
   }
-  const t = gatherTicks();
+  const t = gatherTicks(n.type);
   e.gather = { node: i, ticks: t, total: t };
   e.move.active = false;
   e.move.dir.x = e.move.dir.z = 0;
@@ -228,7 +252,7 @@ export function nodeSystem(world: World): void {
     const [lo, hi] = def.yield;
     const count = lo + Math.floor(world.nodeRng.next() * (hi - lo + 1));
     const got = addMaterial((e.materials ??= {}), def.material, count);
-    world.nodeState[g.node].regrowAt = world.tick + respawnTicks();
+    world.nodeState[g.node].regrowAt = world.tick + respawnTicks(n.type);
     delete e.gather;
     world.events.push({ type: 'gather', id: e.id, node: g.node, what: 'done', material: def.material, count: got, x: n.x, z: n.z, nodeType: n.type });
     if (got < count) world.events.push({ type: 'materialFull', id: e.id, material: def.material, x: n.x, z: n.z });

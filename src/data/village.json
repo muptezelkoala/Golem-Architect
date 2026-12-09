@@ -63,8 +63,8 @@
     },
     {
       "model": "k_stall_green",
-      "x": 0.00,
-      "z": 7.00,
+      "x": 0.0,
+      "z": 7.0,
       "rot": "center",
       "scale": 2.6,
       "shadow": 0.5
@@ -123,8 +123,8 @@
     },
     {
       "model": "k_lantern",
-      "x": -2.20,
-      "z": 8.90,
+      "x": -2.2,
+      "z": 8.9,
       "rot": 0,
       "scale": 2.3,
       "glow": {
@@ -182,30 +182,6 @@
       "ruin": "k_fence_broken"
     },
     {
-      "model": "k_stone_smallA",
-      "x": -10.92,
-      "z": 4.22,
-      "rot": 137,
-      "scale": 3,
-      "only": "ruined"
-    },
-    {
-      "model": "k_planks_half",
-      "x": 7.31,
-      "z": -8.51,
-      "rot": 94,
-      "scale": 2.2,
-      "only": "ruined"
-    },
-    {
-      "model": "k_stone_smallA",
-      "x": 2.75,
-      "z": -12.4,
-      "rot": 184,
-      "scale": 3,
-      "only": "ruined"
-    },
-    {
       "model": "k_banner_green",
       "x": 3.91,
       "z": -6.09,
@@ -220,22 +196,6 @@
       "rot": 147,
       "scale": 2.6,
       "ruin": "k_fence_broken"
-    },
-    {
-      "model": "k_stone_smallA",
-      "x": -12.85,
-      "z": -4.63,
-      "rot": 231,
-      "scale": 3,
-      "only": "ruined"
-    },
-    {
-      "model": "k_stone_smallA",
-      "x": 7.68,
-      "z": 11.3,
-      "rot": 278,
-      "scale": 3,
-      "only": "ruined"
     },
     {
       "model": "k_banner_red",
@@ -268,22 +228,6 @@
       "rot": 30,
       "scale": 2.6,
       "ruin": "k_fence_broken"
-    },
-    {
-      "model": "k_stone_smallA",
-      "x": 9.53,
-      "z": -9.1,
-      "rot": 325,
-      "scale": 3,
-      "only": "ruined"
-    },
-    {
-      "model": "k_stone_smallA",
-      "x": 12.69,
-      "z": 6.26,
-      "rot": 12,
-      "scale": 3,
-      "only": "ruined"
     },
     {
       "model": "k_banner_green",

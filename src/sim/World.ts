@@ -1,5 +1,5 @@
 import type { Command } from './commands';
-import { stationOpen, villageSystem, type VillageSim } from './village';
+import { stationOpen, villageSystem, wellSystem, type VillageSim } from './village';
 import { ARENA_HALF_SIZE, DODGE, MOVE_DIR_MAX, TICK_RATE } from './constants';
 import { CAMPS, computeStats, ENEMIES, MAX_LEVEL, migrateSkillRanks, SKILL_LEGACY_IDS, SKILLS, TERRAIN, type CampDef, type Loadout } from './data';
 import { skillCooldownTicks } from './golemStats';
@@ -383,6 +383,7 @@ export class World {
     pickupSystem(this);
     nodeSystem(this);
     villageSystem(this);
+    wellSystem(this);
     questSystem(this);
     codexSystem(this);
     this.cleanup();

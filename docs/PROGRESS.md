@@ -41,3 +41,8 @@ Tam geçmiş (ölçümler, teşhisler, cihaz geri bildirimleri): `docs/archive/P
   rol etiketi + harita ikonu; aynı köylü instanced). Altın (`loot.json` gold, hash ile, lootRng değişmez; üst sınır 99999), Tüccar (`economy.json`,
   Trade komutu, stok 300 sn), Toplayıcı tekrarlanabilir görevler (bekleme kayıtta), Usta "Yetenek Geliştir" (RankUp, `ranks[].cost`), Demirci "Üret".
   Intro (`intro.json`, bir kez + Ayarlar). Yağmacı tasması köy merkezinden 15+6 u. Kayıt v10, anlık görüntü v14. Test 620. Bot 3,5 / 2,9 dk.
+
+- **Aşama 17 (denge + R5 ek):** düşman canı/hasarı `levels.json` enemyBalance (Sv 1 vuruş: büyücü 4,1 / haydut 5,0 / er 6,9 / savaşçı 11,8; Yer Vuruşu tek başına öldürmez),
+  Doğu 3 savaşçı (+1 Batı, +1 Güneybatı), Tahta düşüşü 0,25 / 0,15. Demir madeni (8, 1,5 sn, 240 sn, benekli kaya, +1 draw), +8 kütük/kaya (41 düğüm),
+  toplanamayan kaya/kütük dekoru silindi (−477 örnek). Doğma noktası köy durumuna göre (dışarıda Muhtar yanı / onarılınca kuyu yanı), kuyuda iyileşme (4 can/sn),
+  HUD: altın satırı, XP yazısı kontrastı, kadraj dışı düğüm işareti kaldırıldı; NPC düğmesi role göre, Demirci doğrudan Üret. Bot toplar/kazar. Test 673. Bot 1,0 / 1,7 dk.

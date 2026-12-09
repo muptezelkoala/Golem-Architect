@@ -26,9 +26,10 @@
  * the cheapest upgrade's missing materials per distance.
  */
 import type { SaveData } from '../../src/save/save';
-import { missingFor, targetCampFor } from '../../src/sim/hints';
+import { missingFor, nodeSources, targetCampFor } from '../../src/sim/hints';
+import { NODES_DATA, nodeReady } from '../../src/sim/nodes';
 import { readFileSync } from 'node:fs';
-import { CAMPS, computeStats, DEFAULT_LOADOUT, deathRespawnAt, DIALOGS_BY_ID, ENEMIES, LEVELS, LIMBS_BY_ID, LOOT, MATERIALS_BY_ID, NPCS, QUESTS_BY_ID, RECIPES, SKILLS_BY_ID, VILLAGES, WORLD, type RecipeDef } from '../../src/sim/data';
+import { CAMPS, computeStats, DEFAULT_LOADOUT, deathRespawnAt, DIALOGS_BY_ID, ENEMIES, LEVELS, LIMBS_BY_ID, LOOT, MATERIALS_BY_ID, NPCS, QUESTS_BY_ID, RECIPES, SKILLS_BY_ID, TERRAIN, VILLAGES, WORLD, type RecipeDef } from '../../src/sim/data';
 import { applyGolemStats } from '../../src/sim/golemStats';
 import { equipFromInventory } from '../../src/sim/inventory';
 import { Rng } from '../../src/sim/rng';
@@ -55,6 +56,13 @@ export interface BotProfile {
   pickupNotice: number;
   /** 5h: how the bot picks the camp to farm for missing materials. loot = knows loot.json (5f/5g bots); nearest = no knowledge (nearest camp with someone alive); hint = only what the game shows (quest hint source camp). */
   campChoice?: 'loot' | 'nearest' | 'hint';
+  /**
+   * Aşama 17: gather / mine for Q2 (default on): a missing delivery material
+   * with a node source in the quest hint (hints.ts nodeSources) -> the nearest
+   * ready node of that type within gatherMaxDist (u); none -> camps as before.
+   */
+  gather?: boolean;
+  gatherMaxDist?: number;
 }
 export type ProfileName = 'ideal' | 'human';
 export const PROFILES: Record<ProfileName, BotProfile> = { ideal: profilesJson.ideal, human: profilesJson.human };
@@ -74,6 +82,7 @@ export function checkProfile(p: BotProfile): string[] {
   num('turnInWaitSec', 0, 60);
   num('pickupNotice', 0, 30);
   if (p.campChoice !== undefined && !['loot', 'nearest', 'hint'].includes(p.campChoice)) bad.push(`campChoice=${p.campChoice}`);
+  if (p.gatherMaxDist !== undefined) num('gatherMaxDist', 0, 300);
   return bad;
 }
 
@@ -99,13 +108,15 @@ export function makeBotWorld(seed: number, village: 'ruined' | 'clean' = 'ruined
   world.walkHalf = WORLD.walkHalf ?? WORLD.halfSize;
   // 5h: a (migrated) save starts the bot like Game does: its golem, materials, quest log, village look and position.
   const g = save?.golem;
-  const at = g && Number.isFinite(g.pos.x) && Number.isFinite(g.pos.z) ? g.pos : WORLD.spawn;
+  // Aşama 17: a new game starts at the village spawn point (outside while not repaired).
+  const at = g && Number.isFinite(g.pos.x) && Number.isFinite(g.pos.z) ? g.pos : respawnPoint({ [VILLAGES[0].id]: village === 'clean' ? 'repaired' : 'invaded' });
   const player = world.spawnPlayer(g ? { ...g.loadout } : DEFAULT_LOADOUT, at.x, at.z, 0, { level: g?.level ?? 1, xp: g?.xp ?? 0 }, g ? [...g.inventory] : [], g ? { ...g.materials } : {});
   player.quests = save ? cloneQuestLog(save.progress) : newQuestLog();
   world.safeZones = safeZonesOf(VILLAGES);
   world.interactables = PLACED;
   world.npcBlockers = npcBlockers();
   world.spawnCamps();
+  world.spawnNodes(); // Aşama 17: gathering nodes, as Game.startWorld
   // Aşama 15: village state machine (save, else invaded = a new game; 'clean' = already repaired).
   spawnVillages(world, save ? save.world.villages : villageSaves({ start: { state: village === 'clean' ? 'repaired' : 'invaded', sec: 0 } }));
   world.setColliders(layoutOf(world).colliders);
@@ -180,6 +191,8 @@ export interface BotResult {
   dropsByEnemy: Record<string, Record<string, number>>;
   /** Materials picked up (total). */
   collected: Record<string, number>;
+  /** Aşama 17: materials gathered / mined from nodes (total). */
+  gathered: Record<string, number>;
   /** Materials carried when the delivery was made (or at the end). */
   carriedAtDelivery: Record<string, number> | null;
   walked: number;
@@ -266,7 +279,7 @@ export class PlayBot {
       damageTaken: 0,
       kills: {},
       dropsByEnemy: {},
-      collected: {},
+      collected: {}, gathered: {},
       carriedAtDelivery: null,
       walked: 0,
       stuck: [],
@@ -338,6 +351,7 @@ export class PlayBot {
         this.queue.length = 0; // what was still on the way is moot for a dead golem
         this.respawnIn = Math.round(TICK_RATE * deathRespawnAt(WORLD.death));
       } else if (ev.type === 'pickup' && ev.id === p.id) this.r.collected[ev.material] = (this.r.collected[ev.material] ?? 0) + ev.count;
+      else if (ev.type === 'gather' && ev.what === 'done' && ev.id === p.id) this.r.gathered[ev.material] = (this.r.gathered[ev.material] ?? 0) + ev.count;
       else if (ev.type === 'villageState' || ev.type === 'villageStage') {
         w.setColliders(layoutOf(w).colliders);
         if (ev.type === 'villageState' && ev.state === 'cleared' && this.r.clearMin === null) (this.r.clearMin = this.min), (this.r.levelAtClear = p.level);
@@ -387,6 +401,27 @@ export class PlayBot {
       this.target = `pickup ${pick.material}`;
       return this.walk(pick.x, pick.z, 0.3, emit);
     }
+    // Aşama 17: gather / mine the missing Q2 materials the hint names a node type for.
+    if (s1 === 'done' && s2 === 'active' && this.prof.gather !== false) {
+      if (this.p.gather) {
+        this.phase = 'q2:gather';
+        return; // standing still while the gather runs (moving would cancel it)
+      }
+      const i = this.gatherTarget();
+      if (i >= 0) {
+        const n = this.world.nodes[i];
+        this.phase = 'q2:gather';
+        this.target = `node ${n.id} ${n.type}`;
+        if (Math.hypot(n.x - this.p.pos.x, n.z - this.p.pos.z) <= NODES_DATA.range) {
+          emit({ type: 'MoveDir', entityId: this.p.id, x: 0, z: 0 });
+          emit({ type: 'Gather', entityId: this.p.id, node: i });
+          // wait for the (delayed) command to start the gather before deciding again
+          this.waitUntil = this.world.tick + msToTicks(this.prof.reactionMs) + 2;
+          return;
+        }
+        return this.walk(n.x, n.z, NODES_DATA.range - 0.4, emit);
+      }
+    }
     // Aşama 15: Q1 = clear the village raiders (their camp), else the delivery farm.
     const raid = this.world.camps.find((c) => c.id === raidCampId(VILLAGES[0].id) && this.campAlive(c) > 0);
     const camp = s1 === 'active' ? raid ?? this.nearestCamp() : this.bestCampForDelivery();
@@ -394,6 +429,35 @@ export class PlayBot {
     this.target = `camp ${camp.id}`;
     // Walk to the camp; its members notice the golem and come (wait at the edge of the clearing).
     this.walk(camp.x, camp.z, 3, emit);
+  }
+
+  /** Nearest ready node whose type the Q2 hint lists for a still-missing material (within gatherMaxDist), or -1. */
+  private gatherTarget(): number {
+    const missing = new Set(missingFor(Q2, this.p.materials ?? {}).map(([m]) => m));
+    const hinted = new Set(Object.entries(NODES_DATA.types).filter(([, t]) => missing.has(t.material) && nodeSources(t.material).includes(t.name)).map(([id]) => id));
+    let best = -1, bd = this.prof.gatherMaxDist ?? 60;
+    for (let i = 0; i < this.world.nodes.length; i++) {
+      const n = this.world.nodes[i];
+      if (!hinted.has(n.type) || !nodeReady(this.world, i)) continue;
+      const d = Math.hypot(n.x - this.p.pos.x, n.z - this.p.pos.z);
+      if (d >= bd) continue;
+      // The bot walks straight (no path finding): only nodes with a clear line from here and back to the elder.
+      const el = this.world.interactables.find((k) => k.npc === 'elder');
+      if (!this.clearLine(this.p.pos.x, this.p.pos.z, n.x, n.z) || (el && !this.clearLine(n.x, n.z, el.wx, el.wz))) continue;
+      (bd = d), (best = i);
+    }
+    return best;
+  }
+
+  /** No static collider / water on the straight line a→b (0.5 u steps, golem-sized), the last 2 u excluded. */
+  private clearLine(ax: number, az: number, bx: number, bz: number): boolean {
+    const st = this.world.statics;
+    const len = Math.hypot(bx - ax, bz - az);
+    for (let t = 0.5; t < len - 2; t += 0.5) {
+      const x = ax + ((bx - ax) * t) / len, z = az + ((bz - az) * t) / len;
+      if (st?.hits(x, z, 0.6) || TERRAIN.isWater(x, z)) return false;
+    }
+    return true;
   }
 
   private inZone(): boolean {

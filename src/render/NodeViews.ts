@@ -5,8 +5,10 @@ import { NODES, NODES_DATA, type NodeDef } from '../sim/nodes';
 import type { World } from '../sim/World';
 
 /**
- * Gathering nodes (R5, Aşama 14): ONE InstancedMesh per node type (log, rock:
- * +2 draw calls at most, none when no node is near). Geometry is the decor
+ * Gathering nodes (R5, Aşama 14): ONE InstancedMesh per node type (log, rock,
+ * iron since Aşama 17: +3 draw calls at most, none when no node is near). A type
+ * with `speckle` (iron mine = rock model) gets a material variant with metallic
+ * speckles in object space (same Lambert shader + a few lines, no texture). Geometry is the decor
  * model already in the library (k_log_large / k_stone_largeB), tinted per
  * instance (nodes.json `tint`) so a node reads apart from the scenery decor.
  * Only nodes within `renderRadius` of the golem are written. A depleted node
@@ -35,7 +37,7 @@ export class NodeViews {
     for (const [type, def] of Object.entries(NODES_DATA.types)) {
       const geo = models.getDecor(def.model)?.geometry ?? new THREE.DodecahedronGeometry(0.35, 0);
       const cap = Math.max(1, NODES.filter((n) => n.type === type).length);
-      const mesh = new THREE.InstancedMesh(geo, this.material, cap);
+      const mesh = new THREE.InstancedMesh(geo, def.speckle ? speckleMaterial(def.speckle) : this.material, cap);
       mesh.name = `nodes:${type}`;
       mesh.frustumCulled = false; // few instances near the golem
       mesh.castShadow = false;
@@ -108,4 +110,29 @@ export class NodeViews {
       }
     };
   }
+}
+
+/** Lambert + metallic speckles: hashed object-space cells above `amount` take `color` with a bright rim (iron mine). */
+function speckleMaterial(sp: { color: string; amount: number; scale: number }): THREE.MeshLambertMaterial {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const color = new THREE.Color(sp.color);
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uSpkColor = { value: color };
+    sh.uniforms.uSpk = { value: new THREE.Vector2(1 - sp.amount, sp.scale) };
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vSpkPos;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSpkPos = position;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vSpkPos;\nuniform vec3 uSpkColor;\nuniform vec2 uSpk;')
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        vec3 spkCell = floor(vSpkPos * uSpk.y);
+        float spkH = fract(sin(dot(spkCell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+        float spk = step(uSpk.x, spkH);
+        diffuseColor.rgb = mix(diffuseColor.rgb, uSpkColor * (0.9 + 0.5 * fract(spkH * 7.0)), spk);`,
+      );
+  };
+  m.customProgramCacheKey = () => 'node-speckle';
+  return m;
 }

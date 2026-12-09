@@ -161,6 +161,13 @@ export interface LevelsData {
   levelDiff: { grace: number; below: number; above: number; aboveCap: number; minShare: number };
   /** Every living golem within this distance of a kill gets the XP. */
   shareRange: number;
+  /** Aşama 17: enemy HP / attack damage multipliers applied when enemies.json is loaded (missing type = 1). */
+  enemyBalance?: EnemyBalance;
+}
+export interface EnemyBalance {
+  hpScale: number;
+  hp: Record<string, number>;
+  damage: Record<string, number>;
 }
 
 export const LEVELS = levelsJson as unknown as LevelsData;
@@ -182,7 +189,19 @@ export function xpForKill(xp: number, enemyLevel: number, golemLevel: number): n
 /** Stats grow in fractional steps (1.2 damage per level): keep them on a fixed grid so sums stay exact. */
 export const quantizeStat = (v: number): number => Math.round(v * 1000) / 1000;
 
-export const ENEMIES = enemiesJson as unknown as Record<string, EnemyDef>;
+/** enemies.json with levels.json enemyBalance applied (Aşama 17): hp = round(hp × hpScale × hp[type]), damage = round(damage × damage[type]). */
+export function balancedEnemies(raw: Record<string, EnemyDef>, b: EnemyBalance | undefined): Record<string, EnemyDef> {
+  const out: Record<string, EnemyDef> = {};
+  for (const [id, d] of Object.entries(raw)) {
+    const hp = Math.max(1, Math.round(d.hp * (b?.hpScale ?? 1) * (b?.hp[id] ?? 1)));
+    const damage = Math.max(1, Math.round(d.attack.damage * (b?.damage[id] ?? 1)));
+    out[id] = { ...d, hp, attack: { ...d.attack, damage } };
+  }
+  return out;
+}
+/** Raw enemies.json (before enemyBalance). */
+export const ENEMIES_RAW = enemiesJson as unknown as Record<string, EnemyDef>;
+export const ENEMIES = balancedEnemies(ENEMIES_RAW, LEVELS.enemyBalance);
 export const CAMPS = campsJson as unknown as CampsData;
 
 /** World streaming (R1, Aşama 11): which camps live (see activation.json `_doc`, sim/systems/camps.ts). */
@@ -426,8 +445,14 @@ export interface VillageDef {
   exitMargin: number;
   /** State when the save has no entry for this village (Aşama 15: invaded). */
   defaultState: VillageProgress;
-  /** Respawn point while invaded (the usual respawn is inside the village). */
-  outsideRespawn?: { x: number; z: number };
+  /** Aşama 17: spawn point (new game, after death) while the village is not repaired; relative to the village. */
+  outsideSpawn?: { x: number; z: number };
+  /** Aşama 17: spawn point once repaired (by the well); relative to the village. */
+  insideSpawn?: { x: number; z: number };
+  /** Aşama 17: state the safe zone turns on at (default cleared). */
+  safeZoneFrom?: 'cleared' | 'repaired';
+  /** Aşama 17: healing well (relative x/z, radius u); heals from `healFrom` on. */
+  well?: { x: number; z: number; radius: number; healFrom: VillageProgress; fullSec: number; hurtPauseSec: number; tickSec: number };
   /** Fires die down over this many seconds after the village is cleared. */
   extinguishSec?: number;
   repair?: { totalSec: number; stages: number };
@@ -467,6 +492,10 @@ export interface NpcRoleDef {
   label: string;
   glyph: string;
   color: string;
+  /** Aşama 17: interaction button text (default 'Konuş'). */
+  prompt?: string;
+  /** Aşama 17: the button skips the dialog and opens the NPC's `open` window. */
+  direct?: boolean;
 }
 export interface NpcDef {
   id: string;

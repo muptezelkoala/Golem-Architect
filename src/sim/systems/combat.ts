@@ -139,6 +139,7 @@ export function dealDamage(world: World, src: Entity, target: Entity, raw: numbe
     if (m < 1) amount = Math.max(1, Math.round(amount * m));
   }
   target.hp = Math.max(0, target.hp - amount);
+  if (target.kind === 'player') target.hurtTick = world.tick; // Aşama 17: pauses well healing
   world.events.push({ type: 'damage', target: target.id, source: src.id, amount, crit, x: target.pos.x, z: target.pos.z });
 
   if (knockback > 0 && target.kind === 'enemy' && !isAirborne(target)) {

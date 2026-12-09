@@ -1,4 +1,4 @@
-import { INTERACTABLES, NPCS, VILLAGES_BY_ID, type InteractableDef, type NpcDef, type VillageDef } from './data';
+import { INTERACTABLES, NPC_ROLES, NPCS, VILLAGES_BY_ID, type InteractableDef, type NpcDef, type VillageDef } from './data';
 
 /**
  * Interactions and village safe zones (5d). Pure functions over villages.json:
@@ -22,9 +22,12 @@ export function placeInteractables(defs: readonly InteractableDef[] = INTERACTAB
   return out;
 }
 
-/** NPCs as interactables (5e): "Konuş" prompt, action talk. */
+/** NPC role's interaction button text (Aşama 17: npcs.json roles[].prompt, default "Konuş"). */
+export const npcPrompt = (n: Pick<NpcDef, 'role'>): string => (n.role ? NPC_ROLES[n.role]?.prompt : undefined) ?? 'Konuş';
+
+/** NPCs as interactables (5e): role prompt ("Üret", "Ticaret", "Yetenek Geliştir", else "Konuş"), action talk. */
 export const npcInteractables = (npcs: readonly NpcDef[] = NPCS): InteractableDef[] =>
-  npcs.map((n) => ({ id: `npc_${n.id}`, type: 'npc', village: n.village, x: n.x, z: n.z, range: n.range, action: 'talk' as const, label: 'Konuş', npc: n.id, ...(n.open === 'craft' ? { craft: true } : {}) }));
+  npcs.map((n) => ({ id: `npc_${n.id}`, type: 'npc', village: n.village, x: n.x, z: n.z, range: n.range, action: 'talk' as const, label: npcPrompt(n), npc: n.id, ...(n.open === 'craft' ? { craft: true } : {}) }));
 
 export const PLACED = placeInteractables([...INTERACTABLES, ...npcInteractables()]);
 

@@ -1,4 +1,4 @@
-import { INTERACTABLES, NPCS, VILLAGES, VILLAGES_BY_ID, VILLAGE_PROGRESS, WORLD, type CampDef, type NpcDef, type VillageDef, type VillageProgress } from './data';
+import { computeStats, DEFAULT_LOADOUT, INTERACTABLES, NPCS, VILLAGES, VILLAGES_BY_ID, VILLAGE_PROGRESS, WORLD, type CampDef, type NpcDef, type VillageDef, type VillageProgress } from './data';
 import villageLayoutJson from '../data/village.json';
 const VILLAGE_ITEMS = (villageLayoutJson as unknown as { items: { x: number; z: number }[] }).items;
 import { TICK_RATE } from './constants';
@@ -154,7 +154,10 @@ export function spawnVillages(world: World, saved: Record<string, VillageSave> =
 export function syncVillages(world: World): void {
   if (world.villages.length === 0) return;
   const st = villageStateMap(world);
-  for (const z of world.safeZones) if (z.village) z.off = st[z.village] === 'invaded';
+  for (const z of world.safeZones) {
+    const def = z.village ? VILLAGES_BY_ID.get(z.village) : undefined;
+    if (z.village) z.off = def ? !safeZoneOn(def, st[z.village]) : st[z.village] === 'invaded';
+  }
   const sims = villageSimMap(world);
   world.interactables = placeVillageInteractables(st, sims);
   world.npcBlockers = villageBlockers(st, sims);
@@ -252,13 +255,61 @@ export function fireLevel(def: VillageDef, v: Pick<VillageSim, 'state' | 't'>): 
   return Math.max(0, 1 - v.t / T);
 }
 
-/** Respawn point after death: outside an invaded village (the usual point is inside it). */
+/**
+ * Spawn point (Aşama 17; new game and after death): the village the world
+ * spawn belongs to decides — repaired: insideSpawn (by the well), any other
+ * state: outsideSpawn (by the elder's outside spot, on the road in). Other
+ * worlds: WORLD.respawn.
+ */
 export function respawnPoint(states: Readonly<Record<string, VillageProgress>>): { x: number; z: number } {
   for (const v of VILLAGES) {
-    if (stateOf(states, v.id) !== 'invaded' || !v.outsideRespawn) continue;
-    if (Math.hypot(WORLD.respawn.x - v.x, WORLD.respawn.z - v.z) < v.safeRadius + v.exitMargin) return v.outsideRespawn;
+    if (Math.hypot(WORLD.respawn.x - v.x, WORLD.respawn.z - v.z) >= v.safeRadius + v.exitMargin) continue;
+    const at = stateOf(states, v.id) === 'repaired' ? v.insideSpawn : v.outsideSpawn;
+    if (at) return { x: v.x + at.x, z: v.z + at.z };
   }
   return WORLD.respawn;
+}
+
+/** State `s` is `from` or later (invaded < cleared < repairing < repaired). */
+export const stateAtLeast = (s: VillageProgress, from: VillageProgress): boolean => VILLAGE_PROGRESS.indexOf(s) >= VILLAGE_PROGRESS.indexOf(from);
+/** Safe zone of a village in state `s` is on (villages.json safeZoneFrom, default cleared). */
+export const safeZoneOn = (def: Pick<VillageDef, 'safeZoneFrom'>, s: VillageProgress): boolean => stateAtLeast(s, def.safeZoneFrom ?? 'cleared');
+
+/** Well healing rate (HP / s, absolute): max HP of a level-1 golem with the starting limbs / well.fullSec. */
+export function wellHealPerSec(def: Pick<VillageDef, 'well'>): number {
+  return def.well ? computeStats(DEFAULT_LOADOUT, 1).maxHp / def.well.fullSec : 0;
+}
+
+/**
+ * Well healing (Aşama 17): a living player within well.radius of the well of a
+ * village at healFrom or later heals wellHealPerSec; whole HP are added once
+ * per tickSec (one 'heal' event each). Taking damage pauses it hurtPauseSec.
+ */
+export function wellSystem(world: World): void {
+  for (const v of world.villages) {
+    const def = VILLAGES_BY_ID.get(v.id);
+    const w = def?.well;
+    if (!def || !w || !stateAtLeast(v.state, w.healFrom)) continue;
+    const wx = def.x + w.x, wz = def.z + w.z;
+    const step = Math.max(1, Math.round(w.tickSec * TICK_RATE));
+    const pause = Math.round(w.hurtPauseSec * TICK_RATE);
+    const perTick = wellHealPerSec(def) / TICK_RATE;
+    for (const e of world.entities.values()) {
+      if (e.kind !== 'player' || e.deadTicks > 0) continue;
+      const inside = Math.hypot(e.pos.x - wx, e.pos.z - wz) <= w.radius;
+      if (!inside || e.hp >= e.maxHp || (e.hurtTick !== undefined && world.tick - e.hurtTick < pause)) {
+        if (e.healAcc) e.healAcc = 0;
+        continue;
+      }
+      e.healAcc = (e.healAcc ?? 0) + perTick;
+      if (world.tick % step !== 0) continue;
+      const add = Math.min(e.maxHp - e.hp, Math.floor(e.healAcc + 1e-6));
+      if (add <= 0) continue;
+      e.healAcc -= add;
+      e.hp += add;
+      world.events.push({ type: 'heal', id: e.id, amount: add, x: e.pos.x, z: e.pos.z });
+    }
+  }
 }
 
 /** Can a golem craft at stations of village `id` (not while it is invaded). */

@@ -1,5 +1,6 @@
 import { MARKER } from '../sim/data';
 import { ICONS } from './icons';
+import { goldText } from './VillageWindows';
 
 /** In-run HUD: stylized HP bar, banners, stats. */
 export class Hud {
@@ -35,6 +36,7 @@ export class Hud {
            <div class="hp-bar"><div class="hp-trail"></div><div class="hp-fill"></div><div class="hp-shine"></div><span class="hp-text"></span></div>
          </div>
          <div id="xp"><span class="lvl"><small>Sv</small><b>1</b></span><div class="xp-bar"><div class="xp-fill"></div><span class="xp-text"></span></div></div>
+         <div id="gold"><i></i><span>0</span></div>
          <div id="quest" hidden></div>
          <div id="stats"></div>
          </div>
@@ -206,6 +208,14 @@ export class Hud {
     this.hpTrail.style.transform = `scaleX(${this.trail})`;
     this.hpText.textContent = `${Math.ceil(hp)} / ${max}`;
     this.root.querySelector('#hp')!.classList.toggle('low', k < 0.3);
+  }
+
+  private goldShown = -1;
+  /** Aşama 17: carried gold, small line under the XP bar. DOM touched only on change. */
+  setGold(n: number): void {
+    if (n === this.goldShown) return;
+    this.goldShown = n;
+    this.root.querySelector<HTMLElement>('#gold span')!.textContent = goldText(n);
   }
 
   /** Level badge + XP bar (`need` = Infinity at the max level). Cheap when unchanged. */

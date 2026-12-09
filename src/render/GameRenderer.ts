@@ -430,6 +430,12 @@ export class GameRenderer {
             if (e) this.numbers.show(e.pos.x, e.y + 3.6, e.pos.z, `${m?.name ?? ''} dolu`, 'hurt');
           }
           break;
+        case 'heal': {
+          // Aşama 17: well healing, green "+N" in the floating text layer (DOM, no draw call).
+          const e = world.get(ev.id);
+          if (e) this.numbers.show(e.pos.x, e.y + 2.9, e.pos.z, `+${ev.amount}`, 'heal');
+          break;
+        }
         case 'xp':
           if (ev.id === playerId) {
             const e = world.get(ev.id);
@@ -602,10 +608,10 @@ export class GameRenderer {
     this.renderer.render(this.showroom.scene, this.showroom.camera);
   }
 
-  /** Screen pixel of a world point (5f: NPC markers). False when behind / outside the view. */
-  screenOf(x: number, y: number, z: number, out: { x: number; y: number }): boolean {
+  /** Screen pixel of a world point (5f: NPC markers). False when behind / outside the view (`edge`: NDC limit, 1.05 = a little past the border). */
+  screenOf(x: number, y: number, z: number, out: { x: number; y: number }, edge = 1.05): boolean {
     this.tmp.set(x, y, z).project(this.iso.camera);
-    if (this.tmp.z > 1 || Math.abs(this.tmp.x) > 1.05 || Math.abs(this.tmp.y) > 1.05) return false;
+    if (this.tmp.z > 1 || Math.abs(this.tmp.x) > edge || Math.abs(this.tmp.y) > edge) return false;
     out.x = (this.tmp.x * 0.5 + 0.5) * this.container.clientWidth;
     out.y = (-this.tmp.y * 0.5 + 0.5) * this.container.clientHeight;
     return true;
