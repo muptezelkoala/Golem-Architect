@@ -1,0 +1,16 @@
+{
+  "_doc": "Minimap + tam harita (5h). Saf DOM/2D canvas: draw call yok. Konumlar mevcut JSON'lardan okunur (köyler: villages.json, NPC: villages.json npcs, kamplar: camps.json, yol/dere/gölet: world.json terrain); burada yalnız görünüm ve ek işaretler. radius: minimapte golem merkezli görünen yarıçap (u). sizePx: minimap kenarı (CSS px). fps: minimap yeniden çizim sıklığı. full.padding: tam haritada kenar boşluğu (px); full.margin: tam harita işaretlerin (ve golemin) kapladığı alanı bu kadar u payla sığdırır (bütün dünya çoğunlukla boş). icons: shape (arrow | house | dot | camp | ring), color, size (px, minimap; tam harita ×full.iconScale). target: etkin teslim görevinin eksik materyallerinin düştüğü kamp (hints.ts, loot.json × camps.json). markers: ek sabit işaretler [{x, z, icon, label}]. Harita izometrik kamerayla aynı yöne döndürülür (ekranın üstü = dünyada (-1,-1)).",
+  "radius": 40,
+  "sizePx": 150,
+  "fps": 12,
+  "full": { "padding": 28, "iconScale": 1.5, "margin": 14 },
+  "colors": { "ground": "#cfe0b4", "outside": "#a9bf8f", "road": "#e8d7ac", "water": "#9cc9e3", "border": "rgba(60, 46, 28, 0.55)", "label": "#3a2e20" },
+  "icons": {
+    "golem": { "shape": "arrow", "color": "#ffffff", "size": 9 },
+    "village": { "shape": "house", "color": "#f0c46e", "size": 9 },
+    "npc": { "shape": "dot", "color": "#ffe27a", "size": 4 },
+    "camp": { "shape": "camp", "color": "#d9786a", "size": 7 },
+    "target": { "shape": "ring", "color": "#ffcf3a", "size": 13 }
+  },
+  "markers": []
+}

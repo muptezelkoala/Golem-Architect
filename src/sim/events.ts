@@ -34,5 +34,7 @@ export type SimEvent =
   | { type: 'pickup'; id: EntityId; pickupId: number; material: string; count: number; x: number; z: number; auto: boolean }
   /** A ground stack vanished: ground full and no golem had room. */
   | { type: 'pickupLost'; pickupId: number }
+  /** `world.debugLoot` only (5h, ?debugloot=1): one loot table row rolled for a dead enemy (row -1: the type has no table). */
+  | { type: 'lootRoll'; enemyId: EntityId; enemy: string; row: number; material: string; chance: number; roll: number; hit: boolean; count: number; x: number; z: number }
   /** Golem `id` stands on a stack but already carries the most it can of that material. */
   | { type: 'materialFull'; id: EntityId; material: string; x: number; z: number };

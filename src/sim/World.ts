@@ -120,6 +120,8 @@ export class World {
 
   /** Camps sleep while no golem is near (step 3b). Off = every camp always simulates (tests). */
   campSleep = true;
+  /** 5h diagnosis (?debugloot=1): rollDrop reports every roll as a `lootRoll` event. No effect on the rolls. */
+  debugLoot = false;
 
   /** Enemy camps (see spawnCamps). Part of snapshots. */
   camps: CampState[] = [];

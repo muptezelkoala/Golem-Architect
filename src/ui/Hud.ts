@@ -76,7 +76,14 @@ export class Hud {
     this.questShown = text;
     const el = this.root.querySelector<HTMLElement>('#quest')!;
     el.hidden = !text;
-    el.textContent = text ?? '';
+    // 5h: quest name on top, progress ("Tahta 7/10, Taş 0/8, ...") below in full (no ellipsis).
+    const i = text ? text.indexOf(' · ') : -1;
+    el.replaceChildren();
+    if (!text) return;
+    const name = document.createElement('small');
+    name.textContent = i >= 0 ? text.slice(0, i) : text;
+    el.appendChild(name);
+    if (i >= 0) el.append(text.slice(i + 3));
   }
 
   private markShown = '';

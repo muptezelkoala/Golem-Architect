@@ -1,12 +1,14 @@
 {
-  "_doc": "Oynanış botu profilleri (5g). ideal: her tick kusursuz tepki (5f taban ölçümü). human: gerçekçi oyuncu yaklaşımı. reactionMs: gözlemden komuta gecikme (tüm komutlar bu kadar geç uygulanır). targetDelayMs: yeni bir düşmana yönelmeden önce bekleme. skillChance: skill hazır ve işe yarar durumdayken kullanma olasılığı (her fırsatta bir kez zar; tutmazsa skillRetryMs sonra yeniden). dialogSec: NPC ile her konuşmada diyalog ekranında geçen süre. turnInWaitSec: her görev teslimi/tamamlanmasından sonra bekleme. Bot kendi seed'li RNG'sini kullanır (sim RNG'sine dokunmaz).",
+  "_doc": "Oynanış botu profilleri (5g). ideal: her tick kusursuz tepki (5f taban ölçümü). human: gerçekçi oyuncu yaklaşımı. reactionMs: gözlemden komuta gecikme (tüm komutlar bu kadar geç uygulanır). targetDelayMs: yeni bir düşmana yönelmeden önce bekleme. skillChance: skill hazır ve işe yarar durumdayken kullanma olasılığı (her fırsatta bir kez zar; tutmazsa skillRetryMs sonra yeniden). dialogSec: NPC ile her konuşmada diyalog ekranında geçen süre. turnInWaitSec: her görev teslimi/tamamlanmasından sonra bekleme. Bot kendi seed'li RNG'sini kullanır (sim RNG'sine dokunmaz). pickupNotice (5h): yerdeki yığını fark etme mesafesi (u); daha uzaktakine yürümez (yalnız üstüne bastığını alır). campChoice (5h): eksik materyal için kamp seçimi — loot: loot.json'u bilir (5f/5g botu), nearest: bilgisiz (en yakın dolu kamp), hint: yalnız oyunun gösterdiği ipucu (diyalog listesi / minimap hedef halkası, hints.ts).",
   "ideal": {
     "reactionMs": 0,
     "targetDelayMs": 0,
     "skillChance": 1,
     "skillRetryMs": 0,
     "dialogSec": 0,
-    "turnInWaitSec": 0
+    "turnInWaitSec": 0,
+    "pickupNotice": 14,
+    "campChoice": "loot"
   },
   "human": {
     "reactionMs": 250,
@@ -14,6 +16,8 @@
     "skillChance": 0.7,
     "skillRetryMs": 2000,
     "dialogSec": 5,
-    "turnInWaitSec": 3
+    "turnInWaitSec": 3,
+    "pickupNotice": 8,
+    "campChoice": "hint"
   }
 }

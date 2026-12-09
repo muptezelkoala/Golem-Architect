@@ -23,13 +23,13 @@ const DATA = join(ROOT, 'docs', 'perf', 'data');
 const QUICK = process.argv.includes('--quick');
 const argv = process.argv.slice(2);
 const TAG = argv.includes('--tag') ? argv[argv.indexOf('--tag') + 1].replace(/[^\w-]/g, '_') : '';
-/** --only q=..,dr=..,enemies=..,reps=..,pickups=..,skills=1,village=1 (repeatable). */
+/** --only q=..,dr=..,enemies=..,reps=..,pickups=..,skills=1,village=1,minimap=0 (repeatable). */
 const ONLY = argv
   .map((a, i) => (a === '--only' ? argv[i + 1] : null))
   .filter(Boolean)
   .map((spec) => {
     const o = Object.fromEntries(spec.split(',').map((kv) => kv.split('=')));
-    return { q: o.q ?? 'medium', dr: o.dr ?? 'off', enemies: Number(o.enemies ?? 32), reps: Number(o.reps ?? 1), pickups: Number(o.pickups ?? 0), skills: Number(o.skills ?? 0), village: o.village === 'dense' ? 'dense' : Number(o.village ?? 0) };
+    return { q: o.q ?? 'medium', dr: o.dr ?? 'off', enemies: Number(o.enemies ?? 32), reps: Number(o.reps ?? 1), pickups: Number(o.pickups ?? 0), skills: Number(o.skills ?? 0), village: o.village === 'dense' ? 'dense' : Number(o.village ?? 0), minimap: o.minimap === '0' ? 0 : 1 };
   });
 const PORT = 5173;
 const RUN_SEC = QUICK ? 10 : 60;
@@ -123,10 +123,10 @@ async function ensureServer() {
 
 /** One benchmark run; resolves with the JSON or throws. */
 async function runOne(cfg, rep) {
-  const id = `${today}-${cfg.q}-dr${cfg.dr}-e${cfg.enemies}${cfg.pickups ? `-p${cfg.pickups}` : ''}${cfg.skills ? '-sk' : ''}${cfg.village === 'dense' ? '-dense' : cfg.village ? '-vil' : ''}-r${rep}`;
+  const id = `${today}-${cfg.q}-dr${cfg.dr}-e${cfg.enemies}${cfg.pickups ? `-p${cfg.pickups}` : ''}${cfg.skills ? '-sk' : ''}${cfg.village === 'dense' ? '-dense' : cfg.village ? '-vil' : ''}${cfg.minimap ? '' : '-nomap'}-r${rep}`;
   const file = join(DATA, `${id}.json`);
   if (existsSync(file)) execFileSync('rm', ['-f', file]);
-  const url = `http://localhost:${PORT}/?auto=1&id=${id}&q=${cfg.q}&dr=${cfg.dr}&reps=1&bench=${RUN_SEC}&enemies=${cfg.enemies}&fps30=0${cfg.pickups ? `&pickups=${cfg.pickups}` : ''}${cfg.skills ? '&skills=1' : ''}${cfg.village === 'dense' ? '&invillage=dense' : cfg.village ? '&invillage=1' : ''}`;
+  const url = `http://localhost:${PORT}/?auto=1&id=${id}&q=${cfg.q}&dr=${cfg.dr}&reps=1&bench=${RUN_SEC}&enemies=${cfg.enemies}&fps30=0${cfg.pickups ? `&pickups=${cfg.pickups}` : ''}${cfg.skills ? '&skills=1' : ''}${cfg.village === 'dense' ? '&invillage=dense' : cfg.village ? '&invillage=1' : ''}${cfg.minimap ? '' : '&minimap=0'}`;
   const before = readSensors();
   adb('shell', 'input', 'keyevent', 'KEYCODE_WAKEUP');
   // The same app id makes Chrome reuse one tab instead of opening a new one per run.
@@ -207,7 +207,7 @@ function summarize(results, failures, startedAt) {
     '',
     'Koşu başına (ort FPS / %1 low / hitch):',
     '',
-    ...rows.map((r) => `- ${QN[r.cfg.q]}, DR ${r.cfg.dr === 'on' ? 'açık' : 'kapalı'}, ${r.cfg.enemies} düşman${r.cfg.pickups ? `, ${r.cfg.pickups} pickup` : ''}${r.cfg.skills ? ', tüm skill\'ler' : ''}${r.cfg.village === 'dense' ? ', köy içi yoğun' : r.cfg.village ? ', köy içi' : ''}: ${r.perRun}`),
+    ...rows.map((r) => `- ${QN[r.cfg.q]}, DR ${r.cfg.dr === 'on' ? 'açık' : 'kapalı'}, ${r.cfg.enemies} düşman${r.cfg.pickups ? `, ${r.cfg.pickups} pickup` : ''}${r.cfg.skills ? ', tüm skill\'ler' : ''}${r.cfg.village === 'dense' ? ', köy içi yoğun' : r.cfg.village ? ', köy içi' : ''}${r.cfg.minimap ? '' : ', minimap kapalı'}: ${r.perRun}`),
     '',
     failures.length ? '## Koşmayan / hata veren' : '## Koşmayan / hata veren: yok',
     ...failures.map((f) => `- ${QN[f.cfg.q]}, DR ${f.cfg.dr}, ${f.cfg.enemies} düşman, tekrar ${f.rep}: ${f.error}`),

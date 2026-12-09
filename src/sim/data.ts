@@ -11,6 +11,7 @@ import villagesJson from '../data/villages.json';
 import questsJson from '../data/quests.json';
 import dialogsJson from '../data/dialogs.json';
 import { Terrain, type TerrainDef } from '../world/terrain';
+import minimapJson from '../data/minimap.json';
 import type { TelegraphShape } from './entity';
 
 /** Game content lives in src/data/*.json. These are their types. */
@@ -189,6 +190,8 @@ export interface MaterialDef {
   color: string;
   /** Most a golem can carry of this material. */
   stack: number;
+  /** 5h: ground stone x/y/z proportions (instance scale of the one shared model). */
+  pickupScale?: [number, number, number];
 }
 export const MATERIALS = (materialsJson as unknown as { items: MaterialDef[] }).items;
 export const MATERIALS_BY_ID = new Map(MATERIALS.map((m) => [m.id, m]));
@@ -230,6 +233,20 @@ export interface LootDef {
 }
 export const LOOT = lootJson as unknown as LootDef;
 export const WORLD = worldJson as unknown as WorldDef;
+
+/** 5h minimap / full map look (positions come from villages, camps and world terrain). */
+export type MapIconShape = 'arrow' | 'house' | 'dot' | 'camp' | 'ring';
+export interface MapIcon { shape: MapIconShape; color: string; size: number }
+export interface MinimapDef {
+  radius: number;
+  sizePx: number;
+  fps: number;
+  full: { padding: number; iconScale: number; margin: number };
+  colors: { ground: string; outside: string; road: string; water: string; border: string; label: string };
+  icons: Record<'golem' | 'village' | 'npc' | 'camp' | 'target', MapIcon>;
+  markers: { x: number; z: number; icon: string; label?: string }[];
+}
+export const MINIMAP = minimapJson as unknown as MinimapDef;
 /** Ground height model shared by sim, bake, workers and renderer (static world data). */
 export const TERRAIN = new Terrain(WORLD.terrain);
 
@@ -398,6 +415,8 @@ export interface DialogNode {
   speaker?: string;
   text?: string;
   choices?: DialogChoice[];
+  /** 5h: list the missing deliver materials of this quest with their sources under the text. */
+  missing?: { quest: string; title: string };
   next?: { if?: DialogCond[]; goto: string }[];
 }
 export interface DialogDef {

@@ -25,6 +25,8 @@
  * run (hp keeps its share). It farms the camp with the best expected yield of
  * the cheapest upgrade's missing materials per distance.
  */
+import type { SaveData } from '../../src/save/save';
+import { missingFor, targetCampFor } from '../../src/sim/hints';
 import { readFileSync } from 'node:fs';
 import { CAMPS, computeStats, DEFAULT_LOADOUT, deathRespawnAt, DIALOGS_BY_ID, ENEMIES, LEVELS, LIMBS_BY_ID, LOOT, MATERIALS_BY_ID, NPCS, QUESTS_BY_ID, RECIPES, SKILLS_BY_ID, VILLAGES, WORLD, type RecipeDef } from '../../src/sim/data';
 import { applyGolemStats } from '../../src/sim/golemStats';
@@ -36,7 +38,7 @@ import type { Command } from '../../src/sim/commands';
 import { resolveNode, visibleChoices } from '../../src/sim/dialog';
 import type { Entity } from '../../src/sim/entity';
 import { npcBlockers, PLACED, safeZonesOf } from '../../src/sim/interact';
-import { canDeliver, deliveryOf, newQuestLog, questStatus } from '../../src/sim/quests';
+import { canDeliver, cloneQuestLog, deliveryOf, newQuestLog, questStatus } from '../../src/sim/quests';
 import { skillUnlocked } from '../../src/sim/systems/combat';
 import { World } from '../../src/sim/World';
 import { applyVillageState, type WorldLayout } from '../../src/world/layout';
@@ -48,6 +50,10 @@ export interface BotProfile {
   skillRetryMs: number;
   dialogSec: number;
   turnInWaitSec: number;
+  /** 5h: a ground stack farther than this (u) is not noticed (not walked to); 0 = never walks to drops (only what it steps on). */
+  pickupNotice: number;
+  /** 5h: how the bot picks the camp to farm for missing materials. loot = knows loot.json (5f/5g bots); nearest = no knowledge (nearest camp with someone alive); hint = only what the game shows (quest hint source camp). */
+  campChoice?: 'loot' | 'nearest' | 'hint';
 }
 export type ProfileName = 'ideal' | 'human';
 export const PROFILES: Record<ProfileName, BotProfile> = { ideal: profilesJson.ideal, human: profilesJson.human };
@@ -65,6 +71,8 @@ export function checkProfile(p: BotProfile): string[] {
   num('skillRetryMs', 0, 20000);
   num('dialogSec', 0, 120);
   num('turnInWaitSec', 0, 60);
+  num('pickupNotice', 0, 30);
+  if (p.campChoice !== undefined && !['loot', 'nearest', 'hint'].includes(p.campChoice)) bad.push(`campChoice=${p.campChoice}`);
   return bad;
 }
 
@@ -82,13 +90,17 @@ const layoutOf = (state: 'clean' | 'ruined') => {
 };
 
 /** The starting world as Game.startWorld builds it for a new save. */
-export function makeBotWorld(seed: number, village: 'ruined' | 'clean' = 'ruined'): { world: World; player: Entity } {
+export function makeBotWorld(seed: number, village: 'ruined' | 'clean' = 'ruined', save: SaveData | null = null): { world: World; player: Entity } {
   const world = new World(seed);
   world.halfSize = WORLD.halfSize;
   world.walkHalf = WORLD.walkHalf ?? WORLD.halfSize;
-  world.setColliders(layoutOf(village).colliders);
-  const player = world.spawnPlayer(DEFAULT_LOADOUT, WORLD.spawn.x, WORLD.spawn.z, 0, { level: 1, xp: 0 }, [], {});
-  player.quests = newQuestLog();
+  // 5h: a (migrated) save starts the bot like Game does: its golem, materials, quest log, village look and position.
+  const look = save ? (save.world.villages.start === 'clean' ? 'clean' : 'ruined') : village;
+  world.setColliders(layoutOf(look).colliders);
+  const g = save?.golem;
+  const at = g && Number.isFinite(g.pos.x) && Number.isFinite(g.pos.z) ? g.pos : WORLD.spawn;
+  const player = world.spawnPlayer(g ? { ...g.loadout } : DEFAULT_LOADOUT, at.x, at.z, 0, { level: g?.level ?? 1, xp: g?.xp ?? 0 }, g ? [...g.inventory] : [], g ? { ...g.materials } : {});
+  player.quests = save ? cloneQuestLog(save.progress) : newQuestLog();
   world.safeZones = safeZonesOf(VILLAGES);
   world.interactables = PLACED;
   world.npcBlockers = npcBlockers();
@@ -215,8 +227,8 @@ export class PlayBot {
   private chainDeaths = 0;
   private chainDamage = 0;
 
-  constructor(readonly seed: number, profile: ProfileName | BotProfile = 'ideal', readonly post: PostChain | null = null) {
-    const { world, player } = makeBotWorld(seed);
+  constructor(readonly seed: number, profile: ProfileName | BotProfile = 'ideal', readonly post: PostChain | null = null, save: SaveData | null = null) {
+    const { world, player } = makeBotWorld(seed, 'ruined', save);
     this.world = world;
     this.p = player;
     this.prof = typeof profile === 'string' ? PROFILES[profile] : profile;
@@ -349,7 +361,7 @@ export class PlayBot {
       this.phase = s1 === 'none' ? 'talk:start' : s1 === 'ready' ? 'talk:turnin1' : 'talk:deliver';
       return this.goTalk(emit);
     }
-    const pick = this.nearestPickup(14);
+    const pick = this.nearestPickup(this.prof.pickupNotice);
     if (pick) {
       this.phase = s1 === 'active' ? 'q1:loot' : 'q2:loot';
       this.target = `pickup ${pick.material}`;
@@ -405,6 +417,13 @@ export class PlayBot {
 
   /** Camp with the best expected yield of the still-missing delivery materials per distance. */
   private bestCampForDelivery() {
+    if (this.prof.campChoice === 'nearest') return this.nearestCamp();
+    if (this.prof.campChoice === 'hint') {
+      // Only what the game shows: the quest hint's target camp (dialog list / minimap ring).
+      const id = targetCampFor(missingFor(Q2, this.p.materials ?? {}));
+      const c = id ? this.world.camps.find((k) => k.id === id) : undefined;
+      if (c) return c;
+    }
     return this.bestCampFor(deliveryOf(QUESTS_BY_ID.get(Q2)!));
   }
 
@@ -578,7 +597,7 @@ export class PlayBot {
       this.wantCraft = null;
       return;
     }
-    const pick = this.nearestPickup(14);
+    const pick = this.nearestPickup(this.prof.pickupNotice);
     if (pick) {
       this.phase = 'post:loot';
       this.target = `pickup ${pick.material}`;

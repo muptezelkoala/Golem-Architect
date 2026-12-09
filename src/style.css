@@ -229,12 +229,11 @@ button { font: inherit; color: inherit; }
   color: #ffe9c4;
   font-size: 17px;
   font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.25;
 }
+#quest small { display: block; font-size: 13px; font-weight: 700; opacity: 0.8; }
 #quest[hidden] { display: none; }
-#quest:not([hidden]) ~ #stats { top: calc(var(--sa-top) + var(--ui-pad) + 110px); }
+#quest:not([hidden]) ~ #stats { top: calc(var(--sa-top) + var(--ui-pad) + 130px); }
 /* Short warning (5e: combat off in a village). */
 #toast {
   position: absolute;
@@ -303,6 +302,8 @@ button { font: inherit; color: inherit; }
 }
 .dialog-box .head h2 { margin: 0; }
 .dlg-text { margin: 0; font-size: 22px; line-height: 1.35; color: #3a2e20; }
+.dlg-hint { margin: 0; padding: 8px 12px; border-radius: 8px; background: rgba(255, 248, 228, 0.75); color: #4a3a26; font-size: 17px; line-height: 1.35; }
+.dlg-hint ul { margin: 4px 0 0; padding-left: 20px; }
 .dlg-choices { display: flex; flex-direction: column; gap: 8px; }
 .dlg-choice { text-align: left; font-size: 19px; padding: 12px 18px; }
 
@@ -758,3 +759,18 @@ button.big:active { transform: translateY(2px); }
 /* Locked skill: faint icon, "Sv N" (level it opens at) readable on top */
 .act.locked .icon { opacity: 0.25; }
 .act.locked .cd { font-size: 15px; letter-spacing: 0.3px; }
+
+/* 5h ?debugloot=1 diagnosis log */
+#loot-log { position: absolute; left: 50%; top: calc(var(--sa-top, 0px) + 8px); transform: translateX(-50%); max-width: 46vw; padding: 6px 10px; background: rgba(20, 16, 10, 0.72); color: #fff6dc; font: 12px/1.35 ui-monospace, monospace; white-space: pre; pointer-events: none; z-index: 30; border-radius: 6px; }
+#loot-log:empty { display: none; }
+
+/* 5h minimap (2D canvas, no WebGL) under the pause button + full map screen. */
+#minimap { position: absolute; top: calc(var(--sa-top) + var(--ui-pad) + 64px); right: calc(var(--sa-right) + var(--ui-pad)); width: var(--map-size); height: var(--map-size); border-radius: 50%; pointer-events: auto; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3); opacity: 0.92; }
+#minimap[hidden] { display: none; }
+#fullmap { position: absolute; inset: 0; z-index: 40; display: flex; flex-direction: column; padding: calc(var(--sa-top) + 10px) calc(var(--sa-right) + 16px) 10px calc(var(--sa-left) + 16px); background: rgba(250, 244, 228, 0.97); color: #3a2e20; }
+#fullmap[hidden] { display: none; }
+#fullmap .fm-head { display: flex; align-items: center; gap: 14px; padding-bottom: 6px; }
+#fullmap .fm-head b { font-size: 24px; }
+#fullmap .fm-head small { opacity: 0.7; flex: 1; }
+#fullmap .fm-close { flex: 0 0 auto; width: auto; min-width: 160px; padding: 0 28px; }
+#fullmap canvas { flex: 1; min-height: 0; display: block; }

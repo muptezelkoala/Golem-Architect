@@ -207,7 +207,8 @@ export function questSummary(log: QuestLog | undefined, mats: Readonly<Materials
     const i = def.objectives.findIndex((o, k) => !objectiveDone(o, e.p[k] ?? 0, mats));
     const o = def.objectives[i];
     if (o.type === 'deliver') {
-      const parts = Object.entries(o.materials).map(([m, n]) => `${Math.min(mats[m] ?? 0, n)}/${n} ${MATERIALS_BY_ID.get(m)?.name ?? m}`);
+      // 5h: "Tahta 7/10, Taş 0/8, Demir Hurdası 2/5" (name first, like the dialog hint).
+      const parts = Object.entries(o.materials).map(([m, n]) => `${MATERIALS_BY_ID.get(m)?.name ?? m} ${Math.min(mats[m] ?? 0, n)}/${n}`);
       return `${def.name} · ${parts.join(', ')}`;
     }
     const [h, n] = objectiveProgress(o, e.p[i] ?? 0, mats);

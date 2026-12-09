@@ -123,6 +123,7 @@ export class Menus {
           <div class="dialog-box">
             <div class="head"><button class="icon-btn" data-act="dialog-close">‹</button><h2 class="dlg-speaker"></h2></div>
             <p class="dlg-text"></p>
+            <div class="dlg-hint" hidden><b></b><ul></ul></div>
             <div class="dlg-choices"></div>
           </div>
         </div>
@@ -388,10 +389,17 @@ export class Menus {
   private dialogShownAt = 0;
 
   /** Dialog (5e): show one node (the game has paused the run). Choices carry their node index. */
-  showDialog(speaker: string, text: string, choices: { text: string; index: number }[]): void {
+  showDialog(speaker: string, text: string, choices: { text: string; index: number }[], hint?: { title: string; lines: string[] } | null): void {
     const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
     this.root.querySelector('.dlg-speaker')!.textContent = speaker;
     this.root.querySelector('.dlg-text')!.textContent = text;
+    // 5h: missing quest materials and where they drop (generated from loot.json + camps.json).
+    const h = this.root.querySelector<HTMLElement>('.dlg-hint')!;
+    h.hidden = !hint?.lines.length;
+    if (hint?.lines.length) {
+      h.querySelector('b')!.textContent = hint.title;
+      h.querySelector('ul')!.innerHTML = hint.lines.map((l) => `<li>${esc(l)}</li>`).join('');
+    }
     this.root.querySelector('.dlg-choices')!.innerHTML = choices.map((c) => `<button class="big alt dlg-choice" data-i="${c.index}">${esc(c.text)}</button>`).join('');
     if (this.screen !== 'dialog') {
       this.dialogShownAt = performance.now();

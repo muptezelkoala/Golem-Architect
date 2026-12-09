@@ -27,12 +27,21 @@ export interface Pickup {
  */
 export function rollDrop(world: World, enemy: Entity): void {
   const table = LOOT.drops[enemy.defId];
-  if (!table) return;
+  if (!table) {
+    if (world.debugLoot) world.events.push({ type: 'lootRoll', enemyId: enemy.id, enemy: enemy.defId, row: -1, material: '', chance: 0, roll: 0, hit: false, count: 0, x: enemy.pos.x, z: enemy.pos.z });
+    return;
+  }
   const rng = world.lootRng;
   const s = LOOT.pickup.scatter;
-  for (const d of table) {
-    if (rng.next() >= d.chance) continue;
+  for (let row = 0; row < table.length; row++) {
+    const d = table[row];
+    const roll = rng.next();
+    if (roll >= d.chance) {
+      if (world.debugLoot) world.events.push({ type: 'lootRoll', enemyId: enemy.id, enemy: enemy.defId, row, material: d.material, chance: d.chance, roll, hit: false, count: 0, x: enemy.pos.x, z: enemy.pos.z });
+      continue;
+    }
     const count = d.min + Math.floor(rng.next() * (d.max - d.min + 1));
+    if (world.debugLoot) world.events.push({ type: 'lootRoll', enemyId: enemy.id, enemy: enemy.defId, row, material: d.material, chance: d.chance, roll, hit: true, count, x: enemy.pos.x, z: enemy.pos.z });
     spawnPickup(world, d.material, count, enemy.pos.x + (rng.next() - 0.5) * s, enemy.pos.z + (rng.next() - 0.5) * s);
   }
 }

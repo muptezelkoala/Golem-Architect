@@ -15,14 +15,14 @@ Tepki gecikmesi: her komut (hareket, saldırı, skill, yeniden doğma) kararın 
 
 | Seed | 1. görev teslim (ideal / human) | 2. görev materyal (ideal / human) | Toplam (ideal / human) | Ölüm | Sv sonda | Alınan hasar | Öldürme m/r/mg/w (ideal ‖ human) | Takılma olayı |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 0,54 / 0,82 | 3,82 / 4,14 | 4,49 / 5,17 | 0 / 0 | 4 / 5 | 55 / 130 | 28/2/2/7 ‖ 31/2/2/8 | 0 / 0 |
-| 2 | 0,52 / 0,83 | 6,18 / 4,29 | 6,83 / 5,34 | 0 / 0 | 5 / 5 | 48 / 129 | 40/2/2/11 ‖ 35/4/2/8 | 0 / 0 |
-| 3 | 0,52 / 0,81 | 3,79 / 5,12 | 4,43 / 6,13 | 0 / 1 | 4 / 5 | 34 / 260 | 28/2/2/7 ‖ 38/4/2/9 | 0 / 0 |
-| 4 | 0,54 / 0,78 | 3,80 / 7,34 | 4,47 / 8,34 | 0 / 0 | 4 / 5 | 63 / 185 | 28/2/2/7 ‖ 55/8/4/11 | 0 / 0 |
-| 5 | 0,51 / 0,77 | 5,01 / 3,02 | 5,65 / 4,00 | 0 / 0 | 5 / 4 | 41 / 162 | 34/2/2/9 ‖ 29/4/2/6 | 0 / 0 |
-| **medyan** | 0,52 / 0,81 | 3,82 / 4,29 | 4,49 / 5,34 | 0 / 0 | 4 / 5 | 48 / 162 | | 0 / 0 |
+| 1 | 0,54 / 0,82 | 3,82 / 1,48 | 4,49 / 2,51 | 0 / 0 | 4 / 4 | 55 / 66 | 28/2/2/7 ‖ 16/2/0/4 | 0 / 0 |
+| 2 | 0,52 / 0,83 | 6,18 / 6,27 | 6,83 / 7,32 | 0 / 0 | 5 / 5 | 48 / 97 | 40/2/2/11 ‖ 40/2/0/12 | 0 / 0 |
+| 3 | 0,52 / 0,81 | 3,79 / 7,00 | 4,43 / 8,02 | 0 / 0 | 4 / 5 | 34 / 267 | 28/2/2/7 ‖ 43/2/0/13 | 0 / 0 |
+| 4 | 0,54 / 0,78 | 3,80 / 3,03 | 4,47 / 4,02 | 0 / 0 | 4 / 4 | 63 / 120 | 28/2/2/7 ‖ 30/6/0/6 | 0 / 0 |
+| 5 | 0,51 / 0,77 | 5,01 / 3,90 | 5,65 / 4,89 | 0 / 0 | 5 / 4 | 41 / 120 | 34/2/2/9 ‖ 28/2/0/8 | 0 / 0 |
+| **medyan** | 0,52 / 0,81 | 3,82 / 3,90 | 4,49 / 4,89 | 0 / 0 | 4 / 4 | 48 / 120 | | 0 / 0 |
 
-Bitiren: ideal 5/5, human 5/5. Human / ideal toplam süre medyan oranı ≈ 1,19.
+Bitiren: ideal 5/5, human 5/5. Human / ideal toplam süre medyan oranı ≈ 1,09.
 
 ## ideal: ayrıntı
 
@@ -38,20 +38,20 @@ Bitiren: ideal 5/5, human 5/5. Human / ideal toplam süre medyan oranı ≈ 1,19
 
 | Seed | Sonuç | 1. görev hazır (dk) | 1. görev teslim (dk) | 2. görev materyal toplama (dk) | Toplam (dk) | Ölüm | Sv (1. görev / son) | Alınan hasar | Öldürme (minion/rogue/mage/warrior) | Takılma (olay / kontrol) |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1 | bitti | 0,57 | 0,82 | 4,14 | 5,17 | 0 | 3 / 5 | 130 | 31 / 2 / 2 / 8 | 0 / 0 |
-| 2 | bitti | 0,57 | 0,83 | 4,29 | 5,34 | 0 | 3 / 5 | 129 | 35 / 4 / 2 / 8 | 0 / 0 |
-| 3 | bitti | 0,55 | 0,81 | 5,12 | 6,13 | 1 | 3 / 5 | 260 | 38 / 4 / 2 / 9 | 0 / 0 |
-| 4 | bitti | 0,52 | 0,78 | 7,34 | 8,34 | 0 | 3 / 5 | 185 | 55 / 8 / 4 / 11 | 0 / 0 |
-| 5 | bitti | 0,51 | 0,77 | 3,02 | 4,00 | 0 | 3 / 4 | 162 | 29 / 4 / 2 / 6 | 0 / 0 |
+| 1 | bitti | 0,57 | 0,82 | 1,48 | 2,51 | 0 | 3 / 4 | 66 | 16 / 2 / 0 / 4 | 0 / 0 |
+| 2 | bitti | 0,57 | 0,83 | 6,27 | 7,32 | 0 | 3 / 5 | 97 | 40 / 2 / 0 / 12 | 0 / 0 |
+| 3 | bitti | 0,55 | 0,81 | 7,00 | 8,02 | 0 | 3 / 5 | 267 | 43 / 2 / 0 / 13 | 0 / 0 |
+| 4 | bitti | 0,52 | 0,78 | 3,03 | 4,02 | 0 | 3 / 4 | 120 | 30 / 6 / 0 / 6 | 0 / 0 |
+| 5 | bitti | 0,51 | 0,77 | 3,90 | 4,89 | 0 | 3 / 4 | 120 | 28 / 2 / 0 / 8 | 0 / 0 |
 
 ## Düşman türü başına düşen materyal / öldürme (iki profil, 10 koşu toplamı)
 
 | Tür | Öldürme | Kemik | Kumaş | Demir Hurdası | Deri | Taş | Tahta |
 |---|---|---|---|---|---|---|---|
-| minion | 346 | 0,73 (bek. 0,68) | 0,00 | 0,00 | 0,00 | 0,00 | 0,42 (bek. 0,45) |
-| rogue | 32 | 0,00 | 0,22 (bek. 0,30) | 0,00 | 0,69 (bek. 0,68) | 0,00 | 0,34 (bek. 0,30) |
-| mage | 22 | 0,59 (bek. 0,45) | 1,00 (bek. 0,75) | 0,14 (bek. 0,10) | 0,00 | 0,00 | 0,00 |
-| warrior | 83 | 0,00 | 0,00 | 0,89 (bek. 0,75) | 0,17 (bek. 0,20) | 0,83 (bek. 0,90) | 0,00 |
+| minion | 315 | 0,75 (bek. 0,68) | 0,00 | 0,00 | 0,00 | 0,00 | 0,45 (bek. 0,45) |
+| rogue | 24 | 0,00 | 0,17 (bek. 0,30) | 0,00 | 0,33 (bek. 0,68) | 0,00 | 0,29 (bek. 0,30) |
+| mage | 10 | 0,50 (bek. 0,45) | 1,60 (bek. 0,75) | 0,20 (bek. 0,10) | 0,00 | 0,00 | 0,00 |
+| warrior | 84 | 0,00 | 0,00 | 1,00 (bek. 0,75) | 0,18 (bek. 0,20) | 0,79 (bek. 0,90) | 0,00 |
 
 Hücre: öldürme başına düşen adet (parantezde loot.json beklentisi = şans × (min+max)/2). Düşen yığının hangi türe ait olduğu aynı tick'te ölen en yakın gövdeden atanır.
 
@@ -82,3 +82,15 @@ Doğu Kampı turu (1 warrior + 3 minion): tur başına beklenen Demir Hurdası 0
 5f ölçümünde (tezgâhlar ayrılmadan, oyuncu kayması yokken) her koşuda köy kuzeyinde (19,5, −10,4) 2 takılma olayı vardı.
 
 Ham veri: `docs/balance/data/baseline-q1-<profil>-seed<N>.json`.
+
+
+## 5h: oyuncunun bildiği — kamp seçimi (2. görev)
+
+Kök neden ölçümü: 5h öncesi oyunda Taş / Demir Hurdası'nın nereden düştüğü yazmıyordu; 5f/5g botu kampı loot.json'dan seçiyordu (oyuncunun bilmediği bilgi). Seed başına 60 sim dk sınırı; "—" = süre içinde bitmedi.
+
+| Bot | seed 1 | seed 2 | seed 3 | seed 4 | seed 5 | Medyan toplam (dk) | Biten |
+|---|---|---|---|---|---|---|---|
+| human, ipucu yok (campChoice nearest = 5h öncesi oyuncu) | 30,0 | — | 12,3 | 16,0 | 55,9 | 30,0 | 4/5 |
+| human, oyun ipucu (campChoice hint, 5h) | 2,5 | 7,3 | 8,0 | 4,0 | 4,9 | 4,9 | 5/5 |
+| human, ipucu + v4 kayıttan (Sv 3, 3 Tahta, köy harap) | 2,3 | 7,2 | 8,0 | 4,2 | 4,8 | 4,8 | 5/5 |
+| ideal, loot tablosunu bilir (5f/5g botu) | 4,5 | 6,8 | 4,4 | 4,5 | 5,7 | 4,5 | 5/5 |

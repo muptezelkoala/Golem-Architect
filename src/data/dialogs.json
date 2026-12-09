@@ -1,5 +1,5 @@
 {
-  "_doc": "Diyaloglar (5e, taslak metinler). Her diyalog: id, start (ilk düğüm), nodes. Düğüm: speaker (boşsa NPC adı), text, choices [{text, if?, actions?, goto: düğüm id ya da null = kapat}] ya da yönlendirme next [{if?, goto}] (ilk uyan, metin yok). if: koşul listesi (hepsi doğru olmalı): {quest, is: none|active|ready|done}, {hasMaterials: {id: adet}}, {canDeliver: görev id}, {flag, set: true|false}. actions: {startQuest}, {completeQuest}, {deliver: görev id (deliver hedefinin materyallerini harcar)}, {setFlag}.",
+  "_doc": "Diyaloglar (5e, taslak metinler). Her diyalog: id, start (ilk düğüm), nodes. Düğüm: speaker (boşsa NPC adı), text, choices [{text, if?, actions?, goto: düğüm id ya da null = kapat}] ya da yönlendirme next [{if?, goto}] (ilk uyan, metin yok). if: koşul listesi (hepsi doğru olmalı): {quest, is: none|active|ready|done}, {hasMaterials: {id: adet}}, {canDeliver: görev id}, {flag, set: true|false}. actions: {startQuest}, {completeQuest}, {deliver: görev id (deliver hedefinin materyallerini harcar)}, {setFlag}. missing (5h): {quest, title} — metnin altında o görevin eksik teslim materyallerini ve kaynaklarını (loot.json düşüren tür × camps.json kampı, koddan üretilir) listeler.",
   "dialogs": [
     {
       "id": "elder",
@@ -44,10 +44,12 @@
           ]
         },
         "goods_intro": {
+          "missing": { "quest": "return_goods", "title": "Nereden düşerler:" },
           "text": "Evleri onarmak için 10 Tahta, 8 Taş ve 5 Demir Hurdası gerekiyor. Yaratıklar bunları taşıyor.",
           "choices": [{ "text": "Getireceğim.", "goto": null }]
         },
         "goods": {
+          "missing": { "quest": "return_goods", "title": "Eksik olanlar ve nereden düştükleri:" },
           "text": "Eşyaları getirebildin mi? 10 Tahta, 8 Taş, 5 Demir Hurdası.",
           "choices": [
             { "text": "Al, hepsi burada. (Teslim et)", "if": [{ "canDeliver": "return_goods" }], "actions": [{ "deliver": "return_goods" }, { "completeQuest": "return_goods" }], "goto": "thanks" },

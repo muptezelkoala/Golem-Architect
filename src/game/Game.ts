@@ -9,7 +9,7 @@ import { windUniforms } from '../render/wind';
 import { loadSettings, saveSettings, type Quality } from '../settings/Settings';
 import type { Command } from '../sim/commands';
 import { TICK_RATE } from '../sim/constants';
-import { deathRespawnAt, DEFAULT_LOADOUT, MARKER, LIMBS, LIMBS_BY_ID, MATERIALS, SKILLS, SKILLS_BY_ID, SLOTS, TERRAIN, VILLAGES, VILLAGES_BY_ID, WORLD, xpToNext, DIALOGS_BY_ID, NPCS, NPCS_BY_ID, QUESTS_BY_ID, type Loadout, type NpcDef, type VillageDef } from '../sim/data';
+import { deathRespawnAt, DEFAULT_LOADOUT, LOOT, MATERIALS_BY_ID, MARKER, LIMBS, LIMBS_BY_ID, MATERIALS, SKILLS, SKILLS_BY_ID, SLOTS, TERRAIN, VILLAGES, VILLAGES_BY_ID, WORLD, xpToNext, DIALOGS_BY_ID, NPCS, NPCS_BY_ID, QUESTS_BY_ID, type Loadout, type NpcDef, type VillageDef } from '../sim/data';
 import { loadSave, makeSave, villageStates, writeSave, type SaveData } from '../save/save';
 import { cloneQuestLog, newQuestLog, npcMarker, questList, questSummary, type NpcMarker, type QuestLog } from '../sim/quests';
 import { resolveNode, visibleChoices } from '../sim/dialog';
@@ -20,6 +20,10 @@ import type { EntityId } from '../sim/entity';
 import { Simulation } from '../sim/Simulation';
 import { World } from '../sim/World';
 import { Hud } from '../ui/Hud';
+import { LootLog } from '../ui/LootLog';
+import { spawnPickup } from '../sim/systems/loot';
+import { Minimap } from '../ui/Minimap';
+import { missingLines, questTargetCamp } from '../sim/hints';
 import { Menus, type Screen } from '../ui/Menus';
 import { GameLoop } from './GameLoop';
 import { ChunkManager, loadLayout } from '../render/chunks/ChunkManager';
@@ -34,6 +38,10 @@ const SKILL_BUTTONS = ['skill1', 'skill2', 'skill3', 'skill4'] as const;
 /** Inventory before the first save exists (afterwards it lives in the save). */
 const INVENTORY_KEY = 'golem.inventory.v1';
 const MATERIALS_KEY = 'golem.materials.v1';
+/** 5h diagnosis: `?debugloot=1` logs every kill, loot roll, drop and pickup (on screen + console). Works in release builds too. */
+const DEBUG_LOOT = new URLSearchParams(location.search).get('debugloot') === '1';
+/** `?minimap=0` hides the minimap (5h benchmark comparison). */
+const MINIMAP_ON = new URLSearchParams(location.search).get('minimap') !== '0';
 
 function loadMaterials(): Materials {
   try {
@@ -102,6 +110,12 @@ export class Game {
   /** Quest marker per NPC (5f), recomputed on quest / material changes. */
   private npcMarks = new Map<string, NpcMarker>();
   private readonly markPt = { x: 0, y: 0 };
+  /** `?debugloot=1` overlay (5h). */
+  private lootLog: LootLog | null = null;
+  private lootNearAcc = 0;
+  /** Corner minimap + full map screen (5h). */
+  private minimap!: Minimap;
+  private mapTarget: string | null = null;
   /** Dev measurement (5g): per-frame trace of the village fade. */
   private fadeTrace: Record<string, number>[] = [];
   private lastFadeTrace: Record<string, number>[] = [];
@@ -204,12 +218,20 @@ export class Game {
       if (this.mode === 'playing') this.stress?.metrics.resizeEvent(e);
     };
     this.hud = new Hud(this.root, () => this.pause());
+    if (DEBUG_LOOT) this.lootLog = new LootLog(this.root);
+    this.minimap = new Minimap(this.root.querySelector('#hud')!, this.root, () => this.openMap(), () => this.closeMap());
+    this.minimap.visible = MINIMAP_ON;
     this.hud.onInteract = () => this.interact();
     if (import.meta.env.DEV) (window as unknown as { golemDev: object }).golemDev = {
       fadeTrace: () => this.lastFadeTrace,
         repairVillage: (id?: string) => this.repairVillageNow(id),
         // Test helpers (dev only): enemies alive, move the golem (between ticks).
         enemies: () => [...(this.sim?.world.entities.values() ?? [])].filter((e) => e.kind === 'enemy' && e.deadTicks === 0).map((e) => ({ id: e.id, def: e.defId, x: Math.round(e.pos.x), z: Math.round(e.pos.z), hp: e.hp })),
+        // 5h screenshot helper: one stack of every material in a row in front of the golem.
+        dropAll: () => {
+          const w = this.sim?.world, p = this.playerId !== null ? w?.get(this.playerId) : undefined;
+          if (w && p) MATERIALS.forEach((m, i) => spawnPickup(w, m.id, 1, p.pos.x + 2.5 + i * 0.9, p.pos.z + 2.5 - i * 0.9));
+        },
         teleport: (x: number, z: number) => {
           const p = this.playerId !== null ? this.sim?.world.get(this.playerId) : undefined;
           if (p) Object.assign(p.pos, { x, z });
@@ -379,6 +401,8 @@ export class Game {
       this.questDirty = true;
       this.repairAt = VILLAGE_PARAM === 'repaired' && this.startLook() === 'ruined' ? TICK_RATE * 5 : -1;
       world.spawnCamps();
+      world.debugLoot = DEBUG_LOOT;
+      if (DEBUG_LOOT) this.lootLog?.add(`koşu başladı: mats ${JSON.stringify(p.materials)} · görev ${JSON.stringify(p.quests?.q ?? {})}`);
       return world;
     }, false);
   }
@@ -559,7 +583,9 @@ export class Game {
     if (!r) return this.closeDialog();
     dl.node = r.id;
     const choices = visibleChoices(r.node, ctx).map((c) => ({ text: c.choice.text, index: c.index }));
-    this.menus.showDialog(r.node.speaker ?? dl.npc.name, r.node.text ?? '', choices.length ? choices : [{ text: 'Kapat', index: -1 }]);
+    const mi = r.node.missing;
+    const hint = mi ? { title: mi.title, lines: missingLines(mi.quest, ctx.mats) } : null;
+    this.menus.showDialog(r.node.speaker ?? dl.npc.name, r.node.text ?? '', choices.length ? choices : [{ text: 'Kapat', index: -1 }], hint);
   }
 
   /** A choice: its actions go to the sim now (paused: no tick passes), then the next node or close. */
@@ -596,6 +622,59 @@ export class Game {
     } else if (ev.type === 'villageState') this.changeVillage(ev.village, ev.state);
     else if (ev.type === 'combatBlocked' && ev.id === this.playerId) this.hud.toast('Köyde savaşamazsın');
     else if ((ev.type === 'pickup' && ev.id === this.playerId) || (ev.type === 'crafted' && ev.id === this.playerId)) this.questDirty = true;
+    if (this.lootLog) this.logLoot(ev);
+  }
+
+  /** `?debugloot=1`: one line per loot step (kill -> rolls -> stack -> picked up / full / lost). */
+  private logLoot(ev: SimEvent): void {
+    const log = this.lootLog!, w = this.sim?.world;
+    const p = this.playerId !== null ? w?.get(this.playerId) : undefined;
+    const name = (m: string) => MATERIALS_BY_ID.get(m)?.name ?? m;
+    const dist = (x: number, z: number) => (p ? Math.hypot(p.pos.x - x, p.pos.z - z).toFixed(1) : '?');
+    if (ev.type === 'death') {
+      const e = w?.get(ev.id);
+      if (e?.kind === 'enemy') log.add(`ÖLDÜ ${e.defId}#${e.id} (${ev.x.toFixed(1)}, ${ev.z.toFixed(1)}) golem ${dist(ev.x, ev.z)} u${e.camp ? ` kamp ${e.camp.id}` : ""}`);
+    } else if (ev.type === 'lootRoll') {
+      if (ev.row < 0) log.add(`  ${ev.enemy}: loot tablosu YOK`);
+      else log.add(`  zar ${name(ev.material)} %${Math.round(ev.chance * 100)}: ${ev.roll.toFixed(2)} → ${ev.hit ? `DÜŞTÜ ×${ev.count}` : 'tutmadı'}`);
+    } else if (ev.type === 'drop') log.add(`  yerde: ${name(ev.material)} ×${ev.count} #${ev.id} (golem ${dist(ev.x, ev.z)} u, toplama ${LOOT.pickup.collectRadius} u)`);
+    else if (ev.type === 'pickup' && ev.id === this.playerId) log.add(`TOPLANDI ${name(ev.material)} +${ev.count}${ev.auto ? ' (yer sınırı: otomatik)' : ''} → elde ${p?.materials?.[ev.material] ?? '?'}`);
+    else if (ev.type === 'materialFull' && ev.id === this.playerId) log.add(`DOLU: ${name(ev.material)} (stack ${MATERIALS_BY_ID.get(ev.material)?.stack}), yerde kaldı`);
+    else if (ev.type === 'pickupLost') log.add(`KAYBOLDU #${ev.pickupId} (yerde ${LOOT.pickup.maxOnGround} yığın sınırı, golemde yer yok)`);
+  }
+
+  /** `?debugloot=1`: every second, the stacks still on the ground and why they are not picked up. */
+  private logGround(dt: number): void {
+    this.lootNearAcc += dt;
+    if (this.lootNearAcc < 1) return;
+    this.lootNearAcc = 0;
+    const w = this.sim?.world, p = this.playerId !== null ? w?.get(this.playerId) : undefined;
+    if (!w || !p || !w.pickups.length) return;
+    let best = Infinity, bm = '';
+    for (const k of w.pickups) {
+      const d = Math.hypot(k.x - p.pos.x, k.z - p.pos.z);
+      if (d < best) (best = d), (bm = k.material);
+    }
+    this.lootLog!.add(`  yerde ${w.pickups.length} yığın; en yakını ${MATERIALS_BY_ID.get(bm)?.name ?? bm} ${best.toFixed(1)} u ${best > LOOT.pickup.collectRadius ? '(menzil dışı: üstüne yürü)' : ''}`);
+  }
+
+  /** Minimap tap (5h): the run pauses (like the craft station) and the full map opens. */
+  private openMap(): void {
+    if (this.mode !== 'playing' || this.playerId === null) return;
+    const p = this.sim?.world.get(this.playerId);
+    if (!p) return;
+    this.mode = 'paused';
+    this.loop.stop();
+    this.input.enabled = false;
+    this.dispatchStop();
+    this.hud.visible = false;
+    this.minimap.showFull({ x: p.pos.x, z: p.pos.z, facing: p.facing, target: this.mapTarget });
+    this.renderOnce();
+  }
+
+  private closeMap(): void {
+    this.minimap.hideFull();
+    this.resume();
   }
 
   /** Village craft station: the run pauses (sim stops: the golem is safe) and the craft screen opens. */
@@ -973,13 +1052,17 @@ export class Game {
         this.questDirty = false;
         this.hud.setQuest(questSummary(p.quests, p.materials ?? {}, (id) => NPCS_BY_ID.get(id)?.name ?? id));
         for (const n of NPCS) this.npcMarks.set(n.id, npcMarker(n.id, p.quests, p.materials ?? {}));
+        this.mapTarget = questTargetCamp(p.quests, p.materials ?? {});
       }
       this.updateMarkers(p.pos.x, p.pos.z);
+      if (this.lootLog) this.logGround(dt);
       if (this.repairAt >= 0 && this.runTicks >= this.repairAt) {
         this.repairAt = -1;
         this.repairVillageNow();
       }
     }
+    // Minimap also in stress/bench runs (5h: its cost is measured there).
+    this.minimap.update(dt, { x: p.pos.x, z: p.pos.z, facing: p.facing, target: this.mapTarget });
     const b = this.input.buttons;
     const d = p.dodge;
     b.set('dodge', { locked: false, cooldown: d.cooldownTicks / d.cooldownTotal, seconds: d.cooldownTicks / TICK_RATE });

@@ -7,6 +7,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { CAMPS, MATERIALS_BY_ID } from '../../src/sim/data';
 import { analytic, PlayBot, PROFILES, type BotResult, type ProfileName } from './bot';
+import { parseSave } from '../../src/save/save';
 
 const seeds = (process.argv[2] ?? '1,2,3,4,5').split(',').map(Number);
 const maxMin = Number(process.argv[3] ?? 60);
@@ -104,5 +105,19 @@ for (const r of results) {
 }
 L.push('', '5f ölçümünde (tezgâhlar ayrılmadan, oyuncu kayması yokken) her koşuda köy kuzeyinde (19,5, −10,4) 2 takılma olayı vardı.', '');
 L.push('Ham veri: `docs/balance/data/baseline-q1-<profil>-seed<N>.json`.', '');
+// 5h: what the human bot may know. nearest = no hint (before 5h nothing said where Taş / Demir drop),
+// hint = the game's hint (dialog list + minimap target), v4 = hint profile from a migrated v4 save.
+const V4 = parseSave(JSON.stringify({ version: 4, savedAt: '2026-12-08T20:00:00Z', golem: { level: 3, xp: 40, loadout: {}, inventory: [], materials: { wood: 3, bone: 5 }, pos: { x: 14.3, z: -17.96 } }, world: { villages: { start: 'ruined' } } }));
+const knows: [string, BotResult[]][] = [
+  ['human, ipucu yok (campChoice nearest = 5h öncesi oyuncu)', seeds.map((s) => new PlayBot(s, { ...PROFILES.human, campChoice: 'nearest' }).run(maxMin))],
+  ['human, oyun ipucu (campChoice hint, 5h)', all.human],
+  ['human, ipucu + v4 kayıttan (Sv 3, 3 Tahta, köy harap)', seeds.map((s) => new PlayBot(s, 'human', null, V4).run(maxMin))],
+  ['ideal, loot tablosunu bilir (5f/5g botu)', all.ideal],
+];
+L.push('', '## 5h: oyuncunun bildiği — kamp seçimi (2. görev)', '');
+L.push(`Kök neden ölçümü: 5h öncesi oyunda Taş / Demir Hurdası'nın nereden düştüğü yazmıyordu; 5f/5g botu kampı loot.json'dan seçiyordu (oyuncunun bilmediği bilgi). Seed başına ${maxMin} sim dk sınırı; "—" = süre içinde bitmedi.`, '');
+L.push(`| Bot | ${seeds.map((s) => `seed ${s}`).join(' | ')} | Medyan toplam (dk) | Biten |`, `|---|${seeds.map(() => '---').join('|')}|---|---|`);
+for (const [label, rs] of knows) L.push(`| ${label} | ${rs.map((r) => f(r.totalMin, 1)).join(' | ')} | ${f(med(rs.map((r) => r.totalMin)), 1)} | ${rs.filter((r) => r.result === 'done').length}/${rs.length} |`);
+L.push('');
 writeFileSync(new URL('baseline-q1.md', root), L.join('\n'));
 console.log('wrote docs/balance/baseline-q1.md');

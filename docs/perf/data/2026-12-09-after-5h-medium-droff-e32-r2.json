@@ -1,0 +1,632 @@
+{
+  "kind": "golem-architect-benchmark",
+  "version": 3,
+  "config": {
+    "quality": "medium",
+    "fps30": false,
+    "dynamicResolution": false,
+    "environment": "browser",
+    "fullscreen": true,
+    "build": "v0.1.0 · 3028c88+dev",
+    "enemies": 32,
+    "pickups": 0,
+    "skills": false,
+    "inVillage": false,
+    "durationSec": 60,
+    "repeats": 1
+  },
+  "date": "2026-12-09T06:45:49.807Z",
+  "build": "v0.1.0 · 3028c88+dev",
+  "device": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "screen": {
+      "width": 1152,
+      "height": 720
+    },
+    "devicePixelRatio": 2,
+    "gpu": "ANGLE (Samsung Electronics Co. Ltd., ANGLE ((Samsung Xclipse 540) on Vulkan 1.3.279), OpenGL ES 3.2)",
+    "cpuThreads": 8
+  },
+  "quality": "medium",
+  "repeats": 1,
+  "dynamicResolutionOverride": "off",
+  "median": {
+    "fpsAvg": 60,
+    "fpsMin": 53.7,
+    "fpsLow1": 46.1,
+    "hitches": 3,
+    "spikes": 12,
+    "spikesWithResize": 0,
+    "spikesWithChunk": 0,
+    "spikesUnknown": 12,
+    "maxFrameMs": 56.3,
+    "avgTriangles": 293900,
+    "avgDrawCalls": 206.3,
+    "avgEnemiesInView": 27.8,
+    "slowFramesDuringChunkLoad": 0,
+    "clearedFrames": 0,
+    "resizes": 0,
+    "resizeMsTotal": 0,
+    "spikes33": 3
+  },
+  "runs": [
+    {
+      "date": "2026-12-09T06:45:49.803Z",
+      "settings": {
+        "quality": "medium",
+        "fps30": false,
+        "dynamicResolution": false
+      },
+      "viewport": {
+        "css": [
+          1152,
+          720
+        ],
+        "canvas": [
+          1440,
+          900
+        ],
+        "aspectErrorPct": 0,
+        "screen": [
+          1152,
+          720
+        ],
+        "screenAspectErrorPct": 0,
+        "fullscreen": true
+      },
+      "run": {
+        "durationSec": 60,
+        "enemies": 32,
+        "world": "meadow_stress",
+        "route": "STRESS_ROUTE"
+      },
+      "fps": {
+        "avg": 60,
+        "min": 53.7,
+        "low1": 46.1
+      },
+      "frameMs": {
+        "median": 16.6,
+        "max": 56.3
+      },
+      "avgTriangles": 293900,
+      "avgDrawCalls": 206.3,
+      "enemiesInView": {
+        "avg": 27.8,
+        "max": 32
+      },
+      "slowFramesDuringChunkLoad": 0,
+      "hitches": 3,
+      "avgResolutionScale": 1.25,
+      "thresholds": {
+        "hitchMs": 34.83,
+        "hitchDefinition": "frame interval > 34.83 ms (below 30 FPS + 1.5 ms slack; with the 30 FPS cap 1.5 × 33.3 ms)",
+        "spikeMs": 25,
+        "spikeRule": "frame interval > 1.5 × (1000 / active FPS limit): 25 ms without the cap (60 FPS target), 50 ms with the 30 FPS cap",
+        "spikes33Ms": 33,
+        "heapChangeFrames": 0,
+        "spikeDefinition": "frame interval > 25 ms; tags: resize = canvas resized this or the previous frame, chunk = chunk attached this or the previous frame, gc = JS heap dropped > 512 KB since the previous frame (only if gcDetection = heap-drop), unknown = none of these",
+        "slowFrameMs": 50,
+        "gcDetection": "unavailable"
+      },
+      "spikeSummary": {
+        "count": 12,
+        "withResize": 0,
+        "withChunk": 0,
+        "withGc": 0,
+        "unknown": 12,
+        "spikes33": 3
+      },
+      "clearedFrames": 0,
+      "resizeSummary": {
+        "count": 0,
+        "maxCallMs": 0,
+        "totalMs": 0,
+        "pctOfRun": 0,
+        "maxAspectErrorPct": 0
+      },
+      "resizeEvents": [],
+      "spikes": [
+        {
+          "t": 0.04,
+          "ms": 37.7,
+          "tags": [
+            "unknown"
+          ]
+        },
+        {
+          "t": 0.07,
+          "ms": 32.2,
+          "tags": [
+            "unknown"
+          ]
+        },
+        {
+          "t": 0.12,
+          "ms": 53.4,
+          "tags": [
+            "unknown"
+          ]
+        },
+        {
+          "t": 0.2,
+          "ms": 56.3,
+          "tags": [
+            "unknown"
+          ]
+        },
+        {
+          "t": 0.27,
+          "ms": 31.3,
+          "tags": [
+            "unknown"
+          ]
+        },
+        {
+          "t": 3.13,
+          "ms": 25.6,
+          "tags": [
+            "unknown"
+          ]
+        },
+        {
+          "t": 5.18,
+          "ms": 25.8,
+          "tags": [
+            "unknown"
+          ]
+        },
+        {
+          "t": 12.2,
+          "ms": 29.2,
+          "tags": [
+            "unknown"
+          ]
+        },
+        {
+          "t": 22.77,
+          "ms": 28.3,
+          "tags": [
+            "unknown"
+          ]
+        },
+        {
+          "t": 26.33,
+          "ms": 26.2,
+          "tags": [
+            "unknown"
+          ]
+        },
+        {
+          "t": 29.91,
+          "ms": 32.7,
+          "tags": [
+            "unknown"
+          ]
+        },
+        {
+          "t": 58.16,
+          "ms": 29,
+          "tags": [
+            "unknown"
+          ]
+        }
+      ],
+      "chunks": {
+        "loads": 55,
+        "unloads": 45,
+        "workerMsAvg": 6.81,
+        "workerMsMax": 24.8,
+        "attachMsAvg": 0.08,
+        "attachMsMax": 0.3,
+        "perChunk": [
+          {
+            "key": "1,-3",
+            "t": 1.08,
+            "workerMs": 6.3,
+            "attachMs": 0.1,
+            "totalMs": 22.5
+          },
+          {
+            "key": "-2,-3",
+            "t": 1.08,
+            "workerMs": 17.6,
+            "attachMs": 0.1,
+            "totalMs": 22.5
+          },
+          {
+            "key": "0,-3",
+            "t": 1.08,
+            "workerMs": 19.2,
+            "attachMs": 0.1,
+            "totalMs": 23.1
+          },
+          {
+            "key": "-1,-3",
+            "t": 1.09,
+            "workerMs": 23.1,
+            "attachMs": 0,
+            "totalMs": 32.1
+          },
+          {
+            "key": "2,-3",
+            "t": 1.09,
+            "workerMs": 3.9,
+            "attachMs": 0,
+            "totalMs": 11.8
+          },
+          {
+            "key": "-1,-4",
+            "t": 9.06,
+            "workerMs": 4.6,
+            "attachMs": 0.2,
+            "totalMs": 16.1
+          },
+          {
+            "key": "0,-4",
+            "t": 9.06,
+            "workerMs": 8.2,
+            "attachMs": 0.1,
+            "totalMs": 16.6
+          },
+          {
+            "key": "-2,-4",
+            "t": 9.06,
+            "workerMs": 3,
+            "attachMs": 0,
+            "totalMs": 16.2
+          },
+          {
+            "key": "1,-4",
+            "t": 9.08,
+            "workerMs": 7.9,
+            "attachMs": 0.1,
+            "totalMs": 32
+          },
+          {
+            "key": "2,-4",
+            "t": 9.08,
+            "workerMs": 12.8,
+            "attachMs": 0.1,
+            "totalMs": 21.2
+          },
+          {
+            "key": "-1,-5",
+            "t": 14.88,
+            "workerMs": 11.5,
+            "attachMs": 0.1,
+            "totalMs": 19.2
+          },
+          {
+            "key": "2,-5",
+            "t": 14.9,
+            "workerMs": 7.2,
+            "attachMs": 0.2,
+            "totalMs": 19.6
+          },
+          {
+            "key": "1,-5",
+            "t": 14.9,
+            "workerMs": 22.6,
+            "attachMs": 0,
+            "totalMs": 32.1
+          },
+          {
+            "key": "-2,-5",
+            "t": 14.9,
+            "workerMs": 24.5,
+            "attachMs": 0.1,
+            "totalMs": 32.1
+          },
+          {
+            "key": "0,-5",
+            "t": 14.9,
+            "workerMs": 24.8,
+            "attachMs": 0,
+            "totalMs": 32.7
+          },
+          {
+            "key": "3,-5",
+            "t": 18.22,
+            "workerMs": 5.2,
+            "attachMs": 0.2,
+            "totalMs": 14.7
+          },
+          {
+            "key": "3,-3",
+            "t": 18.22,
+            "workerMs": 8.5,
+            "attachMs": 0.1,
+            "totalMs": 15.9
+          },
+          {
+            "key": "3,-1",
+            "t": 18.23,
+            "workerMs": 3.6,
+            "attachMs": 0.1,
+            "totalMs": 20.5
+          },
+          {
+            "key": "3,-2",
+            "t": 18.23,
+            "workerMs": 12.7,
+            "attachMs": 0,
+            "totalMs": 30.1
+          },
+          {
+            "key": "3,-4",
+            "t": 18.23,
+            "workerMs": 11.4,
+            "attachMs": 0,
+            "totalMs": 30.4
+          },
+          {
+            "key": "0,-6",
+            "t": 21.01,
+            "workerMs": 3.8,
+            "attachMs": 0.1,
+            "totalMs": 16.4
+          },
+          {
+            "key": "1,-6",
+            "t": 21.01,
+            "workerMs": 4.7,
+            "attachMs": 0.1,
+            "totalMs": 16.8
+          },
+          {
+            "key": "-1,-6",
+            "t": 21.01,
+            "workerMs": 3.2,
+            "attachMs": 0.1,
+            "totalMs": 16.6
+          },
+          {
+            "key": "2,-6",
+            "t": 21.01,
+            "workerMs": 5.6,
+            "attachMs": 0,
+            "totalMs": 16.6
+          },
+          {
+            "key": "3,-6",
+            "t": 21.01,
+            "workerMs": 2.9,
+            "attachMs": 0.1,
+            "totalMs": 8.6
+          },
+          {
+            "key": "0,-7",
+            "t": 27.24,
+            "workerMs": 4.3,
+            "attachMs": 0.1,
+            "totalMs": 16.1
+          },
+          {
+            "key": "-1,-7",
+            "t": 27.24,
+            "workerMs": 2.9,
+            "attachMs": 0.1,
+            "totalMs": 16
+          },
+          {
+            "key": "1,-7",
+            "t": 27.24,
+            "workerMs": 6.5,
+            "attachMs": 0.1,
+            "totalMs": 16.7
+          },
+          {
+            "key": "2,-7",
+            "t": 27.24,
+            "workerMs": 6.7,
+            "attachMs": 0,
+            "totalMs": 16.2
+          },
+          {
+            "key": "3,-7",
+            "t": 27.24,
+            "workerMs": 1.9,
+            "attachMs": 0.1,
+            "totalMs": 6.9
+          },
+          {
+            "key": "-2,-7",
+            "t": 29.08,
+            "workerMs": 1.6,
+            "attachMs": 0.1,
+            "totalMs": 17.4
+          },
+          {
+            "key": "-2,-6",
+            "t": 29.08,
+            "workerMs": 7.2,
+            "attachMs": 0.1,
+            "totalMs": 17.9
+          },
+          {
+            "key": "2,-8",
+            "t": 33.38,
+            "workerMs": 0.6,
+            "attachMs": 0.1,
+            "totalMs": 16.1
+          },
+          {
+            "key": "-1,-8",
+            "t": 33.38,
+            "workerMs": 0.7,
+            "attachMs": 0.1,
+            "totalMs": 16.3
+          },
+          {
+            "key": "1,-8",
+            "t": 33.38,
+            "workerMs": 2.9,
+            "attachMs": 0,
+            "totalMs": 16.7
+          },
+          {
+            "key": "0,-8",
+            "t": 33.38,
+            "workerMs": 0.7,
+            "attachMs": 0,
+            "totalMs": 16.5
+          },
+          {
+            "key": "3,-8",
+            "t": 33.38,
+            "workerMs": 0.5,
+            "attachMs": 0,
+            "totalMs": 8.7
+          },
+          {
+            "key": "-2,-8",
+            "t": 41.89,
+            "workerMs": 1,
+            "attachMs": 0.3,
+            "totalMs": 17.7
+          },
+          {
+            "key": "1,-2",
+            "t": 48.15,
+            "workerMs": 3.9,
+            "attachMs": 0.1,
+            "totalMs": 16.3
+          },
+          {
+            "key": "0,-2",
+            "t": 48.15,
+            "workerMs": 4.5,
+            "attachMs": 0,
+            "totalMs": 16.3
+          },
+          {
+            "key": "2,-2",
+            "t": 48.15,
+            "workerMs": 6.9,
+            "attachMs": 0,
+            "totalMs": 16.3
+          },
+          {
+            "key": "-1,-2",
+            "t": 48.15,
+            "workerMs": 3.6,
+            "attachMs": 0.1,
+            "totalMs": 16.3
+          },
+          {
+            "key": "3,-2",
+            "t": 48.15,
+            "workerMs": 3.7,
+            "attachMs": 0,
+            "totalMs": 8.2
+          },
+          {
+            "key": "1,-1",
+            "t": 54.19,
+            "workerMs": 2.1,
+            "attachMs": 0.2,
+            "totalMs": 15.2
+          },
+          {
+            "key": "-1,-1",
+            "t": 54.19,
+            "workerMs": 2.7,
+            "attachMs": 0.1,
+            "totalMs": 14.9
+          },
+          {
+            "key": "0,-1",
+            "t": 54.19,
+            "workerMs": 1.9,
+            "attachMs": 0,
+            "totalMs": 15.1
+          },
+          {
+            "key": "2,-1",
+            "t": 54.19,
+            "workerMs": 9,
+            "attachMs": 0,
+            "totalMs": 15
+          },
+          {
+            "key": "3,-1",
+            "t": 54.2,
+            "workerMs": 4.8,
+            "attachMs": 0,
+            "totalMs": 8.4
+          },
+          {
+            "key": "-2,-1",
+            "t": 56.84,
+            "workerMs": 3.2,
+            "attachMs": 0.2,
+            "totalMs": 16.3
+          },
+          {
+            "key": "-2,-2",
+            "t": 56.84,
+            "workerMs": 3.6,
+            "attachMs": 0.1,
+            "totalMs": 16.9
+          },
+          {
+            "key": "0,0",
+            "t": 60.31,
+            "workerMs": 4.9,
+            "attachMs": 0.2,
+            "totalMs": 21.9
+          },
+          {
+            "key": "-2,0",
+            "t": 60.31,
+            "workerMs": 4.2,
+            "attachMs": 0,
+            "totalMs": 21.6
+          },
+          {
+            "key": "-1,0",
+            "t": 60.31,
+            "workerMs": 9.3,
+            "attachMs": 0,
+            "totalMs": 21.9
+          },
+          {
+            "key": "1,0",
+            "t": 60.31,
+            "workerMs": 7.8,
+            "attachMs": 0.1,
+            "totalMs": 22
+          },
+          {
+            "key": "2,0",
+            "t": 60.31,
+            "workerMs": 1.9,
+            "attachMs": 0,
+            "totalMs": 13.8
+          }
+        ]
+      }
+    }
+  ],
+  "sensors": {
+    "start": {
+      "at": "2026-12-09T06:44:36.781Z",
+      "batteryLevel": 100,
+      "batteryTempC": 23.9,
+      "charging": true,
+      "thermalStatus": 0,
+      "socTempC": 26.3,
+      "skinTempC": 29.2
+    },
+    "end": {
+      "at": "2026-12-09T06:45:50.544Z",
+      "batteryLevel": 100,
+      "batteryTempC": 23.9,
+      "charging": true,
+      "thermalStatus": 0,
+      "socTempC": 33.5,
+      "skinTempC": 30.6
+    }
+  }
+}
