@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./docs/perf/data/**)",
+      "Read(./docs/balance/data/**)",
+      "Read(./docs/archive/**)",
+      "Read(./dist/**)",
+      "Read(./node_modules/**)",
+      "Read(**/*.apk)",
+      "Read(./package-lock.json)",
+      "Read(./logs/**)"
+    ]
+  }
+}

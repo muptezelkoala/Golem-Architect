@@ -18,3 +18,4 @@ android/app/src/main/res/xml/config.xml
 !android/keystores/test.jks
 .asset-cache/
 public/world/
+logs/

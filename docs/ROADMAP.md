@@ -23,3 +23,4 @@ Kullanıcı istekleri, kimlikleriyle olduğu gibi. Durum: **yapıldı** / **kıs
 - Aşama 9 (5h): görev ipucu (diyalog eksik listesi + kaynağı), iki satırlık HUD görev ilerlemesi, minimap + tam harita, renkli yığınlar. Minimap Aşama 10'da R8 gereği kaldırıldı.
 - Aşama 10: R8, R9, R14 (pause menüsü bölmeleri, arazi haritası + kırmızı noktalar, codex, kayıt v6).
 - Aşama 11: R1 dünya akışı (kamp aktivasyonu + üst sınır, `getMapEnemies()` kamp durumundan, `?camps=N` stres, `?debugactive=1`).
+- Aşama 12: token disiplini (CLAUDE.md sade, `docs/STATE.md`, `docs/CODEMAP.md`, `npm run check`, Read engelleri). Oyun davranışı değişmedi.

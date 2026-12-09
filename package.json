@@ -10,12 +10,15 @@
     "typecheck": "tsc --noEmit",
     "cap:sync": "npm run build && cap sync android",
     "assets": "node tools/assets/build.mjs",
-    "test": "tsx tests/sim.test.ts && tsx tests/collision.test.ts && tsx tests/dynres.test.ts && tsx tests/camps.test.ts && tsx tests/activation.test.ts && tsx tests/xp.test.ts && tsx tests/save.test.ts && tsx tests/village.test.ts && tsx tests/loot.test.ts && tsx tests/craft.test.ts && tsx tests/skills.test.ts && tsx tests/interact.test.ts && tsx tests/quests.test.ts && tsx tests/explore.test.ts && tsx tests/stuck.test.ts && tsx tests/bot.test.ts && tsx tests/hints.test.ts && tsx tests/codex.test.ts",
-    "bench:tab": "node tools/bench/tab.mjs",
-    "bench:quick": "node tools/bench/tab.mjs --only q=medium,dr=off,enemies=32,reps=1 --sec 30 --pause 0 --tag quick",
+    "test": "node tools/dev/test.mjs",
+    "bench:tab": "node tools/dev/logrun.mjs bench-tab -- node tools/bench/tab.mjs",
+    "bench:quick": "node tools/dev/logrun.mjs bench-quick -- node tools/bench/tab.mjs --only q=medium,dr=off,enemies=32,reps=1 --sec 30 --pause 0 --tag quick",
     "world": "tsx tools/world/bake.ts",
     "predev": "npm run world",
-    "prebuild": "npm run world"
+    "prebuild": "npm run world",
+    "test:related": "node tools/dev/test.mjs --related",
+    "check": "node tools/dev/check.mjs",
+    "codemap": "node tools/dev/codemap.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^9.0.2",
