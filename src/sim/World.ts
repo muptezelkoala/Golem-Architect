@@ -7,7 +7,7 @@ import type { SimEvent } from './events';
 import { clamp, quantize } from './math';
 import { Rng } from './rng';
 import { aiSystem } from './systems/ai';
-import { campSystem } from './systems/camps';
+import { campSystem, streamCamps } from './systems/camps';
 import { applyAttackCommand, applySkillCommand, attackSystem, projectileSystem } from './systems/combat';
 import { collisionSystem } from './systems/collision';
 import { movementSystem, separationSystem } from './systems/movement';
@@ -20,7 +20,7 @@ import { codexSystem } from './codex';
 import type { StaticColliders } from '../world/colliders';
 
 export interface WorldSnapshot {
-  version: 7 | 8 | 9;
+  version: 7 | 8 | 9 | 10;
   halfSize: number;
   walkHalf?: number;
   tick: number;
@@ -38,22 +38,21 @@ export interface CampSlot {
   enemy: string;
   x: number;
   z: number;
-  /** Entity currently filling the slot (0 = empty). */
+  /** Entity currently filling the slot (0 = empty: dormant camp or waiting to refill). */
   entityId: EntityId;
-  /** Ticks until the empty slot refills. */
+  /** Abstract state (Aşama 11): the member lives (stands at home while the camp is dormant). */
+  alive: boolean;
+  /** Ticks until the empty, dead slot refills (runs while dormant too). */
   timer: number;
 }
 
 export interface CampState {
   id: string;
-  /** Camp center and sleep radii (see campSystem). */
+  /** Camp center (activation distance is measured from here, see campSystem / activation.json). */
   x: number;
   z: number;
-  wake: number;
-  sleep: number;
-  /** World tick when the camp fell asleep (-1 = awake). Sleeping members live here, not in `World.entities`. */
-  sleptAt: number;
-  asleep: Entity[];
+  /** Simulated and drawn (members in `World.entities`); false = dormant, slots only. */
+  active: boolean;
   notice?: number;
   leash: number;
   respawnTicks: number;
@@ -119,7 +118,7 @@ export class World {
   npcBlockers: Blocker[] = [];
   interactables: PlacedInteractable[] = [];
 
-  /** Camps sleep while no golem is near (step 3b). Off = every camp always simulates (tests). */
+  /** Camps go dormant away from the golem (Aşama 11, activation.json). Off = every camp always simulates, no limit (tests). */
   campSleep = true;
   /** 5h diagnosis (?debugloot=1): rollDrop reports every roll as a `lootRoll` event. No effect on the rolls. */
   debugLoot = false;
@@ -261,16 +260,13 @@ export class World {
           const a = (slots.length / Math.max(1, total)) * Math.PI * 2;
           const r = ENEMIES[m.enemy]?.radius ?? 0.5;
           const home = this.nearestDry(def.x + Math.cos(a) * def.spread, def.z + Math.sin(a) * def.spread, r);
-          slots.push({ enemy: m.enemy, x: quantize(home.x), z: quantize(home.z), entityId: 0, timer: 0 });
+          slots.push({ enemy: m.enemy, x: quantize(home.x), z: quantize(home.z), entityId: 0, alive: true, timer: 0 });
         }
       const camp: CampState = {
         id: def.id,
         x: def.x,
         z: def.z,
-        wake: def.wake ?? CAMPS.defaults.wake,
-        sleep: Math.max(def.sleep ?? CAMPS.defaults.sleep, def.wake ?? CAMPS.defaults.wake),
-        sleptAt: -1,
-        asleep: [],
+        active: false,
         notice: def.notice,
         leash: def.leash ?? CAMPS.defaults.leash,
         respawnTicks: secondsToTicks(def.respawn ?? CAMPS.defaults.respawn),
@@ -278,8 +274,9 @@ export class World {
         slots,
       };
       this.camps.push(camp);
-      for (const slot of slots) this.spawnCampMember(camp, slot, true);
     }
+    // Near a golem (or without streaming): members stand at once; the rest stays dormant.
+    streamCamps(this);
   }
 
   /** Put a slot's enemy into the world (`instant`: already standing, no rise animation). */
@@ -300,6 +297,7 @@ export class World {
       if (last?.type === 'spawn' && last.id === e.id) this.events.pop(); // already standing: no rise animation
     }
     slot.entityId = e.id;
+    slot.alive = true;
     slot.timer = 0;
     return e;
   }
@@ -466,7 +464,7 @@ export class World {
 
   serialize(): WorldSnapshot {
     return {
-      version: 9,
+      version: 10, // v10 (Aşama 11): camps keep abstract slots (alive, timer), no sleeping entities
       halfSize: this.halfSize,
       walkHalf: this.walkLimit,
       tick: this.tick,
@@ -495,9 +493,22 @@ export class World {
     w.pickups = structuredClone(s.pickups ?? []).filter((p) => typeof p.material === 'string' && p.count > 0);
     if (typeof s.lootRngState === 'number') w.lootRng.state = s.lootRngState;
     for (const c of w.camps) {
-      c.asleep ??= [];
-      c.sleptAt ??= -1;
-      for (const e of c.asleep) e.level ??= 1;
+      // v9 and older: sleeping members kept as entities (`asleep`, `sleptAt`) -> abstract slots.
+      const old = c as CampState & { asleep?: Entity[]; sleptAt?: number };
+      if (typeof c.active !== 'boolean') {
+        const sleeping = (old.sleptAt ?? -1) >= 0;
+        c.active = !sleeping;
+        for (const slot of c.slots) {
+          if (sleeping) slot.alive = slot.entityId !== 0;
+          else slot.alive = slot.entityId !== 0 && w.entities.has(slot.entityId);
+          if (sleeping) slot.entityId = 0;
+        }
+      }
+      for (const slot of c.slots) slot.alive ??= slot.entityId !== 0;
+      delete old.asleep;
+      delete old.sleptAt;
+      delete (old as unknown as Record<string, unknown>).wake;
+      delete (old as unknown as Record<string, unknown>).sleep;
       c.clearedTicks ??= secondsToTicks(CAMPS.defaults.clearedRespawn);
     }
     return w;

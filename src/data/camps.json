@@ -1,14 +1,12 @@
 {
-  "_doc": "notice: düşmanın golemi fark etme mesafesi (enemies.json notice kamp/varsayılanı geçersiz kılar); leash: kamp noktasından bu kadar uzaklaşınca eve dönüş; respawn: ceset kalktıktan sonra yuvanın yeniden doğma süresi (sn, golem uzaklığına bakılmaz); clearedRespawn: kampın tüm yuvaları boşalınca (son ceset kalkınca) herkes en geç bu kadar sn sonra doğar; regenPerSec: dönerken saniyelik can yenilenmesi; clearing: bake sırasında kamp merkezinden spread + clearing yarıçapında ağaç/çalı/kaya konmaz (çimen/çiçek kalır), düşmanlar ağaç altında saklanmasın. Kamp başına notice/leash/respawn/clearedRespawn/clearing ile geçersiz kılınır. wake/sleep: simülasyon uykusu (3b) — kamp merkezi golemin wake mesafesindeyse uyanık, sleep mesafesinden uzaksa (ve herkes evinde sakinse) uyur: AI/animasyon/çarpışma çalışmaz, durum saklanır, yeniden doğma sayaçları zaman damgasıyla ilerler. wake, görüş kırpma mesafesinden (26) büyük olmalı.",
+  "_doc": "notice: düşmanın golemi fark etme mesafesi (enemies.json notice kamp/varsayılanı geçersiz kılar); leash: kamp noktasından bu kadar uzaklaşınca eve dönüş; respawn: ceset kalktıktan sonra yuvanın yeniden doğma süresi (sn, golem uzaklığına bakılmaz); clearedRespawn: kampın tüm yuvaları boşalınca (son ceset kalkınca) herkes en geç bu kadar sn sonra doğar; regenPerSec: dönerken saniyelik can yenilenmesi; clearing: bake sırasında kamp merkezinden spread + clearing yarıçapında ağaç/çalı/kaya konmaz (çimen/çiçek kalır), düşmanlar ağaç altında saklanmasın. Kamp başına notice/leash/respawn/clearedRespawn/clearing ile geçersiz kılınır. Simülasyon/çizim aktivasyonu (hangi kamp yaşar): src/data/activation.json (Aşama 11, R1; eski wake/sleep alanlarının yerine).",
   "defaults": {
     "notice": 9,
     "leash": 20,
     "respawn": 60,
     "clearedRespawn": 30,
     "regenPerSec": 0.35,
-    "clearing": 8,
-    "wake": 34,
-    "sleep": 42
+    "clearing": 8
   },
   "camps": [
     {

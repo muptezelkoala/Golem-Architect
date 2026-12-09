@@ -1,4 +1,5 @@
 import campsJson from '../data/camps.json';
+import activationJson from '../data/activation.json';
 import enemiesJson from '../data/enemies.json';
 import levelsJson from '../data/levels.json';
 import limbsJson from '../data/limbs.json';
@@ -83,8 +84,6 @@ export interface CampDef {
   respawn?: number;
   clearedRespawn?: number;
   clearing?: number;
-  wake?: number;
-  sleep?: number;
 }
 
 export interface CampsData {
@@ -101,10 +100,6 @@ export interface CampsData {
     clearing: number;
     /** Share of max HP regained per second while walking home (full HP on arrival). */
     regenPerSec: number;
-    /** The camp simulates while a golem is within this distance of its center (sim sleep, step 3b). */
-    wake: number;
-    /** ...and sleeps once every golem is farther than this and all members are calm at home (> wake: hysteresis). */
-    sleep: number;
   };
   camps: CampDef[];
 }
@@ -179,6 +174,16 @@ export const quantizeStat = (v: number): number => Math.round(v * 1000) / 1000;
 
 export const ENEMIES = enemiesJson as unknown as Record<string, EnemyDef>;
 export const CAMPS = campsJson as unknown as CampsData;
+
+/** World streaming (R1, Aşama 11): which camps live (see activation.json `_doc`, sim/systems/camps.ts). */
+export interface ActivationDef {
+  viewDistance: number;
+  margin: number;
+  hysteresis: number;
+  maxActive: number;
+  synthetic: { membersPerCamp: number; minRadius: number; maxRadius: number };
+}
+export const ACTIVATION = activationJson as unknown as ActivationDef;
 export const LIMB_BASE = limbsJson.base as GolemStats;
 export const LIMBS = limbsJson.items as unknown as LimbDef[];
 export const LIMBS_BY_ID = new Map(LIMBS.map((l) => [l.id, l]));

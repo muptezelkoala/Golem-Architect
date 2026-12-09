@@ -4,7 +4,7 @@ Kullanıcı istekleri, kimlikleriyle olduğu gibi. Durum: **yapıldı** / **kıs
 
 | Kimlik | İstek | Durum |
 |---|---|---|
-| R1 | Harita başına 5-6 kamp. Kamplar ve yaratıklar yalnız golemin görüş mesafesi + marj kadar render/simüle edilir (marj JSON parametresi, performansa göre ayarlanacak). Eşzamanlı aktif yaratık sınırı (Orta 32). Köyün içinde de yaratıklar olacak. | planlı (bugün 3 kamp; kamp uykusu wake/sleep mesafesiyle var, aktif yaratık sınırı yok) |
+| R1 | Harita başına 5-6 kamp. Kamplar ve yaratıklar yalnız golemin görüş mesafesi + marj kadar render/simüle edilir (marj JSON parametresi, performansa göre ayarlanacak). Eşzamanlı aktif yaratık sınırı (Orta 32). Köyün içinde de yaratıklar olacak. | kısmen (Aşama 11: görüş + marj aktivasyonu, histerezis, eşzamanlı aktif yaratık sınırı 32, uyuyan kamp soyut durum, parametreler `src/data/activation.json`. Kalan: haritada 5-6 kamp (bugün 3), köy içinde yaratıklar) |
 | R2 | Köye ilk gelindiğinde köy harap, evlerde yangın, yaratıklar köyün içinde. Köylü köyün dışında bekler, yaratığa benzemez (insansı), uzaktan görününce başında "yardım edin" benzeri balon çıkar. | planlı (harap köy var; yangın, köy içi yaratık, insansı köylü, balon yok) |
 | R3 | Köyün içindeki yaratıklar temizlenince: yangın yavaşça söner, evler kademeli yeniden inşa edilir, köylüler evlerden çıkar, başlarında teşekkür balonları ("taş golem gerçekmiş, hayatımızı kurtardı, teşekkürler" gibi), köy zamanla onarılır. | planlı (bugün onarım görev teslimiyle tek seferde, karartma altında) |
 | R4 | Köyde NPC'ler: köy yöneticisi, demirci, tüccar, toplayıcı ve craft/gathering/vendor ihtiyaçlarını karşılayacak diğerleri. | kısmen (yalnız Köy Muhtarı) |
@@ -22,4 +22,4 @@ Kullanıcı istekleri, kimlikleriyle olduğu gibi. Durum: **yapıldı** / **kıs
 ## Aşama kayıtları
 - Aşama 9 (5h): görev ipucu (diyalog eksik listesi + kaynağı), iki satırlık HUD görev ilerlemesi, minimap + tam harita, renkli yığınlar. Minimap Aşama 10'da R8 gereği kaldırıldı.
 - Aşama 10: R8, R9, R14 (pause menüsü bölmeleri, arazi haritası + kırmızı noktalar, codex, kayıt v6).
-- Aşama 11 (planlı): kamp durumu haritaya (`getMapEnemies()` kamp verisinden), R1.
+- Aşama 11: R1 dünya akışı (kamp aktivasyonu + üst sınır, `getMapEnemies()` kamp durumundan, `?camps=N` stres, `?debugactive=1`).

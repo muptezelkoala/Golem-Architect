@@ -47,6 +47,8 @@ export interface BenchmarkRun {
   avgDrawCalls: number;
   /** 5g: enemies projected into the view per frame (are they really drawn); absent in older JSON. */
   enemiesInView?: { avg: number; max: number };
+  /** Aşama 11: living enemies simulated per frame (camp streaming limit check). */
+  activeEnemies?: { avg: number; max: number };
   /** Frames longer than `thresholds.slowFrameMs` while chunks were loading. */
   slowFramesDuringChunkLoad: number;
   hitches: number;
@@ -175,6 +177,7 @@ export function buildRun(a: {
     avgTriangles: Math.round(m.avgTriangles),
     avgDrawCalls: r1(m.avgDrawCalls),
     enemiesInView: { avg: r1(m.avgEnemiesInView), max: m.maxEnemiesInView },
+    activeEnemies: { avg: r1(m.avgActiveEnemies), max: m.maxActiveEnemies },
     slowFramesDuringChunkLoad: m.slowFramesDuringChunkLoad,
     hitches: m.hitches,
     avgResolutionScale: r2(m.avgResolutionScale),

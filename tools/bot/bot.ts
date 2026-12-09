@@ -402,10 +402,10 @@ export class PlayBot {
 
   /** Members of a camp that are alive (awake or asleep). */
   private campAlive(c: (typeof this.world.camps)[number]): number {
-    let n = c.asleep.length;
+    let n = 0;
     for (const s of c.slots) {
       const e = s.entityId ? this.world.get(s.entityId) : undefined;
-      if (e && this.world.isAlive(e)) n++;
+      if (e ? this.world.isAlive(e) : s.alive) n++;
     }
     return n;
   }

@@ -49,9 +49,10 @@ Prompt başka ölçüm şartı yazsa bile varsayılan budur; prompt açıkça da
 3. Perf etkisi olmayan değişiklik: yalnız `bench:quick`. Render etkili değişiklik: 1 konfigürasyon × 2 koşu × 45 sn (`npm run bench:tab -- --only q=medium,dr=off,enemies=32,reps=2 --sec 45 --tag X`). Fark FPS ≥ −2, %1 low ≥ −3 düşüşe ulaşırsa ya da draw call/üçgen artarsa: 3 koşu medyan + gereken ek konfigürasyonlar.
 4. Bot: normal aşamada 2 seed × ideal profil. 5 seed ve human profil yalnız denge aşamalarında veya açıkça istenince. 90+ dk sim koşuları yalnız açıkça istenince.
 5. CI: tam SHA ile `gh run list --limit 5`, en çok 10 dk bekle, sonra "doğrulanamadı".
-6. Tablet ekran görüntüleri tek oturumda toplu alınır.
+6. Tablet ekran görüntüsü doğrulaması yok: görsel/dokunmatik doğrulamayı kullanıcı kendi cihazında yapar. Claude Code yalnız birim testi, sayısal log, `bench:quick` ve CI ile doğrular. Ekran görüntüsü yalnız bir hata teşhisi gerekirse alınır.
+7. Rapor: en fazla 40 satır, tablo ağırlıklı, "yapıldı / doğrulandı / doğrulanmadı" sütunları; sonda kullanıcıya kısa "cihazda kontrol et" listesi.
 
-## Rapor formatı (kullanıcıya, en fazla 15 satır)
+## Rapor formatı (kullanıcıya; aşama raporu için Doğrulama politikası 7. madde geçerli)
 - **Yapılanlar:** madde madde, kısa
 - **Linkler:** web (`https://muptezelkoala.github.io/Golem-Architect/`), APK varsa
   (`https://github.com/muptezelkoala/Golem-Architect/releases/download/dev-latest/golem-architect.apk`)
@@ -66,7 +67,7 @@ Ekran görüntüsü, uzun açıklama, ölçüm tablosu verme (istenirse ayrıca)
 
 ## ADB
 - Kontrol: `adb devices`. Yoksa kullanıcıdan yeni bağlantı portunu iste.
-- Ekran görüntüsü: `adb exec-out screencap -p > /tmp/s.png`, sonra Read ile bak
+- Ekran görüntüsü (yalnız hata teşhisi): `adb exec-out screencap -p > /tmp/s.png`, sonra Read ile bak
 - Girdi: `adb shell input tap X Y | swipe | text | keyevent`
 - UI ağacı: `adb shell uiautomator dump /sdcard/ui.xml`
 - APK: `adb install -r`, başlat: `adb shell monkey -p PAKET 1`, log: `adb logcat -d`

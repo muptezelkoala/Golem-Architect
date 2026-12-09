@@ -9,7 +9,7 @@ import { windUniforms } from '../render/wind';
 import { loadSettings, saveSettings, type Quality } from '../settings/Settings';
 import type { Command } from '../sim/commands';
 import { TICK_RATE } from '../sim/constants';
-import { deathRespawnAt, DEFAULT_LOADOUT, LOOT, MATERIALS_BY_ID, MARKER, LIMBS, LIMBS_BY_ID, MATERIALS, SKILLS, SKILLS_BY_ID, SLOTS, TERRAIN, VILLAGES, VILLAGES_BY_ID, WORLD, xpToNext, DIALOGS_BY_ID, NPCS, NPCS_BY_ID, QUESTS_BY_ID, type Loadout, type NpcDef, type VillageDef } from '../sim/data';
+import { ACTIVATION, deathRespawnAt, DEFAULT_LOADOUT, LOOT, MATERIALS_BY_ID, MARKER, LIMBS, LIMBS_BY_ID, MATERIALS, SKILLS, SKILLS_BY_ID, SLOTS, TERRAIN, VILLAGES, VILLAGES_BY_ID, WORLD, xpToNext, DIALOGS_BY_ID, NPCS, NPCS_BY_ID, QUESTS_BY_ID, type Loadout, type NpcDef, type VillageDef } from '../sim/data';
 import { loadSave, makeSave, villageStates, writeSave, type SaveData } from '../save/save';
 import { cloneQuestLog, newQuestLog, npcMarker, questList, questSummary, type NpcMarker, type QuestLog } from '../sim/quests';
 import { resolveNode, visibleChoices } from '../sim/dialog';
@@ -19,6 +19,7 @@ import { combatBlockedAt, nearestInteractable, npcBlockers, PLACED, runInteracti
 import type { Entity, EntityId } from '../sim/entity';
 import { cloneCodex, newCodex, type Codex } from '../sim/codex';
 import { getMapEnemies } from './mapMarkers';
+import { syntheticCamps } from '../sim/syntheticCamps';
 import { decorFromLayout, type MapDecor } from './mapTerrain';
 import { Simulation } from '../sim/Simulation';
 import { World } from '../sim/World';
@@ -42,6 +43,8 @@ const INVENTORY_KEY = 'golem.inventory.v1';
 const MATERIALS_KEY = 'golem.materials.v1';
 /** 5h diagnosis: `?debugloot=1` logs every kill, loot roll, drop and pickup (on screen + console). Works in release builds too. */
 const DEBUG_LOOT = new URLSearchParams(location.search).get('debugloot') === '1';
+/** `?debugactive=1` (Aşama 11): FPS HUD on, with an "aktif kamp / aktif yaratık / uyuyan kamp" line. */
+const DEBUG_ACTIVE = new URLSearchParams(location.search).get('debugactive') === '1';
 
 function loadMaterials(): Materials {
   try {
@@ -192,7 +195,7 @@ export class Game {
         this.input?.layout.apply();
         if (this.loop) this.loop.cap30 = this.settings.fps30;
         this.renderer?.setDynRes(this.settings.dynRes);
-        if (this.hud) this.hud.stats.style.display = this.settings.showStats ? '' : 'none';
+        if (this.hud) this.hud.stats.style.display = this.settings.showStats || DEBUG_ACTIVE ? '' : 'none';
         ChunkManager.logToConsole = this.settings.showStats || !!this.bench;
       },
       onEquip: (slot, id) => {
@@ -267,7 +270,7 @@ export class Game {
         },
       };
     this.root.appendChild(document.getElementById('menus')!); // keep menus above canvas + HUD
-    this.hud.stats.style.display = this.settings.showStats ? '' : 'none';
+    this.hud.stats.style.display = this.settings.showStats || DEBUG_ACTIVE ? '' : 'none';
     ChunkManager.logToConsole = this.settings.showStats;
     this.input = new TouchInput(this.hud.root, (cmd) => this.dispatch(cmd), () => this.playerId, this.settings);
     this.input.enabled = false;
@@ -420,6 +423,8 @@ export class Game {
       this.questDirty = true;
       this.repairAt = VILLAGE_PARAM === 'repaired' && this.startLook() === 'ruined' ? TICK_RATE * 5 : -1;
       world.spawnCamps();
+      // `?camps=N` (Aşama 11 stress): N synthetic camps around the golem, streamed like the real ones.
+      if (STRESS.camps) world.spawnCamps(syntheticCamps(STRESS.camps, p.pos.x, p.pos.z, world.walkHalf));
       world.debugLoot = DEBUG_LOOT;
       if (DEBUG_LOOT) this.lootLog?.add(`koşu başladı: mats ${JSON.stringify(p.materials)} · görev ${JSON.stringify(p.quests?.q ?? {})}`);
       return world;
@@ -783,7 +788,8 @@ export class Game {
       world.spawnPlayer(this.autoBenchId ? DEFAULT_LOADOUT : this.loadout, at.x, at.z, 0, { level: lvl, xp: 0 });
       // `?invillage=1`: village safe zones on (the normal stress run keeps them off, comparable with older runs).
       if (STRESS.inVillage) world.safeZones = safeZonesOf(VILLAGES);
-      world.spawnCamps(); // the real camps: the bot passes them, so they fall asleep and wake during the run
+      world.spawnCamps(); // the real camps: the bot passes them, so they go dormant and wake during the run
+      if (STRESS.camps) world.spawnCamps(syntheticCamps(STRESS.camps, at.x, at.z, world.walkHalf));
       return world;
     }, true);
   }
@@ -981,6 +987,13 @@ export class Game {
     this.hud.setFade(black, Math.max(0, Math.min(1, (black - 0.8) / 0.2)), D.text);
   }
 
+  /** Living enemies in the simulation (camp streaming check). */
+  private activeEnemies(): number {
+    let n = 0;
+    for (const e of this.sim?.world.entities.values() ?? []) if (e.kind === 'enemy' && e.deadTicks === 0) n++;
+    return n;
+  }
+
   /** Stress/benchmark: living enemies whose body (1 u above the ground) projects into the view. */
   private enemiesInView(): number {
     const w = this.sim?.world;
@@ -1013,6 +1026,7 @@ export class Game {
         pending: r.chunkStats?.pending ?? 0,
       });
       st.metrics.enemiesInView(this.enemiesInView());
+      st.metrics.activeEnemies(this.activeEnemies());
       this.tickSimMs = this.tickAnimMs = 0;
       st.uiAcc += dt;
       if (st.uiAcc >= 0.25) {
@@ -1032,7 +1046,7 @@ export class Game {
       }
       if (st.metrics.seconds >= this.runSeconds()) this.finishStress();
     }
-    if (this.settings.showStats) {
+    if (this.settings.showStats || DEBUG_ACTIVE) {
       this.perf.frame();
       this.statAcc += dt;
       if (this.statAcc >= 0.5) {
@@ -1046,7 +1060,8 @@ export class Game {
           `${r.drawCalls} draw · ${(r.triangles / 1000).toFixed(1)}k üçgen\n` +
           `geo ${r.geometries} · tex ${r.textures}\n` +
           `chunk ${c?.loaded ?? 0} aktif · ${c?.pending ?? 0} bekleyen` +
-          (last ? `\nson chunk ${last.totalMs.toFixed(0)} ms (w ${last.workerMs.toFixed(0)} · ekle ${last.attachMs.toFixed(1)})` : '');
+          (last ? `\nson chunk ${last.totalMs.toFixed(0)} ms (w ${last.workerMs.toFixed(0)} · ekle ${last.attachMs.toFixed(1)})` : '') +
+          (DEBUG_ACTIVE ? `\n${activeLine(this.sim?.world)}` : '');
         this.statAcc = 0;
       }
     }
@@ -1165,6 +1180,15 @@ export class Game {
         break;
     }
   }
+}
+
+/** `?debugactive=1` line: active camps / living simulated enemies / dormant camps (+ limit). */
+function activeLine(w: World | undefined): string {
+  if (!w) return 'aktif kamp -';
+  let enemies = 0;
+  for (const e of w.entities.values()) if (e.kind === 'enemy' && e.deadTicks === 0) enemies++;
+  const on = w.camps.filter((c) => c.active).length;
+  return `aktif kamp ${on} · aktif yaratık ${enemies}/${ACTIVATION.maxActive} · uyuyan kamp ${w.camps.length - on}`;
 }
 
 /** Stress report line: static count and the cost of the collision pass per tick. */

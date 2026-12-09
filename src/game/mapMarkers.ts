@@ -44,15 +44,25 @@ export interface MapEnemy {
 }
 
 /**
- * THE source of the map's enemy dots. Now: the enemies loaded in the world
- * (alive, awake or asleep in their camp). Aşama 11 feeds it from the camp state
- * instead; callers do not change.
+ * THE source of the map's enemy dots (Aşama 11: from the camp state). Active
+ * camps: their living members where they stand; dormant camps: every alive slot
+ * at its home spot (no enemy object exists). Dead / waiting slots are not shown,
+ * a respawned one comes back. Enemies outside camps (stress test) as they are.
+ * Dormant dots get a stable negative id (camp index, slot).
  */
 export function getMapEnemies(world: World): MapEnemy[] {
   const out: MapEnemy[] = [];
-  const add = (e: { id: number; defId: string; pos: { x: number; z: number }; level: number }) => out.push({ id: e.id, defId: e.defId, x: e.pos.x, z: e.pos.z, level: e.level });
-  for (const e of world.entities.values()) if (e.kind === 'enemy' && world.isAlive(e)) add(e);
-  for (const c of world.camps) for (const e of c.asleep) if (world.isAlive(e)) add(e);
+  const inCamp = new Set<number>();
+  world.camps.forEach((c, ci) =>
+    c.slots.forEach((s, si) => {
+      if (s.entityId) {
+        inCamp.add(s.entityId);
+        const e = world.get(s.entityId);
+        if (e && world.isAlive(e)) out.push({ id: e.id, defId: e.defId, x: e.pos.x, z: e.pos.z, level: e.level });
+      } else if (s.alive && !c.active) out.push({ id: -(ci * 1024 + si + 1), defId: s.enemy, x: s.x, z: s.z, level: ENEMIES[s.enemy]?.level ?? 1 });
+    }),
+  );
+  for (const e of world.entities.values()) if (e.kind === 'enemy' && !inCamp.has(e.id) && world.isAlive(e)) out.push({ id: e.id, defId: e.defId, x: e.pos.x, z: e.pos.z, level: e.level });
   return out;
 }
 

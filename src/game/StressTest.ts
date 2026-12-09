@@ -38,6 +38,8 @@ export const STRESS = {
   pickups: Math.max(0, Number(new URLSearchParams(location.search).get('pickups')) || 0),
   /** `?skills=1`: the golem starts at the level that unlocks every skill and the bot uses all four whenever ready. */
   skills: new URLSearchParams(location.search).get('skills') === '1',
+  /** `?camps=N` (Aşama 11): N synthetic camps (~10 enemies each) around the start; the free pack is then off (camp streaming only). */
+  camps: Math.max(0, Math.floor(Number(new URLSearchParams(location.search).get('camps')) || 0)),
   /** `?invillage=1` (5d): the golem circles inside the starting village with the safe zones on; the pack waits outside. */
   inVillage: villageParam === '1' || villageParam === 'dense',
   /** `?invillage=dense` (5g): enemies pinned in the ring just outside the zone (see DENSE_LOOP). */
@@ -114,7 +116,7 @@ export class StressDriver {
     }
     const lim = world.halfSize - 2;
     const heading = Math.atan2(dz, dx);
-    for (let i = alive; i < STRESS.enemies; i++) {
+    for (let i = alive; i < (STRESS.camps ? 0 : STRESS.enemies); i++) {
       // Mostly ahead of the golem, at the edge of the view.
       const a = heading + (world.rng.next() - 0.5) * Math.PI * 1.6;
       const r = 6 + world.rng.next() * 6;
@@ -175,7 +177,7 @@ export class StressDriver {
   private trackSleep(world: World): void {
     this.ticks++;
     world.camps.forEach((c, i) => {
-      const asleep = c.sleptAt >= 0;
+      const asleep = !c.active;
       if (asleep) this.sleepTicks++;
       if (this.wasAsleep[i] !== undefined && this.wasAsleep[i] !== asleep) this.transitions++;
       this.wasAsleep[i] = asleep;
@@ -217,6 +219,8 @@ export interface MetricsSummary {
   /** Enemies whose position projects into the view, per frame (5g: are they really drawn). */
   avgEnemiesInView: number;
   maxEnemiesInView: number;
+  avgActiveEnemies: number;
+  maxActiveEnemies: number;
   avgTriangles: number;
   avgDrawCalls: number;
   maxFrameMs: number;
@@ -346,10 +350,21 @@ export class StressMetrics {
   private viewSum = 0;
   private viewMax = 0;
   private viewN = 0;
+  private actSum = 0;
+  private actMax = 0;
+  private actN = 0;
   /** Frames where usedJSHeapSize changed: Chrome rounds / caches it, so a stale value means no GC detection. */
   private heapChanges = 0;
   private heapFrames = 0;
   private readonly heapAvailable = typeof (performance as unknown as { memory?: unknown }).memory === 'object';
+
+  /** Living enemies simulated this frame (Aşama 11: camp streaming keeps it under activation.json maxActive). */
+  activeEnemies(n: number): void {
+    if (this.last === 0) return;
+    this.actSum += n;
+    this.actN++;
+    if (n > this.actMax) this.actMax = n;
+  }
 
   /** Enemies in view this frame (call after frame()). */
   enemiesInView(n: number): void {
@@ -488,6 +503,8 @@ export class StressMetrics {
       avgDrawCalls: this.drawSum / n,
       avgEnemiesInView: this.viewN ? this.viewSum / this.viewN : 0,
       maxEnemiesInView: this.viewMax,
+      avgActiveEnemies: this.actN ? this.actSum / this.actN : 0,
+      maxActiveEnemies: this.actMax,
       maxFrameMs: pct(1),
       medianFrameMs: pct(0.5),
       hitches: this.hitches,

@@ -134,8 +134,8 @@ const kill = (w: World, p: ReturnType<World['spawnPlayer']>, def: string, x = 2,
   questList(p.quests ?? { q: {}, flags: [] }, p.materials ?? {});
   mapMarkers();
   ok(JSON.stringify(w.serialize()) === before && w.tick === tick, 'pencere verisi okunurken sim değişmez (tick, varlıklar, RNG aynı)');
-  // getMapEnemies: every live enemy once (awake in entities + asleep in camps), nothing else.
-  const live = [...w.entities.values()].filter((e) => e.kind === 'enemy' && w.isAlive(e)).length + w.camps.reduce((a, c) => a + c.asleep.length, 0);
+  // getMapEnemies: every live enemy once (active members in entities + alive slots of dormant camps), nothing else.
+  const live = [...w.entities.values()].filter((e) => e.kind === 'enemy' && w.isAlive(e)).length + w.camps.reduce((a, c) => a + (c.active ? 0 : c.slots.filter((s) => s.alive).length), 0);
   ok(en.length === live && en.length > 0 && new Set(en.map((e) => e.id)).size === en.length && en.every((e) => ENEMIES[e.defId] && Number.isFinite(e.x) && e.level >= 1), `getMapEnemies: ${en.length} yaratık (uyuyan kamplar dahil)`);
   const total = CAMPS.camps.reduce((a, c) => a + c.members.reduce((b, m) => b + m.count, 0), 0);
   ok(en.length === total, `başlangıçta kamplardaki tüm yaratıklar (${total})`);
