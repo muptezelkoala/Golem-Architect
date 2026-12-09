@@ -54,19 +54,22 @@ Okuma engeli: `docs/golden/**` (CLAUDE.md); gerekirse `jq` ile özetle.
 
 ## 7. Metin ve dil (R23, karar)
 - Tüm görünen metin İngilizce anahtar ile tanımlanır (`tr("ui.inventory.title")`); değerler CSV dil dosyasında (`en` ana, `tr` ikinci dil). Koda metin gömülmez; JSON verideki `name` alanları anahtara döner.
-- Özel isimler İngilizce/fantastik. **Eşleme taslağı (mevcut Türkçe → öneri; kullanıcı onayı gerekli, onaylanmadan kullanılmaz):**
+- Özel isimler İngilizce/fantastik. **İsim eşleme tablosu: ONAYLANDI** (kullanıcı, Aşama 20 sonrası). Ana düşman "the Bone Lord" yer tutucu kalır (hikâye sonra).
 
-| Türkçe | Öneri |
+| Türkçe | İngilizce (onaylı) |
 |---|---|
-| Başlangıç Köyü | Ashford (start village) |
-| Köy Muhtarı | Village Elder (Elder Orin) |
-| Demirci Ferhat | Smith Garrick |
+| Başlangıç Köyü | Ashford |
+| Köy Muhtarı | Elder Orin |
+| Demirci Ferhat | Blacksmith Garrick |
 | Toplayıcı Elif | Gatherer Elara |
-| Tüccar Nuri | Trader Nolan |
-| Usta Kerem | Master Kaelen |
+| Tüccar Nuri | Merchant Nolan |
+| Usta Kerem | Trainer Kaelen |
 | Batı / Doğu / Güneybatı Kampı | West / East / Southwest Camp |
-| İskelet Er / Haydut / Savaşçı / Büyücü | Skeleton Footman / Bandit / Warrior / Mage |
-| Köy yağmacıları | Village raiders |
+| İskelet Er | Skeleton Soldier |
+| İskelet Haydut | Skeleton Rogue |
+| İskelet Savaşçı | Skeleton Warrior |
+| İskelet Büyücü | Skeleton Mage |
+| Köy yağmacıları | Raiders |
 | Taş golem | Stone Golem |
 
 ## 8. Bilinen hata ve altın veri notu

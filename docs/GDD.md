@@ -180,13 +180,13 @@ Golem bir kurtarma seferindedir: yağmalanan köyleri kurtarır, kurtarılanlar 
 - Sim'de `entity.y` her tick zeminden türetilir (davranışı etkilemez, çarpışma 2c'de). Kamera y'si yumuşatılır; telegraph/gölge çıkartmaları eğime oturur.
 
 ### Motor kararı ve karar kapısı
-- Motor: Three.js + kendi motorumuz + Capacitor ile devam ediliyor (Godot 4 değerlendirildi; bkz. aşağıdaki kapı).
+- Motor: TypeScript sürümü (Three.js + Capacitor) Aşama 20'de dondu; yeni geliştirme Godot 4'te (R19/R24, Aşama 21 deneme, 22–25 taşıma, 26 eşitlik).
 - 2a adımının **en başında**, chunk sistemi tamamlanmadan önce bir stres testi sahnesi kurulur:
   - Yoğun ağaç ve çimen (açık dünyanın en kötü durumunu temsil eden yoğunluk).
   - 30'dan fazla animasyonlu düşman.
   - Sürekli chunk yükleme/kaldırma içeren bir koşu.
 - FPS, Samsung Galaxy Tab S10 FE'de hem açılışta hem 10 dakika oynadıktan sonra (ısınma etkisi) ölçülür.
-- Kapı: Orta kalitede 60 FPS tutulamıyorsa veya 30 FPS sınırıyla bile takılmalar oluyorsa Godot 4'e geçiş değerlendirilir.
+- Kapı (karara bağlandı): Godot 4'e geçiş kararlaştırıldı (R19); Aşama 21 denemesi ölçümle doğrular.
 - Geçiş kararı en geç 4. aşamadan (köy, NPC, görev) önce verilir; sonrasında geçişin maliyeti çok artar.
 
 #### Karar (2a, 3 Aralık 2026): Three.js'te kalınıyor
