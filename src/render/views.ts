@@ -4,6 +4,7 @@ import { ENEMIES, type Loadout } from '../sim/data';
 import type { Entity } from '../sim/entity';
 import type { SimEvent } from '../sim/events';
 import { TICK_RATE } from '../sim/constants';
+import { CORPSE } from './renderConfig';
 import type { ParticlePool } from './fx/Particles';
 import { GolemModel } from './golem/GolemModel';
 import { glowTexture } from './golem/materials';
@@ -143,6 +144,8 @@ export class EnemyView implements View {
   private downTarget = 0;
   private flashT = 0;
   private deadT = -1;
+  /** Set by EntityViews (render.json corpse.maxDrawn): this corpse is over the cap. */
+  corpseHidden = false;
   private names: typeof ANIM_FALLBACK;
   private frameN = 0;
   private acc = 0;
@@ -270,13 +273,19 @@ export class EnemyView implements View {
     }
   }
 
+  /** Seconds since death (-1 alive). */
+  get deadAge(): number {
+    return this.deadT;
+  }
+
   update(dt: number): void {
     // Animation LOD: full rate near the golem, every 2nd / 4th frame further
     // out (they are small on screen), and half of that again on Low quality.
     const d = this.root.position.distanceTo(this.fx.focus);
     // Far outside the camera view (the view corner is ~17 u away): no draw call, no skinning,
     // no animation. A long hidden stretch is caught up in one short step when it comes back.
-    const hide = d > (this.fx.level === 0 ? ENEMY_CULL_LOW : ENEMY_CULL);
+    // Aşama 14: corpses are drawn only CORPSE.visibleSec (the sim keeps them 2 s) and at most CORPSE.maxDrawn at once.
+    const hide = d > (this.fx.level === 0 ? ENEMY_CULL_LOW : ENEMY_CULL) || this.corpseHidden || this.deadT >= CORPSE.visibleSec;
     this.root.visible = !hide;
     if (hide) {
       this.acc = Math.min(this.acc + dt, 0.5);
@@ -305,8 +314,9 @@ export class EnemyView implements View {
     }
     if (this.deadT >= 0) {
       this.deadT += dt;
-      // After the fall, sink into the ground.
-      if (this.deadT > 1.3) this.model.position.y = -(this.deadT - 1.3) * 0.8;
+      // After the fall, sink into the ground (the last sinkSec before it is hidden).
+      const t0 = CORPSE.visibleSec - CORPSE.sinkSec;
+      if (this.deadT > t0) this.model.position.y = -((this.deadT - t0) / CORPSE.sinkSec) * 0.5;
     }
   }
 
@@ -316,6 +326,7 @@ export class EnemyView implements View {
     this.current = null;
     this.baseKey = 'idle';
     this.deadT = -1;
+    this.corpseHidden = false;
     this.flashT = 0;
     this.flash = 0;
     this.applyFlash();

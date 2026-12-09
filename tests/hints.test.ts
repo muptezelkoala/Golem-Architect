@@ -44,7 +44,7 @@ for (const q of QUESTS) {
   ok(s2.some((s) => s.enemy === 'minion' && s.camps.length === CAMPS.camps.filter((c) => c.members.some((m) => m.enemy === 'minion')).length), 'yeni loot satırı ipucuna düşer (kod değil veri)');
   LOOT.drops.minion.pop();
   const lines = missingLines('return_goods', { wood: 7, iron: 2 });
-  ok(lines.length === 3 && lines[1] === `Taş 0/8: ${ENEMIES.warrior.name} – Doğu Kampı`, `diyalog satırları: ${lines.join(' | ')}`);
+  ok(lines.length === 3 && lines[1] === `Taş 0/8: ${ENEMIES.warrior.name} – Doğu Kampı; Kaya`, `diyalog satırları: ${lines.join(' | ')}`);
   ok(missingLines('return_goods', { wood: 10, stone: 8, iron: 5 }).length === 0, 'hepsi tamam: liste boş');
   ok(targetCampFor(missingFor('return_goods', {})) === 'east' && targetCampFor(missingFor('return_goods', { stone: 8, iron: 5 })) === 'west', 'hedef kamp: başta Doğu, yalnız tahta kalınca Batı');
   const log = { q: { return_goods: { s: 'active' as const, p: [0] } }, flags: [] };
@@ -103,7 +103,7 @@ for (const q of QUESTS) {
 const V = VILLAGES[0], npc = NPCS[0];
 function questFlow(label: string, raw: string | null) {
   const save = raw ? parseSave(raw) : null;
-  ok(!raw || (save !== null && save.version === 7), `${label}: kayıt okundu (v${raw ? JSON.parse(raw).version : '-'} -> 7)`);
+  ok(!raw || (save !== null && save.version === 8), `${label}: kayıt okundu (v${raw ? JSON.parse(raw).version : '-'} -> 8)`);
   const w = new World(5);
   w.campSleep = false;
   w.safeZones = safeZonesOf(VILLAGES);

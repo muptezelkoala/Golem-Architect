@@ -800,3 +800,14 @@ button.big:active { transform: translateY(2px); }
 .mat-chip .mat-src { flex-basis: 100%; font-size: 11px; font-style: normal; color: var(--muted); }
 .recipe .where { margin: 0; font-size: 13px; color: var(--muted); }
 .recipe .where .ok { color: #3f7d2c; }
+/* Gathering (R5, Aşama 14): progress ring on the prompt while gathering, badges over the nearest nodes. */
+#btn-interact.gathering { animation: none; border-color: transparent; background:
+  linear-gradient(rgba(40, 30, 20, 0.86), rgba(40, 30, 20, 0.86)) padding-box,
+  conic-gradient(#ffd27a var(--gp, 0deg), rgba(255, 226, 176, 0.18) 0) border-box; }
+.node-mark {
+  position: absolute; left: 0; top: 0; pointer-events: none;
+  width: 22px; height: 22px; border-radius: 50% 50% 50% 0; rotate: -45deg;
+  background: #ffe7a6; border: 3px solid #6b4a1e; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  opacity: 0.92;
+}
+.node-mark[hidden] { display: none; }

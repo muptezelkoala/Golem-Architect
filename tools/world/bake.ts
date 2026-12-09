@@ -11,6 +11,8 @@ import colliderJson from '../../src/data/colliders.json' with { type: 'json' };
 import { bakeColliders, bridgeRailBoxes, type ColliderDefs } from '../../src/world/colliders';
 import { generateLayout, packLayout, VILLAGE_STATES, villageInstances, type LayoutTheme, type VillageLayoutDef } from '../../src/world/layout';
 import { Terrain, type TerrainDef } from '../../src/world/terrain';
+import { nodeClearings } from '../../src/sim/nodes';
+import { bakeClearings } from './clearings';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const OUT = join(ROOT, 'public/world');
@@ -18,12 +20,8 @@ mkdirSync(OUT, { recursive: true });
 
 const theme = (themes as unknown as Record<string, LayoutTheme>)[world.theme];
 const terrain = new Terrain(world.terrain as unknown as TerrainDef);
-// Enemy camps stay free of trees / bushes / rocks (grass and flowers may grow there).
-const campClearings = campsJson.camps.map((c: { x: number; z: number; spread: number; clearing?: number }) => ({
-  x: c.x,
-  z: c.z,
-  r: c.spread + (c.clearing ?? campsJson.defaults.clearing),
-}));
+// Enemy camps and gathering nodes (Aşama 14, R5/R6) stay free of trees / bushes / rocks (grass and flowers may grow there).
+const campClearings = bakeClearings(campsJson, nodeClearings());
 // The starting village (2d): its own layout, baked once per look (clean / ruined).
 const village = { x: world.village.x, z: world.village.z, r: world.village.r, layout: villageJson as unknown as VillageLayoutDef };
 const jobs = [

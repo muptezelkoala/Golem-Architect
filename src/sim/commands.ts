@@ -17,6 +17,8 @@ export type Command =
   | { type: 'Craft'; entityId: EntityId; limbId: string }
   /** One dialog action while talking to NPC `npc` (5e: start / deliver / complete a quest, set a flag). */
   | { type: 'Dialog'; entityId: EntityId; npc: string; action: DialogAction }
+  /** Gather node `node` (index in world.nodes; R5): in reach, ready, room in the stack. */
+  | { type: 'Gather'; entityId: EntityId; node: number }
   /** Bring a dead player back at a location (full health). */
   | { type: 'Respawn'; entityId: EntityId; x: number; z: number };
 

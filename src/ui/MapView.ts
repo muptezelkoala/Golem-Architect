@@ -2,6 +2,7 @@ import { CAMPS, MAP, type MapIcon } from '../sim/data';
 import type { Codex } from '../sim/codex';
 import { enemyCard, fromScreen, mapMarkers, toScreen, type MapEnemy, type MapMarker } from '../game/mapMarkers';
 import { buildMapImage, type MapDecor, type MapImage } from '../game/mapTerrain';
+import { NODES, NODES_BY_ID, NODES_DATA } from '../sim/nodes';
 
 /** What the map shows (read from the paused sim by the game, never written). */
 export interface MapState {
@@ -125,6 +126,12 @@ export class MapView {
     if (s.target) {
       const camp = CAMPS.camps.find((m) => m.id === s.target);
       if (camp) shape(c, ICONS.target, ...this.P(camp.x, camp.z), ICONS.target.size, 0);
+    }
+    // R5: only the gathering nodes the golem has discovered (codex v2), small dots in the node type's colour.
+    for (const id of s.codex?.nodes ?? []) {
+      const nd = NODES[NODES_BY_ID.get(id) ?? -1];
+      const t = nd && NODES_DATA.types[nd.type];
+      if (t) shape(c, { shape: 'dot', color: t.mapColor, size: 4 } as MapIcon, ...this.P(nd.x, nd.z), 4, 0);
     }
     for (const m of MARKERS) if (m.kind !== 'npc') shape(c, ICONS[m.kind], ...this.P(m.x, m.z), ICONS[m.kind]?.size ?? 8, 0);
     for (const m of MARKERS) if (m.kind === 'npc') shape(c, ICONS.npc, ...this.P(m.x, m.z), ICONS.npc.size, 0);

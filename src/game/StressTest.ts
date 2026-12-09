@@ -222,6 +222,9 @@ export interface MetricsSummary {
   maxEnemiesInView: number;
   avgActiveEnemies: number;
   maxActiveEnemies: number;
+  /** Corpses drawn per frame (Aşama 14). */
+  avgCorpses: number;
+  maxCorpses: number;
   avgTriangles: number;
   avgDrawCalls: number;
   maxFrameMs: number;
@@ -354,6 +357,9 @@ export class StressMetrics {
   private actSum = 0;
   private actMax = 0;
   private actN = 0;
+  private corpseSum = 0;
+  private corpseMax = 0;
+  private corpseN = 0;
   /** Frames where usedJSHeapSize changed: Chrome rounds / caches it, so a stale value means no GC detection. */
   private heapChanges = 0;
   private heapFrames = 0;
@@ -365,6 +371,14 @@ export class StressMetrics {
     this.actSum += n;
     this.actN++;
     if (n > this.actMax) this.actMax = n;
+  }
+
+  /** Corpses drawn this frame (Aşama 14: render.json corpse cap). */
+  corpses(n: number): void {
+    if (this.last === 0) return;
+    this.corpseSum += n;
+    this.corpseN++;
+    if (n > this.corpseMax) this.corpseMax = n;
   }
 
   /** Enemies in view this frame (call after frame()). */
@@ -506,6 +520,8 @@ export class StressMetrics {
       maxEnemiesInView: this.viewMax,
       avgActiveEnemies: this.actN ? this.actSum / this.actN : 0,
       maxActiveEnemies: this.actMax,
+      avgCorpses: this.corpseN ? this.corpseSum / this.corpseN : 0,
+      maxCorpses: this.corpseMax,
       maxFrameMs: pct(1),
       medianFrameMs: pct(0.5),
       hitches: this.hitches,

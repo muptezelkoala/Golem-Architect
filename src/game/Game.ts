@@ -15,6 +15,7 @@ import { cloneQuestLog, newQuestLog, npcMarker, questList, questSummary, type Np
 import { resolveNode, visibleChoices } from '../sim/dialog';
 import type { SimEvent } from '../sim/events';
 import { VillageFade, type FadeReport } from './villageFade';
+import { nearestNode, NODES_DATA, nodeReady } from '../sim/nodes';
 import { combatBlockedAt, nearestInteractable, npcBlockers, PLACED, runInteraction, safeZonesOf, villageAt, type PlacedInteractable } from '../sim/interact';
 import type { Entity, EntityId } from '../sim/entity';
 import { cloneCodex, newCodex, type Codex } from '../sim/codex';
@@ -126,6 +127,11 @@ export class Game {
   /** Dev measurement (5g): per-frame trace of the village fade. */
   private fadeTrace: Record<string, number>[] = [];
   private lastFadeTrace: Record<string, number>[] = [];
+  /** Ready gathering node in reach ("Topla"), -1 when none (R5). */
+  private nearNode = -1;
+  private readonly markIdx = [-1, -1, -1];
+  private readonly markD = [0, 0, 0];
+  private readonly nodePts = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }];
   /** Interactable in reach (prompt shown), null when none. */
   private nearInteract: PlacedInteractable | null = null;
   /** The loaded world layout before the village look is applied. */
@@ -426,6 +432,7 @@ export class Game {
       this.questDirty = true;
       this.repairAt = VILLAGE_PARAM === 'repaired' && this.startLook() === 'ruined' ? TICK_RATE * 5 : -1;
       world.spawnCamps();
+      world.spawnNodes();
       // `?camps=N` (Aşama 11 stress): N synthetic camps around the golem, streamed like the real ones.
       if (STRESS.camps) world.spawnCamps(syntheticCamps(STRESS.camps, p.pos.x, p.pos.z, world.walkHalf));
       world.debugLoot = DEBUG_LOOT;
@@ -588,18 +595,55 @@ export class Game {
     this.inVillage = v;
   }
 
-  /** Interaction prompt: the interactable in reach of the golem (HUD reads sim state). */
-  private updateInteract(p: { pos: { x: number; z: number }; deadTicks: number }): void {
-    const it = this.mode === 'playing' && p.deadTicks === 0 && this.input.enabled ? nearestInteractable(p.pos.x, p.pos.z, this.sim!.world.interactables) : null;
+  /** Interaction prompt: the interactable in reach of the golem, else a ready gathering node ("Topla", R5). HUD reads sim state. */
+  private updateInteract(p: Entity): void {
+    const on = this.mode === 'playing' && p.deadTicks === 0 && this.input.enabled;
+    const w = this.sim!.world;
+    const it = on ? nearestInteractable(p.pos.x, p.pos.z, w.interactables) : null;
     this.nearInteract = it;
-    this.hud.setInteract(it ? it.label : null);
+    this.nearNode = on && !it && !p.gather ? nearestNode(w, p.pos.x, p.pos.z) : -1;
+    const g = on ? p.gather : undefined;
+    this.hud.setInteract(it ? it.label : g ? 'Toplanıyor' : this.nearNode >= 0 ? 'Topla' : null);
+    this.hud.setGather(g ? 1 - g.ticks / g.total : null);
   }
 
-  /** Prompt tapped: run the action of the interactable in reach. */
+  /** Prompt tapped: run the action of the interactable in reach, or start gathering the node in reach. */
   private interact(): void {
+    if (this.mode !== 'playing') return;
     const it = this.nearInteract;
-    if (!it || this.mode !== 'playing') return;
+    if (!it) {
+      if (this.nearNode >= 0 && this.playerId !== null) this.dispatch({ type: 'Gather', entityId: this.playerId, node: this.nearNode });
+      return;
+    }
     runInteraction(it, { openCraft: (s) => this.openStation(s), talk: (s) => this.openDialog(s) });
+  }
+
+  /** Node marks (R5): DOM badges over the nearest ready nodes within nodes.json markRadius, on screen. */
+  private updateNodeMarks(px: number, pz: number): void {
+    const w = this.sim?.world;
+    let n = 0;
+    if (w && this.mode === 'playing') {
+      const best = this.markIdx, bd = this.markD;
+      const max = Math.min(NODES_DATA.markNearest, best.length);
+      const r2 = NODES_DATA.markRadius ** 2;
+      for (let k = 0; k < max; k++) (best[k] = -1), (bd[k] = r2);
+      for (let i = 0; i < w.nodes.length; i++) {
+        if (!nodeReady(w, i)) continue;
+        const d2 = (w.nodes[i].x - px) ** 2 + (w.nodes[i].z - pz) ** 2;
+        for (let k = 0; k < max; k++) {
+          if (d2 >= bd[k]) continue;
+          for (let j = max - 1; j > k; j--) (best[j] = best[j - 1]), (bd[j] = bd[j - 1]);
+          (best[k] = i), (bd[k] = d2);
+          break;
+        }
+      }
+      for (let k = 0; k < max; k++) {
+        if (best[k] < 0) break;
+        const nd = w.nodes[best[k]];
+        if (this.renderer.screenOf(nd.x, TERRAIN.heightAt(nd.x, nd.z) + 1.4, nd.z, this.nodePts[n])) n++;
+      }
+    }
+    this.hud.setNodeMarks(this.nodePts, n);
   }
 
   /** NPC: the run pauses (like the craft station) and the dialog opens at its start node. */
@@ -671,7 +715,7 @@ export class Game {
       else if (ev.what === 'done') this.hud.showBanner('Görev tamamlandı', q.name);
     } else if (ev.type === 'villageState') this.changeVillage(ev.village, ev.state);
     else if (ev.type === 'combatBlocked' && ev.id === this.playerId) this.hud.toast('Köyde savaşamazsın');
-    else if ((ev.type === 'pickup' && ev.id === this.playerId) || (ev.type === 'crafted' && ev.id === this.playerId)) this.questDirty = true;
+    else if ((ev.type === 'pickup' && ev.id === this.playerId) || (ev.type === 'crafted' && ev.id === this.playerId) || (ev.type === 'gather' && ev.what === 'done' && ev.id === this.playerId)) this.questDirty = true;
     if (this.lootLog) this.logLoot(ev);
   }
 
@@ -792,6 +836,7 @@ export class Game {
       // `?invillage=1`: village safe zones on (the normal stress run keeps them off, comparable with older runs).
       if (STRESS.inVillage) world.safeZones = safeZonesOf(VILLAGES);
       world.spawnCamps(); // the real camps: the bot passes them, so they go dormant and wake during the run
+      world.spawnNodes(); // R5: gathering nodes drawn along the route (draw-call budget measured here too)
       if (STRESS.camps) world.spawnCamps(syntheticCamps(STRESS.camps, at.x, at.z, world.walkHalf));
       return world;
     }, true);
@@ -1030,6 +1075,7 @@ export class Game {
       });
       st.metrics.enemiesInView(this.enemiesInView());
       st.metrics.activeEnemies(this.activeEnemies());
+      st.metrics.corpses(this.renderer.views.corpsesDrawn);
       this.tickSimMs = this.tickAnimMs = 0;
       st.uiAcc += dt;
       if (st.uiAcc >= 0.25) {
@@ -1098,6 +1144,7 @@ export class Game {
         this.mapTarget = questTargetCamp(p.quests, p.materials ?? {});
       }
       this.updateMarkers(p.pos.x, p.pos.z);
+      this.updateNodeMarks(p.pos.x, p.pos.z);
       if (this.lootLog) this.logGround(dt);
       if (this.repairAt >= 0 && this.runTicks >= this.repairAt) {
         this.repairAt = -1;

@@ -1,7 +1,8 @@
 // Basic save (step 3d): golem position, level, XP and equipped limbs; v2 (step 6): + limb inventory;
 // v3 (step 6, crafting): + materials; v4 (5d): per-village look (world.villages, default ruined);
 // v5 (5e): quest log + dialog flags (progress); v6 (Aşama 10): player settings kept with the game (FPS HUD) + codex;
-// v7 (Aşama 13): golem.skillRanks (R13 groundwork; older saves: empty = every skill rank 1, old skill ids mapped).
+// v7 (Aşama 13): golem.skillRanks (R13 groundwork; older saves: empty = every skill rank 1, old skill ids mapped);
+// v8 (Aşama 14, R5): codex v2 = + discovered gathering nodes (older saves: none). Node depletion is not saved.
 // Plain versioned JSON (no class instances, no references) so it can move to a
 // cloud store later: the storage is an interface, localStorage is one backend.
 import { DEFAULT_LOADOUT, LIMBS_BY_ID, MAX_LEVEL, migrateSkillRanks, QUESTS_BY_ID, SLOTS, VILLAGES, type Loadout } from '../sim/data';
@@ -10,11 +11,11 @@ import { sanitizeInventory, sanitizeMaterials, type Materials } from '../sim/inv
 import { VILLAGE_STATES, type VillageState } from '../world/layout';
 import { cloneCodex, newCodex, sanitizeCodex, type Codex } from '../sim/codex';
 
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 export const SAVE_KEY = 'golem.save';
 
-export interface SaveV7 {
-  version: 7;
+export interface SaveV8 {
+  version: 8;
   /** ISO time of the save (shown later in a load screen / used to pick the newer of local and cloud). */
   savedAt: string;
   golem: {
@@ -42,10 +43,10 @@ export interface SaveV7 {
   progress: QuestLog;
   /** Settings that travel with the save (v6; older saves: defaults). */
   settings: SaveSettings;
-  /** Observed enemies / drops (v6, sim/codex.ts; older saves: empty). */
+  /** Observed enemies / drops (v6, sim/codex.ts; older saves: empty); v8: codex v2 with discovered nodes. */
   codex: Codex;
 }
-export type SaveData = SaveV7;
+export type SaveData = SaveV8;
 
 export interface SaveSettings {
   /** FPS / performance HUD under the quest lines (default off). */
@@ -155,7 +156,7 @@ export function parseSave(raw: string | null): SaveData | null {
   // v1-v3: the old single `village` look came from a test switch only -> every village at its default.
   const villages = villageStates(s.version >= 4 ? w.villages : undefined);
   return {
-    version: 7,
+    version: 8,
     savedAt: typeof s.savedAt === 'string' ? s.savedAt : '',
     golem: {
       level: Math.max(1, Math.min(MAX_LEVEL, Math.floor(num(g.level, 1)))),

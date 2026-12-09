@@ -19,10 +19,11 @@ import { craft } from './craft';
 import { nearestInteractable, type Blocker, type PlacedInteractable, type SafeZone } from './interact';
 import { applyDialogAction, questSystem } from './quests';
 import { codexSystem } from './codex';
+import { cancelGather, NODES, nodeSystem, startGather, type NodeDef, type NodeState } from './nodes';
 import type { StaticColliders } from '../world/colliders';
 
 export interface WorldSnapshot {
-  version: 7 | 8 | 9 | 10 | 11;
+  version: 7 | 8 | 9 | 10 | 11 | 12;
   halfSize: number;
   walkHalf?: number;
   tick: number;
@@ -35,6 +36,9 @@ export interface WorldSnapshot {
   lootRngState?: number;
   /** v11 (Aşama 13): skill zones (Taş Tozu, Deprem). */
   zones?: Zone[];
+  /** v12 (Aşama 14, R5): gathering node timers (index = world.nodes order) + their RNG. */
+  nodeState?: NodeState[];
+  nodeRngState?: number;
 }
 
 /** One enemy position of a camp: which enemy, where, who lives there now, when it refills. */
@@ -140,10 +144,22 @@ export class World {
   pickups: Pickup[] = [];
   /** Drop rolls: a seeded stream of its own so loot does not shift combat / AI rolls. */
   readonly lootRng: Rng;
+  /** Gathering yields (R5): a stream of its own, like loot. */
+  readonly nodeRng: Rng;
+  /** Gathering nodes (static placement, sim/nodes.ts) and their timers (part of snapshots). Empty until spawnNodes(). */
+  nodes: readonly NodeDef[] = [];
+  nodeState: NodeState[] = [];
 
   constructor(seed = 1) {
     this.rng = new Rng(seed);
     this.lootRng = new Rng((seed ^ 0x9e3779b9) | 0);
+    this.nodeRng = new Rng((seed ^ 0x51ed270b) | 0);
+  }
+
+  /** Put the gathering nodes in (every one ready). */
+  spawnNodes(defs: readonly NodeDef[] = NODES): void {
+    this.nodes = defs;
+    this.nodeState = defs.map(() => ({ regrowAt: 0 }));
   }
 
   /** Next id from the shared entity counter (pickups use it too). */
@@ -345,6 +361,7 @@ export class World {
     } else collisionSystem(this);
     this.groundSystem();
     pickupSystem(this);
+    nodeSystem(this);
     questSystem(this);
     codexSystem(this);
     this.cleanup();
@@ -401,7 +418,12 @@ export class World {
       return;
     }
     if (!e || e.deadTicks > 0) return;
+    // A gather (R5) stops when the golem moves, attacks or dodges.
+    if (e.gather && (c.type === 'MoveTo' || c.type === 'Attack' || c.type === 'UseSkill' || c.type === 'Dodge' || (c.type === 'MoveDir' && (c.x !== 0 || c.z !== 0)))) cancelGather(this, e);
     switch (c.type) {
+      case 'Gather':
+        startGather(this, e, c.node);
+        break;
       case 'MoveTo': {
         const lim = this.walkHalf - e.radius;
         e.move.target.x = clamp(c.x, -lim, lim);
@@ -473,7 +495,7 @@ export class World {
 
   serialize(): WorldSnapshot {
     return {
-      version: 11, // v11 (Aşama 13): R7 skills (new ids, statuses, zones); v10: camps keep abstract slots
+      version: 12, // v12 (Aşama 14): gathering nodes; v11 (Aşama 13): R7 skills (new ids, statuses, zones); v10: camps keep abstract slots
       halfSize: this.halfSize,
       walkHalf: this.walkLimit,
       tick: this.tick,
@@ -484,6 +506,8 @@ export class World {
       pickups: structuredClone(this.pickups),
       lootRngState: this.lootRng.state,
       zones: structuredClone(this.zones),
+      nodeState: structuredClone(this.nodeState),
+      nodeRngState: this.nodeRng.state,
     };
   }
 
@@ -511,6 +535,12 @@ export class World {
     // v8 pickups were limbs (no `material`): dropped. v9: material stacks.
     w.pickups = structuredClone(s.pickups ?? []).filter((p) => typeof p.material === 'string' && p.count > 0);
     if (typeof s.lootRngState === 'number') w.lootRng.state = s.lootRngState;
+    // v11 and older: no nodes in the snapshot (the game calls spawnNodes on a new run).
+    if (Array.isArray(s.nodeState) && s.nodeState.length === NODES.length) {
+      w.nodes = NODES;
+      w.nodeState = structuredClone(s.nodeState);
+    }
+    if (typeof s.nodeRngState === 'number') w.nodeRng.state = s.nodeRngState;
     for (const c of w.camps) {
       // v9 and older: sleeping members kept as entities (`asleep`, `sleptAt`) -> abstract slots.
       const old = c as CampState & { asleep?: Entity[]; sleptAt?: number };

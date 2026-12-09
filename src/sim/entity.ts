@@ -2,6 +2,7 @@ import type { QuestLog } from './quests';
 import type { Codex } from './codex';
 import type { Vec2 } from './math';
 import type { Loadout } from './data';
+import type { GatherState } from './nodes';
 
 export type EntityId = number;
 export type EntityKind = 'player' | 'enemy' | 'projectile';
@@ -144,6 +145,8 @@ export interface Entity {
   codex?: Codex;
   /** Carried materials: id -> amount (players only; at most MaterialDef.stack each). */
   materials?: Record<string, number>;
+  /** Gather under way (players, R5; sim/nodes.ts). */
+  gather?: GatherState;
   /** Camp membership of an enemy (undefined = free enemy: always hunts the nearest golem). */
   camp?: CampMember;
   projectile?: ProjectileState;

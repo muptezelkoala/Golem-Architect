@@ -1,6 +1,7 @@
 /**
  * Quest hints (5h): where each material comes from, generated from the data
- * only (loot.json drop tables x camps.json members) — nothing hard-coded.
+ * only (loot.json drop tables x camps.json members, and since Aşama 14 the
+ * gathering node types of nodes.json) — nothing hard-coded.
  * Used by the quest HUD line, the dialog "missing" list, the map quest
  * target marker and the play bot's "hint" profile (which may know only what
  * the game shows). Pure: no DOM, no RNG.
@@ -8,6 +9,7 @@
 import { CAMPS, ENEMIES, LOOT, MATERIALS_BY_ID, QUESTS_BY_ID } from './data';
 import type { Materials } from './inventory';
 import { deliveryOf, type QuestLog } from './quests';
+import { NODES_DATA } from './nodes';
 
 export interface MaterialSource {
   enemy: string;
@@ -31,6 +33,11 @@ export function materialSources(material: string): MaterialSource[] {
   return out.sort((a, b) => b.perKill - a.perKill || a.enemy.localeCompare(b.enemy));
 }
 
+/** Gathering node types that give `material` (names, nodes.json order), e.g. ['Kaya']. */
+export function nodeSources(material: string): string[] {
+  return Object.values(NODES_DATA.types).filter((t) => t.material === material).map((t) => t.name);
+}
+
 /** Materials of quest `id`'s deliver objectives that are still short: material -> [have, need]. */
 export function missingFor(questId: string, mats: Readonly<Materials>): [string, number, number][] {
   const def = QUESTS_BY_ID.get(questId);
@@ -42,13 +49,14 @@ export function missingFor(questId: string, mats: Readonly<Materials>): [string,
 
 const matName = (m: string) => MATERIALS_BY_ID.get(m)?.name ?? m;
 
-/** One line per missing material: "Taş 2/8: İskelet Savaşçı – Doğu Kampı" (at most two enemy types, ones with a camp first). */
+/** One line per missing material: "Taş 2/8: İskelet Savaşçı – Doğu Kampı; Kaya" (at most two enemy types, ones with a camp first, then gathering nodes). */
 export function sourceLine(material: string, have: number, need: number): string {
   const src = materialSources(material);
   const withCamp = src.filter((s) => s.camps.length);
   const shown = (withCamp.length ? withCamp : src).slice(0, 2);
   const where = shown.map((s) => `${s.enemyName} – ${s.camps.length ? s.camps.map((c) => c.name).join(', ') : 'kampı yok'}`).join('; ');
-  return `${matName(material)} ${have}/${need}: ${where || 'kaynak yok'}`;
+  const all = [where, ...nodeSources(material)].filter(Boolean).join('; ');
+  return `${matName(material)} ${have}/${need}: ${all || 'kaynak yok'}`;
 }
 
 /** Dialog hint: the missing materials of `questId` with their sources (empty when nothing is missing). */

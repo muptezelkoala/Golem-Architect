@@ -6,7 +6,7 @@
     "respawn": 60,
     "clearedRespawn": 30,
     "regenPerSec": 0.35,
-    "clearing": 8
+    "clearing": 12
   },
   "camps": [
     {

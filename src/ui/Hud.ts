@@ -40,6 +40,7 @@ export class Hud {
          </div>
          <div id="toast"></div>
          <div id="npc-mark" hidden></div>
+         <div class="node-mark" hidden></div><div class="node-mark" hidden></div><div class="node-mark" hidden></div>
          <div id="banner"></div>
          <button id="btn-interact" hidden></button>
          <div id="stress" class="hidden"></div>
@@ -126,6 +127,31 @@ export class Hud {
     void el.offsetWidth;
     el.classList.add('show');
     this.toastT = 1.4;
+  }
+
+  private nodeMarks: HTMLElement[] | null = null;
+  private gatherShown = -1;
+
+  /**
+   * Gathering node marks (R5): up to three small DOM badges over the nearest ready nodes
+   * (screen px). `n` = how many of `pts` are used; the rest are hidden.
+   */
+  setNodeMarks(pts: readonly { x: number; y: number }[], n: number): void {
+    const els = (this.nodeMarks ??= [...this.root.querySelectorAll<HTMLElement>('.node-mark')]);
+    for (let i = 0; i < els.length; i++) {
+      const on = i < n;
+      if (els[i].hidden === on) els[i].hidden = !on;
+      if (on) els[i].style.transform = `translate(${pts[i].x.toFixed(0)}px, ${pts[i].y.toFixed(0)}px) translate(-50%, -100%)`;
+    }
+  }
+
+  /** Gather progress ring on the prompt (0..1), null = not gathering. */
+  setGather(progress: number | null): void {
+    const k = progress === null ? -1 : Math.round(progress * 40) / 40;
+    if (k === this.gatherShown) return;
+    this.gatherShown = k;
+    this.interact.classList.toggle('gathering', k >= 0);
+    if (k >= 0) this.interact.style.setProperty('--gp', `${(k * 360).toFixed(0)}deg`);
   }
 
   /** Prompt text (null hides it). Touches the DOM only when it changes. */

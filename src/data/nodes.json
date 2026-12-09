@@ -1,0 +1,28 @@
+{
+  "_doc": "Toplama düğümleri (R5, Aşama 14). types: tür id -> name (ekranda), material (materials.json id; yeni malzeme yok, çubuk = Tahta), yield [min, max] (seed'li, world.nodeRng), model (dekordaki hazır model, render), scale, tint (instance renk çarpanı: dekordan ayırt etmek için), mapColor. gatherSec: 'Topla' basılı tutulmadan süren toplama (hareket/saldırı/kaçış iptal eder). respawnSec: tükendikten sonra yeniden oluşma (sim zamanı, golem uzaklığına bakılmaz). range: golem merkezinden 'Topla' erişimi. discoverRadius: golem bu kadar yaklaşınca düğüm keşfedilir (codex, kayıt), haritada ikon. renderRadius: düğümlerin çizildiği en uzak mesafe (golemden). markNearest/markRadius: işaret (DOM ikonu) yalnız en yakın N hazır düğümde, bu mesafe içinde. placement (bake ve sim aynı saf fonksiyon, deterministik): seed, count, mix (tür -> pay), minR/maxR golemin başlangıç bölgesinin merkezinden (0,0) uzaklık, spacing: düğümler arası en az mesafe, road: yol kenarından en az, village: köy güvenli yarıçapına ek, camp: kamp (spread + clearing) yarıçapına ek, water: su kenarından en az, placementPad: elle yerleştirilmiş dekor/kapı noktalarından en az. clearing: bake sırasında düğüm çevresinde ağaç/çalı/kaya konmayan yarıçap (çimen/çiçek kalır). Değerler ilk tahmin.",
+  "types": {
+    "log": { "name": "Kütük", "material": "wood", "yield": [2, 4], "model": "k_log_large", "scale": 2.2, "tint": "#ffe2a8", "mapColor": "#d9a15f" },
+    "rock": { "name": "Kaya", "material": "stone", "yield": [2, 3], "model": "k_stone_largeB", "scale": 2.4, "tint": "#e6eeff", "mapColor": "#c8c4ba" }
+  },
+  "gatherSec": 1,
+  "respawnSec": 150,
+  "range": 1.9,
+  "discoverRadius": 15,
+  "renderRadius": 40,
+  "markNearest": 3,
+  "markRadius": 12,
+  "clearing": 3.5,
+  "placement": {
+    "seed": 4242,
+    "count": 25,
+    "mix": { "log": 13, "rock": 12 },
+    "minR": 10,
+    "maxR": 72,
+    "spacing": 8,
+    "road": 2.5,
+    "village": 4,
+    "camp": 3,
+    "water": 1.5,
+    "placementPad": 4
+  }
+}

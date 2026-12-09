@@ -3,6 +3,7 @@ import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { withCanopyCut } from '../render/canopyCut';
 import { withCloudShadows } from '../render/atmosphere';
 import { applyWindWeights, withWind } from '../render/wind';
 
@@ -49,7 +50,7 @@ function toFloatGeometry(src: THREE.BufferGeometry, keep: string[]): THREE.Buffe
 
 class Library {
   /** Shared vertex-colored material for all static decor (with cloud shadows). */
-  readonly decorMaterial = withCloudShadows(withWind(new THREE.MeshLambertMaterial({ vertexColors: true })), 'decor');
+  readonly decorMaterial = withCanopyCut(withCloudShadows(withWind(new THREE.MeshLambertMaterial({ vertexColors: true })), 'decor'));
   private characters = new Map<string, THREE.Object3D>();
   private decor = new Map<string, DecorModel>();
   clips = new Map<string, THREE.AnimationClip>();

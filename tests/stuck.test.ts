@@ -4,6 +4,7 @@
 // rounds an obstacle hit head-on, enemies keep the plain push-out.
 import { makeBotWorld } from '../tools/bot/bot';
 import type { Entity } from '../src/sim/entity';
+import { CAMPS, TERRAIN } from '../src/sim/data';
 import type { World } from '../src/sim/World';
 
 let bad = 0, n = 0;
@@ -97,6 +98,42 @@ for (const state of ['ruined', 'clean'] as const) {
   ok(Math.abs(enemy.pos.z + 14.4) < 0.05, `düşman kafa kafaya engelde kaymaz (z ${enemy.pos.z.toFixed(3)}, eski davranış)`);
 }
 
+// Aşama 14 (R6): every tree trunk is a sim collider (colliders.json). Around the camps (clearing spread + 12 u)
+// the golem walks out through the tree ring in 8 directions, and a free enemy chases a golem standing in the
+// trees: neither may stand still for more than 3 s.
+{
+  for (const c of CAMPS.camps) {
+    const { w, p } = emptyWorld('ruined');
+    const fails: string[] = [];
+    let worst = 0, chaseWorst = 0, runs = 0;
+    for (let a = 0; a < 8; a++) {
+      const ux = Math.sin((a * Math.PI) / 4), uz = Math.cos((a * Math.PI) / 4);
+      const to = open(w, c.x + ux * 18, c.z + uz * 18, ux, uz);
+      if (!to || TERRAIN.nearWater(to.x, to.z, 1)) continue; // pond shore: not a tree question
+      runs++;
+      const r = walk(w, p, { x: c.x, z: c.z }, to);
+      worst = Math.max(worst, r.still);
+      if (r.still > STILL_TICKS || !r.arrived) fails.push(`yürüme ${a * 45}°`);
+      // Chase: the golem stands at `to`, a free enemy starts at the camp centre.
+      w.step([{ type: 'MoveDir', entityId: p.id, x: 0, z: 0 }]);
+      const e = w.spawnEnemy('warrior', c.x, c.z);
+      e.spawnTicks = 0;
+      let anchor = { x: e.pos.x, z: e.pos.z, t: 0 }, still = 0, reached = false;
+      for (let t = 1; t <= 30 * 15 && !reached; t++) {
+        w.step([]);
+        p.hp = p.maxHp;
+        if (e.attack.windupTicks > 0 || Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) < e.attack.range + p.radius + 0.6) reached = true; // in reach: it swings
+        if (Math.hypot(e.pos.x - anchor.x, e.pos.z - anchor.z) > 0.15 || e.attack.windupTicks > 0) anchor = { x: e.pos.x, z: e.pos.z, t };
+        still = Math.max(still, t - anchor.t);
+      }
+      chaseWorst = Math.max(chaseWorst, still);
+      if (!reached || still > STILL_TICKS) fails.push(`kovalama ${a * 45}° (${reached ? 'ulaştı' : 'ulaşmadı'}, duruş ${(still / 30).toFixed(1)} sn)`);
+      w.entities.delete(e.id);
+    }
+    ok(fails.length === 0, `kamp ${c.id} ağaç halkası: ${runs} yön, golem en uzun duruş ${(worst / 30).toFixed(2)} sn, kovalayan ${(chaseWorst / 30).toFixed(2)} sn${fails.length ? ' — ' + fails.join(', ') : ''}`);
+  }
+}
 console.log(`stuck: ${n - bad}/${n} checks`);
+
 if (bad) process.exit(1);
 console.log('stuck: ok');

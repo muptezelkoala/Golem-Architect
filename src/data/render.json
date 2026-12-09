@@ -1,0 +1,5 @@
+{
+  "_doc": "Yalnız çizim (sim'e etkisi yok, Aşama 14). corpse: ölü düşman görünümü. Sim cesedi CORPSE_TICKS (2 sn) tutar (kamp yeniden doğma sayacı ona bağlı, değişmedi); çizim daha kısa: visibleSec sonra gizlenir, son sinkSec içinde yere batar. maxDrawn: aynı anda çizilen en çok ceset (fazlası en eskiden gizlenir; ceset başına 3-5 draw call, ~6k üçgen). canopyCut: golem ve en yakın yaratıklar ile kamera arasındaki ağaç tepeleri dekor malzemesinde dither ile delinir (ek draw call yok). radius: ekran düzleminde kesim yarıçapı (u), feather: yumuşak kenar (u), minHeight: hedefin ayağından bu yükseklikten alçak dekor kesilmez (çalı, çimen, gövde altı), keep: kesim içinde kalan piksel oranı (0 = tam delik, 0.35 = yarı saydam görünüm), targets: Düşük/Orta/Yüksek'te hedef sayısı (golem dahil).",
+  "corpse": { "maxDrawn": 8, "visibleSec": 1.2, "sinkSec": 0.4 },
+  "canopyCut": { "radius": 1.7, "feather": 0.6, "minHeight": 1.4, "keep": 0.3, "targets": [1, 6, 9] }
+}

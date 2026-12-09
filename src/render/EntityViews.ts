@@ -5,11 +5,14 @@ import type { SimEvent } from '../sim/events';
 import { angleDelta } from '../sim/math';
 import type { World } from '../sim/World';
 import { EnemyView, PlayerView, ProjectileView, type FxContext, type View } from './views';
+import { CORPSE, corpseCap } from './renderConfig';
 
 interface Pose {
   x: number;
   y: number;
   z: number;
+  /** Ground height (without the airborne lift): the blob shadow stays on the ground. */
+  gy: number;
   facing: number;
 }
 
@@ -97,7 +100,7 @@ export class EntityViews {
         const k = this.key(e);
         const view = this.pool.get(k)?.pop() ?? this.create(e);
         view.reset();
-        const pose = { x: e.pos.x, y: e.y + (e.lift ?? 0), z: e.pos.z, facing: e.facing };
+        const pose = { x: e.pos.x, y: e.y + (e.lift ?? 0), z: e.pos.z, gy: e.y, facing: e.facing };
         s = { id: e.id, poolKey: k, view, prev: { ...pose }, curr: { ...pose }, shadow: e.kind === 'projectile' ? 0 : e.radius * 3.2 };
         view.root.position.set(pose.x, pose.y, pose.z);
         this.slots.set(e.id, s);
@@ -106,10 +109,12 @@ export class EntityViews {
       s.prev.x = s.curr.x;
       s.prev.y = s.curr.y;
       s.prev.z = s.curr.z;
+      s.prev.gy = s.curr.gy;
       s.prev.facing = s.curr.facing;
       s.curr.x = e.pos.x;
       s.curr.y = e.y + (e.lift ?? 0); // airborne: visual arc (Aşama 13)
       s.curr.z = e.pos.z;
+      s.curr.gy = e.y;
       s.curr.facing = e.facing;
       s.view.sync(e);
     }
@@ -133,6 +138,40 @@ export class EntityViews {
     this.slots.get(id)?.view.onEvent(ev);
   }
 
+  private readonly cutD = new Float32Array(16);
+  /**
+   * Canopy cut targets (R6): the `max` nearest living, drawn enemies within `range` of (fx, fz),
+   * written as x, groundY, z triples into `out` from triple `at`. Returns how many were written.
+   */
+  nearestEnemies(fx: number, fz: number, range: number, max: number, out: Float32Array, at: number): number {
+    const d = this.cutD;
+    let n = 0;
+    const r2 = range * range;
+    for (const s of this.slots.values()) {
+      const v = s.view;
+      if (!(v instanceof EnemyView) || v.deadAge >= 0 || !v.root.visible) continue;
+      const p = v.root.position;
+      const d2 = (p.x - fx) ** 2 + (p.z - fz) ** 2;
+      if (d2 > r2) continue;
+      // insertion into the sorted short list (max is small)
+      let k = n < max ? n++ : max;
+      if (k === max && d2 >= d[max - 1]) continue;
+      if (k === max) k = max - 1;
+      while (k > 0 && d[k - 1] > d2) {
+        d[k] = d[k - 1];
+        out[(at + k) * 3] = out[(at + k - 1) * 3];
+        out[(at + k) * 3 + 1] = out[(at + k - 1) * 3 + 1];
+        out[(at + k) * 3 + 2] = out[(at + k - 1) * 3 + 2];
+        k--;
+      }
+      d[k] = d2;
+      out[(at + k) * 3] = p.x;
+      out[(at + k) * 3 + 1] = s.curr.gy;
+      out[(at + k) * 3 + 2] = p.z;
+    }
+    return n;
+  }
+
   /** Interpolated world position for an entity (camera, effects). */
   positionOf(id: EntityId, alpha: number, out: THREE.Vector3): boolean {
     const s = this.slots.get(id);
@@ -141,8 +180,32 @@ export class EntityViews {
     return true;
   }
 
+  /** Corpse cap scratch (reused, no allocation per frame). */
+  private readonly corpseViews: EnemyView[] = [];
+  private readonly corpseAges: number[] = [];
+  private readonly corpseHide: boolean[] = [];
+  /** Corpses drawn in the last frame (bench / debug). */
+  corpsesDrawn = 0;
+
+  /** At most CORPSE.maxDrawn corpses are drawn: the oldest over the cap are hidden (render only). */
+  private capCorpses(): void {
+    const vs = this.corpseViews, ages = this.corpseAges;
+    vs.length = ages.length = 0;
+    for (const s of this.slots.values()) {
+      const v = s.view;
+      if (v instanceof EnemyView && v.deadAge >= 0 && v.deadAge < CORPSE.visibleSec) {
+        vs.push(v);
+        ages.push(v.deadAge);
+      }
+    }
+    corpseCap(ages, CORPSE.maxDrawn, this.corpseHide);
+    for (let i = 0; i < vs.length; i++) vs[i].corpseHidden = this.corpseHide[i];
+  }
+
   update(alpha: number, dt: number): void {
+    this.capCorpses();
     let n = 0;
+    let corpses = 0;
     for (const s of this.slots.values()) {
       const r = s.view.root;
       r.position.x = s.prev.x + (s.curr.x - s.prev.x) * alpha;
@@ -150,13 +213,18 @@ export class EntityViews {
       r.position.z = s.prev.z + (s.curr.z - s.prev.z) * alpha;
       r.rotation.y = s.prev.facing + angleDelta(s.prev.facing, s.curr.facing) * alpha;
       s.view.update(dt);
+      if (!r.visible) continue; // culled / hidden corpse: no shadow either
+      if (s.view instanceof EnemyView && s.view.deadAge >= 0) corpses++;
       if (s.shadow > 0 && n < 128) {
-        this.sm.makeScale(s.shadow, 1, s.shadow).setPosition(r.position.x, r.position.y + 0.02 + s.shadow * 0.06, r.position.z);
+        // On the ground even while the body is thrown up (Aşama 13 lift): interpolated ground height.
+        const gy = s.prev.gy + (s.curr.gy - s.prev.gy) * alpha;
+        this.sm.makeScale(s.shadow, 1, s.shadow).setPosition(r.position.x, gy + 0.02 + s.shadow * 0.06, r.position.z);
         this.shadows.setMatrixAt(n++, this.sm);
       }
     }
     this.shadows.count = n;
     this.shadows.instanceMatrix.needsUpdate = true;
+    this.corpsesDrawn = corpses;
   }
 
   /**

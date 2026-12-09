@@ -28,3 +28,7 @@ Tam geçmiş (ölçümler, teşhisler, cihaz geri bildirimleri): `docs/archive/P
   (Yer Vuruşu, Taş Tozu, Kafa Darbesi, Deprem), alanlar `world.zones`, rank şeması + kayıt v7 `skillRanks`, anlık görüntü v11.
   Efektler: çatlak InstancedMesh + mevcut halka/koni/parçacık havuzları. `?autoskill=1`. Test 491. Bot ideal 2 seed bitiriyor.
 
+- **Aşama 14 (R5, R6, ceset bütçesi):** ceset çizimi sınırlı (`render.json`: en çok 8, 1,2 sn; sim 2 sn aynı), efekt modunda 213→198 draw.
+  Havadaki düşmanın gölgesi zeminde. Toplama düğümleri (`nodes.json`, `sim/nodes.ts`): 13 kütük/12 kaya, seed'li yerleşim + verim,
+  1 sn "Topla", 150 sn yeniden oluşma, codex v2 keşif + kaynak, kayıt v8, anlık görüntü v12, harita ikonu. R6: gövde çarpıştırıcısı
+  zaten vardı; kamp temizliği 8→12 u, düğüm temizliği 3,5 u, ağaç tepesi dither kesimi (ek draw yok). Test 527.

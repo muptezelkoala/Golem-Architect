@@ -2,6 +2,9 @@ import { NpcViews } from './NpcViews';
 import { ZoneRing } from './ZoneRing';
 import * as THREE from 'three';
 import { Pickups } from './Pickups';
+import { NodeViews } from './NodeViews';
+import { CANOPY_MAX, setCanopyTargets } from './canopyCut';
+import { CANOPY } from './renderConfig';
 import { QUALITY_PROFILES, type Quality } from '../settings/Settings';
 import type { Loadout } from '../sim/data';
 import type { EntityId } from '../sim/entity';
@@ -83,7 +86,7 @@ export class GameRenderer {
     this.scene.add(this.hemi, this.sun, this.sun.target);
 
     this.fx = { add: new ParticlePool(1200, true), norm: new ParticlePool(900, false), level: 1, focus: new THREE.Vector3() };
-    this.scene.add(this.fx.add.points, this.fx.norm.points, this.telegraphs.group, this.shockwaves.group, this.cracks.mesh, this.pickups.mesh, this.npcs.group, this.zoneRings.group);
+    this.scene.add(this.fx.add.points, this.fx.norm.points, this.telegraphs.group, this.shockwaves.group, this.cracks.mesh, this.pickups.mesh, this.nodeViews.group, this.npcs.group, this.zoneRings.group);
     this.views = new EntityViews(this.scene, this.fx);
     this.numbers = new DamageNumbers(container);
 
@@ -291,6 +294,8 @@ export class GameRenderer {
 
   /** Material stacks on the ground (step 6): one instanced mesh. */
   readonly pickups = new Pickups();
+  /** Gathering nodes (R5): one instanced mesh per type. */
+  readonly nodeViews = new NodeViews();
 
   /** Call after each simulation tick. */
   sync(world: World): void {
@@ -304,6 +309,7 @@ export class GameRenderer {
         this.dustN++;
       }
     this.pickups.sync(world.pickups);
+    this.nodeViews.sync(world);
   }
 
   /** Turn simulation events into feedback. */
@@ -397,6 +403,16 @@ export class GameRenderer {
             if (!ev.auto) fx.add.burst(fx.level > 0 ? 8 : 4, { x: ev.x, y: gy + 0.6, z: ev.z, speed: 2, up: 2, life: 0.45, size: 0.18, color: materialHex(ev.material), gravity: 0, spread: 0.3 });
           }
           break;
+        case 'gather':
+          // R5: chips while gathering, the yield as floating text when done.
+          if (ev.what === 'cancel') break;
+          fx.norm.burst(fx.level > 0 ? 8 : 4, { x: ev.x, y: gy + 0.4, z: ev.z, speed: 2, up: 2.5, life: 0.5, size: 0.25, color: materialHex(ev.material), gravity: -6, spread: 0.6 });
+          if (ev.what === 'done' && ev.id === playerId && ev.count > 0) {
+            const m = MATERIALS_BY_ID.get(ev.material);
+            const e = world.get(ev.id);
+            if (e && m) this.numbers.show(e.pos.x, e.y + 3.6, e.pos.z, `+${ev.count} ${m.name}`, 'loot', '', m.color);
+          }
+          break;
         case 'materialFull':
           if (ev.id === playerId) {
             const e = world.get(ev.id);
@@ -478,6 +494,7 @@ export class GameRenderer {
     this.env?.update(dt);
     if (focusId !== null && this.views.positionOf(focusId, alpha, this.tmp)) {
       this.env?.chunks.update(this.tmp.x, this.tmp.z);
+      this.nodeViews.update(dt, this.tmp.x, this.tmp.z);
       this.zoneRings.update(this.tmp.x, this.tmp.z);
     }
     cloudUniforms.uCloudTime.value += dt;
@@ -495,6 +512,7 @@ export class GameRenderer {
     } else {
       this.iso.follow(this.focus.x, this.camY, this.focus.z, dt);
     }
+    this.updateCanopyCut(focusId !== null);
     const t1 = performance.now();
     this.renderer.render(this.scene, this.iso.camera);
     this.drewThisFrame = true;
@@ -525,6 +543,7 @@ export class GameRenderer {
     this.scene.add(golem.root);
     golem.prewarmShards();
     const hidePickups = this.pickups.prewarm(at.x, at.y, at.z);
+    const hideNodes = this.nodeViews.prewarm(at.x, at.y, at.z);
     // Every first-use path of a fight, here and not in the first fight: all telegraph shapes, damage numbers, pools.
     this.telegraphs.show(-1, { shape: 'cone', radius: 2, angle: 90 }, at.x, at.z, 0, 0.01);
     this.telegraphs.show(-2, { shape: 'circle', radius: 2 }, at.x, at.z, 0, 0.01);
@@ -543,6 +562,25 @@ export class GameRenderer {
     this.scene.remove(golem.root);
     release();
     hidePickups();
+    hideNodes();
+  }
+
+  private readonly cutPts = new Float32Array(CANOPY_MAX * 3);
+  /** Canopy cut (R6): golem + nearest creatures as view-space targets (render.json canopyCut.targets per quality). */
+  private updateCanopyCut(on: boolean): void {
+    const cam = this.iso.camera;
+    cam.updateMatrixWorld();
+    let n = 0;
+    if (on) {
+      const max = Math.min(CANOPY_MAX, CANOPY.targets[this.quality === 'low' ? 0 : this.quality === 'medium' ? 1 : 2] ?? 1);
+      const f = this.focus;
+      this.cutPts[0] = f.x;
+      this.cutPts[1] = this.camY;
+      this.cutPts[2] = f.z;
+      n = 1;
+      if (max > 1) n += this.views.nearestEnemies(f.x, f.z, 16, max - 1, this.cutPts, 1);
+    }
+    setCanopyTargets(cam, this.cutPts, n);
   }
 
   /** Menu background: the character showroom. */

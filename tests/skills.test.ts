@@ -281,12 +281,12 @@ const S = (id: string) => SKILLS_BY_ID.get(id)!;
 {
   const v3 = { ...makeSave({ level: 12, xp: 30, loadout: DEFAULT_LOADOUT, inventory: [], materials: { wood: 2 }, x: 0, z: 0 }), version: 3, world: { village: 'clean' } };
   const s = parseSave(JSON.stringify(v3))!;
-  ok(SAVE_VERSION === 7 && s.version === 7 && s.golem.level === 12 && s.golem.materials.wood === 2 && Object.keys(s.golem.skillRanks).length === 0, 'v3 save loads as v7 (no ranks = rank 1)');
+  ok(SAVE_VERSION === 8 && s.version === 8 && s.golem.level === 12 && s.golem.materials.wood === 2 && Object.keys(s.golem.skillRanks).length === 0, 'v3 save loads as v8 (no ranks = rank 1)');
   const w = new World(1);
   const p = w.spawnPlayer(s.golem.loadout, 0, 0, 0, s.golem, [], {}, s.golem.skillRanks);
   ok([0, 1, 2].every((i) => skillUnlocked(p, i)) && !skillUnlocked(p, 3), 'loaded level 12 golem: skills 1-3 open, 4 locked');
   const v1 = parseSave(JSON.stringify({ version: 1, golem: { level: 6, xp: 1, loadout: DEFAULT_LOADOUT, pos: { x: 0, z: 0 } } }))!;
-  ok(v1.version === 7 && v1.golem.level === 6 && v1.golem.inventory.length === 0, 'v1 save still loads (defaults filled)');
+  ok(v1.version === SAVE_VERSION && v1.golem.level === 6 && v1.golem.inventory.length === 0, 'v1 save still loads (defaults filled)');
   const v7 = parseSave(JSON.stringify(makeSave({ level: 3, xp: 0, loadout: DEFAULT_LOADOUT, x: 0, z: 0, skillRanks: { stoneDust: 2, runeField: 3, bogus: 1 } })))!;
   ok(v7.golem.skillRanks.stoneDust === 2, `v7 ranks round trip (current id wins over the old alias) (${JSON.stringify(v7.golem.skillRanks)})`);
   ok(!('bogus' in v7.golem.skillRanks) && !('runeField' in v7.golem.skillRanks), 'unknown / old ids not kept under their old name');

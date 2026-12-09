@@ -49,6 +49,8 @@ export interface BenchmarkRun {
   enemiesInView?: { avg: number; max: number };
   /** Aşama 11: living enemies simulated per frame (camp streaming limit check). */
   activeEnemies?: { avg: number; max: number };
+  /** Aşama 14: corpses drawn per frame (render.json corpse cap). */
+  corpses?: { avg: number; max: number };
   /** Frames longer than `thresholds.slowFrameMs` while chunks were loading. */
   slowFramesDuringChunkLoad: number;
   hitches: number;
@@ -178,6 +180,7 @@ export function buildRun(a: {
     avgDrawCalls: r1(m.avgDrawCalls),
     enemiesInView: { avg: r1(m.avgEnemiesInView), max: m.maxEnemiesInView },
     activeEnemies: { avg: r1(m.avgActiveEnemies), max: m.maxActiveEnemies },
+    corpses: { avg: r1(m.avgCorpses), max: m.maxCorpses },
     slowFramesDuringChunkLoad: m.slowFramesDuringChunkLoad,
     hitches: m.hitches,
     avgResolutionScale: r2(m.avgResolutionScale),
