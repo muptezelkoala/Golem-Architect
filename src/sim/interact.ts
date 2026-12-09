@@ -59,8 +59,11 @@ export interface SafeZone {
   r: number;
   /** villages.json allowCombatInside (5e): false = a golem inside can't attack / use skills. */
   combat: boolean;
+  /** Aşama 15: the village this zone belongs to; `off` while it is invaded (no zone at all). */
+  village?: string;
+  off?: boolean;
 }
-export const safeZonesOf = (villages: readonly VillageDef[]): SafeZone[] => villages.map((v) => ({ x: v.x, z: v.z, r: v.safeRadius, combat: v.allowCombatInside ?? false }));
+export const safeZonesOf = (villages: readonly VillageDef[]): SafeZone[] => villages.map((v) => ({ x: v.x, z: v.z, r: v.safeRadius, combat: v.allowCombatInside ?? false, village: v.id }));
 
 /** Static circle that blocks golems only (5f: NPC bodies). */
 export interface Blocker {
@@ -85,6 +88,7 @@ export function combatBlockedAt(zones: readonly SafeZone[], x: number, z: number
 export function zoneAt(zones: readonly SafeZone[], x: number, z: number, pad = 0): number {
   for (let i = 0; i < zones.length; i++) {
     const s = zones[i];
+    if (s.off) continue;
     const dx = x - s.x, dz = z - s.z, r = s.r + pad;
     if (dx * dx + dz * dz < r * r) return i;
   }

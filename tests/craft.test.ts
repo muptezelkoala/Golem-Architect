@@ -62,7 +62,7 @@ const ok = (c: boolean, m: string) => {
   const v2 = { version: 2, savedAt: 'x', golem: { level: 5, xp: 7, loadout: lo, inventory: ['leg_l_epic', 'arm_r_legendary'], pos: { x: 3, z: 4 } }, world: { village: 'ruined' } };
   const m2 = parseSave(JSON.stringify(v2))!;
   ok(m2.version === SAVE_VERSION && JSON.stringify(m2.golem.inventory) === JSON.stringify(v2.golem.inventory), 'v2 -> v3: limbs dropped in step 2 stay in the inventory');
-  ok(Object.keys(m2.golem.materials).length === 0 && m2.golem.level === 5 && m2.golem.loadout.head === 'head_epic' && m2.world.villages.start === 'ruined', 'v2 -> v4: empty materials, rest kept');
+  ok(Object.keys(m2.golem.materials).length === 0 && m2.golem.level === 5 && m2.golem.loadout.head === 'head_epic' && m2.world.villages.start.state === 'invaded', 'v2 -> v4: empty materials, rest kept');
   const v1 = { version: 1, savedAt: 'x', golem: { level: 3, xp: 5, loadout: lo, pos: { x: 0, z: 0 } } };
   const m1 = parseSave(JSON.stringify(v1))!;
   ok(m1.version === SAVE_VERSION && m1.golem.inventory.length === 0 && Object.keys(m1.golem.materials).length === 0, 'v1 -> v3: empty inventory and materials');

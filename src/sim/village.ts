@@ -1,0 +1,309 @@
+import { INTERACTABLES, NPCS, VILLAGES, VILLAGES_BY_ID, VILLAGE_PROGRESS, WORLD, type CampDef, type NpcDef, type VillageDef, type VillageProgress } from './data';
+import villageLayoutJson from '../data/village.json';
+const VILLAGE_ITEMS = (villageLayoutJson as unknown as { items: { x: number; z: number }[] }).items;
+import { TICK_RATE } from './constants';
+import { npcInteractables, placeInteractables, type Blocker, type PlacedInteractable } from './interact';
+import type { CampState, World } from './World';
+
+/**
+ * Village state machine (R2/R3, Aşama 15; parameters in villages.json):
+ *
+ *   invaded --(every raider dead)--> cleared --(Q2 reward)--> repairing --(repair.totalSec)--> repaired
+ *
+ * invaded: the raiders (a camp that spawns once and never refills) live inside
+ * the village, its safe zone is off (enemies may enter and fight, the golem may
+ * fight), the workshop refuses to craft and the elder waits outside.
+ * cleared: the zone is on again, fires die down over extinguishSec, the
+ * villagers stand outside their houses, the elder is near the center.
+ * repairing: `repair.stages` stages over `repair.totalSec` of sim time; stage k
+ * is done at k * total / stages (event `villageStage`). Sim state (ticks in the
+ * state) is part of world snapshots and the save; the look follows it.
+ */
+export interface VillageSim {
+  id: string;
+  state: VillageProgress;
+  /** Ticks spent in the current state. */
+  t: number;
+}
+
+/** What the save keeps per village (save v9). */
+export interface VillageSave {
+  state: VillageProgress;
+  /** Seconds in that state (fires, repair progress). */
+  sec: number;
+  /** Raider slots already killed (invaded only). */
+  dead?: number[];
+}
+
+export const isProgress = (v: unknown): v is VillageProgress => VILLAGE_PROGRESS.includes(v as VillageProgress);
+
+/** Id of a village's raider camp. */
+export const raidCampId = (villageId: string): string => `raid_${villageId}`;
+
+/** A village's raiders as a camp definition (world coordinates; null when the village has none). */
+export function raidCampDef(v: VillageDef): (CampDef & { once: true }) | null {
+  const r = v.raiders;
+  if (!r || r.members.length === 0) return null;
+  return {
+    id: raidCampId(v.id),
+    name: r.name,
+    x: v.x,
+    z: v.z,
+    spread: 0,
+    members: r.members,
+    points: r.points.map(([x, z]) => [v.x + x, v.z + z] as [number, number]),
+    once: true,
+  };
+}
+
+/** Number of raiders a village starts with. */
+export const raiderTotal = (id: string): number => VILLAGES_BY_ID.get(id)?.raiders?.members.reduce((n, m) => n + m.count, 0) ?? 0;
+
+/** Raiders of `camp` that are dead (killed entity or an empty slot). */
+export function raidersKilled(world: World, camp: CampState): number {
+  let n = 0;
+  for (const s of camp.slots) {
+    if (s.entityId) {
+      const e = world.get(s.entityId);
+      if (!e || !world.isAlive(e)) n++;
+    } else if (!s.alive) n++;
+  }
+  return n;
+}
+
+/** Killed raiders of village `id` (all of them once the village is no longer invaded). */
+export function villageKills(world: World, id: string): number {
+  const v = world.villages.find((k) => k.id === id);
+  const total = raiderTotal(id);
+  if (!v) return 0;
+  if (v.state !== 'invaded') return total;
+  const camp = world.camps.find((c) => c.id === raidCampId(id));
+  return camp ? Math.min(total, raidersKilled(world, camp)) : total;
+}
+
+/** Saved / default state of every village of villages.json. */
+export function villageSaves(given?: unknown): Record<string, VillageSave> {
+  const g = (given && typeof given === 'object' ? given : {}) as Record<string, unknown>;
+  const out: Record<string, VillageSave> = {};
+  for (const v of VILLAGES) {
+    const e = g[v.id] as Partial<VillageSave> | undefined;
+    if (e && isProgress(e.state)) {
+      const sec = typeof e.sec === 'number' && Number.isFinite(e.sec) && e.sec > 0 ? Math.round(e.sec * 10) / 10 : 0;
+      const dead = e.state === 'invaded' && Array.isArray(e.dead) ? [...new Set(e.dead.filter((i): i is number => Number.isInteger(i) && i >= 0 && i < raiderTotal(v.id)))].sort((a, b) => a - b) : undefined;
+      out[v.id] = dead?.length ? { state: e.state, sec, dead } : { state: e.state, sec };
+    } else out[v.id] = { state: v.defaultState, sec: 0 };
+  }
+  return out;
+}
+
+/** Old saves (v4-v8): the look 'ruined' -> invaded, 'clean' -> repaired. */
+export function migrateVillageLooks(given: unknown): Record<string, VillageSave> {
+  const g = (given && typeof given === 'object' ? given : {}) as Record<string, unknown>;
+  const mapped: Record<string, VillageSave> = {};
+  for (const [id, look] of Object.entries(g)) if (look === 'ruined' || look === 'clean') mapped[id] = { state: look === 'ruined' ? 'invaded' : 'repaired', sec: 0 };
+  return villageSaves(mapped);
+}
+
+/** Current state of the world's villages for the save. */
+export function saveVillages(world: World): Record<string, VillageSave> {
+  const out: Record<string, VillageSave> = {};
+  for (const v of world.villages) {
+    const e: VillageSave = { state: v.state, sec: Math.round((v.t / TICK_RATE) * 10) / 10 };
+    if (v.state === 'invaded') {
+      const camp = world.camps.find((c) => c.id === raidCampId(v.id));
+      const dead: number[] = [];
+      camp?.slots.forEach((s, i) => {
+        const en = s.entityId ? world.get(s.entityId) : undefined;
+        if (s.entityId ? !en || !world.isAlive(en) : !s.alive) dead.push(i);
+      });
+      if (dead.length) e.dead = dead;
+    }
+    out[v.id] = e;
+  }
+  return villageSaves(out);
+}
+
+/**
+ * Put the villages into a fresh world (after safeZones are set): their states,
+ * the raiders of the invaded ones (killed slots stay dead), zones, NPC places.
+ */
+export function spawnVillages(world: World, saved: Record<string, VillageSave> = villageSaves()): void {
+  world.villages = [];
+  const raids: CampDef[] = [];
+  for (const def of VILLAGES) {
+    const s = saved[def.id] ?? { state: def.defaultState, sec: 0 };
+    world.villages.push({ id: def.id, state: s.state, t: Math.round(s.sec * TICK_RATE) });
+    if (s.state === 'invaded') {
+      const c = raidCampDef(def);
+      if (c) raids.push(c);
+    }
+  }
+  if (raids.length) {
+    // Killed slots are marked dead before the camps stream in (they never refill).
+    world.spawnCamps(raids, (camp) => {
+      const id = camp.id.replace(/^raid_/, '');
+      for (const i of saved[id]?.dead ?? []) if (camp.slots[i]) camp.slots[i].alive = false;
+    });
+  }
+  syncVillages(world);
+}
+
+/** Zones, interactables and NPC bodies for the current states (call after any state change / deserialize). */
+export function syncVillages(world: World): void {
+  if (world.villages.length === 0) return;
+  const st = villageStateMap(world);
+  for (const z of world.safeZones) if (z.village) z.off = st[z.village] === 'invaded';
+  world.interactables = placeVillageInteractables(st);
+  world.npcBlockers = villageBlockers(st);
+}
+
+export const villageStateMap = (world: World): Record<string, VillageProgress> => Object.fromEntries(world.villages.map((v) => [v.id, v.state]));
+
+const stateOf = (st: Readonly<Record<string, VillageProgress>>, id: string): VillageProgress => st[id] ?? VILLAGES_BY_ID.get(id)?.defaultState ?? 'repaired';
+
+/** Where an NPC stands for its village's state (relative to the village; outside while invaded). */
+export function npcSpot(n: NpcDef, state: VillageProgress): { x: number; z: number; rot: number } {
+  return state === 'invaded' && n.outside ? n.outside : { x: n.x, z: n.z, rot: n.rot };
+}
+
+/** Interactables (craft stations + NPC talk) placed for the village states. */
+export function placeVillageInteractables(st: Readonly<Record<string, VillageProgress>>): PlacedInteractable[] {
+  const npcs = NPCS.map((n) => ({ ...n, ...npcSpot(n, stateOf(st, n.village)) }));
+  return placeInteractables([...INTERACTABLES, ...npcInteractables(npcs)]);
+}
+
+/** Golem-only circles: NPC bodies where they stand, villagers once they are out of their houses. */
+export function villageBlockers(st: Readonly<Record<string, VillageProgress>>): Blocker[] {
+  const out: Blocker[] = [];
+  for (const n of NPCS) {
+    const v = VILLAGES_BY_ID.get(n.village);
+    if (!v || !(n.radius ?? 0)) continue;
+    const p = npcSpot(n, stateOf(st, n.village));
+    out.push({ x: v.x + p.x, z: v.z + p.z, r: n.radius! });
+  }
+  for (const v of VILLAGES) {
+    if (!v.villagers || stateOf(st, v.id) === 'invaded') continue;
+    for (const vl of v.villagers.list) out.push({ x: v.x + vl.spot[0], z: v.z + vl.spot[1], r: v.villagers.radius });
+  }
+  return out;
+}
+
+/** Repair stages finished after `t` ticks of repairing (0..stages). */
+export function repairStage(def: VillageDef, t: number): number {
+  const r = def.repair;
+  if (!r || r.stages <= 0) return 0;
+  const total = Math.max(1, Math.round(r.totalSec * TICK_RATE));
+  return Math.max(0, Math.min(r.stages, Math.floor((t * r.stages) / total)));
+}
+
+/** Stages shown as repaired for a village state (invaded / cleared: 0, repaired: all). */
+export function stagesDone(def: VillageDef, v: Pick<VillageSim, 'state' | 't'>): number {
+  if (v.state === 'repaired') return def.repair?.stages ?? 1;
+  if (v.state === 'repairing') return repairStage(def, v.t);
+  return 0;
+}
+
+/** Fire strength 0..1: full while invaded, dying down over extinguishSec once cleared, then out. */
+export function fireLevel(def: VillageDef, v: Pick<VillageSim, 'state' | 't'>): number {
+  if (v.state === 'invaded') return 1;
+  if (v.state !== 'cleared') return 0;
+  const T = Math.max(1, (def.extinguishSec ?? 90) * TICK_RATE);
+  return Math.max(0, 1 - v.t / T);
+}
+
+/** Respawn point after death: outside an invaded village (the usual point is inside it). */
+export function respawnPoint(states: Readonly<Record<string, VillageProgress>>): { x: number; z: number } {
+  for (const v of VILLAGES) {
+    if (stateOf(states, v.id) !== 'invaded' || !v.outsideRespawn) continue;
+    if (Math.hypot(WORLD.respawn.x - v.x, WORLD.respawn.z - v.z) < v.safeRadius + v.exitMargin) return v.outsideRespawn;
+  }
+  return WORLD.respawn;
+}
+
+/** Can a golem craft at stations of village `id` (not while it is invaded). */
+export const stationOpen = (world: World, id: string): boolean => world.villages.find((v) => v.id === id)?.state !== 'invaded';
+
+function setState(world: World, v: VillageSim, state: VillageProgress): void {
+  v.state = state;
+  v.t = 0;
+  world.events.push({ type: 'villageState', village: v.id, state });
+  syncVillages(world);
+}
+
+/** Q2 reward: start the repair of a cleared village. Returns false when it isn't cleared. */
+export function startRepair(world: World, id: string): boolean {
+  const v = world.villages.find((k) => k.id === id);
+  if (!v || v.state !== 'cleared') return false;
+  setState(world, v, 'repairing');
+  return true;
+}
+
+/** Every tick: invaded -> cleared when the raiders are dead; repair stages; repairing -> repaired. */
+export function villageSystem(world: World): void {
+  for (const v of world.villages) {
+    const def = VILLAGES_BY_ID.get(v.id);
+    if (!def) continue;
+    if (v.state === 'invaded') {
+      const camp = world.camps.find((c) => c.id === raidCampId(v.id));
+      if (!camp || raidersKilled(world, camp) >= camp.slots.length) {
+        setState(world, v, 'cleared');
+        continue;
+      }
+      v.t++;
+    } else if (v.state === 'cleared') {
+      if (v.t < 0x3fffffff) v.t++;
+    } else if (v.state === 'repairing') {
+      const before = repairStage(def, v.t);
+      v.t++;
+      const after = repairStage(def, v.t);
+      if (after > before) world.events.push({ type: 'villageStage', village: v.id, stage: after });
+      if (after >= (def.repair?.stages ?? 0)) setState(world, v, 'repaired');
+    }
+  }
+}
+
+/**
+ * Repair stage of every village.json item (Aşama 15): the listed buildings
+ * carry their own; every other item (fences, stalls, rubble...) joins the
+ * nearest listed building.
+ */
+export function itemStages(def: VillageDef, items: readonly { x: number; z: number }[] = VILLAGE_ITEMS): number[] {
+  const b = def.buildings ?? [];
+  return items.map((it, i) => {
+    const own = b.find((k) => k.item === i);
+    if (own) return own.stage;
+    let best = def.repair?.stages ?? 1, bd = Infinity;
+    for (const k of b) {
+      const h = items[k.item];
+      if (!h) continue;
+      const d = Math.hypot(h.x - it.x, h.z - it.z);
+      if (d < bd) (bd = d), (best = k.stage);
+    }
+    return best;
+  });
+}
+
+/** Item -> shown repaired? for a village state (look of the staged repair). */
+export function repairedItems(def: VillageDef, v: Pick<VillageSim, 'state' | 't'>): (item: number) => boolean {
+  const done = stagesDone(def, v);
+  const st = itemStages(def);
+  return (item) => (st[item] ?? Infinity) <= done;
+}
+
+/**
+ * Dev / test / bench only (golemDev, `?village=`): put village `id` into
+ * `state` now. Leaving invaded removes its raiders (as if killed, no loot).
+ */
+export function forceVillageState(world: World, id: string, state: VillageProgress): void {
+  const v = world.villages.find((k) => k.id === id);
+  if (!v || v.state === state) return;
+  if (v.state === 'invaded') {
+    const camp = world.camps.find((c) => c.id === raidCampId(id));
+    for (const s of camp?.slots ?? []) {
+      if (s.entityId) world.despawn(s.entityId);
+      s.entityId = 0;
+      s.alive = false;
+    }
+  }
+  setState(world, v, state);
+}

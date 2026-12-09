@@ -92,6 +92,8 @@ export interface Instance {
   shadow: number;
   /** 0..1 importance: lower quality keeps only instances with rank < density. */
   rank: number;
+  /** Village items only (Aşama 15): index in village.json items (staged repair). */
+  item?: number;
 }
 
 export interface Glow {
@@ -100,6 +102,8 @@ export interface Glow {
   z: number;
   color: string;
   size: number;
+  /** Village glows (Aşama 15): the village.json item it belongs to. */
+  item?: number;
 }
 
 /** Fields per instance in the packed chunk arrays (see packChunks). */
@@ -118,8 +122,55 @@ export interface WorldLayout {
   /** Static collision (read by the simulation, see src/sim/collision.ts). */
   colliders: StaticColliders;
   /** Village looks (2d): per-state decor, glows and colliders added on top (see applyVillageState). */
-  states?: Record<VillageState, { chunks: Record<string, number[]>; glows: Glow[]; colliders: StaticColliders }>;
+  states?: Record<VillageState, VillageLayer>;
   stats: { instances: number; chunks: number };
+}
+
+/** One village look's extra layer. items / itemColliders (Aşama 15): per packed instance its village.json item, per item its colliders. */
+export interface VillageLayer {
+  chunks: Record<string, number[]>;
+  glows: Glow[];
+  colliders: StaticColliders;
+  items?: Record<string, number[]>;
+  itemColliders?: StaticColliders[];
+}
+
+/**
+ * Staged repair (Aşama 15): base + per village item either its clean look
+ * (repaired(item)) or its ruined look. Chunks without village instances are
+ * shared with the base layout (same arrays), so a chunk only needs a rebuild
+ * when its list changed (see villageChunkKeys).
+ */
+export function villageMix(layout: WorldLayout, repaired: (item: number) => boolean): WorldLayout {
+  const st = layout.states;
+  if (!st || !st.clean.items || !st.ruined.items || !st.clean.itemColliders || !st.ruined.itemColliders) return applyVillageState(layout, [...Array(64).keys()].every(repaired) ? 'clean' : 'ruined');
+  const chunks: Record<string, number[]> = { ...layout.chunks };
+  const circles = [...layout.colliders.circles], boxes = [...layout.colliders.boxes];
+  const glows = [...layout.glows];
+  for (const s of VILLAGE_STATES) {
+    const want = s === 'clean';
+    const L = st[s];
+    for (const [k, list] of Object.entries(L.chunks)) {
+      const items = L.items![k];
+      const out: number[] = [];
+      for (let i = 0; i < items.length; i++) if (repaired(items[i]) === want) for (let j = 0; j < INSTANCE_STRIDE; j++) out.push(list[i * INSTANCE_STRIDE + j]);
+      if (out.length) chunks[k] = chunks[k] ? [...chunks[k], ...out] : out;
+    }
+    L.itemColliders!.forEach((c, item) => {
+      if (repaired(item) !== want) return;
+      circles.push(...c.circles);
+      boxes.push(...c.boxes);
+    });
+    for (const g of L.glows) if (g.item === undefined ? want : repaired(g.item) === want) glows.push(g);
+  }
+  return { ...layout, chunks, glows, colliders: { circles, boxes } };
+}
+
+/** Chunk keys that hold village instances (the only ones a village look change rebuilds). */
+export function villageChunkKeys(layout: WorldLayout): string[] {
+  const st = layout.states;
+  if (!st) return [];
+  return [...new Set([...Object.keys(st.clean.chunks), ...Object.keys(st.ruined.chunks)])];
 }
 
 /**
@@ -161,7 +212,8 @@ export type StateInstances = Record<VillageState, { instances: Instance[]; glows
 export function villageInstances(v: NonNullable<LayoutOptions['village']>, terrain: Terrain, seed: number): StateInstances {
   const out: StateInstances = { clean: { instances: [], glows: [] }, ruined: { instances: [], glows: [] } };
   const rng = new Rng(seed ^ 0x7a11a6e);
-  for (const it of v.layout.items) {
+  for (let item = 0; item < v.layout.items.length; item++) {
+    const it = v.layout.items[item];
     const x = v.x + it.x, z = v.z + it.z;
     const rot = it.rot === 'center' ? Math.atan2(-it.x, -it.z) : ((it.rot ?? 0) * Math.PI) / 180;
     const scale = it.scale ?? 1;
@@ -187,8 +239,9 @@ export function villageInstances(v: NonNullable<LayoutOptions['village']>, terra
         warm: ruined ? warm - 0.05 : warm,
         shadow: it.shadow ? it.shadow * scale : 0,
         rank: 0,
+        item,
       });
-      if (it.glow && !ruined) out[state].glows.push({ x, y: y + it.glow.y * scale, z, color: it.glow.color, size: it.glow.size * scale });
+      if (it.glow && !ruined) out[state].glows.push({ x, y: y + it.glow.y * scale, z, color: it.glow.color, size: it.glow.size * scale, item });
     }
   }
   return out;
@@ -404,7 +457,7 @@ export function packLayout(
   colliders: StaticColliders,
   chunkSize: number,
   halfSize: number,
-  states?: Record<VillageState, { instances: Instance[]; glows: Glow[]; colliders: StaticColliders }>,
+  states?: Record<VillageState, { instances: Instance[]; glows: Glow[]; colliders: StaticColliders; itemColliders?: StaticColliders[] }>,
 ): WorldLayout {
   const models: string[] = [];
   const index = new Map<string, number>();
@@ -426,7 +479,11 @@ export function packLayout(
   const out: WorldLayout = { version: 1, chunkSize, halfSize, models, chunks, glows, water, colliders, stats: { instances: instances.length, chunks: Object.keys(chunks).length } };
   if (states) {
     const st = {} as NonNullable<WorldLayout['states']>;
-    for (const s of VILLAGE_STATES) st[s] = { chunks: pack(states[s].instances), glows: states[s].glows, colliders: states[s].colliders };
+    for (const s of VILLAGE_STATES) {
+      const items: Record<string, number[]> = {};
+      for (const it of states[s].instances) (items[`${Math.floor(it.x / chunkSize)},${Math.floor(it.z / chunkSize)}`] ??= []).push(it.item ?? -1);
+      st[s] = { chunks: pack(states[s].instances), glows: states[s].glows, colliders: states[s].colliders, items, itemColliders: states[s].itemColliders };
+    }
     out.states = st;
   }
   return out;

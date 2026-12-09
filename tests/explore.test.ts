@@ -4,7 +4,6 @@ import { DEFAULT_LOADOUT, NPCS, QUESTS, VILLAGES } from '../src/sim/data';
 import { npcBlockers, PLACED, safeZonesOf } from '../src/sim/interact';
 import { newQuestLog, npcMarker, questAvailable, questList } from '../src/sim/quests';
 import { World } from '../src/sim/World';
-import { VillageFade } from '../src/game/villageFade';
 import { PlayBot } from '../tools/bot/bot';
 
 let bad = 0, n = 0;
@@ -63,8 +62,8 @@ function world() {
   ok(npcMarker(npc.id, log, {}) === '!' && questAvailable(log, q1.id) && !questAvailable(log, q2.id), 'new game: "!" (first quest available, second locked behind it)');
   log.q[q1.id] = { s: 'active', p: [3] };
   ok(npcMarker(npc.id, log, {}) === null, 'quest running, nothing to hand in: no marker');
-  log.q[q1.id].p[0] = 8;
-  ok(npcMarker(npc.id, log, {}) === '?', 'kill objective done: "?"');
+  log.q[q1.id].p[0] = 9;
+  ok(npcMarker(npc.id, log, {}) === '?', 'clear objective done (9/9): "?"');
   log.q[q1.id] = { s: 'done', p: [8] };
   ok(npcMarker(npc.id, log, {}) === '!' && questAvailable(log, q2.id), 'first done, second not started: "!"');
   log.q[q2.id] = { s: 'active', p: [0] };
@@ -82,7 +81,7 @@ function world() {
   const log = newQuestLog();
   log.q[q1.id] = { s: 'active', p: [5] };
   let d = questList(log, {});
-  ok(d.active.length === 1 && d.active[0].name === q1.name && d.active[0].objectives[0].have === 5 && d.active[0].objectives[0].need === 8 && d.active[0].status === 'active', 'active quest with kill progress 5/8');
+  ok(d.active.length === 1 && d.active[0].name === q1.name && d.active[0].objectives[0].have === 5 && d.active[0].objectives[0].need === 9 && d.active[0].status === 'active', 'active quest with clear progress 5/9 (Aşama 15)');
   log.q[q1.id] = { s: 'done', p: [8] };
   log.q[q2.id] = { s: 'active', p: [0] };
   d = questList(log, { wood: 12, stone: 3 });
@@ -93,59 +92,7 @@ function world() {
   ok(questList(log, {}).active[0].status === 'ready', 'delivered: ready to turn in');
 }
 
-// 4. Village fade order: swap at full black; fade-in timed from the frame after the swap.
-{
-  const f = new VillageFade(250, 350);
-  let t = 0;
-  const frames: { t: number; black: number; swap: boolean; done: boolean }[] = [];
-  let guard = 0;
-  while (guard++ < 200) {
-    const fr = f.frame(t);
-    frames.push({ t, ...fr });
-    if (fr.swap) {
-      f.swapped(150);
-      t += 150; // the swap frame takes 150 ms
-    } else t += 16.7;
-    if (fr.done) break;
-  }
-  const sw = frames.findIndex((x) => x.swap);
-  ok(sw > 0 && frames.filter((x) => x.swap).length === 1 && frames[sw].black === 1, 'one swap, at full black');
-  ok(frames.slice(0, sw).every((x, i, a) => i === 0 || x.black >= a[i - 1].black) && frames[sw - 1].black < 1, 'fade out rises to black before the swap');
-  ok(frames[sw + 1].black === 1, 'frame after the long swap frame is still black (fade-in starts there)');
-  const r = f.report!;
-  ok(r && r.fadeInMs >= 350 && r.fadeInMs < 380 && r.swapMs === 150, `visible fade-in ${r?.fadeInMs} ms >= 350 despite a 150 ms swap frame`);
-  ok(r.maxFrameMs < 20, `swap frame not counted in the fade-in (longest ${r.maxFrameMs} ms)`);
-  const vis = frames.slice(sw + 2, -1).filter((x) => x.black > 0 && x.black < 1).length;
-  ok(vis >= 18, `${vis} intermediate fade-in frames shown`);
-}
-
-// 4b. (5g) After the swap the screen stays black until the world reports ready (chunks streamed + uploaded):
-// the 25 ms upload frames fall in the hold, not in the fade-in; and the hold is capped.
-{
-  const run = (readyAfterMs: number) => {
-    const f = new VillageFade(250, 350, 1500);
-    let t = 0, swapAt = -1, guard = 0;
-    const frames: { t: number; black: number }[] = [];
-    while (guard++ < 400) {
-      const loading = swapAt >= 0 && t - swapAt < readyAfterMs;
-      const fr = f.frame(t, !loading);
-      frames.push({ t, black: fr.black });
-      if (fr.swap) {
-        f.swapped(140);
-        t += 140;
-        swapAt = t;
-      } else t += loading ? 25 : 16.7; // upload frames while the chunks stream in
-      if (fr.done) break;
-    }
-    return { r: f.report!, frames, swapAt };
-  };
-  const a = run(120);
-  ok(a.r.holdMs >= 120 && a.r.holdMs < 170 && a.r.holdFrames >= 4, `held black ${a.r.holdMs} ms (${a.r.holdFrames} frames) while the world loads`);
-  ok(a.frames.filter((x) => x.t >= a.swapAt && x.t < a.swapAt + 120).every((x) => x.black === 1), 'all upload frames are fully black');
-  ok(a.r.fadeInMs >= 350 && a.r.fadeInMs < 380 && a.r.maxFrameMs < 20, `fade-in ${a.r.fadeInMs} ms after the hold, longest frame ${a.r.maxFrameMs} ms (uploads not in it)`);
-  const b = run(1e9);
-  ok(b.r.holdMs >= 1500 && b.r.holdMs < 1540 && b.frames.at(-1)!.black === 0, `never ready: hold capped at ${b.r.holdMs} ms, then fades in anyway`);
-}
+// 4. (removed in Aşama 15: the village fade is replaced by the staged repair, see tests/village.test.ts)
 
 // 5. Combat paths in a no-combat zone: command, held (every tick), skill, swing begun outside.
 {

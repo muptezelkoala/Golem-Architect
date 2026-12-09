@@ -40,7 +40,15 @@ for (const j of jobs) {
   if (j.village) {
     const vi = villageInstances(j.village, terrain, 1337);
     states = Object.fromEntries(
-      VILLAGE_STATES.map((s) => [s, { ...vi[s], colliders: bakeColliders(vi[s].instances, colliderJson.models as unknown as ColliderDefs, [], j.walkHalf) }]),
+      VILLAGE_STATES.map((s) => [
+        s,
+        {
+          ...vi[s],
+          colliders: bakeColliders(vi[s].instances, colliderJson.models as unknown as ColliderDefs, [], j.walkHalf),
+          // Aşama 15 (staged repair): colliders per village.json item.
+          itemColliders: villageJson.items.map((_, item) => bakeColliders(vi[s].instances.filter((it) => it.item === item), colliderJson.models as unknown as ColliderDefs, [], j.walkHalf)),
+        },
+      ]),
     ) as Parameters<typeof packLayout>[6];
   }
   const layout = packLayout(instances, glows, terrain.def.ponds, colliders, world.chunkSize, j.halfSize, states);

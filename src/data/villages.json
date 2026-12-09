@@ -1,5 +1,5 @@
 {
-  "_doc": "Köyler (5d). Her köy: merkez (world.json village ile aynı), güvenli bölge yarıçapı (düşman girmez, içerideki golemi hedef almaz), çıkış payı (bildirim tekrar etmesin), varsayılan durum (kayıtta yoksa). interactables: etkileşilebilir nesneler; x/z köy merkezine göre, range: golem merkezinden etkileşim menzili, action: Game'deki eylem (openCraft = oyun içi Atölye). İstasyonun görünümü village.json'daki aynı konumlu dekor (mevcut model). allowCombatInside: false ise golem bölge içindeyken saldırı/skill kullanamaz (5e). npcs (5e): id, ad, köy, köye göre konum, rot (derece, 0 = +z'ye bakar), dialog (dialogs.json id), range (Konuş menzili), visual (mevcut karakter modeli, statik pozda), radius (5f: golemin geçemediği daire; düşmanlar etkilenmez).",
+  "_doc": "Köyler (5d). Her köy: merkez (world.json village ile aynı), güvenli bölge yarıçapı (düşman girmez, içerideki golemi hedef almaz), çıkış payı (bildirim tekrar etmesin), varsayılan durum (kayıtta yoksa). interactables: etkileşilebilir nesneler; x/z köy merkezine göre, range: golem merkezinden etkileşim menzili, action: Game'deki eylem (openCraft = oyun içi Atölye). İstasyonun görünümü village.json'daki aynı konumlu dekor (mevcut model). allowCombatInside: false ise golem bölge içindeyken saldırı/skill kullanamaz (5e). npcs (5e): id, ad, köy, köye göre konum, rot (derece, 0 = +z'ye bakar), dialog (dialogs.json id), range (Konuş menzili), visual (mevcut karakter modeli, statik pozda), radius (5f: golemin geçemediği daire; düşmanlar etkilenmez). R2/R3 (Aşama 15): state = köy durum makinesi invaded → cleared → repairing → repaired (defaultState kayıtta yoksa). invaded: raiders (bir kez oluşan köy kampı, points köye göre ev noktaları, yeniden doğma yok), güvenli bölge kapalı (allowCombatInside fiilen true), yangın, Atölye kapalı, Muhtar outside konumunda, ölünce outsideRespawn'da doğar. cleared: tüm yağmacılar ölünce; bölge açık, yangın extinguishSec içinde söner, köylüler evlerinden (buildings door) çıkıp spot noktasına yürür. repairing: Q2 ödülü; repair.totalSec oyun zamanında repair.stages aşama, her aşamada yalnız stage numarası o olan binalar (buildings.item = village.json items indeksi) harap modelden onarılmışa geçer; listede olmayan ögeler en yakın binanın aşamasıyla. Harap/onarılmış model eşlemesi village.json ruinOf / ruin alanında (bake). fires: binaya göre alev noktaları [dx, dy, dz] (render). villagers: köylüler (house = buildings indeksi, color, scale; spot: durduğu nokta), radius: golem çarpışma dairesi.",
   "marker": {
     "_doc": "NPC üstü işaret (! görev verilebilir, ? teslim edilebilir; 5f, parametre 5g). sizePx: yazı boyutu (CSS px), outlinePx: koyu dış çizgi kalınlığı, heightAboveGround: işaretin dibi NPC ayağından bu kadar yukarıda (u), maxDistance: golem bu mesafeden (u) yakınsa gösterilir.",
     "sizePx": 66,
@@ -15,8 +15,249 @@
       "z": -17,
       "safeRadius": 15,
       "exitMargin": 3,
-      "defaultState": "ruined",
-      "allowCombatInside": false
+      "defaultState": "invaded",
+      "allowCombatInside": false,
+      "outsideRespawn": {
+        "x": 0,
+        "z": 0
+      },
+      "extinguishSec": 90,
+      "repair": {
+        "totalSec": 180,
+        "stages": 3
+      },
+      "raiders": {
+        "name": "Köy yağmacıları",
+        "members": [
+          {
+            "enemy": "minion",
+            "count": 6
+          },
+          {
+            "enemy": "rogue",
+            "count": 3
+          }
+        ],
+        "points": [
+          [
+            -4,
+            -2
+          ],
+          [
+            0,
+            -4
+          ],
+          [
+            -6,
+            -9
+          ],
+          [
+            2,
+            -7
+          ],
+          [
+            8,
+            -2
+          ],
+          [
+            -3,
+            6
+          ],
+          [
+            9,
+            3
+          ],
+          [
+            -1,
+            11
+          ],
+          [
+            -5,
+            10
+          ]
+        ]
+      },
+      "buildings": [
+        {
+          "item": 0,
+          "stage": 1,
+          "door": [
+            -5.77,
+            0.61
+          ],
+          "fires": [
+            [
+              0,
+              2.6,
+              0
+            ],
+            [
+              1.2,
+              1.8,
+              -0.6
+            ]
+          ]
+        },
+        {
+          "item": 1,
+          "stage": 2,
+          "door": [
+            3.68,
+            -7.22
+          ],
+          "fires": [
+            [
+              0,
+              2.4,
+              0
+            ],
+            [
+              -1.0,
+              1.6,
+              0.5
+            ]
+          ]
+        },
+        {
+          "item": 2,
+          "stage": 1,
+          "door": [
+            -7.71,
+            -5.01
+          ],
+          "fires": [
+            [
+              0,
+              2.5,
+              0
+            ],
+            [
+              0.9,
+              1.7,
+              0.7
+            ]
+          ]
+        },
+        {
+          "item": 3,
+          "stage": 3,
+          "door": [
+            3.26,
+            8.5
+          ],
+          "fires": [
+            [
+              0,
+              2.4,
+              0
+            ],
+            [
+              -0.8,
+              1.6,
+              -0.6
+            ]
+          ]
+        },
+        {
+          "item": 4,
+          "stage": 2,
+          "door": [
+            7.45,
+            -4.3
+          ],
+          "fires": [
+            [
+              0,
+              2.4,
+              0
+            ],
+            [
+              1.0,
+              1.6,
+              0.4
+            ]
+          ]
+        },
+        {
+          "item": 5,
+          "stage": 3,
+          "door": [
+            7.46,
+            6.04
+          ],
+          "fires": [
+            [
+              0,
+              2.4,
+              0
+            ],
+            [
+              -1.0,
+              1.7,
+              0.5
+            ]
+          ]
+        }
+      ],
+      "villagers": {
+        "radius": 0.4,
+        "list": [
+          {
+            "house": 0,
+            "spot": [
+              -4.27,
+              0.45
+            ],
+            "color": "#d98c6a",
+            "scale": 1.0
+          },
+          {
+            "house": 1,
+            "spot": [
+              3,
+              -5.88
+            ],
+            "color": "#7fa7d9",
+            "scale": 0.92
+          },
+          {
+            "house": 2,
+            "spot": [
+              -6.46,
+              -4.19
+            ],
+            "color": "#9cc48a",
+            "scale": 1.05
+          },
+          {
+            "house": 3,
+            "spot": [
+              1.2,
+              10.5
+            ],
+            "color": "#e0b85c",
+            "scale": 0.88
+          },
+          {
+            "house": 4,
+            "spot": [
+              9.4,
+              -0.5
+            ],
+            "color": "#b48fd0",
+            "scale": 0.97
+          },
+          {
+            "house": 5,
+            "spot": [
+              11.8,
+              4.6
+            ],
+            "color": "#e08fa8",
+            "scale": 1.02
+          }
+        ]
+      }
     }
   ],
   "interactables": [
@@ -41,7 +282,22 @@
       "rot": 40,
       "dialog": "elder",
       "range": 3,
-      "visual": "enemy_mage_lo", "radius": 0.45
+      "visual": "villager",
+      "radius": 0.45,
+      "color": "#c9a46a",
+      "scale": 1.08,
+      "outside": {
+        "x": -13.5,
+        "z": 13.5,
+        "rot": 135
+      }
     }
-  ]
+  ],
+  "villagerLook": {
+    "_doc": "Köylü görünümü (render): walkSpeed (u/sn) kapıdan noktaya ve Muhtar dışarıdan merkeze yürüme hızı, bobHz/bobAmp bekleme salınımı, heightScale: model yüksekliği (u, ölçek 1).",
+    "walkSpeed": 2.2,
+    "bobHz": 0.6,
+    "bobAmp": 0.04,
+    "height": 1.75
+  }
 }

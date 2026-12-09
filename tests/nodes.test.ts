@@ -152,11 +152,11 @@ const gatherTicks = Math.round(NODES_DATA.gatherSec * 30);
   ok(sanitizeCodex({ enemies: {}, materials: {} }).nodes.length === 0, 'codex v1 -> v2: keşif boş');
   const save = makeSave({ level: 2, xp: 0, loadout: DEFAULT_LOADOUT, x: 1, z: 2 }, undefined, new Date(0), undefined, { codex: c });
   const back = parseSave(JSON.stringify(save))!;
-  ok(SAVE_VERSION === 8 && back.version === 8 && back.codex.nodes.join() === NODES[0].id, 'kayıt v8: keşfedilen düğümler kayıtta');
+  ok(SAVE_VERSION === 9 && back.version === 9 && back.codex.nodes.join() === NODES[0].id, 'kayıt v9: keşfedilen düğümler kayıtta');
   ok(!JSON.stringify(save).includes('regrowAt'), 'tükenme sayaçları kayda girmez');
   const v7 = { ...JSON.parse(JSON.stringify(save)), version: 7, codex: { v: 1, enemies: {}, materials: {} } };
   const m7 = parseSave(JSON.stringify(v7))!;
-  ok(m7.version === 8 && m7.codex.nodes.length === 0, 'v7 kayıt -> v8 (keşif boş)');
+  ok(m7.version === 9 && m7.codex.nodes.length === 0, 'v7 kayıt -> v9 (keşif boş)');
 }
 
 // 5. Decor clearings (R6): no tree / bush / rock within a node clearing or a camp clearing; deterministic.

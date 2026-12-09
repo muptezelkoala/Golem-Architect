@@ -1,4 +1,5 @@
-import { NpcViews } from './NpcViews';
+import { VillagerViews } from './VillagerViews';
+import { VillageFire } from './fx/VillageFire';
 import { ZoneRing } from './ZoneRing';
 import * as THREE from 'three';
 import { Pickups } from './Pickups';
@@ -37,7 +38,10 @@ import type { FxContext } from './views';
 export class GameRenderer {
   readonly renderer: THREE.WebGLRenderer;
   /** Village NPCs (5e): static baked models. */
-  readonly npcs = new NpcViews();
+  /** Villagers + elder (Aşama 15): one instanced draw. */
+  readonly villagers = new VillagerViews();
+  /** House fires (Aşama 15): two instanced draws while burning. */
+  readonly villageFire = new VillageFire();
   /** Safe-zone borders (5f): one mesh per village, shown near the edge. */
   readonly zoneRings = new ZoneRing();
   readonly scene = new THREE.Scene();
@@ -86,7 +90,7 @@ export class GameRenderer {
     this.scene.add(this.hemi, this.sun, this.sun.target);
 
     this.fx = { add: new ParticlePool(1200, true), norm: new ParticlePool(900, false), level: 1, focus: new THREE.Vector3() };
-    this.scene.add(this.fx.add.points, this.fx.norm.points, this.telegraphs.group, this.shockwaves.group, this.cracks.mesh, this.pickups.mesh, this.nodeViews.group, this.npcs.group, this.zoneRings.group);
+    this.scene.add(this.fx.add.points, this.fx.norm.points, this.telegraphs.group, this.shockwaves.group, this.cracks.mesh, this.pickups.mesh, this.nodeViews.group, this.villagers.mesh, this.villageFire.group, this.zoneRings.group);
     this.views = new EntityViews(this.scene, this.fx);
     this.numbers = new DamageNumbers(container);
 
@@ -95,6 +99,12 @@ export class GameRenderer {
   }
 
   /** World to show: theme (lights, ground) + pre-baked chunk layout. */
+  /** Village look change in a run (Aşama 15): only the village chunks rebuild, spread over frames. Returns the chunk count. */
+  updateVillage(layout: WorldLayout, keys: readonly string[]): number {
+    this.layout = layout;
+    return this.env?.updateVillage(layout, keys) ?? 0;
+  }
+
   setTheme(themeId: string, layout: WorldLayout): void {
     if (themeId === this.themeId && layout === this.layout) return;
     this.themeId = themeId;

@@ -2,6 +2,7 @@ import { LEVELS, LIMBS_BY_ID, MATERIALS_BY_ID, QUESTS, QUESTS_BY_ID, VILLAGES_BY
 import type { Entity } from './entity';
 import { addMaterial, type Materials } from './inventory';
 import { addXp } from './systems/xp';
+import { raiderTotal, startRepair, villageKills } from './village';
 import type { World } from './World';
 
 /**
@@ -37,6 +38,10 @@ export function objectiveProgress(o: Objective, p: number, mats: Readonly<Materi
     case 'deliver':
     case 'reach':
       return [p > 0 ? 1 : 0, 1];
+    case 'clear': {
+      const n = raiderTotal(o.village);
+      return [Math.min(p, n), n];
+    }
   }
 }
 
@@ -123,7 +128,7 @@ function completeQuest(world: World, p: Entity, def: QuestDef): void {
   const r = def.rewards;
   if (r.xp) addXp(world, p, r.xp);
   if (r.materials) for (const [id, n] of Object.entries(r.materials)) addMaterial((p.materials ??= {}), id, n);
-  if (r.village) world.events.push({ type: 'villageState', village: r.village.id, state: r.village.state });
+  if (r.village?.action === 'repair') startRepair(world, r.village.id);
 }
 
 /**
@@ -164,6 +169,15 @@ export function questSystem(world: World): void {
         const x = v ? v.x : o.x ?? 0, z = v ? v.z : o.z ?? 0;
         if (Math.hypot(p.pos.x - x, p.pos.z - z) <= o.r) {
           e.p[i] = 1;
+          world.events.push({ type: 'quest', id: p.id, quest: id, what: 'progress' });
+        }
+      });
+      // Aşama 15: clear objectives follow the village's dead raiders (all of them once it is no longer invaded).
+      def.objectives.forEach((o, i) => {
+        if (o.type !== 'clear') return;
+        const k = villageKills(world, o.village);
+        if (k !== (e.p[i] ?? 0)) {
+          e.p[i] = k;
           world.events.push({ type: 'quest', id: p.id, quest: id, what: 'progress' });
         }
       });
@@ -277,6 +291,8 @@ function objectiveLabel(o: Objective): string {
       return o.limb ? `${LIMBS_BY_ID.get(o.limb)?.name ?? o.limb} üret` : 'Uzuv üret';
     case 'reach':
       return 'Hedefe git';
+    case 'clear':
+      return 'Köy yağmacıları';
   }
 }
 
@@ -301,7 +317,7 @@ export function questList(log: QuestLog | undefined, mats: Readonly<Materials>):
         }
         return;
       }
-      const [have, need] = e.s === 'done' ? (o.type === 'kill' || o.type === 'craft' || o.type === 'collect' ? [o.count, o.count] : [1, 1]) : objectiveProgress(o, p, mats);
+      const [have, need] = e.s === 'done' ? (o.type === 'kill' || o.type === 'craft' || o.type === 'collect' ? [o.count, o.count] : o.type === 'clear' ? [raiderTotal(o.village), raiderTotal(o.village)] : [1, 1]) : objectiveProgress(o, p, mats);
       objectives.push({ label: objectiveLabel(o), have, need, done: have >= need });
     });
     (e.s === 'done' ? done : active).push({ id, name: def.name, desc: def.desc, status, turnIn: def.turnIn, objectives });

@@ -11,12 +11,17 @@ import type { Command } from '../sim/commands';
 import { TICK_RATE } from '../sim/constants';
 import { ACTIVATION, deathRespawnAt, DEFAULT_LOADOUT, LOOT, MATERIALS_BY_ID, MARKER, LIMBS, LIMBS_BY_ID, MATERIALS, SKILLS, SKILLS_BY_ID, SLOTS, TERRAIN, VILLAGES, VILLAGES_BY_ID, WORLD, xpToNext, DIALOGS_BY_ID, NPCS, NPCS_BY_ID, QUESTS_BY_ID, type Loadout, type NpcDef, type VillageDef } from '../sim/data';
 import { loadSave, makeSave, villageStates, writeSave, type SaveData } from '../save/save';
-import { cloneQuestLog, newQuestLog, npcMarker, questList, questSummary, type NpcMarker, type QuestLog } from '../sim/quests';
+import { cloneQuestLog, newQuestLog, npcMarker, questList, questStatus as questStatusOf, questSummary, type NpcMarker, type QuestLog } from '../sim/quests';
 import { resolveNode, visibleChoices } from '../sim/dialog';
 import type { SimEvent } from '../sim/events';
-import { VillageFade, type FadeReport } from './villageFade';
+import { fireLevel, forceVillageState, respawnPoint, repairedItems, saveVillages, spawnVillages, stagesDone, startRepair, villageStateMap, type VillageSave } from '../sim/village';
+import { firePoints, villagePeople, type Placed } from './villagers';
+import { pickBubbles, BUBBLES } from './bubbles';
+import { Bubbles } from '../ui/Bubbles';
+import villageLayoutJson from '../data/village.json';
 import { nearestNode, NODES_DATA, nodeReady } from '../sim/nodes';
 import { combatBlockedAt, nearestInteractable, npcBlockers, PLACED, runInteraction, safeZonesOf, villageAt, type PlacedInteractable } from '../sim/interact';
+import { CAMPS } from '../sim/data';
 import type { Entity, EntityId } from '../sim/entity';
 import { cloneCodex, newCodex, type Codex } from '../sim/codex';
 import { getMapEnemies } from './mapMarkers';
@@ -31,7 +36,7 @@ import { missingLines, questTargetCamp } from '../sim/hints';
 import { Menus, type Screen } from '../ui/Menus';
 import { GameLoop } from './GameLoop';
 import { ChunkManager, loadLayout } from '../render/chunks/ChunkManager';
-import { applyVillageState, type VillageState, type WorldLayout } from '../world/layout';
+import { villageChunkKeys, villageMix, type WorldLayout } from '../world/layout';
 import { deviceInfo, spikeMsFor, STRESS, StressDriver, StressMetrics } from './StressTest';
 import { autoBenchFromUrl, BENCH, benchEnvironment, buildRun, buildSeries, downloadResult, postAutoResult, QUALITY_NAMES, resultTable, storeResult, type BenchmarkRun, type BenchmarkSeries, type BenchOptions } from './Benchmark';
 import { PerfMonitor, type PerfWindow } from './PerfMonitor';
@@ -99,10 +104,22 @@ export class Game {
   private readonly progress = devProgress(this.save);
   /** Village the golem is in (autosave + notice on entry), null outside. */
   private inVillage: VillageDef | null = null;
-  /** Look of every village (5d: per village in the save, default ruined). */
-  private villageLooks: Record<string, VillageState> = villageLookParam(this.save?.world.villages ?? villageStates());
-  /** `?village=repaired`: repair the starting village a moment into the run (in-game transition test). */
+  /** Village states kept between runs (Aşama 15: state machine, save v9); the run's world carries them (sim). */
+  private villageSaves: Record<string, VillageSave> = villageParam(this.save?.world.villages ?? villageStates());
+  /** `?village=repaired` / `repair` (dev / bench): clear + start the repair of the starting village a moment into the run. */
   private repairAt = -1;
+  /** Repair stages the drawn village shows (the decor is rebuilt when the sim's count differs). */
+  private villageShown = -1;
+  /** Village people of this frame (render + bubbles), reused. */
+  private people: Placed[] = [];
+  private bubbles: Bubbles | null = null;
+  private readonly bubblePt = { x: 0, y: 0 };
+  private readonly bubbleItems: { text: string; sx: number; sy: number }[] = [];
+  private bubbleClock = 0;
+  /** Staged repair measurement (Aşama 15): per stage the colliders ms, chunks rebuilt and the longest frame until they are attached. */
+  private repairTrace: { stage: number; at: number; collidersMs: number; layoutMs: number; chunks: number; maxFrameMs: number; frames: number; settle: number } | null = null;
+  private repairReports: { stage: number; collidersMs: number; layoutMs: number; chunks: number; maxFrameMs: number; frames: number }[] = [];
+  private lastFrameAt = 0;
   /** Quest log + dialog flags kept between runs (5e); the run's golem carries a copy. */
   private questLog: QuestLog = this.save?.progress ? cloneQuestLog(this.save.progress) : newQuestLog();
   /** Codex kept between runs (Aşama 10); the run's golem carries a copy (sim fills it). */
@@ -111,22 +128,15 @@ export class Game {
   private dialog: { npc: NpcDef; node: string } | null = null;
   /** HUD quest line needs recomputing (quest / material events). */
   private questDirty = true;
-  /** Village look change behind a black fade (5e): seconds since start, swap done, measurements. */
-  private vfade: { id: string; state: VillageState; fade: VillageFade; settled: boolean } | null = null;
-  /** Last village swap: ms of the decor switch call and the longest frame of the fade (dev state). */
-  private lastSwap: FadeReport | null = null;
   /** Quest marker per NPC (5f), recomputed on quest / material changes. */
   private npcMarks = new Map<string, NpcMarker>();
   private readonly markPt = { x: 0, y: 0 };
   /** `?debugloot=1` overlay (5h). */
   private lootLog: LootLog | null = null;
   private lootNearAcc = 0;
-  /** Camp the active deliver quest points at (map ring, hints.ts). */
-  private mapTarget: string | null = null;
+  /** Map target of the active quest (Aşama 15: the village to clear, else the camp of the missing materials, hints.ts). */
+  private mapTarget: { id: string; x: number; z: number } | null = null;
   private mapDecorCache: MapDecor | null = null;
-  /** Dev measurement (5g): per-frame trace of the village fade. */
-  private fadeTrace: Record<string, number>[] = [];
-  private lastFadeTrace: Record<string, number>[] = [];
   /** Ready gathering node in reach ("Topla"), -1 when none (R5). */
   private nearNode = -1;
   private readonly markIdx = [-1, -1, -1];
@@ -230,7 +240,8 @@ export class Game {
       mapState: () => {
         const p = this.runGolem();
         if (!p || !this.sim) return null;
-        return { golem: { x: p.pos.x, z: p.pos.z, facing: p.facing }, target: this.mapTarget, enemies: getMapEnemies(this.sim.world), codex: p.codex };
+        const npcs = this.sim.world.interactables.filter((i) => i.npc).map((i) => ({ id: i.npc!, x: i.wx, z: i.wz }));
+        return { golem: { x: p.pos.x, z: p.pos.z, facing: p.facing }, target: this.mapTarget, enemies: getMapEnemies(this.sim.world), codex: p.codex, npcs };
       },
       mapDecor: () => (this.mapDecorCache ??= this.baseLayout ? decorFromLayout(this.baseLayout) : null),
       onScreen: (s) => this.onScreen(s),
@@ -247,10 +258,12 @@ export class Game {
       if (this.mode === 'playing') this.stress?.metrics.resizeEvent(e);
     };
     this.hud = new Hud(this.root, () => this.pause());
+    this.bubbles = new Bubbles(this.root, BUBBLES.maxShown);
     if (DEBUG_LOOT) this.lootLog = new LootLog(this.root);
     this.hud.onInteract = () => this.interact();
     if (import.meta.env.DEV) (window as unknown as { golemDev: object }).golemDev = {
-      fadeTrace: () => this.lastFadeTrace,
+      repairReports: () => this.repairReports,
+      villages: () => this.sim?.world.villages,
         // Aşama 10: map image first build (ms) and the paused sim tick (windows must not advance it).
         mapMs: () => this.menus.mapView.buildMs,
         tick: () => this.sim?.world.tick ?? -1,
@@ -275,7 +288,7 @@ export class Game {
               enemies++;
               enemyEdge = Math.min(enemyEdge, Math.hypot(e.pos.x - v.x, e.pos.z - v.z) - e.radius);
             }
-          return { x: p?.pos.x, z: p?.pos.z, hp: p?.hp, mode: this.mode, input: this.input.enabled, near: this.nearInteract?.id ?? null, zones: this.sim?.world.safeZones.length, looks: this.villageLooks, enemies, enemyEdge: Math.round(enemyEdge * 100) / 100, safeRadius: v.safeRadius, quests: p?.quests, mats: p?.materials, lastSwap: this.lastSwap, draws: this.renderer.drawCalls, rings: this.renderer.zoneRings.shown, marks: Object.fromEntries(this.npcMarks), menu: this.menus.current };
+          return { x: p?.pos.x, z: p?.pos.z, hp: p?.hp, mode: this.mode, input: this.input.enabled, near: this.nearInteract?.id ?? null, zones: this.sim?.world.safeZones.length, villages: this.sim?.world.villages, enemies, enemyEdge: Math.round(enemyEdge * 100) / 100, safeRadius: v.safeRadius, quests: p?.quests, mats: p?.materials, repair: this.repairReports, draws: this.renderer.drawCalls, rings: this.renderer.zoneRings.shown, marks: Object.fromEntries(this.npcMarks), menu: this.menus.current };
         },
       };
     this.root.appendChild(document.getElementById('menus')!); // keep menus above canvas + HUD
@@ -375,14 +388,19 @@ export class Game {
     this.starting = true;
     try {
       this.baseLayout = await loadLayout(layoutName);
-      const layout = applyVillageState(this.baseLayout, this.startLook());
+      // Bench `?village=ruined|repair` (Aşama 15): the stress world gets the real village layers (same place, same terrain).
+      if (stress && VILLAGE_BENCH && !this.baseLayout.states) this.baseLayout = { ...this.baseLayout, states: (await loadLayout('meadow')).states };
       const world = makeWorld();
+      const layout = this.villageLayout(world);
       world.setColliders(layout.colliders ?? null);
       const p = [...world.entities.values()].find((e) => e.kind === 'player')!;
       this.playerId = p.id;
       this.sim = new Simulation(world);
       this.renderer.setTheme(WORLD.theme, layout);
-      this.renderer.npcs.set(NPCS); // village NPCs (5e), every world (the stress route starts in the village)
+      // Aşama 15: house fires of the starting village (pool sized once per world; drawn while burning).
+      this.renderer.villageFire.set(world.villages.length ? firePoints(VILLAGES[0], VILLAGE_ITEMS).map(([x, dy, z]) => [x, TERRAIN.heightAt(x, z) + dy, z] as [number, number, number]) : []);
+      this.repairReports = [];
+      this.repairTrace = null;
       this.renderer.zoneRings.set(world.safeZones); // 5f: border rings of the zones this world uses
       this.stress = stress
         ? { driver: new StressDriver(p.id), metrics: new StressMetrics(this.settings.fps30 ? STRESS.hitchMsCapped : STRESS.hitchMs, spikeMsFor(this.settings.fps30 ? 30 : 60)), uiAcc: 0 }
@@ -430,8 +448,9 @@ export class Game {
       p.quests = cloneQuestLog(this.questLog);
       p.codex = cloneCodex(this.codex);
       this.questDirty = true;
-      this.repairAt = VILLAGE_PARAM === 'repaired' && this.startLook() === 'ruined' ? TICK_RATE * 5 : -1;
       world.spawnCamps();
+      spawnVillages(world, this.villageSaves); // Aşama 15: states, raiders of an invaded village, zones / NPC places
+      this.repairAt = VILLAGE_PARAM === 'repaired' && world.villages[0]?.state !== 'repairing' && world.villages[0]?.state !== 'repaired' ? TICK_RATE * 5 : -1;
       world.spawnNodes();
       // `?camps=N` (Aşama 11 stress): N synthetic camps around the golem, streamed like the real ones.
       if (STRESS.camps) world.spawnCamps(syntheticCamps(STRESS.camps, p.pos.x, p.pos.z, world.walkHalf));
@@ -441,64 +460,114 @@ export class Game {
     }, false);
   }
 
-  /** Look of the starting village (the baked layout has one village layer). */
-  private startLook(): VillageState {
-    return this.villageLooks[VILLAGES[0].id] ?? VILLAGES[0].defaultState;
+  /** The baked layout as the world's villages look now (staged repair: per item ruined / repaired). */
+  private villageLayout(world: World): WorldLayout {
+    const base = this.baseLayout!;
+    const v = world.villages.find((k) => k.id === VILLAGES[0].id);
+    const def = VILLAGES[0];
+    this.villageShown = v ? stagesDone(def, v) : -1;
+    return villageMix(base, v ? repairedItems(def, v) : () => false);
   }
 
-  /** Test trigger (`?village=repaired`, dev `golemDev.repairVillage()`): same path as the quest reward. */
+  /** Test trigger (dev `golemDev.repairVillage()`, `?village=repaired`): raiders gone, repair started (same path as the quest reward from there). */
   repairVillageNow(id: string = VILLAGES[0].id): void {
-    this.changeVillage(id, 'clean');
+    const w = this.sim?.world;
+    if (!w) return;
+    const n = w.events.length;
+    forceVillageState(w, id, 'cleared');
+    startRepair(w, id);
+    for (const ev of w.events.splice(n)) this.onVillageEvent(ev);
+  }
+
+  /** Village events of the sim (state machine, repair stages): save, banner, look. */
+  private onVillageEvent(ev: SimEvent): void {
+    if (ev.type !== 'villageState' && ev.type !== 'villageStage') return;
+    const w = this.sim?.world;
+    if (!w) return;
+    if (ev.type === 'villageState') {
+      if (!this.stress) {
+        this.villageSaves = saveVillages(w);
+        if (this.save) {
+          this.save = { ...this.save, world: { ...this.save.world, villages: this.villageSaves } };
+          writeSave(this.save);
+        }
+        const name = VILLAGES_BY_ID.get(ev.village)?.name ?? 'Köy';
+        if (ev.state === 'cleared') this.hud.showBanner(`${name} kurtarıldı`, 'Yangınlar sönüyor, köylüler evlerinden çıkıyor');
+        else if (ev.state === 'repairing') this.hud.showBanner(`${name} onarılıyor`, 'Evler birer birer yeniden kuruluyor');
+        else if (ev.state === 'repaired') this.hud.showBanner(`${name} onarıldı`, 'Köylüler evlerine döndü');
+      }
+      this.questDirty = true;
+    }
+    this.updateVillageLook();
   }
 
   /**
-   * Village look change (5e: quest reward, test trigger). Saved at once; in a
-   * run the decor + colliders switch behind a short black fade (0.25 s out,
-   * swap, 0.35 s in) so the one long frame of the rebuild is not seen.
+   * Staged repair (Aşama 15): when the sim's finished stage count differs from
+   * the drawn one, the village layout is mixed again (per item ruined /
+   * repaired), the colliders follow at once and only the village chunks are
+   * rebuilt in the workers and attached over the next frames (no fade, no
+   * full rebuild). The frames until they are attached are measured.
    */
-  private changeVillage(id: string, state: VillageState): void {
-    if (this.villageLooks[id] === state) return;
-    this.villageLooks = { ...this.villageLooks, [id]: state };
-    if (this.save) {
-      this.save = { ...this.save, world: { ...this.save.world, villages: { ...this.save.world.villages, [id]: state } } };
-      writeSave(this.save);
-    }
-    if (this.sim && this.baseLayout && !this.stress && id === VILLAGES[0].id) this.vfade = { id, state, fade: new VillageFade(), settled: false };
+  private updateVillageLook(): void {
+    const w = this.sim?.world;
+    const v = w?.villages.find((k) => k.id === VILLAGES[0].id);
+    if (!w || !v || !this.baseLayout?.states) return;
+    const done = stagesDone(VILLAGES[0], v);
+    if (done === this.villageShown) return;
+    const t0 = performance.now();
+    const layout = this.villageLayout(w);
+    const t1 = performance.now();
+    w.setColliders(layout.colliders);
+    const t2 = performance.now();
+    const chunks = this.renderer.updateVillage(layout, villageChunkKeys(this.baseLayout));
+    this.repairTrace = { stage: done, at: t0, collidersMs: round1(t2 - t1), layoutMs: round1(t1 - t0), chunks, maxFrameMs: 0, frames: 0, settle: 0 };
   }
 
-  /** Drives the village fade from the frame loop (real time; order and timing in villageFade.ts). */
-  private updateVillageFade(): void {
-    const f = this.vfade;
-    if (!f) return;
-    const now = performance.now();
-    // ready: every chunk of the rebuilt world attached and drawn once (the frame after pending hit 0)
+  /** Measurement of the frames after a repair stage until its chunks are attached (console + golemDev / bench JSON). */
+  private traceRepairFrame(frameMs: number): void {
+    const t = this.repairTrace;
+    if (!t) return;
+    t.frames++;
+    t.maxFrameMs = Math.max(t.maxFrameMs, round1(frameMs));
     const pending = this.renderer.chunkStats?.pending ?? 0;
-    const ready = f.settled && pending === 0;
-    f.settled = pending === 0;
-    const fr = f.fade.frame(now, ready);
-    this.hud.setFade(fr.black, 0);
-    if (import.meta.env.DEV) {
-      // measurement (5g): what each frame of the fade did (dev only)
-      const cs = this.renderer.chunkStats, info = this.renderer.renderer.info;
-      this.fadeTrace.push({ t: Math.round(now), black: Math.round(fr.black * 100) / 100, loads: cs?.loads ?? 0, pending: cs?.pending ?? 0, loaded: cs?.loaded ?? 0, programs: info.programs?.length ?? 0, geos: info.memory.geometries, tex: info.memory.textures, submit: Math.round(this.renderer.submitMs * 10) / 10, prep: Math.round(this.renderer.prepMs * 10) / 10 });
+    t.settle = pending === 0 ? t.settle + 1 : 0;
+    if (t.settle < 2 && t.frames < 600) return;
+    const { stage, collidersMs, layoutMs, chunks, maxFrameMs, frames } = t;
+    this.repairReports.push({ stage, collidersMs, layoutMs, chunks, maxFrameMs, frames });
+    console.info(`[village] repair stage ${stage}: ${chunks} chunks, layout ${layoutMs} ms, colliders ${collidersMs} ms, longest frame ${maxFrameMs} ms over ${frames} frames`);
+    this.repairTrace = null;
+  }
+
+  /** Villagers, fires and bubbles of the starting village (every frame; render reads the sim). */
+  private updateVillageView(dt: number): void {
+    const w = this.sim?.world;
+    const v = w?.villages.find((k) => k.id === VILLAGES[0].id);
+    const def = VILLAGES[0];
+    if (!w || !v) {
+      this.renderer.villagers.update(dt, []);
+      this.renderer.villageFire.update(dt, 0);
+      this.bubbles?.hide();
+      return;
     }
-    if (fr.swap) {
-      const t0 = performance.now();
-      const layout = applyVillageState(this.baseLayout!, f.state);
-      this.sim!.world.setColliders(layout.colliders);
-      this.renderer.setTheme(WORLD.theme, layout);
-      this.renderer.warmup();
-      f.fade.swapped(performance.now() - t0);
-      f.settled = false;
+    if (this.repairAt >= 0 && this.runTicks >= this.repairAt) {
+      this.repairAt = -1;
+      this.repairVillageNow();
     }
-    if (fr.done) {
-      this.lastSwap = f.fade.report;
-      if (import.meta.env.DEV) console.info('[village] fade', JSON.stringify(this.lastSwap));
-      this.vfade = null;
-      if (import.meta.env.DEV) this.lastFadeTrace = this.fadeTrace.splice(0);
-      const v = VILLAGES_BY_ID.get(f.id);
-      this.hud.showBanner(`${v?.name ?? 'Köy'} ${f.state === 'clean' ? 'onarıldı' : 'harap'}`, f.state === 'clean' ? 'Köylüler evlerine döndü' : '');
+    const sec = v.t / TICK_RATE;
+    this.people = villagePeople(def, v.state, sec, VILLAGE_BENCH);
+    this.renderer.villagers.update(dt, this.people);
+    this.renderer.villageFire.update(dt, fireLevel(def, v));
+    const p = this.playerId !== null ? w.get(this.playerId) : undefined;
+    if (!this.bubbles || !p || this.mode !== 'playing') return this.bubbles?.hide();
+    this.bubbleClock += dt;
+    const list = pickBubbles(this.people, v.state, p.pos.x, p.pos.z, this.bubbleClock);
+    const items = this.bubbleItems;
+    items.length = 0;
+    for (const b of list) {
+      if (!this.renderer.screenOf(b.x, TERRAIN.heightAt(b.x, b.z) + BUBBLES.heightAboveGround, b.z, this.bubblePt)) continue;
+      items.push({ text: b.text, sx: this.bubblePt.x, sy: this.bubblePt.y });
     }
+    this.bubbles.set(items);
   }
 
   /** Continue at the saved spot when it is still a valid place to stand, else at the world spawn. */
@@ -538,16 +607,18 @@ export class Game {
   /** NPC marker (5f): the nearest NPC with a marker, within MARKER.maxDistance (villages.json) and on screen (one DOM element). */
   private updateMarkers(px: number, pz: number): void {
     let best: NpcDef | null = null, bestD = MARKER.maxDistance * MARKER.maxDistance, kind: NpcMarker = null;
+    // Aşama 15: where the NPC stands now (outside while its village is invaded): its placed interactable.
+    const its = this.sim?.world.interactables ?? PLACED;
+    let bx = 0, bz = 0;
     for (const n of NPCS) {
       const k = this.npcMarks.get(n.id);
-      const v = VILLAGES_BY_ID.get(n.village);
-      if (!k || !v) continue;
-      const dx = v.x + n.x - px, dz = v.z + n.z - pz, d2 = dx * dx + dz * dz;
-      if (d2 < bestD) (best = n), (bestD = d2), (kind = k);
+      const it = its.find((i) => i.npc === n.id);
+      if (!k || !it) continue;
+      const dx = it.wx - px, dz = it.wz - pz, d2 = dx * dx + dz * dz;
+      if (d2 < bestD) (best = n), (bestD = d2), (kind = k), (bx = it.wx), (bz = it.wz);
     }
     if (best) {
-      const v = VILLAGES_BY_ID.get(best.village)!;
-      const x = v.x + best.x, z = v.z + best.z;
+      const x = bx, z = bz;
       if (this.renderer.screenOf(x, TERRAIN.heightAt(x, z) + MARKER.heightAboveGround, z, this.markPt)) return this.hud.setMarker(kind, this.markPt.x, this.markPt.y);
     }
     this.hud.setMarker(null);
@@ -555,7 +626,8 @@ export class Game {
 
   /** The save for the golem as it stands (quest log + codex copied from the run golem, settings). */
   private makeSaveOf(p: Entity): SaveData {
-    return makeSave({ level: p.level, xp: p.xp ?? 0, loadout: this.loadout, inventory: this.inventory, materials: p.materials ?? this.materials, x: p.pos.x, z: p.pos.z, skillRanks: p.skillRanks ?? this.skillRanks }, this.villageLooks, new Date(), this.syncQuestLog(p), {
+    if (this.sim?.world.villages.length && !this.stress) this.villageSaves = saveVillages(this.sim.world);
+    return makeSave({ level: p.level, xp: p.xp ?? 0, loadout: this.loadout, inventory: this.inventory, materials: p.materials ?? this.materials, x: p.pos.x, z: p.pos.z, skillRanks: p.skillRanks ?? this.skillRanks }, this.villageSaves, new Date(), this.syncQuestLog(p), {
       settings: { showFps: this.settings.showStats },
       codex: this.syncCodex(p),
     });
@@ -590,7 +662,8 @@ export class Game {
     if (v && v !== this.inVillage) {
       this.save = this.makeSaveOf(p);
       writeSave(this.save);
-      this.hud.showBanner(v.name, 'Köy · güvenli bölge · oyun kaydedildi');
+      const invaded = this.sim!.world.villages.find((k) => k.id === v.id)?.state === 'invaded';
+      this.hud.showBanner(v.name, invaded ? 'Yağmacıların elinde · güvenli bölge kapalı · oyun kaydedildi' : 'Köy · güvenli bölge · oyun kaydedildi');
     }
     this.inVillage = v;
   }
@@ -664,7 +737,7 @@ export class Game {
 
   private dialogCtx() {
     const p = this.playerId !== null ? this.sim?.world.get(this.playerId) : undefined;
-    return { log: p?.quests, mats: p?.materials ?? {} };
+    return { log: p?.quests, mats: p?.materials ?? {}, villages: this.sim ? villageStateMap(this.sim.world) : undefined };
   }
 
   /** Show the current node (routing resolved); nothing to show -> close. */
@@ -713,7 +786,7 @@ export class Game {
       if (ev.what === 'start') this.hud.showBanner('Yeni görev', q.name);
       else if (ev.what === 'ready') this.hud.showBanner('Görev hazır', `${q.name} · ${q.turnIn ? `${NPCS_BY_ID.get(q.turnIn)?.name ?? ''} ile konuş` : ''}`);
       else if (ev.what === 'done') this.hud.showBanner('Görev tamamlandı', q.name);
-    } else if (ev.type === 'villageState') this.changeVillage(ev.village, ev.state);
+    } else if (ev.type === 'villageState' || ev.type === 'villageStage') this.onVillageEvent(ev);
     else if (ev.type === 'combatBlocked' && ev.id === this.playerId) this.hud.toast('Köyde savaşamazsın');
     else if ((ev.type === 'pickup' && ev.id === this.playerId) || (ev.type === 'crafted' && ev.id === this.playerId) || (ev.type === 'gather' && ev.what === 'done' && ev.id === this.playerId)) this.questDirty = true;
     if (this.lootLog) this.logLoot(ev);
@@ -755,6 +828,8 @@ export class Game {
   /** Village craft station: the run pauses (sim stops: the golem is safe) and the craft screen opens. */
   private openStation(it: PlacedInteractable): void {
     if (this.mode !== 'playing') return;
+    // Aşama 15: the workshop of an invaded village is closed (the sim refuses the craft command too).
+    if (this.sim?.world.villages.find((v) => v.id === it.village)?.state === 'invaded') return this.hud.toast('Atölye yağmacılar gidene kadar kapalı');
     this.mode = 'paused';
     this.loop.stop();
     this.input.enabled = false;
@@ -836,6 +911,13 @@ export class Game {
       // `?invillage=1`: village safe zones on (the normal stress run keeps them off, comparable with older runs).
       if (STRESS.inVillage) world.safeZones = safeZonesOf(VILLAGES);
       world.spawnCamps(); // the real camps: the bot passes them, so they go dormant and wake during the run
+      // Aşama 15 bench `?village=ruined|repair`: the starting village invaded (raiders, fires, villagers drawn).
+      if (VILLAGE_BENCH) {
+        const keep = { zones: world.safeZones, it: world.interactables, bl: world.npcBlockers };
+        spawnVillages(world, this.villageSaves);
+        if (!STRESS.inVillage) Object.assign(world, { safeZones: keep.zones, interactables: keep.it, npcBlockers: keep.bl });
+        this.repairAt = VILLAGE_PARAM === 'repair' ? TICK_RATE * 4 : -1;
+      } else this.repairAt = -1;
       world.spawnNodes(); // R5: gathering nodes drawn along the route (draw-call budget measured here too)
       if (STRESS.camps) world.spawnCamps(syntheticCamps(STRESS.camps, at.x, at.z, world.walkHalf));
       return world;
@@ -850,8 +932,7 @@ export class Game {
     const r = this.renderer;
     if (this.bench) {
       const b = this.bench;
-      b.runs.push(
-        buildRun({
+      const run = buildRun({
           quality: b.quality,
           fps30: this.settings.fps30,
           dynRes: r.dynRes.enabled, // what actually ran
@@ -863,8 +944,10 @@ export class Game {
           canvas: r.renderer.domElement,
           css: [this.root.clientWidth, this.root.clientHeight],
           fullscreen: isNative || !!document.fullscreenElement || matchMedia('(display-mode: fullscreen)').matches,
-        }),
-      );
+        });
+      // Aşama 15 (`?village=ruined|repair`): village mode and the repair stage frames (longest frame per stage).
+      if (VILLAGE_BENCH) Object.assign(run, { village: { mode: VILLAGE_PARAM, state: this.sim?.world.villages[0]?.state, repair: this.repairReports, maxRepairFrameMs: Math.max(0, ...this.repairReports.map((x) => x.maxFrameMs)) } });
+      b.runs.push(run);
       if (b.runs.length < b.opts.repeats) {
         b.startedAt = performance.now();
         this.enterStressWorld(); // next run: same seed, same route
@@ -1003,6 +1086,7 @@ export class Game {
       }
       if (ev.type === 'levelUp' && ev.id === this.playerId) this.hud.showBanner(`Seviye ${ev.level}`, 'Can doldu · güç arttı');
       if (!this.stress) this.onSimEvent(ev);
+      else if (ev.type === 'villageState' || ev.type === 'villageStage') this.onVillageEvent(ev); // bench `?village=repair`: the staged rebuild is what it measures
       if (ev.type === 'respawn' && ev.id === this.playerId) {
         this.input.enabled = !this.stress;
         this.renderer.snapCamera(); // the screen is black: no glide across the map
@@ -1010,7 +1094,8 @@ export class Game {
     }
     this.checkVillage();
     if (this.respawnTimer > 0 && --this.respawnTimer === 0 && this.playerId !== null) {
-      this.dispatch({ type: 'Respawn', entityId: this.playerId, x: WORLD.respawn.x, z: WORLD.respawn.z });
+      const at = this.sim ? respawnPoint(villageStateMap(this.sim.world)) : WORLD.respawn; // Aşama 15: outside an invaded village
+      this.dispatch({ type: 'Respawn', entityId: this.playerId, x: at.x, z: at.z });
       this.respawnTimer = -1;
     }
     if (this.deathTicks >= 0 && ++this.deathTicks > TICK_RATE * (deathRespawnAt(D) + D.fadeIn)) {
@@ -1056,9 +1141,12 @@ export class Game {
 
   private frame(alpha: number, dt: number): void {
     const th = this.stress ? performance.now() : 0;
+    const now = performance.now();
+    if (this.lastFrameAt > 0) this.traceRepairFrame(now - this.lastFrameAt);
+    this.lastFrameAt = now;
+    this.updateVillageView(dt);
     this.renderer.render(alpha, dt, this.playerId);
     this.updateDeathFade(alpha);
-    this.updateVillageFade();
     this.updateHud(dt);
     this.renderer.updateDynRes(dt, this.settings.fps30 ? 30 : 60);
     const st = this.stress;
@@ -1141,15 +1229,11 @@ export class Game {
         this.questDirty = false;
         this.hud.setQuest(questSummary(p.quests, p.materials ?? {}, (id) => NPCS_BY_ID.get(id)?.name ?? id));
         for (const n of NPCS) this.npcMarks.set(n.id, npcMarker(n.id, p.quests, p.materials ?? {}));
-        this.mapTarget = questTargetCamp(p.quests, p.materials ?? {});
+        this.mapTarget = mapTargetOf(p.quests, p.materials ?? {});
       }
       this.updateMarkers(p.pos.x, p.pos.z);
       this.updateNodeMarks(p.pos.x, p.pos.z);
       if (this.lootLog) this.logGround(dt);
-      if (this.repairAt >= 0 && this.runTicks >= this.repairAt) {
-        this.repairAt = -1;
-        this.repairVillageNow();
-      }
     }
     const b = this.input.buttons;
     const d = p.dodge;
@@ -1274,8 +1358,32 @@ function devProgress(save: SaveData | null): { level: number; xp: number } {
   return p;
 }
 
-/** `?village=repaired` (test trigger until quests, 5d): repair the starting village 5 s into the run; `?village=ruined`: start it ruined. */
-const VILLAGE_PARAM = new URLSearchParams(location.search).get('village');
-function villageLookParam(looks: Record<string, VillageState>): Record<string, VillageState> {
-  return VILLAGE_PARAM === 'ruined' ? { ...looks, [VILLAGES[0].id]: 'ruined' } : looks;
+/**
+ * `?village=` (dev / bench, Aşama 15): `repaired` = clear + start the repair 5 s into the run; `ruined` = start the
+ * starting village invaded (raiders, fires; in the bench also the villagers drawn); `repair` (bench) = invaded, then
+ * every stage of the repair during the run (`?repairsec=N` total, default 18) to measure the rebuild frames.
+ */
+const URLQ = new URLSearchParams(location.search);
+const VILLAGE_PARAM = URLQ.get('village');
+const VILLAGE_BENCH = VILLAGE_PARAM === 'ruined' || VILLAGE_PARAM === 'repair';
+if (import.meta.env.DEV && VILLAGE_PARAM === 'repair' && VILLAGES[0].repair) VILLAGES[0].repair.totalSec = Number(URLQ.get('repairsec')) || 18;
+function villageParam(saves: Record<string, VillageSave>): Record<string, VillageSave> {
+  return VILLAGE_BENCH ? { ...saves, [VILLAGES[0].id]: { state: 'invaded', sec: 0 } } : saves;
+}
+const VILLAGE_ITEMS = (villageLayoutJson as unknown as { items: { x: number; z: number }[] }).items;
+const round1 = (v: number) => Math.round(v * 10) / 10;
+
+/** Map target (Aşama 15): the village of an active clear objective, else the camp of the missing delivery materials. */
+function mapTargetOf(log: QuestLog | undefined, mats: Readonly<Materials>): { id: string; x: number; z: number } | null {
+  for (const id in log?.q ?? {}) {
+    if (log!.q[id].s !== 'active') continue;
+    for (const o of QUESTS_BY_ID.get(id)?.objectives ?? []) {
+      if (o.type !== 'clear') continue;
+      const v = VILLAGES_BY_ID.get(o.village);
+      if (v && questStatusOf(log, id, mats) === 'active') return { id: v.id, x: v.x, z: v.z };
+    }
+  }
+  const camp = questTargetCamp(log, mats);
+  const c = camp ? CAMPS.camps.find((k) => k.id === camp) : undefined;
+  return c ? { id: c.id, x: c.x, z: c.z } : null;
 }

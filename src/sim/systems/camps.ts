@@ -96,12 +96,14 @@ function memberInView(world: World, camp: CampState): boolean {
 
 /** Camp cleared (every slot empty): cap each timer at `clearedTicks`. Idempotent. */
 function capCleared(camp: CampState): void {
+  if (camp.once) return;
   for (const slot of camp.slots) if (slot.entityId !== 0 || slot.alive) return;
   for (const slot of camp.slots) if (slot.timer > camp.clearedTicks) slot.timer = camp.clearedTicks;
 }
 
 /** Dormant: respawn timers run on the sim clock without enemy objects. */
 function tickDormant(camp: CampState): void {
+  if (camp.once) return; // village raiders: the dead stay dead
   for (const slot of camp.slots) {
     if (slot.alive) continue;
     if (slot.timer > 0) slot.timer--;
@@ -146,6 +148,7 @@ function refill(world: World, camp: CampState): void {
       emptied = true;
       continue;
     }
+    if (camp.once && !slot.alive) continue; // village raiders never refill
     if (slot.timer > 0) {
       slot.timer--;
       continue;

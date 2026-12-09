@@ -1,3 +1,4 @@
+import type { VillageProgress } from './data';
 import type { CraftCheck } from './craft';
 import type { EntityId, TelegraphShape } from './entity';
 
@@ -33,11 +34,13 @@ export type SimEvent =
   | { type: 'drop'; id: number; material: string; count: number; x: number; z: number }
   /** Golem `id` collected `count` of a ground stack (auto: the ground was full and the oldest stack was handed over). */
   /** Craft command result (5d): 'ok' or why it was refused. */
-  | { type: 'crafted'; id: EntityId; limb: string; result: CraftCheck | 'noStation' }
+  | { type: 'crafted'; id: EntityId; limb: string; result: CraftCheck | 'noStation' | 'invaded' }
   /** Quest log change of golem `id` (5e). */
   | { type: 'quest'; id: EntityId; quest: string; what: 'start' | 'progress' | 'ready' | 'deliver' | 'done' }
-  /** A quest reward changed a village's look (the game swaps the decor behind a fade). */
-  | { type: 'villageState'; village: string; state: 'clean' | 'ruined' }
+  /** Village state machine (Aşama 15, sim/village.ts): a village entered `state`. */
+  | { type: 'villageState'; village: string; state: VillageProgress }
+  /** Repair stage `stage` (1..stages) of a repairing village is done (the look of that stage's buildings changes). */
+  | { type: 'villageStage'; village: string; stage: number }
   /** Attack / skill refused: golem `id` is inside a village safe zone without combat (5e). */
   | { type: 'combatBlocked'; id: EntityId }
   /** src (Aşama 10): enemy type the stack dropped from (codex). */

@@ -1,4 +1,4 @@
-import { CAMPS, MAP, type MapIcon } from '../sim/data';
+import { MAP, type MapIcon } from '../sim/data';
 import type { Codex } from '../sim/codex';
 import { enemyCard, fromScreen, mapMarkers, toScreen, type MapEnemy, type MapMarker } from '../game/mapMarkers';
 import { buildMapImage, type MapDecor, type MapImage } from '../game/mapTerrain';
@@ -7,8 +7,10 @@ import { NODES, NODES_BY_ID, NODES_DATA } from '../sim/nodes';
 /** What the map shows (read from the paused sim by the game, never written). */
 export interface MapState {
   golem: { x: number; z: number; facing: number };
-  /** Camp id of the active deliver quest's target (hints.ts), or null. */
-  target: string | null;
+  /** Active quest target (Aşama 15: village to clear, else the camp of the missing materials), or null. */
+  target: { id: string; x: number; z: number } | null;
+  /** Where the NPCs stand now (Aşama 15: the elder waits outside an invaded village); missing = villages.json places. */
+  npcs?: { id: string; x: number; z: number }[];
   enemies: MapEnemy[];
   codex: Codex | undefined;
 }
@@ -123,10 +125,7 @@ export class MapView {
     c.imageSmoothingEnabled = true;
     c.drawImage(this.cache, 0, 0);
     c.setTransform(d, 0, 0, d, 0, 0);
-    if (s.target) {
-      const camp = CAMPS.camps.find((m) => m.id === s.target);
-      if (camp) shape(c, ICONS.target, ...this.P(camp.x, camp.z), ICONS.target.size, 0);
-    }
+    if (s.target) shape(c, ICONS.target, ...this.P(s.target.x, s.target.z), ICONS.target.size, 0);
     // R5: only the gathering nodes the golem has discovered (codex v2), small dots in the node type's colour.
     for (const id of s.codex?.nodes ?? []) {
       const nd = NODES[NODES_BY_ID.get(id) ?? -1];
@@ -134,7 +133,11 @@ export class MapView {
       if (t) shape(c, { shape: 'dot', color: t.mapColor, size: 4 } as MapIcon, ...this.P(nd.x, nd.z), 4, 0);
     }
     for (const m of MARKERS) if (m.kind !== 'npc') shape(c, ICONS[m.kind], ...this.P(m.x, m.z), ICONS[m.kind]?.size ?? 8, 0);
-    for (const m of MARKERS) if (m.kind === 'npc') shape(c, ICONS.npc, ...this.P(m.x, m.z), ICONS.npc.size, 0);
+    for (const m of MARKERS) {
+      if (m.kind !== 'npc') continue;
+      const at = s.npcs?.find((n) => n.id === m.id) ?? m;
+      shape(c, ICONS.npc, ...this.P(at.x, at.z), ICONS.npc.size, 0);
+    }
     c.fillStyle = MAP.enemy.color;
     c.strokeStyle = 'rgba(60, 10, 10, 0.85)';
     c.lineWidth = 1.2;
@@ -157,7 +160,7 @@ export class MapView {
       c.font = '700 15px system-ui';
       c.strokeText(m.label, px, y);
       c.fillText(m.label, px, y);
-      if (m.kind === 'camp' && m.id === s.target) {
+      if ((m.kind === 'camp' || m.kind === 'village') && m.id === s.target?.id) {
         c.font = '700 12px system-ui';
         c.strokeText('görev hedefi', px, y + 15);
         c.fillStyle = '#9a6a00';

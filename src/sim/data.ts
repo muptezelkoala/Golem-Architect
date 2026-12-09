@@ -85,6 +85,10 @@ export interface CampDef {
   respawn?: number;
   clearedRespawn?: number;
   clearing?: number;
+  /** Aşama 15 (village raiders): explicit home points (world x, z) instead of the spread circle. */
+  points?: [number, number][];
+  /** Spawns once: an emptied slot never refills. */
+  once?: boolean;
 }
 
 export interface CampsData {
@@ -377,6 +381,22 @@ export const SKILLS_BY_ID = new Map(SKILLS.map((s) => [s.id, s]));
 
 /** villages.json (5d): villages with a safe zone, and interactable objects (craft station). */
 export type VillageLook = 'clean' | 'ruined';
+/** Village state machine (R2/R3, Aşama 15): invaded -> cleared -> repairing -> repaired. */
+export type VillageProgress = 'invaded' | 'cleared' | 'repairing' | 'repaired';
+export const VILLAGE_PROGRESS: readonly VillageProgress[] = ['invaded', 'cleared', 'repairing', 'repaired'];
+/** One house of a village (villages.json buildings): village.json item index, repair stage, door point, fire points. */
+export interface VillageBuildingDef {
+  item: number;
+  stage: number;
+  door: [number, number];
+  fires: [number, number, number][];
+}
+export interface VillagerDef {
+  house: number;
+  spot: [number, number];
+  color: string;
+  scale: number;
+}
 export interface VillageDef {
   id: string;
   name: string;
@@ -386,8 +406,17 @@ export interface VillageDef {
   safeRadius: number;
   /** Counted as outside again only beyond safeRadius + exitMargin (no flicker at the edge). */
   exitMargin: number;
-  /** Look when the save has no entry for this village. */
-  defaultState: VillageLook;
+  /** State when the save has no entry for this village (Aşama 15: invaded). */
+  defaultState: VillageProgress;
+  /** Respawn point while invaded (the usual respawn is inside the village). */
+  outsideRespawn?: { x: number; z: number };
+  /** Fires die down over this many seconds after the village is cleared. */
+  extinguishSec?: number;
+  repair?: { totalSec: number; stages: number };
+  /** Raiders inside the village while invaded: a camp that spawns once (never refills). Points relative to the village. */
+  raiders?: { name: string; members: { enemy: string; count: number }[]; points: [number, number][] };
+  buildings?: VillageBuildingDef[];
+  villagers?: { radius: number; list: VillagerDef[] };
   /** false: a golem inside the safe zone can't attack or use skills (5e). */
   allowCombatInside?: boolean;
 }
@@ -407,7 +436,7 @@ export interface InteractableDef {
   /** NPC id (talk). */
   npc?: string;
 }
-export const VILLAGES = villagesJson.villages as VillageDef[];
+export const VILLAGES = villagesJson.villages as unknown as VillageDef[];
 export const VILLAGES_BY_ID = new Map(VILLAGES.map((v) => [v.id, v]));
 export const INTERACTABLES = villagesJson.interactables as InteractableDef[];
 
@@ -426,7 +455,20 @@ export interface NpcDef {
   visual: string;
   /** Body circle the golem can't walk through (5f; enemies ignore it). */
   radius?: number;
+  /** Aşama 15: where the NPC waits while its village is invaded (relative to the village). */
+  outside?: { x: number; z: number; rot: number };
+  /** Villager look (procedural humanoid): tint and size. */
+  color?: string;
+  scale?: number;
 }
+/** villages.json villagerLook (render): walking speed and idle sway of the procedural villagers. */
+export interface VillagerLookDef {
+  walkSpeed: number;
+  bobHz: number;
+  bobAmp: number;
+  height: number;
+}
+export const VILLAGER_LOOK: VillagerLookDef = { walkSpeed: 2.2, bobHz: 0.6, bobAmp: 0.04, height: 1.75, ...((villagesJson as unknown as { villagerLook?: Partial<VillagerLookDef> }).villagerLook ?? {}) };
 /** villages.json marker (5g): the NPC "!"/"?" marker's look and placement. */
 export interface MarkerDef {
   sizePx: number;
@@ -444,7 +486,8 @@ export type Objective =
   | { type: 'collect'; material: string; count: number; label?: string }
   | { type: 'deliver'; materials: Record<string, number>; label?: string }
   | { type: 'craft'; limb: string | null; count: number; label?: string }
-  | { type: 'reach'; village?: string; x?: number; z?: number; r: number; label?: string };
+  | { type: 'reach'; village?: string; x?: number; z?: number; r: number; label?: string }
+  | { type: 'clear'; village: string; label?: string };
 export interface QuestDef {
   id: string;
   name: string;
@@ -452,7 +495,7 @@ export interface QuestDef {
   giver: string | null;
   turnIn: string | null;
   objectives: Objective[];
-  rewards: { xp?: number; materials?: Record<string, number>; village?: { id: string; state: VillageLook } };
+  rewards: { xp?: number; materials?: Record<string, number>; village?: { id: string; action: 'repair' } };
   next?: string | null;
 }
 export const QUESTS = (questsJson as unknown as { quests: QuestDef[] }).quests;
@@ -463,7 +506,8 @@ export type DialogCond =
   | { quest: string; is: 'none' | 'active' | 'ready' | 'done' }
   | { hasMaterials: Record<string, number> }
   | { canDeliver: string }
-  | { flag: string; set: boolean };
+  | { flag: string; set: boolean }
+  | { village: string; is: VillageProgress[] };
 export type DialogAction = { startQuest: string } | { completeQuest: string } | { deliver: string } | { setFlag: string };
 export interface DialogChoice {
   text: string;

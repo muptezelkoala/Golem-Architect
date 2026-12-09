@@ -32,3 +32,7 @@ Tam geçmiş (ölçümler, teşhisler, cihaz geri bildirimleri): `docs/archive/P
   Havadaki düşmanın gölgesi zeminde. Toplama düğümleri (`nodes.json`, `sim/nodes.ts`): 13 kütük/12 kaya, seed'li yerleşim + verim,
   1 sn "Topla", 150 sn yeniden oluşma, codex v2 keşif + kaynak, kayıt v8, anlık görüntü v12, harita ikonu. R6: gövde çarpıştırıcısı
   zaten vardı; kamp temizliği 8→12 u, düğüm temizliği 3,5 u, ağaç tepesi dither kesimi (ek draw yok). Test 527.
+
+- **Aşama 15 (R2, R3, R4 kısmen):** köy durum makinesi invaded→cleared→repairing→repaired (`sim/village.ts`), 9 yağmacı bir kez (`once` kamp),
+  bölge durumla açılır/kapanır, Atölye invaded'da kapalı, Q1 clear hedefi, Q2 ödülü onarım (3 aşama/180 sn, öge başına bake + yalnız köy chunk'ları
+  işçide). İnsansı köylü (1 instanced draw), yangın/duman (2), DOM balonları (`bubbles.json`). Kayıt v9, anlık görüntü v13. Test 567. Bot 3,4 / 2,9 dk.

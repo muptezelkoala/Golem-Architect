@@ -165,7 +165,7 @@ export class ChunkManager {
   private disposed = false;
 
   constructor(
-    private readonly layout: WorldLayout,
+    private layout: WorldLayout,
     private readonly radius: number,
     private readonly density: number,
     terrain: Terrain,
@@ -210,6 +210,29 @@ export class ChunkManager {
     this.attach(this.budgetMs);
     this.stats.pending = this.inflight.size + this.ready.length;
     this.stats.loaded = this.loaded.size;
+  }
+
+  /**
+   * Village look change (Aşama 15, staged repair): new layout data for `keys`
+   * only. Those chunks are rebuilt in the workers; a loaded one keeps its old
+   * meshes until the new ones are attached (swap in one attach, no gap), at most
+   * budgetMs of attach work per frame as for streaming. Jobs already running
+   * with the old data are dropped (job id). Returns how many chunks rebuild.
+   */
+  refresh(layout: WorldLayout, keys: readonly string[]): number {
+    this.layout = layout;
+    let n = 0;
+    for (const key of keys) {
+      if (!this.wanted.has(key)) continue; // not in range: built from the new data when it streams in
+      if (this.inflight.get(key) === -1) continue; // still queued: reads the new data
+      this.ready = this.ready.filter((r) => r.key !== key);
+      this.queue = this.queue.filter((k) => k !== key);
+      this.queue.unshift(key);
+      this.inflight.set(key, -1);
+      n++;
+    }
+    this.pump();
+    return n;
   }
 
   /** Load everything around a point right away (loading screen). */
@@ -324,6 +347,12 @@ export class ChunkManager {
         m.renderOrder = 1;
         meshes.push(m);
       }
+      const old = this.loaded.get(r.key); // a refreshed chunk (village look): swap in the same frame
+      if (old)
+        for (const m of old.meshes) {
+          this.group.remove(m);
+          m.geometry.dispose();
+        }
       for (const m of meshes) {
         m.name = 'chunk';
         m.matrixAutoUpdate = false; // geometry is already in world space

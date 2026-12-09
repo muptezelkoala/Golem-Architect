@@ -8,7 +8,9 @@ import { CAMPS, DEFAULT_LOADOUT, DIALOGS_BY_ID, ENEMIES, LOOT, MAP, MATERIALS, N
 import { materialSources, missingFor, missingLines, questTargetCamp, sourceLine, targetCampFor } from '../src/sim/hints';
 import { checkMapData, mapMarkers, toScreen } from '../src/game/mapMarkers';
 import { resolveNode, visibleChoices } from '../src/sim/dialog';
+import { SAVE_VERSION } from '../src/save/save';
 import { PLACED, safeZonesOf } from '../src/sim/interact';
+import { raidCampId, spawnVillages, villageSaves, villageStateMap } from '../src/sim/village';
 import { deliveryOf, newQuestLog, questStatus, questSummary, questSystem } from '../src/sim/quests';
 import { dealDamage } from '../src/sim/systems/combat';
 import { pickupSystem } from '../src/sim/systems/loot';
@@ -103,29 +105,32 @@ for (const q of QUESTS) {
 const V = VILLAGES[0], npc = NPCS[0];
 function questFlow(label: string, raw: string | null) {
   const save = raw ? parseSave(raw) : null;
-  ok(!raw || (save !== null && save.version === 8), `${label}: kayıt okundu (v${raw ? JSON.parse(raw).version : '-'} -> 8)`);
+  ok(!raw || (save !== null && save.version === SAVE_VERSION), `${label}: kayıt okundu (v${raw ? JSON.parse(raw).version : '-'} -> ${SAVE_VERSION})`);
   const w = new World(5);
   w.campSleep = false;
   w.safeZones = safeZonesOf(VILLAGES);
   w.interactables = PLACED;
-  const p = w.spawnPlayer(DEFAULT_LOADOUT, V.x + npc.x + 1, V.z + npc.z, 0, { level: save?.golem.level ?? 1, xp: 0 }, [], { ...(save?.golem.materials ?? {}) });
+  spawnVillages(w, save?.world.villages ?? villageSaves()); // Aşama 15: invaded, elder outside, raiders inside
+  const elderAt = () => w.interactables.find((i) => i.npc === npc.id)!;
+  const p = w.spawnPlayer(DEFAULT_LOADOUT, elderAt().wx + 1, elderAt().wz, 0, { level: save?.golem.level ?? 1, xp: 0 }, [], { ...(save?.golem.materials ?? {}) });
   p.quests = save ? save.progress : newQuestLog();
-  const home = { x: p.pos.x, z: p.pos.z };
   const d = DIALOGS_BY_ID.get(npc.dialog)!;
-  const ctx = () => ({ log: p.quests, mats: p.materials ?? {} });
+  const ctx = () => ({ log: p.quests, mats: p.materials ?? {}, villages: villageStateMap(w) });
   const act = (action: object) => w.applyNow({ type: 'Dialog', entityId: p.id, npc: npc.id, action: action as never });
-  ok(resolveNode(d, d.start, ctx())?.id === 'intro', `${label}: muhtar tanışma düğümünde`);
+  ok(resolveNode(d, d.start, ctx())?.id === 'intro', `${label}: muhtar tanışma düğümünde (köy dışında)`);
   act({ startQuest: 'clear_raiders' });
-  for (let i = 0; i < 8; i++) {
-    const e = w.spawnEnemy('minion', home.x + 30, home.z);
-    e.spawnTicks = 0;
-    p.pos.x = e.pos.x - 2; // next to it (inside the share range), outside the village
+  const raid = w.camps.find((c) => c.id === raidCampId(V.id))!;
+  for (const s of raid.slots) {
+    const e = w.get(s.entityId)!;
+    p.pos.x = e.pos.x - 2; // next to it (inside the share range)
+    p.pos.z = e.pos.z;
     dealDamage(w, p, e, 1e6);
-    questSystem(w);
+    w.step([]);
   }
-  p.pos.x = home.x; // back to the elder (dialog actions need the NPC in range)
-  p.pos.z = home.z;
-  ok(questStatus(p.quests, 'clear_raiders') === 'ready' && resolveNode(d, d.start, ctx())?.id === 'raiders_done', `${label}: 8 öldürme -> görev hazır`);
+  for (let i = 0; i < 3; i++) w.step([]);
+  p.pos.x = elderAt().wx + 1; // back to the elder (now near the village center)
+  p.pos.z = elderAt().wz;
+  ok(w.villages[0].state === 'cleared' && questStatus(p.quests, 'clear_raiders') === 'ready' && resolveNode(d, d.start, ctx())?.id === 'raiders_done', `${label}: 9 yağmacı -> köy temiz, görev hazır`);
   act({ completeQuest: 'clear_raiders' });
   act({ startQuest: 'return_goods' });
   ok(questStatus(p.quests, 'return_goods') === 'active' && resolveNode(d, d.start, ctx())?.id === 'goods', `${label}: 2. görev etkin, diyalog "goods"`);
@@ -135,7 +140,7 @@ function questFlow(label: string, raw: string | null) {
   p.materials = { ...p.materials, wood: 10, stone: 8, iron: 5 };
   ok(canTurn() && missingLines('return_goods', p.materials).length === 0, `${label}: yeterli materyalle "Teslim et" görünür`);
   const evs = [...act({ deliver: 'return_goods' }), ...act({ completeQuest: 'return_goods' })];
-  ok(questStatus(p.quests, 'return_goods') === 'done' && evs.some((e) => e.type === 'villageState'), `${label}: teslim -> görev bitti, köy onarılıyor`);
+  ok(questStatus(p.quests, 'return_goods') === 'done' && evs.some((e) => e.type === 'villageState' && e.state === 'repairing'), `${label}: teslim -> görev bitti, köy onarılıyor`);
 }
 questFlow('temiz kayıt', null);
 const v4 = JSON.stringify({ version: 4, savedAt: '2026-12-08T20:00:00Z', golem: { level: 3, xp: 40, loadout: {}, inventory: [], materials: { wood: 3, bone: 5 }, pos: { x: 14.3, z: -17.96 } }, world: { villages: { start: 'ruined' } } });

@@ -1,4 +1,5 @@
 import type { Command } from './commands';
+import { stationOpen, villageSystem, type VillageSim } from './village';
 import { ARENA_HALF_SIZE, DODGE, MOVE_DIR_MAX, TICK_RATE } from './constants';
 import { CAMPS, computeStats, ENEMIES, MAX_LEVEL, migrateSkillRanks, SKILL_LEGACY_IDS, SKILLS, TERRAIN, type CampDef, type Loadout } from './data';
 import { skillCooldownTicks } from './golemStats';
@@ -23,7 +24,7 @@ import { cancelGather, NODES, nodeSystem, startGather, type NodeDef, type NodeSt
 import type { StaticColliders } from '../world/colliders';
 
 export interface WorldSnapshot {
-  version: 7 | 8 | 9 | 10 | 11 | 12;
+  version: 7 | 8 | 9 | 10 | 11 | 12 | 13;
   halfSize: number;
   walkHalf?: number;
   tick: number;
@@ -39,6 +40,8 @@ export interface WorldSnapshot {
   /** v12 (Aşama 14, R5): gathering node timers (index = world.nodes order) + their RNG. */
   nodeState?: NodeState[];
   nodeRngState?: number;
+  /** v13 (Aşama 15): village state machine. */
+  villages?: VillageSim[];
 }
 
 /** One enemy position of a camp: which enemy, where, who lives there now, when it refills. */
@@ -66,6 +69,8 @@ export interface CampState {
   respawnTicks: number;
   /** Once every slot is empty, no slot waits longer than this (camp cleared). */
   clearedTicks: number;
+  /** Aşama 15 (village raiders): spawned once, emptied slots never refill. */
+  once?: boolean;
   slots: CampSlot[];
 }
 
@@ -149,6 +154,8 @@ export class World {
   /** Gathering nodes (static placement, sim/nodes.ts) and their timers (part of snapshots). Empty until spawnNodes(). */
   nodes: readonly NodeDef[] = [];
   nodeState: NodeState[] = [];
+  /** Village state machine (Aşama 15, sim/village.ts). Part of snapshots. Empty = no village logic (tests, stress). */
+  villages: VillageSim[] = [];
 
   constructor(seed = 1) {
     this.rng = new Rng(seed);
@@ -275,7 +282,7 @@ export class World {
   }
 
   /** Create the camps: their members stand at home from the start; later they refill by timer (campSystem). */
-  spawnCamps(defs: readonly CampDef[] = CAMPS.camps): void {
+  spawnCamps(defs: readonly CampDef[] = CAMPS.camps, prepare?: (camp: CampState) => void): void {
     for (const def of defs) {
       const slots: CampSlot[] = [];
       const total = def.members.reduce((n, m) => n + m.count, 0);
@@ -283,7 +290,8 @@ export class World {
         for (let i = 0; i < m.count; i++) {
           const a = (slots.length / Math.max(1, total)) * Math.PI * 2;
           const r = ENEMIES[m.enemy]?.radius ?? 0.5;
-          const home = this.nearestDry(def.x + Math.cos(a) * def.spread, def.z + Math.sin(a) * def.spread, r);
+          const pt = def.points?.[slots.length];
+          const home = this.nearestDry(pt ? pt[0] : def.x + Math.cos(a) * def.spread, pt ? pt[1] : def.z + Math.sin(a) * def.spread, r);
           slots.push({ enemy: m.enemy, x: quantize(home.x), z: quantize(home.z), entityId: 0, alive: true, timer: 0 });
         }
       const camp: CampState = {
@@ -297,6 +305,8 @@ export class World {
         clearedTicks: secondsToTicks(def.clearedRespawn ?? CAMPS.defaults.clearedRespawn),
         slots,
       };
+      if (def.once) camp.once = true;
+      prepare?.(camp);
       this.camps.push(camp);
     }
     // Near a golem (or without streaming): members stand at once; the rest stays dormant.
@@ -362,6 +372,7 @@ export class World {
     this.groundSystem();
     pickupSystem(this);
     nodeSystem(this);
+    villageSystem(this);
     questSystem(this);
     codexSystem(this);
     this.cleanup();
@@ -482,8 +493,14 @@ export class World {
       }
       case 'Craft': {
         // Only at a craft station (village workshop, 5d); same rules as the craft screen (sim/craft.ts).
-        if (e.kind !== 'player' || !nearestInteractable(e.pos.x, e.pos.z, this.interactables, 'craftStation')) {
+        const st = e.kind === 'player' ? nearestInteractable(e.pos.x, e.pos.z, this.interactables, 'craftStation') : null;
+        if (!st) {
           this.events.push({ type: 'crafted', id: e.id, limb: c.limbId, result: 'noStation' });
+          break;
+        }
+        // Aşama 15: the workshop of an invaded village is closed.
+        if (!stationOpen(this, st.village)) {
+          this.events.push({ type: 'crafted', id: e.id, limb: c.limbId, result: 'invaded' });
           break;
         }
         const result = craft((e.materials ??= {}), (e.inventory ??= []), c.limbId);
@@ -495,7 +512,7 @@ export class World {
 
   serialize(): WorldSnapshot {
     return {
-      version: 12, // v12 (Aşama 14): gathering nodes; v11 (Aşama 13): R7 skills (new ids, statuses, zones); v10: camps keep abstract slots
+      version: 13, // v13 (Aşama 15): villages; v12 (Aşama 14): gathering nodes; v11 (Aşama 13): R7 skills (new ids, statuses, zones); v10: camps keep abstract slots
       halfSize: this.halfSize,
       walkHalf: this.walkLimit,
       tick: this.tick,
@@ -508,6 +525,7 @@ export class World {
       zones: structuredClone(this.zones),
       nodeState: structuredClone(this.nodeState),
       nodeRngState: this.nodeRng.state,
+      villages: structuredClone(this.villages),
     };
   }
 
@@ -541,6 +559,8 @@ export class World {
       w.nodeState = structuredClone(s.nodeState);
     }
     if (typeof s.nodeRngState === 'number') w.nodeRng.state = s.nodeRngState;
+    // v12 and older: no villages (the game calls spawnVillages on a new run; zones / NPC places: syncVillages).
+    w.villages = structuredClone(s.villages ?? []);
     for (const c of w.camps) {
       // v9 and older: sleeping members kept as entities (`asleep`, `sleptAt`) -> abstract slots.
       const old = c as CampState & { asleep?: Entity[]; sleptAt?: number };

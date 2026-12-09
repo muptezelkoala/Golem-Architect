@@ -9,6 +9,7 @@ import { applyDialogAction, newQuestLog, questStatus, questSummary, questSystem 
 import { dealDamage } from '../src/sim/systems/combat';
 import { World } from '../src/sim/World';
 import { makeSave, parseSave, SAVE_VERSION } from '../src/save/save';
+import { spawnVillages, villageSaves } from '../src/sim/village';
 
 let bad = 0;
 const ok = (c: boolean, m: string) => {
@@ -66,24 +67,26 @@ function testQuest(q: Omit<QuestDef, 'name' | 'desc'>): QuestDef {
 // 1. kill objective (any enemy / one type), shared range, quest ready -> turn in -> rewards.
 {
   const { w, p } = setup();
-  ok(applyDialogAction(w, p, npc.id, { startQuest: 'clear_raiders' }) === 'ok' && questStatus(p.quests, 'clear_raiders') === 'active', 'start quest');
-  ok(applyDialogAction(w, p, npc.id, { startQuest: 'clear_raiders' }) === 'state', 'no double start');
+  // Aşama 15: Q1 is a clear objective now (tests/village.test.ts); the kill objective type is tested on a test quest like the old Q1.
+  testQuest({ id: 't_kill_any', giver: 'elder', turnIn: 'elder', objectives: [{ type: 'kill', enemy: null, count: 8, label: 'Yaratık öldür' }], rewards: { xp: 60, materials: { wood: 4, stone: 2 } } });
+  ok(applyDialogAction(w, p, npc.id, { startQuest: 't_kill_any' }) === 'ok' && questStatus(p.quests, 't_kill_any') === 'active', 'start quest');
+  ok(applyDialogAction(w, p, npc.id, { startQuest: 't_kill_any' }) === 'state', 'no double start');
   ok(applyDialogAction(w, p, 'someone', { startQuest: 'return_goods' }) === 'notGiver', 'only its giver starts it');
   for (let i = 0; i < 7; i++) kill(w, p, ['minion', 'rogue', 'warrior', 'mage'][i % 4]);
-  ok(p.quests!.q.clear_raiders.p[0] === 7 && questStatus(p.quests, 'clear_raiders') === 'active', 'kill 7/8: still active');
+  ok(p.quests!.q.t_kill_any.p[0] === 7 && questStatus(p.quests, 't_kill_any') === 'active', 'kill 7/8: still active');
   ok(questSummary(p.quests, p.materials!, () => 'Muhtar')!.includes('7/8'), `HUD line: "${questSummary(p.quests, p.materials!, () => 'Muhtar')}"`);
   kill(w, p, 'minion', p.pos.x + 200, p.pos.z);
-  ok(p.quests!.q.clear_raiders.p[0] === 7, 'kill far away (outside the share range) does not count');
+  ok(p.quests!.q.t_kill_any.p[0] === 7, 'kill far away (outside the share range) does not count');
   const evs = kill(w, p, 'minion');
-  ok(questStatus(p.quests, 'clear_raiders') === 'ready' && evs.some((e) => e.type === 'quest' && e.what === 'ready'), 'kill 8/8: ready (event)');
+  ok(questStatus(p.quests, 't_kill_any') === 'ready' && evs.some((e) => e.type === 'quest' && e.what === 'ready'), 'kill 8/8: ready (event)');
   kill(w, p, 'minion');
-  ok(p.quests!.q.clear_raiders.p[0] === 8, 'counter stops at the target');
+  ok(p.quests!.q.t_kill_any.p[0] === 8, 'counter stops at the target');
   const xp0 = p.xp ?? 0, lvl0 = p.level;
   w.events = [];
-  ok(applyDialogAction(w, p, npc.id, { completeQuest: 'clear_raiders' }) === 'ok' && questStatus(p.quests, 'clear_raiders') === 'done', 'turn in: done');
+  ok(applyDialogAction(w, p, npc.id, { completeQuest: 't_kill_any' }) === 'ok' && questStatus(p.quests, 't_kill_any') === 'done', 'turn in: done');
   ok((p.xp ?? 0) > xp0 || p.level > lvl0, 'XP reward paid');
   ok(p.materials!.wood === 4 && p.materials!.stone === 2, 'material reward paid');
-  ok(applyDialogAction(w, p, npc.id, { completeQuest: 'clear_raiders' }) === 'state', 'no double completion');
+  ok(applyDialogAction(w, p, npc.id, { completeQuest: 't_kill_any' }) === 'state', 'no double completion');
 
   const typed = testQuest({ id: 't_kill_mage', giver: null, turnIn: null, objectives: [{ type: 'kill', enemy: 'mage', count: 2 }], rewards: { xp: 5 } });
   applyDialogAction(w, p, npc.id, { startQuest: typed.id });
@@ -109,9 +112,10 @@ function testQuest(q: Omit<QuestDef, 'name' | 'desc'>): QuestDef {
   ok(p.materials!.wood === undefined && p.materials!.stone === undefined && p.materials!.iron === 4, 'delivered materials spent (10 wood, 8 stone, 5 of 9 iron)');
   ok(questStatus(p.quests, 'return_goods', p.materials) === 'ready' && !condOk({ canDeliver: 'return_goods' }, ctx()), 'after delivery: ready, no second delivery');
   w.events = [];
+  spawnVillages(w, villageSaves({ [V.id]: { state: 'cleared', sec: 5 } }));
   applyDialogAction(w, p, npc.id, { completeQuest: 'return_goods' });
   const ve = w.events.find((e) => e.type === 'villageState');
-  ok(!!ve && ve.type === 'villageState' && ve.village === V.id && ve.state === 'clean', 'completing: village repaired event (start -> clean)');
+  ok(!!ve && ve.type === 'villageState' && ve.village === V.id && ve.state === 'repairing' && w.villages[0].state === 'repairing', 'completing: repair starts (cleared -> repairing event)');
 }
 
 // 3. collect (read live, not spent), craft (any / one limb), reach.
@@ -158,7 +162,7 @@ function testQuest(q: Omit<QuestDef, 'name' | 'desc'>): QuestDef {
   ok(condOk({ flag: 'elder_met', set: true }, ctx()) && visibleChoices(d.nodes.intro, ctx()).some((c) => c.choice.text === 'Yardım ederim.'), 'flag set: other choice');
   w.step([{ type: 'Dialog', entityId: p.id, npc: npc.id, action: { startQuest: 'clear_raiders' } }]);
   ok(questStatus(p.quests, 'clear_raiders') === 'active' && resolveNode(d, d.start, ctx())?.id === 'raiders_wait', 'Dialog command starts the quest; route -> raiders_wait');
-  p.quests!.q.clear_raiders.p[0] = 8;
+  p.quests!.q.clear_raiders.p[0] = 9;
   ok(resolveNode(d, d.start, ctx())?.id === 'raiders_done', 'ready -> raiders_done');
   const far = setup();
   far.p.pos.x += 30;
@@ -167,7 +171,7 @@ function testQuest(q: Omit<QuestDef, 'name' | 'desc'>): QuestDef {
   const evs = w.applyNow({ type: 'Dialog', entityId: p.id, npc: npc.id, action: { completeQuest: 'clear_raiders' } });
   ok(questStatus(p.quests, 'clear_raiders') === 'done' && evs.some((e) => e.type === 'quest' && e.what === 'done') && w.tick === 1, 'applyNow: applied between ticks (tick not advanced), events returned');
   p.quests!.q.return_goods = { s: 'active', p: [0] };
-  ok(resolveNode(d, d.start, ctx())?.id === 'goods' && visibleChoices(d.nodes.goods, ctx()).length === 1, 'goods: deliver choice hidden without materials');
+  ok(resolveNode(d, d.start, ctx())?.id === 'goods' && !visibleChoices(d.nodes.goods, ctx()).some((c) => c.choice.actions?.some((a) => 'deliver' in a)), 'goods: deliver choice hidden without materials');
   Object.assign(p.materials!, { wood: 10, stone: 8, iron: 5 });
   ok(visibleChoices(d.nodes.goods, ctx()).length === 2, 'goods: deliver choice shown with materials');
 }
@@ -199,9 +203,9 @@ function testQuest(q: Omit<QuestDef, 'name' | 'desc'>): QuestDef {
   log.q.return_goods = { s: 'done', p: [1] };
   log.flags.push('elder_met');
   const g = { level: 4, xp: 3, loadout: DEFAULT_LOADOUT, inventory: [], materials: { wood: 2 }, x: 1, z: 2 };
-  const s = makeSave(g, { start: 'clean' }, new Date(), log);
+  const s = makeSave(g, { start: { state: 'repaired', sec: 0 } }, new Date(), log);
   const back = parseSave(JSON.stringify(s))!;
-  ok(back.version === SAVE_VERSION && back.progress.q.clear_raiders.p[0] === 5 && back.progress.q.return_goods.s === 'done' && back.progress.flags[0] === 'elder_met' && back.world.villages.start === 'clean', 'v6: quests, flags, village kept');
+  ok(back.version === SAVE_VERSION && back.progress.q.clear_raiders.p[0] === 5 && back.progress.q.return_goods.s === 'done' && back.progress.flags[0] === 'elder_met' && back.world.villages.start.state === 'repaired', 'v6: quests, flags, village kept');
   log.q.clear_raiders.p[0] = 6;
   ok(back.progress.q.clear_raiders.p[0] === 5, 'save holds a copy');
   const junk = parseSave(JSON.stringify({ ...s, progress: { q: { nope: { s: 'active', p: [1] }, clear_raiders: { s: 'weird', p: [] }, return_goods: { s: 'active', p: [-3, 'x'] } }, flags: ['ok', 7, ''] } }))!;

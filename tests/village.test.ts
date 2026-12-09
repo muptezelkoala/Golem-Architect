@@ -75,8 +75,8 @@ for (const s of VILLAGE_STATES) {
 // save keeps the look (v4: per village, default ruined; tests/interact.test.ts covers migration)
 {
   const g = { level: 2, xp: 5, loadout: DEFAULT_LOADOUT, x: 1, z: 2 };
-  ok(parseSave(JSON.stringify(makeSave(g, { start: 'clean' })))!.world.villages.start === 'clean', 'save keeps the village look');
-  ok(parseSave(JSON.stringify(makeSave(g)))!.world.villages.start === 'ruined', 'no look given -> default (ruined)');
+  ok(parseSave(JSON.stringify(makeSave(g, { start: { state: 'repaired', sec: 0 } })))!.world.villages.start.state === 'repaired', 'save keeps the village state');
+  ok(parseSave(JSON.stringify(makeSave(g)))!.world.villages.start.state === 'invaded', 'no state given -> default (invaded)');
 }
 
 if (bad) process.exit(1);

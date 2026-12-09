@@ -235,8 +235,11 @@ export class Environment {
   }
 
   /** Flickering light glows (lanterns): one Points draw call for the whole map. */
+  private glowCount = 0;
+
   private buildGlows(layout: WorldLayout, seed: number): void {
     const glows = layout.glows;
+    this.glowCount = glows.length;
     if (!glows.length) return;
     const rng = new Rng(seed);
     const g = new THREE.BufferGeometry();
@@ -264,6 +267,20 @@ export class Environment {
 
   update(dt: number): void {
     this.glowUniforms.uTime.value += dt;
+  }
+
+  /** Village look change (Aşama 15): rebuild only the village chunks (workers, budgeted attach) and the glows when they changed. */
+  updateVillage(layout: WorldLayout, keys: readonly string[], seed = 1337): number {
+    if (layout.glows.length !== this.glowCount) {
+      const old = this.group.getObjectByName('glows') as THREE.Points | undefined;
+      if (old) {
+        this.group.remove(old);
+        old.geometry.dispose();
+        (old.material as THREE.Material).dispose();
+      }
+      this.buildGlows(layout, seed);
+    }
+    return this.chunks.refresh(layout, keys);
   }
 
   dispose(): void {

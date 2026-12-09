@@ -41,7 +41,8 @@ import { npcBlockers, PLACED, safeZonesOf } from '../../src/sim/interact';
 import { canDeliver, cloneQuestLog, deliveryOf, newQuestLog, questStatus } from '../../src/sim/quests';
 import { skillUnlocked } from '../../src/sim/systems/combat';
 import { World } from '../../src/sim/World';
-import { applyVillageState, type WorldLayout } from '../../src/world/layout';
+import { villageMix, type WorldLayout } from '../../src/world/layout';
+import { raidCampId, repairedItems, respawnPoint, spawnVillages, villageSaves, villageStateMap } from '../../src/sim/village';
 
 export interface BotProfile {
   reactionMs: number;
@@ -84,9 +85,11 @@ const Q1 = 'clear_raiders';
 const Q2 = 'return_goods';
 
 let baseLayout: WorldLayout | null = null;
-const layoutOf = (state: 'clean' | 'ruined') => {
+/** Aşama 15: the layout as the world's starting village looks now (staged repair). */
+const layoutOf = (world: World) => {
   baseLayout ??= JSON.parse(readFileSync(new URL('../../public/world/meadow.json', import.meta.url), 'utf8')) as WorldLayout;
-  return applyVillageState(baseLayout, state);
+  const v = world.villages.find((k) => k.id === VILLAGES[0].id);
+  return villageMix(baseLayout, v ? repairedItems(VILLAGES[0], v) : () => false);
 };
 
 /** The starting world as Game.startWorld builds it for a new save. */
@@ -95,8 +98,6 @@ export function makeBotWorld(seed: number, village: 'ruined' | 'clean' = 'ruined
   world.halfSize = WORLD.halfSize;
   world.walkHalf = WORLD.walkHalf ?? WORLD.halfSize;
   // 5h: a (migrated) save starts the bot like Game does: its golem, materials, quest log, village look and position.
-  const look = save ? (save.world.villages.start === 'clean' ? 'clean' : 'ruined') : village;
-  world.setColliders(layoutOf(look).colliders);
   const g = save?.golem;
   const at = g && Number.isFinite(g.pos.x) && Number.isFinite(g.pos.z) ? g.pos : WORLD.spawn;
   const player = world.spawnPlayer(g ? { ...g.loadout } : DEFAULT_LOADOUT, at.x, at.z, 0, { level: g?.level ?? 1, xp: g?.xp ?? 0 }, g ? [...g.inventory] : [], g ? { ...g.materials } : {});
@@ -105,6 +106,9 @@ export function makeBotWorld(seed: number, village: 'ruined' | 'clean' = 'ruined
   world.interactables = PLACED;
   world.npcBlockers = npcBlockers();
   world.spawnCamps();
+  // Aşama 15: village state machine (save, else invaded = a new game; 'clean' = already repaired).
+  spawnVillages(world, save ? save.world.villages : villageSaves({ start: { state: village === 'clean' ? 'repaired' : 'invaded', sec: 0 } }));
+  world.setColliders(layoutOf(world).colliders);
   return { world, player };
 }
 
@@ -291,7 +295,8 @@ export class PlayBot {
     const later = (c: Command) => (delay > 0 ? this.queue.push([this.world.tick + delay, c]) : cmds.push(c));
     if (this.p.deadTicks > 0 || this.respawnIn >= 0) {
       if (this.respawnIn > 0 && --this.respawnIn === 0) {
-        later({ type: 'Respawn', entityId: this.p.id, x: WORLD.respawn.x, z: WORLD.respawn.z });
+        const at = respawnPoint(villageStateMap(this.world)); // outside an invaded village (Aşama 15)
+        later({ type: 'Respawn', entityId: this.p.id, x: at.x, z: at.z });
         this.respawnIn = -1;
       }
     } else if (this.world.tick < this.waitUntil) later({ type: 'MoveDir', entityId: this.p.id, x: 0, z: 0 });
@@ -321,7 +326,7 @@ export class PlayBot {
         this.queue.length = 0; // what was still on the way is moot for a dead golem
         this.respawnIn = Math.round(TICK_RATE * deathRespawnAt(WORLD.death));
       } else if (ev.type === 'pickup' && ev.id === p.id) this.r.collected[ev.material] = (this.r.collected[ev.material] ?? 0) + ev.count;
-      else if (ev.type === 'villageState') w.setColliders(layoutOf(ev.state).colliders);
+      else if (ev.type === 'villageState' || ev.type === 'villageStage') w.setColliders(layoutOf(w).colliders);
       else if (ev.type === 'crafted' && ev.id === p.id && ev.result === 'ok') this.equipCrafted(ev.limb);
       else if (ev.type === 'levelUp' && ev.id === p.id && this.r.post) this.r.post.levelAt[ev.level] = this.min;
     }
@@ -367,7 +372,9 @@ export class PlayBot {
       this.target = `pickup ${pick.material}`;
       return this.walk(pick.x, pick.z, 0.3, emit);
     }
-    const camp = s1 === 'active' ? this.nearestCamp() : this.bestCampForDelivery();
+    // Aşama 15: Q1 = clear the village raiders (their camp), else the delivery farm.
+    const raid = this.world.camps.find((c) => c.id === raidCampId(VILLAGES[0].id) && this.campAlive(c) > 0);
+    const camp = s1 === 'active' ? raid ?? this.nearestCamp() : this.bestCampForDelivery();
     this.phase = s1 === 'active' ? 'q1:hunt' : 'q2:farm';
     this.target = `camp ${camp.id}`;
     // Walk to the camp; its members notice the golem and come (wait at the edge of the clearing).
@@ -375,7 +382,7 @@ export class PlayBot {
   }
 
   private inZone(): boolean {
-    for (const z of this.world.safeZones) if (Math.hypot(this.p.pos.x - z.x, this.p.pos.z - z.z) <= z.r) return true;
+    for (const z of this.world.safeZones) if (!z.off && Math.hypot(this.p.pos.x - z.x, this.p.pos.z - z.z) <= z.r) return true;
     return false;
   }
 
@@ -495,7 +502,7 @@ export class PlayBot {
     const d = DIALOGS_BY_ID.get(dialogId)!;
     let node: string | null = d.start;
     for (let hop = 0; node && hop < 12; hop++) {
-      const ctx = { log: this.p.quests, mats: this.p.materials ?? {} };
+      const ctx = { log: this.p.quests, mats: this.p.materials ?? {}, villages: villageStateMap(this.world) };
       const r = resolveNode(d, node, ctx);
       if (!r) break;
       const vis = visibleChoices(r.node, ctx);
@@ -514,7 +521,7 @@ export class PlayBot {
           if (ev.what === 'done' || ev.what === 'deliver') this.waitUntil = Math.max(this.waitUntil, this.world.tick) + Math.round(this.prof.turnInWaitSec * TICK_RATE);
           if (ev.quest === Q2 && ev.what === 'deliver' && this.r.q2CollectMin === null) this.r.q2CollectMin = Math.round(((this.world.tick - this.q2StartTick) / TICK_RATE / 60) * 100) / 100;
         }
-        if (evs.some((e) => e.type === 'villageState')) this.world.setColliders(layoutOf('clean').colliders);
+        if (evs.some((e) => e.type === 'villageState' || e.type === 'villageStage')) this.world.setColliders(layoutOf(this.world).colliders);
       }
       node = c.goto;
     }

@@ -1,14 +1,26 @@
 {
-  "_doc": "Görevler (5e, taslak). id: kayıtta anahtar (değiştirme). giver: görevi veren NPC (villages.json npcs id), turnIn: teslim edilen NPC (null = hedefler bitince kendiliğinden tamamlanır). objectives: kill {enemy: enemies.json id ya da null = herhangi, count}, collect {material, count: envanterde bulunmalı, harcanmaz}, deliver {materials: {id: adet}, teslimde harcanır}, craft {limb: limbs.json id ya da null = herhangi uzuv, count}, reach {village: köy id ya da x/z, r: yarıçap}. rewards: xp, materials {id: adet}, village {id, state: clean|ruined}. next: tamamlanınca diyalogda önerilecek görev (bilgi; başlatma diyalog eylemiyle).",
+  "_doc": "Görevler (5e, taslak). id: kayıtta anahtar (değiştirme). giver: görevi veren NPC (villages.json npcs id), turnIn: teslim edilen NPC (null = hedefler bitince kendiliğinden tamamlanır). objectives: kill {enemy: enemies.json id ya da null = herhangi, count}, collect {material, count: envanterde bulunmalı, harcanmaz}, deliver {materials: {id: adet}, teslimde harcanır}, craft {limb: limbs.json id ya da null = herhangi uzuv, count}, reach {village: köy id ya da x/z, r: yarıçap}, clear {village: köy id} (Aşama 15: o köyün tüm yağmacıları ölü; ilerleme ölen/toplam). rewards: xp, materials {id: adet}, village {id, action: repair} (Aşama 15: cleared köyde onarımı başlatır). next: tamamlanınca diyalogda önerilecek görev (bilgi; başlatma diyalog eylemiyle).",
   "quests": [
     {
       "id": "clear_raiders",
-      "name": "Yağmacıları temizle",
-      "desc": "Köyü kuşatan yaratıklardan 8 tanesini yok et, sonra Köy Muhtarı'na dön.",
+      "name": "Köyü kurtar",
+      "desc": "Köyün içine yerleşen yağmacıların hepsini yok et, sonra Köy Muhtarı ile konuş.",
       "giver": "elder",
       "turnIn": "elder",
-      "objectives": [{ "type": "kill", "enemy": null, "count": 8, "label": "Yaratık öldür" }],
-      "rewards": { "xp": 60, "materials": { "wood": 4, "stone": 2 } },
+      "objectives": [
+        {
+          "type": "clear",
+          "village": "start",
+          "label": "Köy yağmacıları"
+        }
+      ],
+      "rewards": {
+        "xp": 60,
+        "materials": {
+          "wood": 4,
+          "stone": 2
+        }
+      },
       "next": "return_goods"
     },
     {
@@ -17,8 +29,24 @@
       "desc": "Yaratıkların köyden çaldığı eşyaları topla ve Köy Muhtarı'na teslim et.",
       "giver": "elder",
       "turnIn": "elder",
-      "objectives": [{ "type": "deliver", "materials": { "wood": 10, "stone": 8, "iron": 5 }, "label": "Eşyaları teslim et" }],
-      "rewards": { "xp": 150, "village": { "id": "start", "state": "clean" } },
+      "objectives": [
+        {
+          "type": "deliver",
+          "materials": {
+            "wood": 10,
+            "stone": 8,
+            "iron": 5
+          },
+          "label": "Eşyaları teslim et"
+        }
+      ],
+      "rewards": {
+        "xp": 150,
+        "village": {
+          "id": "start",
+          "action": "repair"
+        }
+      },
       "next": null
     }
   ]

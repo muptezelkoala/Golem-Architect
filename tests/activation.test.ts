@@ -2,7 +2,7 @@
 // dormant camps keep abstract slots {home, alive, timer} (no enemy objects), timers run
 // on the sim clock, hysteresis (no flicker), maxActive, a chaser is put away out of view,
 // getMapEnemies from the camp state, kill / XP / quest counts unaffected, snapshots, save.
-import { ACTIVATION, CAMPS, DEFAULT_LOADOUT, ENEMIES } from '../src/sim/data';
+import { ACTIVATION, CAMPS, DEFAULT_LOADOUT, ENEMIES, QUESTS_BY_ID } from '../src/sim/data';
 import { CAMP_CHASE } from '../src/sim/entity';
 import { Simulation } from '../src/sim/Simulation';
 import { World } from '../src/sim/World';
@@ -190,10 +190,11 @@ const ENTER = enterRadius(), EXIT = exitRadius();
 
 // 7. Kill / XP / quest counting unchanged by streaming (same fight, streaming on vs off).
 {
+  QUESTS_BY_ID.set('t_kill_act', { id: 't_kill_act', name: 't', desc: '', giver: null, turnIn: 'elder', objectives: [{ type: 'kill', enemy: null, count: 99 }], rewards: {} });
   const fight = (streaming: boolean) => {
     const t = mk(3, [def], streaming);
     t.p.quests = newQuestLog();
-    t.p.quests.q.clear_raiders = { s: 'active', p: [0] };
+    t.p.quests.q.t_kill_act = { s: 'active', p: [0] }; // Aşama 15: Q1 is a clear objective; a kill quest for the count
     t.run(0.2);
     for (const e of t.enemies().filter((x) => t.world.isAlive(x)).slice(0, 3)) kill(t.world, t.p, e);
     t.run(0.1);
@@ -203,7 +204,7 @@ const ENTER = enterRadius(), EXIT = exitRadius();
     t.run(0.2);
     for (const e of t.enemies().filter((x) => t.world.isAlive(x)).slice(0, 2)) kill(t.world, t.p, e);
     t.run(0.1);
-    return { kills: t.p.quests.q.clear_raiders.p[0], xp: t.p.xp ?? 0, level: t.p.level };
+    return { kills: t.p.quests.q.t_kill_act.p[0], xp: t.p.xp ?? 0, level: t.p.level };
   };
   const on = fight(true), off = fight(false);
   ok(on.kills === 5 && on.kills === off.kills && on.xp === off.xp && on.level === off.level, `görev sayımı ${on.kills}/${off.kills}, XP ${on.xp}/${off.xp} (akış açık/kapalı aynı)`);
@@ -233,7 +234,7 @@ const ENTER = enterRadius(), EXIT = exitRadius();
 // 9. Save: camp state is not saved (short timers); version stays 6, v1-v6 open.
 {
   const s = makeSave({ level: 2, xp: 0, loadout: { ...DEFAULT_LOADOUT }, x: 0, z: 0 });
-  ok(SAVE_VERSION === 8 && !('camps' in s) && !('camps' in s.world) && !('nodes' in s.world), 'kayıt kamp ve düğüm tükenme durumu taşımaz (v8: yalnız codex.nodes eklendi)');
+  ok(SAVE_VERSION === 9 && !('camps' in s) && !('camps' in s.world) && !('nodes' in s.world), 'kayıt kamp ve düğüm tükenme durumu taşımaz (v9: köy durumu var, kamp yok)');
   for (const v of [1, 2, 3, 4, 5, 6]) {
     const raw: Record<string, unknown> = { ...JSON.parse(JSON.stringify(s)), version: v };
     if (v < 6) delete raw.codex;

@@ -24,13 +24,13 @@ const DATA = join(ROOT, 'docs', 'perf', 'data');
 const QUICK = process.argv.includes('--quick');
 const argv = process.argv.slice(2);
 const TAG = argv.includes('--tag') ? argv[argv.lastIndexOf('--tag') + 1].replace(/[^\w-]/g, '_') : ''; // last --tag wins (bench:quick -- --tag X)
-/** --only q=..,dr=..,enemies=..,reps=..,pickups=..,skills=1 (URL ?autoskill=1),village=1,camps=N (repeatable; camps: N synthetic camps, free pack off). */
+/** --only q=..,dr=..,enemies=..,reps=..,pickups=..,skills=1 (URL ?autoskill=1),village=1,camps=N,ruined=1|repair (Aşama 15: ?village=ruined / repair) (repeatable; camps: N synthetic camps, free pack off). */
 const ONLY = argv
   .map((a, i) => (a === '--only' ? argv[i + 1] : null))
   .filter(Boolean)
   .map((spec) => {
     const o = Object.fromEntries(spec.split(',').map((kv) => kv.split('=')));
-    return { q: o.q ?? 'medium', dr: o.dr ?? 'off', enemies: Number(o.enemies ?? 32), reps: Number(o.reps ?? 1), pickups: Number(o.pickups ?? 0), skills: Number(o.skills ?? 0), village: o.village === 'dense' ? 'dense' : Number(o.village ?? 0), camps: Number(o.camps ?? 0) };
+    return { q: o.q ?? 'medium', dr: o.dr ?? 'off', enemies: Number(o.enemies ?? 32), reps: Number(o.reps ?? 1), pickups: Number(o.pickups ?? 0), skills: Number(o.skills ?? 0), village: o.village === 'dense' ? 'dense' : Number(o.village ?? 0), camps: Number(o.camps ?? 0), ruined: o.ruined === 'repair' ? 'repair' : Number(o.ruined ?? 0) };
   });
 const PORT = 5173;
 const argNum = (k) => (argv.includes(k) ? Number(argv[argv.indexOf(k) + 1]) : NaN);
@@ -126,10 +126,10 @@ async function ensureServer() {
 
 /** One benchmark run; resolves with the JSON or throws. */
 async function runOne(cfg, rep) {
-  const id = `${today}-${cfg.q}-dr${cfg.dr}-e${cfg.enemies}${cfg.pickups ? `-p${cfg.pickups}` : ''}${cfg.skills ? '-sk' : ''}${cfg.village === 'dense' ? '-dense' : cfg.village ? '-vil' : ''}${cfg.camps ? `-c${cfg.camps}` : ''}-r${rep}`;
+  const id = `${today}-${cfg.q}-dr${cfg.dr}-e${cfg.enemies}${cfg.pickups ? `-p${cfg.pickups}` : ''}${cfg.skills ? '-sk' : ''}${cfg.village === 'dense' ? '-dense' : cfg.village ? '-vil' : ''}${cfg.camps ? `-c${cfg.camps}` : ''}${cfg.ruined === 'repair' ? '-repair' : cfg.ruined ? '-ruin' : ''}-r${rep}`;
   const file = join(DATA, `${id}.json`);
   if (existsSync(file)) execFileSync('rm', ['-f', file]);
-  const url = `http://localhost:${PORT}/?auto=1&id=${id}&q=${cfg.q}&dr=${cfg.dr}&reps=1&bench=${RUN_SEC}&enemies=${cfg.enemies}&fps30=0${cfg.pickups ? `&pickups=${cfg.pickups}` : ''}${cfg.skills ? '&autoskill=1' : ''}${cfg.village === 'dense' ? '&invillage=dense' : cfg.village ? '&invillage=1' : ''}${cfg.camps ? `&camps=${cfg.camps}` : ''}`;
+  const url = `http://localhost:${PORT}/?auto=1&id=${id}&q=${cfg.q}&dr=${cfg.dr}&reps=1&bench=${RUN_SEC}&enemies=${cfg.enemies}&fps30=0${cfg.pickups ? `&pickups=${cfg.pickups}` : ''}${cfg.skills ? '&autoskill=1' : ''}${cfg.village === 'dense' ? '&invillage=dense' : cfg.village ? '&invillage=1' : ''}${cfg.camps ? `&camps=${cfg.camps}` : ''}${cfg.ruined === 'repair' ? '&village=repair' : cfg.ruined ? '&village=ruined' : ''}`;
   const before = readSensors();
   adb('shell', 'input', 'keyevent', 'KEYCODE_WAKEUP');
   // The same app id makes Chrome reuse one tab instead of opening a new one per run.
@@ -212,7 +212,7 @@ function summarize(results, failures, startedAt) {
     '',
     'Koşu başına (ort FPS / %1 low / hitch):',
     '',
-    ...rows.map((r) => `- ${QN[r.cfg.q]}, DR ${r.cfg.dr === 'on' ? 'açık' : 'kapalı'}, ${r.cfg.enemies} düşman${r.cfg.pickups ? `, ${r.cfg.pickups} pickup` : ''}${r.cfg.skills ? ', tüm skill\'ler' : ''}${r.cfg.village === 'dense' ? ', köy içi yoğun' : r.cfg.village ? ', köy içi' : ''}${r.cfg.camps ? `, ${r.cfg.camps} sentetik kamp (serbest sürü yok)` : ''}: ${r.perRun}`),
+    ...rows.map((r) => `- ${QN[r.cfg.q]}, DR ${r.cfg.dr === 'on' ? 'açık' : 'kapalı'}, ${r.cfg.enemies} düşman${r.cfg.pickups ? `, ${r.cfg.pickups} pickup` : ''}${r.cfg.skills ? ', tüm skill\'ler' : ''}${r.cfg.village === 'dense' ? ', köy içi yoğun' : r.cfg.village ? ', köy içi' : ''}${r.cfg.camps ? `, ${r.cfg.camps} sentetik kamp (serbest sürü yok)` : ''}${r.cfg.ruined === 'repair' ? ', köy onarımı (3 aşama)' : r.cfg.ruined ? ', köy harap (yangın + yağmacı + köylü)' : ''}: ${r.perRun}`),
     '',
     failures.length ? '## Koşmayan / hata veren' : '## Koşmayan / hata veren: yok',
     ...failures.map((f) => `- ${QN[f.cfg.q]}, DR ${f.cfg.dr}, ${f.cfg.enemies} düşman, tekrar ${f.rep}: ${f.error}`),

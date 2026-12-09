@@ -2,10 +2,10 @@
 // gates the Craft command, safe zone keeps enemies out (AI leash), village
 // look kept in the save, old saves still load.
 import village from '../src/data/village.json' with { type: 'json' };
-import { DEFAULT_LOADOUT, INTERACTABLES, MATERIALS, RECIPES, VILLAGES, WORLD } from '../src/sim/data';
+import { DEFAULT_LOADOUT, INTERACTABLES, MATERIALS, RECIPES, VILLAGES, VILLAGE_PROGRESS, WORLD } from '../src/sim/data';
 import { nearestInteractable, PLACED, placeInteractables, runInteraction, safeZonesOf, villageAt, zoneAt } from '../src/sim/interact';
 import { World } from '../src/sim/World';
-import { makeSave, parseSave, repairVillage, SAVE_VERSION } from '../src/save/save';
+import { makeSave, parseSave, SAVE_VERSION } from '../src/save/save';
 import { CraftPanel } from '../src/ui/CraftPanel';
 
 let bad = 0;
@@ -19,7 +19,7 @@ const station = PLACED.find((p) => p.type === 'craftStation')!;
 
 // 0. Data: every village has a station and a safe zone; the station decor sits where the interactable is.
 {
-  ok(VILLAGES.length >= 1 && VILLAGES.every((v) => v.safeRadius > 0 && (v.defaultState === 'ruined' || v.defaultState === 'clean')), `${VILLAGES.length} village(s) with a safe zone`);
+  ok(VILLAGES.length >= 1 && VILLAGES.every((v) => v.safeRadius > 0 && VILLAGE_PROGRESS.includes(v.defaultState)), `${VILLAGES.length} village(s) with a safe zone`);
   ok(VILLAGES.every((v) => PLACED.some((p) => p.village === v.id && p.type === 'craftStation' && p.action === 'openCraft')), 'every village has a craft station');
   ok(V.x === WORLD.village.x && V.z === WORLD.village.z, 'starting village = world.json village center');
   const decor = village.items.find((it) => Math.abs(it.x - station.x) < 0.01 && Math.abs(it.z - station.z) < 0.01);
@@ -134,21 +134,26 @@ const station = PLACED.find((p) => p.type === 'craftStation')!;
   ok(villageAt(null, V.x + V.safeRadius - 0.1, V.z, VILLAGES) === V && villageAt(V, V.x + V.safeRadius + 1, V.z, VILLAGES) === V && villageAt(V, V.x + V.safeRadius + V.exitMargin + 0.1, V.z, VILLAGES) === null, 'entry below the radius, exit only past the margin');
 }
 
-// 5. Village look in the save: v4 keeps it, repair trigger, old saves load (default ruined).
+// 5. Village state in the save (Aşama 15, v9): new save invaded, v4-v8 looks mapped, old saves load (default invaded).
 {
   const g = { level: 3, xp: 9, loadout: DEFAULT_LOADOUT, inventory: ['chest_rare'], materials: { wood: 4 }, x: 1, z: 2 };
   const s = makeSave(g);
-  ok(s.version === SAVE_VERSION && s.world.villages[V.id] === 'ruined', 'new save: current version, starting village ruined');
-  const fixed = repairVillage(s, V.id);
-  const back = parseSave(JSON.stringify(fixed))!;
-  ok(back.world.villages[V.id] === 'clean' && s.world.villages[V.id] === 'ruined', 'repair trigger -> saved -> loaded clean (original untouched)');
-  ok(repairVillage(s, 'nowhere') === s, 'unknown village id: unchanged');
-  ok(parseSave(JSON.stringify({ ...fixed, world: { villages: { [V.id]: 'burnt', other: 'clean' } } }))!.world.villages[V.id] === 'ruined', 'bad look -> default; unknown ids dropped');
-  const v3 = { ...s, version: 3, world: { village: 'clean' } };
-  const m3 = parseSave(JSON.stringify(v3))!;
-  ok(m3.version === SAVE_VERSION && m3.world.villages[V.id] === 'ruined' && m3.golem.level === 3 && m3.golem.inventory[0] === 'chest_rare' && m3.golem.materials.wood === 4, 'v3 save (old test-switch look) -> v4, village ruined, rest kept');
+  ok(s.version === SAVE_VERSION && s.world.villages[V.id].state === 'invaded', 'new save: current version, starting village invaded');
+  const rep = makeSave(g, { [V.id]: { state: 'repairing', sec: 42.25 } });
+  const back = parseSave(JSON.stringify(rep))!;
+  ok(back.world.villages[V.id].state === 'repairing' && back.world.villages[V.id].sec === 42.3, 'repairing + seconds kept through save / load');
+  ok(parseSave(JSON.stringify({ ...rep, world: { villages: { [V.id]: { state: 'burnt' }, other: { state: 'cleared' } } } }))!.world.villages[V.id].state === 'invaded' && !('other' in parseSave(JSON.stringify({ ...rep, world: { villages: { other: { state: 'cleared' } } } }))!.world.villages), 'bad state -> default; unknown ids dropped');
+  for (const v of [4, 5, 6, 7, 8]) {
+    const ruined = parseSave(JSON.stringify({ ...s, version: v, world: { villages: { [V.id]: 'ruined' } } }))!;
+    const clean = parseSave(JSON.stringify({ ...s, version: v, world: { villages: { [V.id]: 'clean' } } }))!;
+    ok(ruined.version === SAVE_VERSION && ruined.world.villages[V.id].state === 'invaded' && clean.world.villages[V.id].state === 'repaired' && clean.golem.level === 3, `v${v}: ruined -> invaded, clean -> repaired`);
+  }
+  const m3 = parseSave(JSON.stringify({ ...s, version: 3, world: { village: 'clean' } }))!;
+  ok(m3.version === SAVE_VERSION && m3.world.villages[V.id].state === 'invaded' && m3.golem.inventory[0] === 'chest_rare' && m3.golem.materials.wood === 4, 'v3 save (old test-switch look) -> village invaded, rest kept');
   const v1 = parseSave(JSON.stringify({ version: 1, golem: { level: 2, xp: 0, loadout: DEFAULT_LOADOUT, pos: { x: 0, z: 0 } } }))!;
-  ok(v1.version === SAVE_VERSION && v1.world.villages[V.id] === 'ruined', 'v1 save without world -> ruined');
+  ok(v1.version === SAVE_VERSION && v1.world.villages[V.id].state === 'invaded', 'v1 save without world -> invaded');
+  const dead = parseSave(JSON.stringify(makeSave(g, { [V.id]: { state: 'invaded', sec: 3, dead: [2, 0, 2, 99, -1] } })))!;
+  ok(JSON.stringify(dead.world.villages[V.id].dead) === '[0,2]', 'killed raider slots kept (deduplicated, bad ones dropped)');
 }
 
 if (bad) process.exit(1);

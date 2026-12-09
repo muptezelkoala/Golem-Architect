@@ -15,7 +15,7 @@ const LIFT = 0.2;
 
 export class ZoneRing {
   readonly group = new THREE.Group();
-  private rings: { mesh: THREE.Mesh; x: number; z: number; r: number }[] = [];
+  private rings: { mesh: THREE.Mesh; x: number; z: number; r: number; zone: SafeZone }[] = [];
   private readonly mat = new THREE.MeshBasicMaterial({ color: 0xfff4d6, transparent: true, opacity: 0.75, depthWrite: false, fog: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, side: THREE.DoubleSide, forceSinglePass: true }) // double-sided but one pass: 1 draw call;
 
   set(zones: readonly SafeZone[]): void {
@@ -27,7 +27,7 @@ export class ZoneRing {
       mesh.renderOrder = 1;
       mesh.frustumCulled = true;
       this.group.add(mesh);
-      return { mesh, x: z.x, z: z.z, r: z.r };
+      return { mesh, x: z.x, z: z.z, r: z.r, zone: z };
     });
   }
 
@@ -35,7 +35,7 @@ export class ZoneRing {
   update(px: number, pz: number): void {
     for (const r of this.rings) {
       const edge = Math.abs(Math.hypot(px - r.x, pz - r.z) - r.r);
-      const show = edge <= SHOW_DIST;
+      const show = edge <= SHOW_DIST && !r.zone.off; // Aşama 15: no ring while the village is invaded (zone off)
       if (r.mesh.visible !== show) r.mesh.visible = show;
     }
   }

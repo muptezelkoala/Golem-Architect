@@ -1,3 +1,4 @@
+import { VILLAGES_BY_ID, type VillageProgress } from './data';
 import type { DialogChoice, DialogCond, DialogDef, DialogNode } from './data';
 import type { Materials } from './inventory';
 import { canDeliver, hasMaterials, questStatus, type QuestLog } from './quests';
@@ -10,9 +11,12 @@ import { canDeliver, hasMaterials, questStatus, type QuestLog } from './quests';
 export interface DialogCtx {
   log: QuestLog | undefined;
   mats: Readonly<Materials>;
+  /** Aşama 15: village states (missing = each village's default). */
+  villages?: Readonly<Record<string, VillageProgress>>;
 }
 
 export function condOk(c: DialogCond, ctx: DialogCtx): boolean {
+  if ('village' in c) return c.is.includes(ctx.villages?.[c.village] ?? VILLAGES_BY_ID.get(c.village)?.defaultState ?? 'repaired');
   if ('quest' in c) return questStatus(ctx.log, c.quest, ctx.mats) === c.is;
   if ('hasMaterials' in c) return hasMaterials(ctx.mats, c.hasMaterials);
   if ('canDeliver' in c) return canDeliver(ctx.log, c.canDeliver, ctx.mats);
