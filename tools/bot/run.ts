@@ -106,7 +106,7 @@ for (const r of results) {
 L.push('', '5f ölçümünde (tezgâhlar ayrılmadan, oyuncu kayması yokken) her koşuda köy kuzeyinde (19,5, −10,4) 2 takılma olayı vardı.', '');
 L.push('Ham veri: `docs/balance/data/baseline-q1-<profil>-seed<N>.json`.', '');
 // 5h: what the human bot may know. nearest = no hint (before 5h nothing said where Taş / Demir drop),
-// hint = the game's hint (dialog list + minimap target), v4 = hint profile from a migrated v4 save.
+// hint = the game's hint (dialog list + map target), v4 = hint profile from a migrated v4 save.
 const V4 = parseSave(JSON.stringify({ version: 4, savedAt: '2026-12-08T20:00:00Z', golem: { level: 3, xp: 40, loadout: {}, inventory: [], materials: { wood: 3, bone: 5 }, pos: { x: 14.3, z: -17.96 } }, world: { villages: { start: 'ruined' } } }));
 const knows: [string, BotResult[]][] = [
   ['human, ipucu yok (campChoice nearest = 5h öncesi oyuncu)', seeds.map((s) => new PlayBot(s, { ...PROFILES.human, campChoice: 'nearest' }).run(maxMin))],

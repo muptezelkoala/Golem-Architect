@@ -3,9 +3,13 @@ import { computeStats, levelBonus, LIMBS_BY_ID, LOOT, SLOTS, type Loadout, type 
 import { equipFromInventory, previewEquip, type Materials } from '../sim/inventory';
 import type { Quality, Settings } from '../settings/Settings';
 import { CraftPanel, materialChips } from './CraftPanel';
+import { MapView, type MapState } from './MapView';
+import type { MapDecor } from '../game/mapTerrain';
+import { observedSources, type Codex } from '../sim/codex';
+import { ENEMIES, MATERIALS, MATERIALS_BY_ID, SKILLS } from '../sim/data';
 import { limbCard, SLOT_NAMES, SLOT_SHORT, STAT_LABELS } from './limbCard';
 
-export type Screen = 'loading' | 'main' | 'golem' | 'settings' | 'screeninfo' | 'pause' | 'report' | 'station' | 'dialog' | 'quests' | 'none';
+export type Screen = 'loading' | 'main' | 'golem' | 'settings' | 'screeninfo' | 'pause' | 'report' | 'station' | 'dialog' | 'quests' | 'map' | 'codex' | 'skills' | 'book' | 'none';
 
 export interface MenuCallbacks {
   onPlay(): void;
@@ -37,6 +41,11 @@ export interface MenuCallbacks {
   questData(): { active: QuestView[]; done: QuestView[] };
   /** Golem level (stat sheet: level bonus share). */
   golemLevel(): number;
+  /** Pause menu windows (Aşama 10): read-only views of the paused run. */
+  codexData(): Codex | undefined;
+  mapState(): MapState | null;
+  /** Trees / rocks for the map image (baked layout; null until loaded). */
+  mapDecor(): MapDecor | null;
   onScreen(s: Screen): void;
 }
 
@@ -93,10 +102,10 @@ export class Menus {
 
         <div class="screen side" data-screen="golem">
           <div class="side-panel wide">
-            <div class="head"><button class="icon-btn" data-act="back">‹</button><h2>Golem</h2></div>
+            <div class="head"><button class="icon-btn" data-act="back">‹</button><h2 class="golem-title">Golem</h2></div>
             <div class="seg golem-tabs"${DEV_CRAFT ? '' : ' hidden'}><button data-tab="golem" class="on">Golem</button><button data-tab="craft">Atölye</button></div>
             <div class="tab-golem">
-              <p class="sub small">Takılı uzuvlar. Bir slota dokun: envanteri o slota göre süz. Bir uzva dokun: stat farkını gör, "Tak".</p>
+              <p class="sub small golem-sub">Takılı uzuvlar. Bir slota dokun: envanteri o slota göre süz. Bir uzva dokun: stat farkını gör, "Tak".</p>
               <div class="slots"></div>
               <h3 class="inv-head stat-head"></h3>
               <div class="stat-sheet"></div>
@@ -185,9 +194,44 @@ export class Menus {
           <div class="panel">
             <h2>Duraklatıldı</h2>
             <button class="big" data-act="resume">Devam Et</button>
-            <button class="big alt" data-act="quests">Görevler</button>
+            <div class="pause-grid">
+              <button class="big alt" data-act="map">Harita</button>
+              <button class="big alt" data-act="inventory">Envanter</button>
+              <button class="big alt" data-act="codex">Codex</button>
+              <button class="big alt" data-act="skills">Yetenekler</button>
+              <button class="big alt" data-act="quests">Görevler</button>
+              <button class="big alt" data-act="book">Üretim</button>
+            </div>
             <button class="big alt" data-act="settings">Ayarlar</button>
             <button class="big alt" data-act="main">Ana Menü</button>
+          </div>
+        </div>
+
+        <div class="screen map-screen" data-screen="map">
+          <div class="map-head"><button class="icon-btn" data-act="back">‹</button><h2>Harita</h2><span class="sub small">Sürükle · iki parmakla yakınlaştır · kırmızı noktaya dokun</span></div>
+          <div class="map-host"></div>
+        </div>
+
+        <div class="screen side" data-screen="codex">
+          <div class="side-panel wide">
+            <div class="head"><button class="icon-btn" data-act="back">‹</button><h2>Codex</h2></div>
+            <div class="seg codex-tabs"><button data-ctab="enemies" class="on">Yaratıklar</button><button data-ctab="materials">Malzemeler</button></div>
+            <p class="sub small">Yalnız gördüklerin: bir yaratığı öldürünce adı, ganimetini toplayınca loot satırı açılır.</p>
+            <div class="codex-list"></div>
+          </div>
+        </div>
+
+        <div class="screen side" data-screen="skills">
+          <div class="side-panel wide">
+            <div class="head"><button class="icon-btn" data-act="back">‹</button><h2>Yetenekler</h2></div>
+            <div class="skill-list"></div>
+          </div>
+        </div>
+
+        <div class="screen side" data-screen="book">
+          <div class="side-panel wide">
+            <div class="head"><button class="icon-btn" data-act="back">‹</button><h2>Üretim · tarif defteri</h2></div>
+            <div class="book-craft"></div>
           </div>
         </div>
 
@@ -212,6 +256,7 @@ export class Menus {
       this.root.querySelectorAll(`[data-act="${act}"]`).forEach((b) => b.addEventListener('click', fn));
     on('play', () => cb.onPlay());
     on('golem', () => {
+      this.inRun = false;
       this.renderSlots(); // materials may have grown during the last run
       if (!this.root.querySelector<HTMLElement>('.tab-craft')!.hidden) this.craft.render();
       this.push('golem');
@@ -236,6 +281,38 @@ export class Menus {
       b.addEventListener('click', () => this.golemTab(b.dataset.tab as 'golem' | 'craft')),
     );
     on('settings', () => this.push('settings'));
+    // Pause menu windows (Aşama 10). The run stays paused under all of them; "‹" / back gesture returns here.
+    on('inventory', () => {
+      this.inRun = true;
+      this.renderSlots();
+      this.push('golem');
+    });
+    this.mapView = new MapView(this.root.querySelector<HTMLElement>('.map-host')!, () => cb.mapDecor());
+    on('map', () => {
+      const st = cb.mapState();
+      if (!st) return;
+      this.push('map'); // visible first: the canvas needs its size
+      this.mapView.open(st);
+    });
+    on('codex', () => {
+      this.renderCodex();
+      this.push('codex');
+    });
+    this.root.querySelectorAll<HTMLButtonElement>('.codex-tabs [data-ctab]').forEach((b) =>
+      b.addEventListener('click', () => {
+        this.codexTab = b.dataset.ctab as 'enemies' | 'materials';
+        this.renderCodex();
+      }),
+    );
+    on('skills', () => {
+      this.renderSkills();
+      this.push('skills');
+    });
+    this.book = new CraftPanel(this.root.querySelector<HTMLElement>('.book-craft')!, this.materials, this.inventory, () => {}, 'book');
+    on('book', () => {
+      this.book.render();
+      this.push('book');
+    });
     on('quests', () => {
       this.renderQuests(cb.questData());
       this.push('quests');
@@ -384,6 +461,45 @@ export class Menus {
   private invSel = -1;
   /** Craft screen ("Atölye" tab; a separate component so it can move to a village station). */
   private craft!: CraftPanel;
+  private book!: CraftPanel;
+  /** Map window (Aşama 10). */
+  mapView!: MapView;
+  /** Golem screen opened from the pause menu ("Envanter"): no equipping (the run's golem is in the sim), observed sources shown. */
+  private inRun = false;
+  private codexTab: 'enemies' | 'materials' = 'enemies';
+
+  /** Codex window: enemy types (discovered: name, level, kills, camps, loot) / materials (observed sources); the rest "???". */
+  private renderCodex(): void {
+    const c = this.cb.codexData();
+    const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    this.root.querySelectorAll<HTMLButtonElement>('.codex-tabs [data-ctab]').forEach((b) => b.classList.toggle('on', b.dataset.ctab === this.codexTab));
+    const list = this.root.querySelector('.codex-list')!;
+    if (this.codexTab === 'enemies') {
+      list.innerHTML = Object.entries(ENEMIES)
+        .map(([id, d]) => {
+          const e = c?.enemies[id];
+          if (!e?.discovered) return `<div class="codex-card unknown"><b>???</b><span>Bilinmeyen yaratık</span></div>`;
+          const drops = Object.entries(e.drops).map(([m, x]) => `<span class="mat-chip"><i style="background:${MATERIALS_BY_ID.get(m)?.color ?? '#fff'}"></i>${esc(MATERIALS_BY_ID.get(m)?.name ?? m)} <b>${x.amount}</b><small> · ${x.times} kez</small></span>`).join('');
+          return `<div class="codex-card"><b>${esc(d.name)}</b><span>Seviye ${d.level} · ${e.kills} öldürme${e.camps.length ? ` · kamp: ${e.camps.length}` : ''}${e.first ? ` · ilk: ${e.first.slice(0, 10)}` : ''}</span><div class="mat-list">${drops || '<span class="sub small">Gözlenen loot yok</span>'}</div></div>`;
+        })
+        .join('');
+    } else {
+      list.innerHTML = MATERIALS.map((m) => {
+        const src = observedSources(c, m.id);
+        if (!src.length) return `<div class="codex-card unknown"><b><i class="dot" style="background:${m.color}"></i>${esc(m.name)}</b><span>Kaynak: ???</span></div>`;
+        return `<div class="codex-card"><b><i class="dot" style="background:${m.color}"></i>${esc(m.name)}</b><span>Kaynak: ${esc(src.join(', '))}</span></div>`;
+      }).join('');
+    }
+  }
+
+  /** Skills window: skills.json as is (name, unlock level, cooldown, text; locked below the level). No tree / points. */
+  private renderSkills(): void {
+    const lv = this.cb.golemLevel();
+    this.root.querySelector('.skill-list')!.innerHTML = SKILLS.map((s, i) => {
+      const open = lv >= s.unlockLevel;
+      return `<div class="skill-card${open ? '' : ' locked'}"><div class="sk-head"><b>${i + 1}. ${s.name}</b><span class="sk-state">${open ? 'Açık' : `Kilitli · Seviye ${s.unlockLevel}`}</span></div><p>${s.desc ?? ''}</p><div class="sk-meta"><span>Açılış: Sv ${s.unlockLevel}</span><span>Bekleme: ${s.cooldown} sn</span></div></div>`;
+    }).join('');
+  }
   private stationCraft!: CraftPanel;
 
   private dialogShownAt = 0;
@@ -433,7 +549,14 @@ export class Menus {
   private renderSlots(): void {
     const inv = this.inventory;
     const g = this.root.querySelector<HTMLElement>('.tab-golem')!;
-    g.querySelector('.mat-list')!.innerHTML = materialChips(this.materials);
+    const run = this.inRun;
+    this.root.querySelector('[data-screen="golem"]')!.classList.toggle('in-run', run);
+    this.root.querySelector('.golem-title')!.textContent = run ? 'Envanter' : 'Golem';
+    this.root.querySelector('.golem-sub')!.textContent = run
+      ? 'Takılı uzuvlar, materyaller (taşınan / yığın sınırı) ve uzuv envanteri. Uzuv takmak ana menüdeki Golem ekranında.'
+      : 'Takılı uzuvlar. Bir slota dokun: envanteri o slota göre süz. Bir uzva dokun: stat farkını gör, "Tak".';
+    // Sources only as observed by the player (codex), never from the data.
+    g.querySelector('.mat-list')!.innerHTML = materialChips(this.materials, (id) => observedSources(this.cb.codexData(), id));
     if (this.invSel >= inv.length) this.invSel = -1;
     const wrap = g.querySelector('.slots')!;
     wrap.innerHTML = SLOTS.map((slot) =>
@@ -499,8 +622,8 @@ export class Menus {
         .join('');
       pv.innerHTML = `<div class="pv-names"><span>${SLOT_NAMES[sel.slot]}:</span> <s class="rarity-${cur?.rarity ?? 'common'}">${cur?.name ?? '-'}</s> → <b class="rarity-${sel.rarity}">${sel.name}</b></div>
         <div class="pv-diff">${diffs || '<span>Stat farkı yok</span>'}</div>
-        <button class="big" data-act-equip>Tak</button>`;
-      pv.querySelector<HTMLButtonElement>('[data-act-equip]')!.addEventListener('click', () => {
+        ${run ? '<p class="sub small">Takmak için: Ana Menü → Golem.</p>' : '<button class="big" data-act-equip>Tak</button>'}`;
+      pv.querySelector<HTMLButtonElement>('[data-act-equip]')?.addEventListener('click', () => {
         const slot = equipFromInventory(this.loadout, inv, this.invSel);
         this.invSel = -1;
         if (slot) this.cb.onEquip(slot, this.loadout[slot]);

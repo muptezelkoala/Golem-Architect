@@ -139,10 +139,10 @@ const arena = (level: number) => {
 {
   const v3 = { ...makeSave({ level: 12, xp: 30, loadout: DEFAULT_LOADOUT, inventory: [], materials: { wood: 2 }, x: 0, z: 0 }), version: 3, world: { village: 'clean' } };
   const s = parseSave(JSON.stringify(v3))!;
-  ok(s.version === 5 && s.golem.level === 12 && s.golem.materials.wood === 2, 'v3 save loads (skills need no save field)');
+  ok(s.version === 6 && s.golem.level === 12 && s.golem.materials.wood === 2, 'v3 save loads (skills need no save field)');
   const w = new World(1);
   const p = w.spawnPlayer(s.golem.loadout, 0, 0, 0, s.golem);
   ok([0, 1, 2].every((i) => skillUnlocked(p, i)) && !skillUnlocked(p, 3), 'loaded level 12 golem: skills 1-3 open, 4 locked');
   const v1 = parseSave(JSON.stringify({ version: 1, golem: { level: 6, xp: 1, loadout: DEFAULT_LOADOUT, pos: { x: 0, z: 0 } } }))!;
-  ok(v1.version === 5 && v1.golem.level === 6 && v1.golem.inventory.length === 0, 'v1 save still loads (defaults filled)');
+  ok(v1.version === 6 && v1.golem.level === 6 && v1.golem.inventory.length === 0, 'v1 save still loads (defaults filled)');
 }

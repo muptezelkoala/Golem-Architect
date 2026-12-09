@@ -126,7 +126,7 @@ export function dealDamage(world: World, src: Entity, target: Entity, raw: numbe
   if (target.hp <= 0) {
     target.deadTicks = 1;
     target.move.dir.x = target.move.dir.z = 0;
-    world.events.push({ type: 'death', id: target.id, x: target.pos.x, z: target.pos.z });
+    world.events.push({ type: 'death', id: target.id, x: target.pos.x, z: target.pos.z, by: src.id });
     if (target.kind === 'player') world.events.push({ type: 'playerDied', id: target.id });
     else if (target.kind === 'enemy' && src.team !== target.team) {
       grantKillXp(world, target);

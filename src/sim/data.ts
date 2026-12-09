@@ -11,7 +11,7 @@ import villagesJson from '../data/villages.json';
 import questsJson from '../data/quests.json';
 import dialogsJson from '../data/dialogs.json';
 import { Terrain, type TerrainDef } from '../world/terrain';
-import minimapJson from '../data/minimap.json';
+import mapJson from '../data/map.json';
 import type { TelegraphShape } from './entity';
 
 /** Game content lives in src/data/*.json. These are their types. */
@@ -234,19 +234,23 @@ export interface LootDef {
 export const LOOT = lootJson as unknown as LootDef;
 export const WORLD = worldJson as unknown as WorldDef;
 
-/** 5h minimap / full map look (positions come from villages, camps and world terrain). */
-export type MapIconShape = 'arrow' | 'house' | 'dot' | 'camp' | 'ring';
+/** Map screen look (Aşama 10; positions come from villages, camps, world terrain and the baked layout). */
+export type MapIconShape = 'arrow' | 'house' | 'dot' | 'camp' | 'ring' | 'anvil';
 export interface MapIcon { shape: MapIconShape; color: string; size: number }
-export interface MinimapDef {
-  radius: number;
-  sizePx: number;
-  fps: number;
-  full: { padding: number; iconScale: number; margin: number };
-  colors: { ground: string; outside: string; road: string; water: string; border: string; label: string };
-  icons: Record<'golem' | 'village' | 'npc' | 'camp' | 'target', MapIcon>;
+export type MapIconId = 'golem' | 'village' | 'npc' | 'camp' | 'station' | 'target';
+export interface MapDef {
+  pxPerUnit: number;
+  light: [number, number];
+  shade: number;
+  zoom: { min: number; max: number };
+  tapPx: number;
+  forest: { radius: number; rockRadius: number };
+  colors: Record<'lowGrass' | 'highGrass' | 'forest' | 'rock' | 'road' | 'wet' | 'water' | 'village' | 'outside' | 'label', string>;
+  icons: Record<MapIconId, MapIcon>;
+  enemy: { color: string; radius: number };
   markers: { x: number; z: number; icon: string; label?: string }[];
 }
-export const MINIMAP = minimapJson as unknown as MinimapDef;
+export const MAP = mapJson as unknown as MapDef;
 /** Ground height model shared by sim, bake, workers and renderer (static world data). */
 export const TERRAIN = new Terrain(WORLD.terrain);
 
@@ -288,6 +292,8 @@ export function computeStats(loadout: Loadout, level = 1): GolemStats {
 /** skills.json: the golem's four skills (button order), unlocked by level. */
 export type SkillKind = 'slam' | 'slowField' | 'guard' | 'beam';
 export interface SkillDef {
+  /** Skills window text (Aşama 10). */
+  desc?: string;
   id: string;
   name: string;
   /** Button icon (ui/icons.ts). */

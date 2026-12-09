@@ -1,7 +1,7 @@
 /**
  * Quest hints (5h): where each material comes from, generated from the data
  * only (loot.json drop tables x camps.json members) — nothing hard-coded.
- * Used by the quest HUD line, the dialog "missing" list, the minimap quest
+ * Used by the quest HUD line, the dialog "missing" list, the map quest
  * target marker and the play bot's "hint" profile (which may know only what
  * the game shows). Pure: no DOM, no RNG.
  */
@@ -76,7 +76,7 @@ export function targetCampFor(missing: readonly [string, number, number][]): str
   return best;
 }
 
-/** The camp the active deliver quest points at (minimap target), or null. */
+/** The camp the active deliver quest points at (map target ring), or null. */
 export function questTargetCamp(log: QuestLog | undefined, mats: Readonly<Materials>): string | null {
   if (!log) return null;
   for (const id in log.q) {

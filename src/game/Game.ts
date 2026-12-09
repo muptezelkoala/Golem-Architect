@@ -16,13 +16,15 @@ import { resolveNode, visibleChoices } from '../sim/dialog';
 import type { SimEvent } from '../sim/events';
 import { VillageFade, type FadeReport } from './villageFade';
 import { combatBlockedAt, nearestInteractable, npcBlockers, PLACED, runInteraction, safeZonesOf, villageAt, type PlacedInteractable } from '../sim/interact';
-import type { EntityId } from '../sim/entity';
+import type { Entity, EntityId } from '../sim/entity';
+import { cloneCodex, newCodex, type Codex } from '../sim/codex';
+import { getMapEnemies } from './mapMarkers';
+import { decorFromLayout, type MapDecor } from './mapTerrain';
 import { Simulation } from '../sim/Simulation';
 import { World } from '../sim/World';
 import { Hud } from '../ui/Hud';
 import { LootLog } from '../ui/LootLog';
 import { spawnPickup } from '../sim/systems/loot';
-import { Minimap } from '../ui/Minimap';
 import { missingLines, questTargetCamp } from '../sim/hints';
 import { Menus, type Screen } from '../ui/Menus';
 import { GameLoop } from './GameLoop';
@@ -40,8 +42,6 @@ const INVENTORY_KEY = 'golem.inventory.v1';
 const MATERIALS_KEY = 'golem.materials.v1';
 /** 5h diagnosis: `?debugloot=1` logs every kill, loot roll, drop and pickup (on screen + console). Works in release builds too. */
 const DEBUG_LOOT = new URLSearchParams(location.search).get('debugloot') === '1';
-/** `?minimap=0` hides the minimap (5h benchmark comparison). */
-const MINIMAP_ON = new URLSearchParams(location.search).get('minimap') !== '0';
 
 function loadMaterials(): Materials {
   try {
@@ -99,6 +99,8 @@ export class Game {
   private repairAt = -1;
   /** Quest log + dialog flags kept between runs (5e); the run's golem carries a copy. */
   private questLog: QuestLog = this.save?.progress ? cloneQuestLog(this.save.progress) : newQuestLog();
+  /** Codex kept between runs (Aşama 10); the run's golem carries a copy (sim fills it). */
+  private codex: Codex = this.save ? cloneCodex(this.save.codex) : newCodex();
   /** Open dialog (5e): NPC, its tree and the node shown. */
   private dialog: { npc: NpcDef; node: string } | null = null;
   /** HUD quest line needs recomputing (quest / material events). */
@@ -113,9 +115,9 @@ export class Game {
   /** `?debugloot=1` overlay (5h). */
   private lootLog: LootLog | null = null;
   private lootNearAcc = 0;
-  /** Corner minimap + full map screen (5h). */
-  private minimap!: Minimap;
+  /** Camp the active deliver quest points at (map ring, hints.ts). */
   private mapTarget: string | null = null;
+  private mapDecorCache: MapDecor | null = null;
   /** Dev measurement (5g): per-frame trace of the village fade. */
   private fadeTrace: Record<string, number>[] = [];
   private lastFadeTrace: Record<string, number>[] = [];
@@ -161,6 +163,8 @@ export class Game {
   private editor: LayoutEditor | null = null;
 
   constructor(private readonly root: HTMLElement) {
+    // FPS HUD (v6): the save's value wins over the local setting (older saves: off).
+    if (this.save) this.settings.showStats = this.save.settings.showFps;
     this.menus = new Menus(root, this.settings, this.loadout, this.inventory, this.materials, {
       onPlay: () => this.startWorld(),
       onResume: () => this.resume(),
@@ -178,6 +182,11 @@ export class Game {
       screenInfo: () => this.screenInfo(),
       onSettingsChanged: () => {
         saveSettings(this.settings);
+        // The FPS HUD setting also travels with the save (v6).
+        if (this.save && this.save.settings.showFps !== this.settings.showStats) {
+          this.save = { ...this.save, settings: { ...this.save.settings, showFps: this.settings.showStats } };
+          writeSave(this.save);
+        }
         if (this.input && this.settings.joystickSide !== this.lastJoySide) this.input.layout.mirrorX('joystick');
         this.lastJoySide = this.settings.joystickSide;
         this.input?.layout.apply();
@@ -204,6 +213,14 @@ export class Game {
         return p?.quests ? questList(p.quests, p.materials ?? {}) : questList(this.questLog, this.materials);
       },
       golemLevel: () => this.progress.level,
+      // Pause menu windows (Aşama 10): read-only looks at the paused run (no sim writes).
+      codexData: () => this.runGolem()?.codex ?? this.codex,
+      mapState: () => {
+        const p = this.runGolem();
+        if (!p || !this.sim) return null;
+        return { golem: { x: p.pos.x, z: p.pos.z, facing: p.facing }, target: this.mapTarget, enemies: getMapEnemies(this.sim.world), codex: p.codex };
+      },
+      mapDecor: () => (this.mapDecorCache ??= this.baseLayout ? decorFromLayout(this.baseLayout) : null),
       onScreen: (s) => this.onScreen(s),
     });
   }
@@ -219,11 +236,12 @@ export class Game {
     };
     this.hud = new Hud(this.root, () => this.pause());
     if (DEBUG_LOOT) this.lootLog = new LootLog(this.root);
-    this.minimap = new Minimap(this.root.querySelector('#hud')!, this.root, () => this.openMap(), () => this.closeMap());
-    this.minimap.visible = MINIMAP_ON;
     this.hud.onInteract = () => this.interact();
     if (import.meta.env.DEV) (window as unknown as { golemDev: object }).golemDev = {
       fadeTrace: () => this.lastFadeTrace,
+        // Aşama 10: map image first build (ms) and the paused sim tick (windows must not advance it).
+        mapMs: () => this.menus.mapView.buildMs,
+        tick: () => this.sim?.world.tick ?? -1,
         repairVillage: (id?: string) => this.repairVillageNow(id),
         // Test helpers (dev only): enemies alive, move the golem (between ticks).
         enemies: () => [...(this.sim?.world.entities.values() ?? [])].filter((e) => e.kind === 'enemy' && e.deadTicks === 0).map((e) => ({ id: e.id, def: e.defId, x: Math.round(e.pos.x), z: Math.round(e.pos.z), hp: e.hp })),
@@ -398,6 +416,7 @@ export class Game {
       world.npcBlockers = npcBlockers();
       world.interactables = PLACED;
       p.quests = cloneQuestLog(this.questLog);
+      p.codex = cloneCodex(this.codex);
       this.questDirty = true;
       this.repairAt = VILLAGE_PARAM === 'repaired' && this.startLook() === 'ruined' ? TICK_RATE * 5 : -1;
       world.spawnCamps();
@@ -497,7 +516,7 @@ export class Game {
   private saveNow(): void {
     const p = this.playerId !== null ? this.sim?.world.get(this.playerId) : undefined;
     if (!p || this.stress || p.deadTicks > 0 || this.respawnTimer > 0) return;
-    this.save = makeSave({ level: p.level, xp: p.xp ?? 0, loadout: this.loadout, inventory: this.inventory, materials: p.materials ?? this.materials, x: p.pos.x, z: p.pos.z }, this.villageLooks, new Date(), this.syncQuestLog(p));
+    this.save = this.makeSaveOf(p);
     writeSave(this.save);
   }
 
@@ -519,6 +538,29 @@ export class Game {
     this.hud.setMarker(null);
   }
 
+  /** The save for the golem as it stands (quest log + codex copied from the run golem, settings). */
+  private makeSaveOf(p: Entity): SaveData {
+    return makeSave({ level: p.level, xp: p.xp ?? 0, loadout: this.loadout, inventory: this.inventory, materials: p.materials ?? this.materials, x: p.pos.x, z: p.pos.z }, this.villageLooks, new Date(), this.syncQuestLog(p), {
+      settings: { showFps: this.settings.showStats },
+      codex: this.syncCodex(p),
+    });
+  }
+
+  /** Copy the run golem's codex into the kept one; first kills get their date here (the sim has no clock). */
+  private syncCodex(p: { codex?: Codex }): Codex {
+    if (p.codex && !this.stress) {
+      const now = new Date().toISOString();
+      for (const e of Object.values(p.codex.enemies)) if (e.discovered && !e.first) e.first = now;
+      this.codex = cloneCodex(p.codex);
+    }
+    return this.codex;
+  }
+
+  /** The golem of the current run (null in the main menu / stress test). */
+  private runGolem(): Entity | undefined {
+    return this.playerId !== null && this.mode !== 'menu' && !this.stress ? this.sim?.world.get(this.playerId) : undefined;
+  }
+
   /** Copy the run golem's quest log into the kept one (save). */
   private syncQuestLog(p: { quests?: QuestLog }): QuestLog {
     if (p.quests && !this.stress) this.questLog = cloneQuestLog(p.quests);
@@ -531,7 +573,7 @@ export class Game {
     if (!p || this.stress || p.deadTicks > 0) return;
     const v = villageAt(this.inVillage, p.pos.x, p.pos.z, VILLAGES);
     if (v && v !== this.inVillage) {
-      this.save = makeSave({ level: p.level, xp: p.xp ?? 0, loadout: this.loadout, inventory: this.inventory, materials: p.materials ?? this.materials, x: p.pos.x, z: p.pos.z }, this.villageLooks, new Date(), this.syncQuestLog(p));
+      this.save = this.makeSaveOf(p);
       writeSave(this.save);
       this.hud.showBanner(v.name, 'Köy · güvenli bölge · oyun kaydedildi');
     }
@@ -656,25 +698,6 @@ export class Game {
       if (d < best) (best = d), (bm = k.material);
     }
     this.lootLog!.add(`  yerde ${w.pickups.length} yığın; en yakını ${MATERIALS_BY_ID.get(bm)?.name ?? bm} ${best.toFixed(1)} u ${best > LOOT.pickup.collectRadius ? '(menzil dışı: üstüne yürü)' : ''}`);
-  }
-
-  /** Minimap tap (5h): the run pauses (like the craft station) and the full map opens. */
-  private openMap(): void {
-    if (this.mode !== 'playing' || this.playerId === null) return;
-    const p = this.sim?.world.get(this.playerId);
-    if (!p) return;
-    this.mode = 'paused';
-    this.loop.stop();
-    this.input.enabled = false;
-    this.dispatchStop();
-    this.hud.visible = false;
-    this.minimap.showFull({ x: p.pos.x, z: p.pos.z, facing: p.facing, target: this.mapTarget });
-    this.renderOnce();
-  }
-
-  private closeMap(): void {
-    this.minimap.hideFull();
-    this.resume();
   }
 
   /** Village craft station: the run pauses (sim stops: the golem is safe) and the craft screen opens. */
@@ -881,6 +904,8 @@ export class Game {
   }
 
   private onScreen(s: Screen): void {
+    // Pause menu windows cover the top-left HUD: hide it there instead of letting it show through (Aşama 10).
+    this.hud?.root.classList.toggle('under-window', s !== 'none' && s !== 'pause' && s !== 'dialog');
     const sr = this.renderer?.showroom;
     if (!sr) return;
     // Character preview stands to the right of the side panels.
@@ -1061,8 +1086,6 @@ export class Game {
         this.repairVillageNow();
       }
     }
-    // Minimap also in stress/bench runs (5h: its cost is measured there).
-    this.minimap.update(dt, { x: p.pos.x, z: p.pos.z, facing: p.facing, target: this.mapTarget });
     const b = this.input.buttons;
     const d = p.dodge;
     b.set('dodge', { locked: false, cooldown: d.cooldownTicks / d.cooldownTotal, seconds: d.cooldownTicks / TICK_RATE });

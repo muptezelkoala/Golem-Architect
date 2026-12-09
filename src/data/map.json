@@ -1,0 +1,31 @@
+{
+  "_doc": "Harita (Aşama 10, pause menüsü → Harita). Saf 2D canvas: 3D sahneye draw call eklemez. Konumlar mevcut JSON'lardan okunur (köyler/NPC/Atölye: villages.json, kamplar: camps.json, yol/dere/gölet/yükseklik: world.json terrain, ağaç/kaya: pişmiş public/world/meadow.json). Arazi görüntüsü ilk açılışta bir kez offscreen canvas'a üretilir (pxPerUnit çözünürlük; yükseklik gölgelemesi = hillshade, ışık yönü light, güç shade), sonra cache; kaydırma/yakınlaştırmada yeniden üretilmez. Harita izometrik kamerayla aynı 45° döner (ekranın üstü = dünyada (-1,-1)). zoom: en küçük/en büyük ölçek (ekran px / dünya u; açılışta harita sığdırılır). tapPx: dokunma toleransı (px). colors: arazi renkleri (lowGrass/highGrass yükseklikle karışır). forest: ağaç örneklerinin haritadaki gölge dairesi yarıçapı (u). icons: shape (arrow | house | dot | camp | ring | anvil), color, size (px). enemy: kırmızı nokta. markers: ek sabit işaretler [{x, z, icon, label}].",
+  "pxPerUnit": 2,
+  "light": [-1, -1.4],
+  "shade": 0.9,
+  "zoom": { "min": 1.2, "max": 12 },
+  "tapPx": 26,
+  "forest": { "radius": 2.2, "rockRadius": 1.1 },
+  "colors": {
+    "lowGrass": "#b5cc98",
+    "highGrass": "#94ad78",
+    "forest": "#5f8a57",
+    "rock": "#a7a294",
+    "road": "#e3d3a6",
+    "wet": "#a9b483",
+    "water": "#8fc1df",
+    "village": "#d9c9a0",
+    "outside": "#7f9670",
+    "label": "#3a2e20"
+  },
+  "icons": {
+    "golem": { "shape": "arrow", "color": "#ffffff", "size": 11 },
+    "village": { "shape": "house", "color": "#f0c46e", "size": 12 },
+    "npc": { "shape": "dot", "color": "#ffe27a", "size": 6 },
+    "camp": { "shape": "camp", "color": "#c9705f", "size": 11 },
+    "station": { "shape": "anvil", "color": "#8f8a9e", "size": 8 },
+    "target": { "shape": "ring", "color": "#ffcf3a", "size": 18 }
+  },
+  "enemy": { "color": "#e0302a", "radius": 4.5 },
+  "markers": []
+}

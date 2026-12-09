@@ -16,6 +16,7 @@ import { StaticGrid } from './collision';
 import { craft } from './craft';
 import { nearestInteractable, type Blocker, type PlacedInteractable, type SafeZone } from './interact';
 import { applyDialogAction, questSystem } from './quests';
+import { codexSystem } from './codex';
 import type { StaticColliders } from '../world/colliders';
 
 export interface WorldSnapshot {
@@ -338,6 +339,7 @@ export class World {
     this.groundSystem();
     pickupSystem(this);
     questSystem(this);
+    codexSystem(this);
     this.cleanup();
     this.tick++;
   }

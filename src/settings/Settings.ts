@@ -15,7 +15,7 @@ export interface Settings {
 }
 
 const KEY = 'golem.settings.v1';
-const DEFAULTS: Settings = { quality: 'medium', showStats: true, fps30: false, dynRes: true, joystickSide: 'left', joystickSize: 'medium' };
+const DEFAULTS: Settings = { quality: 'medium', showStats: false, fps30: false, dynRes: true, joystickSide: 'left', joystickSize: 'medium' };
 
 export function loadSettings(): Settings {
   try {

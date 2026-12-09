@@ -1,18 +1,19 @@
 // Basic save (step 3d): golem position, level, XP and equipped limbs; v2 (step 6): + limb inventory;
 // v3 (step 6, crafting): + materials; v4 (5d): per-village look (world.villages, default ruined);
-// v5 (5e): quest log + dialog flags (progress).
+// v5 (5e): quest log + dialog flags (progress); v6 (Aşama 10): player settings kept with the game (FPS HUD) + codex.
 // Plain versioned JSON (no class instances, no references) so it can move to a
 // cloud store later: the storage is an interface, localStorage is one backend.
 import { DEFAULT_LOADOUT, LIMBS_BY_ID, MAX_LEVEL, QUESTS_BY_ID, SLOTS, VILLAGES, type Loadout } from '../sim/data';
 import { cloneQuestLog, newQuestLog, type QuestLog } from '../sim/quests';
 import { sanitizeInventory, sanitizeMaterials, type Materials } from '../sim/inventory';
 import { VILLAGE_STATES, type VillageState } from '../world/layout';
+import { cloneCodex, newCodex, sanitizeCodex, type Codex } from '../sim/codex';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 export const SAVE_KEY = 'golem.save';
 
-export interface SaveV5 {
-  version: 5;
+export interface SaveV6 {
+  version: 6;
   /** ISO time of the save (shown later in a load screen / used to pick the newer of local and cloud). */
   savedAt: string;
   golem: {
@@ -36,8 +37,19 @@ export interface SaveV5 {
   };
   /** Quest log (quest id -> state + objective counters) and dialog flags (v5, 5e; older saves: empty). */
   progress: QuestLog;
+  /** Settings that travel with the save (v6; older saves: defaults). */
+  settings: SaveSettings;
+  /** Observed enemies / drops (v6, sim/codex.ts; older saves: empty). */
+  codex: Codex;
 }
-export type SaveData = SaveV5;
+export type SaveData = SaveV6;
+
+export interface SaveSettings {
+  /** FPS / performance HUD under the quest lines (default off). */
+  showFps: boolean;
+}
+export const DEFAULT_SAVE_SETTINGS: SaveSettings = { showFps: false };
+export const sanitizeSaveSettings = (v: unknown): SaveSettings => ({ showFps: (v as { showFps?: unknown } | null)?.showFps === true });
 
 /** Validate a stored quest log: unknown quests and malformed entries dropped, counters made non-negative integers. */
 export function sanitizeQuestLog(v: unknown): QuestLog {
@@ -93,13 +105,15 @@ export const localStore: SaveStorage = {
   },
 };
 
-export function makeSave(g: { level: number; xp: number; loadout: Loadout; inventory?: readonly string[]; materials?: Readonly<Materials>; x: number; z: number }, villages?: Readonly<Record<string, VillageState>>, now = new Date(), progress: QuestLog = newQuestLog()): SaveData {
+export function makeSave(g: { level: number; xp: number; loadout: Loadout; inventory?: readonly string[]; materials?: Readonly<Materials>; x: number; z: number }, villages?: Readonly<Record<string, VillageState>>, now = new Date(), progress: QuestLog = newQuestLog(), extra: { settings?: SaveSettings; codex?: Codex } = {}): SaveData {
   return {
     version: SAVE_VERSION,
     savedAt: now.toISOString(),
     golem: { level: g.level, xp: g.xp, loadout: { ...g.loadout }, inventory: [...(g.inventory ?? [])], materials: { ...(g.materials ?? {}) }, pos: { x: round(g.x), z: round(g.z) } },
     world: { villages: villageStates(villages) },
     progress: cloneQuestLog(progress),
+    settings: { ...DEFAULT_SAVE_SETTINGS, ...(extra.settings ?? {}) },
+    codex: cloneCodex(extra.codex ?? newCodex()),
   };
 }
 
@@ -138,7 +152,7 @@ export function parseSave(raw: string | null): SaveData | null {
   // v1-v3: the old single `village` look came from a test switch only -> every village at its default.
   const villages = villageStates(s.version >= 4 ? w.villages : undefined);
   return {
-    version: 5,
+    version: 6,
     savedAt: typeof s.savedAt === 'string' ? s.savedAt : '',
     golem: {
       level: Math.max(1, Math.min(MAX_LEVEL, Math.floor(num(g.level, 1)))),
@@ -151,6 +165,9 @@ export function parseSave(raw: string | null): SaveData | null {
     world: { villages },
     // v1-v4: no quests yet -> empty log.
     progress: sanitizeQuestLog(s.version >= 5 ? (s as { progress?: unknown }).progress : undefined),
+    // v1-v5: no settings / codex yet -> defaults (FPS HUD off), empty codex.
+    settings: s.version >= 6 ? sanitizeSaveSettings((s as { settings?: unknown }).settings) : { ...DEFAULT_SAVE_SETTINGS },
+    codex: s.version >= 6 ? sanitizeCodex((s as { codex?: unknown }).codex) : newCodex(),
   };
 }
 

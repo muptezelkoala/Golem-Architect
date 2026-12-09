@@ -1,13 +1,16 @@
-import { LIMBS_BY_ID, LOOT, MATERIALS, MATERIALS_BY_ID, RECIPES, SLOTS, type SlotId } from '../sim/data';
+import { LIMBS_BY_ID, LOOT, MATERIALS, MATERIALS_BY_ID, RECIPES, SLOTS, VILLAGES_BY_ID, type SlotId } from '../sim/data';
+import { PLACED } from '../sim/interact';
 import { canCraft, craft } from '../sim/craft';
 import type { Materials } from '../sim/inventory';
 import { limbCard, SLOT_SHORT } from './limbCard';
 
 /** Carried materials as chips (color, name, amount / stack). Golem screen and craft screen. */
-export function materialChips(mats: Readonly<Materials>): string {
-  return MATERIALS.map(
-    (m) => `<span class="mat-chip${(mats[m.id] ?? 0) === 0 ? ' none' : ''}"><i style="background:${m.color}"></i>${m.name} <b>${mats[m.id] ?? 0}</b><small>/${m.stack}</small></span>`,
-  ).join('');
+export function materialChips(mats: Readonly<Materials>, sources?: (id: string) => string[]): string {
+  return MATERIALS.map((m) => {
+    const src = sources?.(m.id) ?? [];
+    const from = src.length ? `<em class="mat-src">Kaynak: ${src.join(', ')}</em>` : '';
+    return `<span class="mat-chip${(mats[m.id] ?? 0) === 0 ? ' none' : ''}${sources ? ' with-src' : ''}"><i style="background:${m.color}"></i>${m.name} <b>${mats[m.id] ?? 0}</b><small>/${m.stack}</small>${from}</span>`;
+  }).join('');
 }
 
 /**
@@ -17,6 +20,12 @@ export function materialChips(mats: Readonly<Materials>): string {
  * inventory, and a callback: it runs at the village craft station (5d) and, with
  * `?devcraft=1`, as a golem-screen tab. Crafting itself is sim/craft.ts (deterministic).
  */
+/** Recipe book: the craft stations that can make a recipe (villages.json openCraft interactables). */
+export function whereMade(village: string | null): string {
+  const st = PLACED.filter((it) => it.action === 'openCraft' && (!village || it.village === village));
+  return st.length ? st.map((it) => `${it.label} (${VILLAGES_BY_ID.get(it.village)?.name ?? it.village})`).join(', ') : 'henüz yok';
+}
+
 export class CraftPanel {
   private filter: SlotId | 'all' = 'all';
   private note = '';
@@ -26,8 +35,11 @@ export class CraftPanel {
     private readonly mats: Materials,
     private readonly inv: string[],
     private readonly onCrafted: (limbId: string) => void,
-    /** 'station': the village workshop in a run (5d); 'menu': the dev golem-screen tab (`?devcraft=1`). */
-    readonly where: 'station' | 'menu' = 'menu',
+    /**
+     * 'station': the village workshop in a run (5d); 'menu': the dev golem-screen tab (`?devcraft=1`);
+     * 'book' (Aşama 10): the pause menu's read-only recipe book: same cards, no "Üret", plus where it is made.
+     */
+    readonly where: 'station' | 'menu' | 'book' = 'menu',
   ) {}
 
   /** Panel opened again (5f): the last "crafted" note belongs to the previous visit. */
@@ -48,7 +60,11 @@ export class CraftPanel {
       return l && (this.filter === 'all' || l.slot === this.filter);
     });
     this.el.innerHTML = `
-      <p class="sub small">Yaratıkların köylerden yağmaladığı materyallerle uzuv üret. Üretilen uzuv envantere girer; ana menüdeki Golem ekranından takılır.${this.where === 'menu' ? ' (Geliştirme: ?devcraft=1)' : ''}</p>
+      <p class="sub small">${
+        this.where === 'book'
+          ? 'Tarif defteri: ne gerektiğini ve nerede üretildiğini gösterir. Üretim köy Atölyesi\'nde, istasyonun yanında yapılır.'
+          : `Yaratıkların köylerden yağmaladığı materyallerle uzuv üret. Üretilen uzuv envantere girer; ana menüdeki Golem ekranından takılır.${this.where === 'menu' ? ' (Geliştirme: ?devcraft=1)' : ''}`
+      }</p>
       <div class="mat-list">${materialChips(this.mats)}</div>
       <div class="inv-filter craft-filter">${(['all', ...SLOTS] as const)
         .map((f) => `<button data-f="${f}" class="${this.filter === f ? 'on' : ''}">${f === 'all' ? 'Tümü' : SLOT_SHORT[f]}</button>`)
@@ -70,7 +86,11 @@ export class CraftPanel {
           return `<div class="recipe${check === 'ok' ? ' can' : ''}">
             ${limbCard(l, l.slot, 'tabindex="-1"', 'static')}
             <div class="cost">${cost}</div>
-            <button class="big craft-btn" data-craft="${r.limb}" ${check === 'ok' ? '' : 'disabled'}>${why || 'Üret'}</button>
+            ${
+              this.where === 'book'
+                ? `<p class="where">Nerede: ${whereMade(r.village)}${check === 'ok' ? ' · <b class="ok">malzeme yeterli</b>' : ''}</p>`
+                : `<button class="big craft-btn" data-craft="${r.limb}" ${check === 'ok' ? '' : 'disabled'}>${why || 'Üret'}</button>`
+            }
           </div>`;
         })
         .join('')}</div>`;
@@ -81,6 +101,7 @@ export class CraftPanel {
         this.render();
       }),
     );
+    if (this.where === 'book') return; // read-only: no craft path at all
     this.el.querySelectorAll<HTMLButtonElement>('[data-craft]').forEach((b) =>
       b.addEventListener('click', () => {
         const id = b.dataset.craft!;

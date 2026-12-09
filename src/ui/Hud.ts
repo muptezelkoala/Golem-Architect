@@ -29,6 +29,7 @@ export class Hud {
     parent.insertAdjacentHTML(
       'beforeend',
       `<div id="hud" class="hidden">
+         <div id="hud-tl">
          <div id="hp">
            <div class="hp-icon">${ICONS.heart}</div>
            <div class="hp-bar"><div class="hp-trail"></div><div class="hp-fill"></div><div class="hp-shine"></div><span class="hp-text"></span></div>
@@ -36,6 +37,7 @@ export class Hud {
          <div id="xp"><span class="lvl"><small>Sv</small><b>1</b></span><div class="xp-bar"><div class="xp-fill"></div><span class="xp-text"></span></div></div>
          <div id="quest" hidden></div>
          <div id="stats"></div>
+         </div>
          <div id="toast"></div>
          <div id="npc-mark" hidden></div>
          <div id="banner"></div>

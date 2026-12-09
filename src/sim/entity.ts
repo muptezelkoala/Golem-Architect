@@ -1,4 +1,5 @@
 import type { QuestLog } from './quests';
+import type { Codex } from './codex';
 import type { Vec2 } from './math';
 import type { Loadout } from './data';
 
@@ -124,6 +125,8 @@ export interface Entity {
   guardMult?: number;
   /** Quest log + dialog flags (players only, 5e; see sim/quests.ts). */
   quests?: QuestLog;
+  /** Observed enemies / drops (players only, Aşama 10; see sim/codex.ts). */
+  codex?: Codex;
   /** Carried materials: id -> amount (players only; at most MaterialDef.stack each). */
   materials?: Record<string, number>;
   /** Camp membership of an enemy (undefined = free enemy: always hunts the nearest golem). */

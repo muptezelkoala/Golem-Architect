@@ -1,10 +1,10 @@
 // 5h: quest 2 material diagnosis. Regression for the root cause (the game never
 // said where Taş / Demir Hurdası drop: every deliver material must have a camp
 // source and a hint line), drops are not tied to the XP share range, hint
-// generation from loot.json + camps.json, minimap marker data, the quest 1 -> 2
+// generation from loot.json + camps.json, map marker data, the quest 1 -> 2
 // transition on a clean and on a v4-migrated save, the human bot only uses what
 // the game shows.
-import { CAMPS, DEFAULT_LOADOUT, DIALOGS_BY_ID, ENEMIES, LOOT, MATERIALS, MINIMAP, NPCS, QUESTS, VILLAGES, WORLD } from '../src/sim/data';
+import { CAMPS, DEFAULT_LOADOUT, DIALOGS_BY_ID, ENEMIES, LOOT, MAP, MATERIALS, NPCS, QUESTS, VILLAGES, WORLD } from '../src/sim/data';
 import { materialSources, missingFor, missingLines, questTargetCamp, sourceLine, targetCampFor } from '../src/sim/hints';
 import { checkMapData, mapMarkers, toScreen } from '../src/game/mapMarkers';
 import { resolveNode, visibleChoices } from '../src/sim/dialog';
@@ -48,7 +48,7 @@ for (const q of QUESTS) {
   ok(missingLines('return_goods', { wood: 10, stone: 8, iron: 5 }).length === 0, 'hepsi tamam: liste boş');
   ok(targetCampFor(missingFor('return_goods', {})) === 'east' && targetCampFor(missingFor('return_goods', { stone: 8, iron: 5 })) === 'west', 'hedef kamp: başta Doğu, yalnız tahta kalınca Batı');
   const log = { q: { return_goods: { s: 'active' as const, p: [0] } }, flags: [] };
-  ok(questTargetCamp(log, {}) === 'east' && questTargetCamp(newQuestLog(), {}) === null, 'minimap hedefi yalnız etkin teslim görevinde');
+  ok(questTargetCamp(log, {}) === 'east' && questTargetCamp(newQuestLog(), {}) === null, 'harita hedefi yalnız etkin teslim görevinde');
   const hud = questSummary(log, { wood: 7, iron: 2 }, () => 'X')!;
   ok(hud.endsWith('Tahta 7/10, Taş 0/8, Demir Hurdası 2/5'), `HUD satırı: "${hud}"`);
 }
@@ -85,7 +85,7 @@ for (const q of QUESTS) {
   ok(!w.events.some((v) => v.type === 'lootRoll'), 'debugLoot kapalıyken lootRoll olayı yok');
 }
 
-// 4. Minimap marker data.
+// 4. Map marker data (Aşama 10: full map only, the minimap is gone).
 {
   const mk = mapMarkers();
   const errs = checkMapData(mk);
@@ -95,7 +95,7 @@ for (const q of QUESTS) {
   ok(east.x === 23 && east.z === 21 && east.detail === `${ENEMIES.warrior.name} ×1, ${ENEMIES.minion.name} ×3`, `Doğu Kampı: ${east.detail}`);
   ok(checkMapData([...mk, { kind: 'dragon', id: 'x', x: 999, z: 0, label: '' }]).length === 2, 'bilinmeyen ikon + dünya dışı işaret yakalanır');
   const [sx, sy] = toScreen(1, 1);
-  ok(Math.abs(sx) < 1e-9 && sy > 0 && MINIMAP.radius === 40, 'harita kamera gibi döner (dünya +1,+1 = ekranda aşağı), yarıçap 40 u');
+  ok(Math.abs(sx) < 1e-9 && sy > 0 && MAP.zoom.max > MAP.zoom.min, 'harita kamera gibi döner (dünya +1,+1 = ekranda aşağı)');
   ok(MATERIALS.every((m) => !m.pickupScale || m.pickupScale.length === 3) && new Set(MATERIALS.map((m) => m.color)).size === MATERIALS.length && new Set(MATERIALS.map((m) => String(m.pickupScale))).size === MATERIALS.length, 'her materyalin rengi ve yer şekli farklı');
 }
 
@@ -103,7 +103,7 @@ for (const q of QUESTS) {
 const V = VILLAGES[0], npc = NPCS[0];
 function questFlow(label: string, raw: string | null) {
   const save = raw ? parseSave(raw) : null;
-  ok(!raw || (save !== null && save.version === 5), `${label}: kayıt okundu (v${raw ? JSON.parse(raw).version : '-'} -> 5)`);
+  ok(!raw || (save !== null && save.version === 6), `${label}: kayıt okundu (v${raw ? JSON.parse(raw).version : '-'} -> 6)`);
   const w = new World(5);
   w.campSleep = false;
   w.safeZones = safeZonesOf(VILLAGES);

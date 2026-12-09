@@ -11,7 +11,8 @@ export type SimEvent =
   | { type: 'windup'; id: EntityId; ticks: number; x: number; z: number; facing: number; telegraph?: TelegraphShape }
   | { type: 'strike'; id: EntityId }
   | { type: 'damage'; target: EntityId; source: EntityId; amount: number; crit: boolean; x: number; z: number }
-  | { type: 'death'; id: EntityId; x: number; z: number }
+  /** by (Aşama 10): the entity whose hit killed it (codex credits golem kills). */
+  | { type: 'death'; id: EntityId; x: number; z: number; by?: EntityId }
   | { type: 'dodge'; id: EntityId }
   /** A skill went off. beam: (tx, tz) is the target; guard: `heal` is the health restored. */
   | { type: 'skill'; id: EntityId; skill: string; kind: string; x: number; z: number; radius: number; tx?: number; tz?: number; heal?: number }
@@ -31,7 +32,8 @@ export type SimEvent =
   | { type: 'villageState'; village: string; state: 'clean' | 'ruined' }
   /** Attack / skill refused: golem `id` is inside a village safe zone without combat (5e). */
   | { type: 'combatBlocked'; id: EntityId }
-  | { type: 'pickup'; id: EntityId; pickupId: number; material: string; count: number; x: number; z: number; auto: boolean }
+  /** src (Aşama 10): enemy type the stack dropped from (codex). */
+  | { type: 'pickup'; id: EntityId; pickupId: number; material: string; count: number; x: number; z: number; auto: boolean; src?: string }
   /** A ground stack vanished: ground full and no golem had room. */
   | { type: 'pickupLost'; pickupId: number }
   /** `world.debugLoot` only (5h, ?debugloot=1): one loot table row rolled for a dead enemy (row -1: the type has no table). */

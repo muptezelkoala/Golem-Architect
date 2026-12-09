@@ -201,7 +201,7 @@ function testQuest(q: Omit<QuestDef, 'name' | 'desc'>): QuestDef {
   const g = { level: 4, xp: 3, loadout: DEFAULT_LOADOUT, inventory: [], materials: { wood: 2 }, x: 1, z: 2 };
   const s = makeSave(g, { start: 'clean' }, new Date(), log);
   const back = parseSave(JSON.stringify(s))!;
-  ok(SAVE_VERSION === 5 && back.version === 5 && back.progress.q.clear_raiders.p[0] === 5 && back.progress.q.return_goods.s === 'done' && back.progress.flags[0] === 'elder_met' && back.world.villages.start === 'clean', 'v5: quests, flags, village kept');
+  ok(SAVE_VERSION === 6 && back.version === 6 && back.progress.q.clear_raiders.p[0] === 5 && back.progress.q.return_goods.s === 'done' && back.progress.flags[0] === 'elder_met' && back.world.villages.start === 'clean', 'v6: quests, flags, village kept');
   log.q.clear_raiders.p[0] = 6;
   ok(back.progress.q.clear_raiders.p[0] === 5, 'save holds a copy');
   const junk = parseSave(JSON.stringify({ ...s, progress: { q: { nope: { s: 'active', p: [1] }, clear_raiders: { s: 'weird', p: [] }, return_goods: { s: 'active', p: [-3, 'x'] } }, flags: ['ok', 7, ''] } }))!;
@@ -211,7 +211,7 @@ function testQuest(q: Omit<QuestDef, 'name' | 'desc'>): QuestDef {
     delete old.progress;
     if (v < 4) old.world = { village: 'clean' };
     const m = parseSave(JSON.stringify(old))!;
-    ok(m.version === 5 && Object.keys(m.progress.q).length === 0 && m.progress.flags.length === 0 && m.golem.level === 4, `v${v} save -> v5, empty quest log`);
+    ok(m.version === 6 && Object.keys(m.progress.q).length === 0 && m.progress.flags.length === 0 && m.golem.level === 4, `v${v} save -> v6, empty quest log`);
   }
   // a whole quest line: questSummary for each state
   ok(QUESTS.length >= 2 && QUESTS.every((q) => questSummary({ q: { [q.id]: { s: 'active', p: q.objectives.map(() => 0) } }, flags: [] }, {}, () => 'X') !== null), 'every quest has a HUD line');

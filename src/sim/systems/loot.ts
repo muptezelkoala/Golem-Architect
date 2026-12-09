@@ -12,6 +12,8 @@ export interface Pickup {
   x: number;
   z: number;
   y: number;
+  /** Enemy type it dropped from (Aşama 10 codex); none for test/bench stacks. */
+  src?: string;
   /** Tick it dropped (oldest first in `world.pickups`). */
   born: number;
   /** A golem stood on it while full of this material (the "full" message is sent once). */
@@ -42,7 +44,7 @@ export function rollDrop(world: World, enemy: Entity): void {
     }
     const count = d.min + Math.floor(rng.next() * (d.max - d.min + 1));
     if (world.debugLoot) world.events.push({ type: 'lootRoll', enemyId: enemy.id, enemy: enemy.defId, row, material: d.material, chance: d.chance, roll, hit: true, count, x: enemy.pos.x, z: enemy.pos.z });
-    spawnPickup(world, d.material, count, enemy.pos.x + (rng.next() - 0.5) * s, enemy.pos.z + (rng.next() - 0.5) * s);
+    spawnPickup(world, d.material, count, enemy.pos.x + (rng.next() - 0.5) * s, enemy.pos.z + (rng.next() - 0.5) * s, enemy.defId);
   }
 }
 
@@ -50,13 +52,13 @@ export function rollDrop(world: World, enemy: Entity): void {
  * Put a stack on the ground. At most LOOT.pickup.maxOnGround at once: over the
  * cap the oldest goes to the nearest golem with room (else it is gone).
  */
-export function spawnPickup(world: World, material: string, count: number, x: number, z: number): Pickup | null {
+export function spawnPickup(world: World, material: string, count: number, x: number, z: number, src?: string): Pickup | null {
   if (!MATERIALS_BY_ID.has(material) || count <= 0) return null;
   while (world.pickups.length >= LOOT.pickup.maxOnGround) evictOldest(world);
   const lim = world.walkHalf - 0.5;
   const px = quantize(Math.max(-lim, Math.min(lim, x)));
   const pz = quantize(Math.max(-lim, Math.min(lim, z)));
-  const p: Pickup = { id: world.allocId(), material, count: Math.floor(count), x: px, z: pz, y: quantize(TERRAIN.heightAt(px, pz)), born: world.tick };
+  const p: Pickup = { id: world.allocId(), material, count: Math.floor(count), x: px, z: pz, y: quantize(TERRAIN.heightAt(px, pz)), born: world.tick, ...(src ? { src } : {}) };
   world.pickups.push(p);
   world.events.push({ type: 'drop', id: p.id, material, count: p.count, x: px, z: pz });
   return p;
@@ -78,7 +80,7 @@ function evictOldest(world: World): void {
     }
   }
   const got = best ? addMaterial((best.materials ??= {}), p.material, p.count) : 0;
-  if (best && got > 0) world.events.push({ type: 'pickup', id: best.id, pickupId: p.id, material: p.material, count: got, x: p.x, z: p.z, auto: true });
+  if (best && got > 0) world.events.push({ type: 'pickup', id: best.id, pickupId: p.id, material: p.material, count: got, x: p.x, z: p.z, auto: true, ...(p.src ? { src: p.src } : {}) });
   else world.events.push({ type: 'pickupLost', pickupId: p.id });
 }
 
@@ -92,7 +94,7 @@ export function pickupSystem(world: World): void {
       const p = world.pickups[i];
       if ((e.pos.x - p.x) ** 2 + (e.pos.z - p.z) ** 2 > r2) continue;
       const got = addMaterial((e.materials ??= {}), p.material, p.count);
-      if (got > 0) world.events.push({ type: 'pickup', id: e.id, pickupId: p.id, material: p.material, count: got, x: p.x, z: p.z, auto: false });
+      if (got > 0) world.events.push({ type: 'pickup', id: e.id, pickupId: p.id, material: p.material, count: got, x: p.x, z: p.z, auto: false, ...(p.src ? { src: p.src } : {}) });
       if (got === p.count) {
         world.pickups.splice(i--, 1);
         continue;

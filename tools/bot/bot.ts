@@ -419,7 +419,7 @@ export class PlayBot {
   private bestCampForDelivery() {
     if (this.prof.campChoice === 'nearest') return this.nearestCamp();
     if (this.prof.campChoice === 'hint') {
-      // Only what the game shows: the quest hint's target camp (dialog list / minimap ring).
+      // Only what the game shows: the quest hint's target camp (dialog list / map ring).
       const id = targetCampFor(missingFor(Q2, this.p.materials ?? {}));
       const c = id ? this.world.camps.find((k) => k.id === id) : undefined;
       if (c) return c;
