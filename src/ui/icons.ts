@@ -41,6 +41,22 @@ export const ICONS = {
     `<path d="M24 6 c6 8 12 12 12 21 a12 12 0 0 1 -24 0 c0 -6 4 -9 6 -13 c1 4 3 6 5 6 c0 -5 -1 -9 1 -14 z" fill="currentColor" fill-opacity=".25"/>
      <circle cx="24" cy="30" r="4"/>`,
   ),
+  /** Stone dust cloud (Taş Tozu). */
+  dust: svg(
+    `<path d="M10 30 a7 7 0 0 1 6 -11 a9 9 0 0 1 17 -1 a7 7 0 0 1 5 12 z" fill="currentColor" fill-opacity=".25"/>
+     <circle cx="14" cy="37" r="1.5" fill="currentColor"/><circle cx="24" cy="39" r="1.5" fill="currentColor"/><circle cx="34" cy="37" r="1.5" fill="currentColor"/>`,
+  ),
+  /** Head strike: stone head + cone (Kafa Darbesi). */
+  head: svg(
+    `<rect x="8" y="16" width="14" height="16" rx="4" fill="currentColor" fill-opacity=".25"/>
+     <path d="M26 24 L40 14 M26 24 L42 24 M26 24 L40 34" opacity=".75"/>`,
+  ),
+  /** Earthquake: cracked ground (Deprem). */
+  quake: svg(
+    `<path d="M6 30 h36" opacity=".55"/>
+     <path d="M24 30 l-3 5 3 3 -2 5 M24 30 l5 4 -2 4 4 4 M24 30 l-8 3 -3 5" />
+     <path d="M12 22 l4 -4 4 4 4 -4 4 4 4 -4 4 4" opacity=".7"/>`,
+  ),
   lock: svg(`<rect x="13" y="22" width="22" height="16" rx="3"/><path d="M17 22 v-5 a7 7 0 0 1 14 0 v5"/>`),
   pause: svg(`<path d="M17 12 v24 M31 12 v24" stroke-width="5"/>`),
   heart: svg(`<path d="M24 40 C10 30 6 22 10 15 a8 8 0 0 1 14 0 a8 8 0 0 1 14 0 c4 7 0 15 -14 25 z" fill="currentColor"/>`),

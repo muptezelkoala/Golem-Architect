@@ -37,7 +37,8 @@ export const STRESS = {
   /** `?pickups=20`: keep this many limbs on the ground near the golem (pickup render cost). */
   pickups: Math.max(0, Number(new URLSearchParams(location.search).get('pickups')) || 0),
   /** `?skills=1`: the golem starts at the level that unlocks every skill and the bot uses all four whenever ready. */
-  skills: new URLSearchParams(location.search).get('skills') === '1',
+  skills: new URLSearchParams(location.search).get('skills') === '1' || new URLSearchParams(location.search).get('autoskill') === '1',
+  /** `?autoskill=1` (Aşama 13): same as skills=1 (all four skills cast whenever ready), named for the skill-effect bench. */
   /** `?camps=N` (Aşama 11): N synthetic camps (~10 enemies each) around the start; the free pack is then off (camp streaming only). */
   camps: Math.max(0, Math.floor(Number(new URLSearchParams(location.search).get('camps')) || 0)),
   /** `?invillage=1` (5d): the golem circles inside the starting village with the safe zones on; the pack waits outside. */

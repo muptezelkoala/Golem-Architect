@@ -1,5 +1,6 @@
-import { DT, TICK_RATE } from '../constants';
-import { SKILLS_BY_ID, type SkillDef } from '../data';
+import { DT } from '../constants';
+import { SKILLS_BY_ID, skillRank, type SkillDef, type SkillRank } from '../data';
+import { isAirborne, isBlind, isDisabled, isDown, launch, secTicks, setAirborne, zoneDamageTaken } from './status';
 import type { Entity } from '../entity';
 import { angleDelta, quantize } from '../math';
 import { combatBlockedAt, zoneAt } from '../interact';
@@ -48,73 +49,98 @@ export function skillUnlocked(e: Entity, slot: number): boolean {
   return !!def && e.level >= def.unlockLevel;
 }
 
-/** Raw damage of a skill hit before crit / variance / armor: attack damage × damageMult. */
-export const skillDamage = (e: Entity, def: SkillDef): number => e.attack.damage * def.damageMult;
+/** The golem's rank multipliers for a skill (R13: `skillRanks`, missing = rank 1). */
+export const rankOf = (e: Entity, def: SkillDef): SkillRank => skillRank(def, e.skillRanks?.[def.id] ?? 1);
 
-const ticks = (sec = 0) => Math.max(1, Math.round(sec * TICK_RATE));
+/** Raw damage of a skill hit before crit / variance / armor: attack damage × damageMult × rank. */
+export const skillDamage = (e: Entity, def: SkillDef): number => e.attack.damage * def.damageMult * rankOf(e, def).damage;
+
+const ticks = (sec = 0) => secTicks(sec); // (status.ts imports this module: no top-level use of its exports)
 
 /**
  * Use skill `slot` (skills.json, button order). Refused while locked, cooling
- * down or dashing; a beam with nothing in range is not spent. Crits and damage
- * variance come from world.rng (seeded), like normal hits.
+ * down, dashing or inside a safe zone. Crits / variance / status chances come
+ * from world.rng (seeded), like normal hits.
  */
 export function applySkillCommand(world: World, e: Entity, slot: number): void {
   const s = e.skills[slot];
   const def = s ? SKILLS_BY_ID.get(s.id) : undefined;
   if (!s || !def || s.cooldownTicks > 0 || e.dodge.activeTicks > 0 || e.level < def.unlockLevel) return;
   if (refuseInZone(world, e)) return;
+  const rk = rankOf(e, def);
+  s.cooldownTicks = s.cooldownTotal;
   switch (def.kind) {
-    case 'slam':
-    case 'slowField': {
-      // Around the golem: damage (+ knockback / slow) to every enemy in the radius.
-      const r = def.radius ?? 3;
-      s.cooldownTicks = s.cooldownTotal;
+    case 'groundSlam': {
+      // Around the golem: damage, everyone hit goes up; one already lying down takes a sure crit.
+      const r = (def.radius ?? 3) * rk.area;
       world.events.push({ type: 'skill', id: e.id, skill: s.id, kind: def.kind, x: e.pos.x, z: e.pos.z, radius: r });
       for (const o of world.entities.values()) {
-        if (o.team === e.team || !world.isAlive(o)) continue;
+        if (o.team === e.team || !world.isAlive(o) || o.kind === 'projectile') continue;
         if (Math.hypot(o.pos.x - e.pos.x, o.pos.z - e.pos.z) - o.radius > r) continue;
-        if (def.kind === 'slowField') {
-          o.slowTicks = ticks(def.duration);
-          o.slowMult = def.slow ?? 0.5;
-        }
-        if (def.damageMult > 0) dealDamage(world, e, o, skillDamage(e, def), def.knockback ?? 0);
+        dealDamage(world, e, o, skillDamage(e, def), 0, isDown(o));
+        if (world.isAlive(o)) setAirborne(world, o, ticks((def.airborne ?? 0.8) * rk.duration));
       }
       break;
     }
-    case 'guard': {
-      s.cooldownTicks = s.cooldownTotal;
-      e.guardTicks = ticks(def.duration);
-      e.guardMult = def.damageTaken ?? 1;
-      const heal = Math.min(e.maxHp - e.hp, Math.round(e.maxHp * (def.healPct ?? 0)));
-      e.hp += heal;
-      world.events.push({ type: 'skill', id: e.id, skill: s.id, kind: def.kind, x: e.pos.x, z: e.pos.z, radius: e.radius * 2.6, heal });
+    case 'dustField':
+    case 'quake': {
+      const r = (def.radius ?? 4) * rk.area;
+      world.events.push({ type: 'skill', id: e.id, skill: s.id, kind: def.kind, x: e.pos.x, z: e.pos.z, radius: r });
+      world.zones.push({
+        owner: e.id,
+        team: e.team,
+        skill: s.id,
+        kind: def.kind,
+        x: e.pos.x,
+        z: e.pos.z,
+        r,
+        follow: def.kind === 'dustField',
+        ticks: ticks((def.duration ?? 1) * rk.duration),
+        next: 0,
+        damage: skillDamage(e, def),
+        damageTaken: def.damageTaken ?? 1,
+        blindTicks: ticks((def.blind ?? 0) * rk.duration),
+        blindChance: def.blindChance ?? 0,
+        downTicks: ticks((def.down ?? 0) * rk.duration),
+        downChance: def.downChance ?? 0,
+      });
       break;
     }
-    case 'beam': {
-      const t = nearestEnemy(world, e, def.range ?? 6);
-      if (!t) return; // nothing in reach: not spent
-      s.cooldownTicks = s.cooldownTotal;
-      e.facing = quantize(Math.atan2(t.pos.x - e.pos.x, t.pos.z - e.pos.z));
-      world.events.push({ type: 'skill', id: e.id, skill: s.id, kind: def.kind, x: e.pos.x, z: e.pos.z, radius: 0.8, tx: t.pos.x, tz: t.pos.z });
-      dealDamage(world, e, t, skillDamage(e, def), def.knockback ?? 0);
+    case 'headbutt': {
+      // Cone ahead (turned to the nearest enemy in reach): airborne ones are thrown forward, the rest pushed a little.
+      const range = (def.range ?? 5) * rk.area;
+      const t = nearestEnemy(world, e, range);
+      if (t) e.facing = quantize(Math.atan2(t.pos.x - e.pos.x, t.pos.z - e.pos.z));
+      const angle = def.angle ?? 70;
+      world.events.push({ type: 'skill', id: e.id, skill: s.id, kind: def.kind, x: e.pos.x, z: e.pos.z, radius: range, facing: e.facing, angle });
+      const fx = Math.sin(e.facing), fz = Math.cos(e.facing);
+      for (const o of world.entities.values()) {
+        if (o.team === e.team || !world.isAlive(o) || o.kind === 'projectile' || !inArc(e, o, range, angle)) continue;
+        const up = isAirborne(o);
+        dealDamage(world, e, o, skillDamage(e, def), up ? 0 : (def.knockback ?? 0));
+        if (up && world.isAlive(o)) launch(world, o, fx, fz, (def.launch ?? 0) * rk.area);
+      }
       break;
     }
   }
 }
 
 /** Roll damage, apply armor, knock back, emit events. */
-export function dealDamage(world: World, src: Entity, target: Entity, raw: number, knockback = 0.35): void {
+export function dealDamage(world: World, src: Entity, target: Entity, raw: number, knockback = 0.35, forceCrit = false): void {
   if (!world.isAlive(target)) return;
   if (target.dodge.activeTicks > 0) return; // i-frames while dashing
   if (target.kind === 'player' && src.kind !== 'player' && world.safeZones.length && zoneAt(world.safeZones, target.pos.x, target.pos.z) >= 0) return; // village safe zone (5d)
-  const crit = src.attack.critChance > 0 && world.rng.next() < src.attack.critChance;
+  const crit = forceCrit || (src.attack.critChance > 0 && world.rng.next() < src.attack.critChance);
   const variance = 0.9 + world.rng.next() * 0.2;
   let amount = Math.max(1, Math.round(raw * variance * (crit ? src.attack.critMult : 1) - target.armor));
-  if ((target.guardTicks ?? 0) > 0) amount = Math.max(1, Math.round(amount * (target.guardMult ?? 1))); // Taş Kabuk
+  if (world.zones.length) {
+    const m = zoneDamageTaken(world, target); // Taş Tozu: the owner's team takes less inside
+    if (m < 1) amount = Math.max(1, Math.round(amount * m));
+  }
   target.hp = Math.max(0, target.hp - amount);
   world.events.push({ type: 'damage', target: target.id, source: src.id, amount, crit, x: target.pos.x, z: target.pos.z });
 
-  if (knockback > 0 && target.kind === 'enemy') {
+  if (knockback > 0 && target.kind === 'enemy' && !isAirborne(target)) {
     const dx = target.pos.x - src.pos.x;
     const dz = target.pos.z - src.pos.z;
     const d = Math.hypot(dx, dz) || 1;
@@ -153,8 +179,6 @@ export function attackSystem(world: World): void {
     const a = e.attack;
     if (a.cooldownTicks > 0) a.cooldownTicks--;
     for (const s of e.skills) if (s.cooldownTicks > 0) s.cooldownTicks--;
-    if (e.slowTicks) e.slowTicks--;
-    if (e.guardTicks) e.guardTicks--;
     if (a.windupTicks <= 0) continue;
     a.windupTicks--;
     if (a.windupTicks > 0) continue;
@@ -164,7 +188,12 @@ export function attackSystem(world: World): void {
       continue;
     }
 
+    if (isDisabled(e)) continue; // knocked up / down mid-swing (the AI also drops the windup)
     world.events.push({ type: 'strike', id: e.id });
+    if (isBlind(e)) {
+      if (a.kind === 'melee') world.events.push({ type: 'miss', id: e.id, x: e.pos.x, z: e.pos.z }); // blind: the swing misses
+      continue; // a blind archer / mage does not fire
+    }
     if (a.kind === 'ranged' && a.projectile) {
       world.spawnProjectile(e, Math.sin(e.facing), Math.cos(e.facing));
       continue;

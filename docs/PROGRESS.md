@@ -24,3 +24,7 @@ Tam geçmiş (ölçümler, teşhisler, cihaz geri bildirimleri): `docs/archive/P
   `camps=12` stres: aktif en çok 25, 60 FPS. Test 465 kontrol.
 - **Aşama 12 (token disiplini):** CLAUDE.md sadeleşti, `docs/STATE.md`, `docs/CODEMAP.md` (`npm run codemap`),
   `npm run check` / `test:related`, logs/, Read engelleri, geçmiş `docs/archive/`. Davranış değişikliği yok.
+- **Aşama 13 (R7, R13 altyapı):** durum sistemi (`status.json`: havada/yerde/kör, fırlatma engelde durur), 4 yeni skill
+  (Yer Vuruşu, Taş Tozu, Kafa Darbesi, Deprem), alanlar `world.zones`, rank şeması + kayıt v7 `skillRanks`, anlık görüntü v11.
+  Efektler: çatlak InstancedMesh + mevcut halka/koni/parçacık havuzları. `?autoskill=1`. Test 491. Bot ideal 2 seed bitiriyor.
+

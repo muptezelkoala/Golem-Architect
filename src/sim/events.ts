@@ -14,8 +14,16 @@ export type SimEvent =
   /** by (Aşama 10): the entity whose hit killed it (codex credits golem kills). */
   | { type: 'death'; id: EntityId; x: number; z: number; by?: EntityId }
   | { type: 'dodge'; id: EntityId }
-  /** A skill went off. beam: (tx, tz) is the target; guard: `heal` is the health restored. */
-  | { type: 'skill'; id: EntityId; skill: string; kind: string; x: number; z: number; radius: number; tx?: number; tz?: number; heal?: number }
+  /** A skill went off. headbutt: facing + cone angle (deg), radius = reach. */
+  | { type: 'skill'; id: EntityId; skill: string; kind: string; x: number; z: number; radius: number; facing?: number; angle?: number }
+  /** A skill zone hit (Taş Tozu / Deprem, once per second). */
+  | { type: 'zoneTick'; skill: string; kind: string; x: number; z: number; radius: number }
+  /** A status started (Aşama 13): air = thrown up, launch = thrown forward, down = knocked down, blind. */
+  | { type: 'status'; id: EntityId; status: 'air' | 'launch' | 'down' | 'blind'; x: number; z: number }
+  /** A blind enemy's melee swing missed (Taş Tozu). */
+  | { type: 'miss'; id: EntityId; x: number; z: number }
+  /** An airborne enemy landed (then lies down for status.json landDown). */
+  | { type: 'land'; id: EntityId; x: number; z: number }
   | { type: 'projectileHit'; id: EntityId; x: number; z: number }
   | { type: 'respawn'; id: EntityId; x: number; z: number }
   | { type: 'playerDied'; id: EntityId }

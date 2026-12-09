@@ -92,6 +92,8 @@ export class Game {
   private readonly inventory: string[] = devLoot(this.save ? [...this.save.golem.inventory] : loadInventory());
   /** Carried materials (craft inputs). Shared with the craft screen; the run's golem carries a copy. */
   private readonly materials: Materials = devMats(this.save ? { ...this.save.golem.materials } : loadMaterials());
+  /** Skill ranks (R13 groundwork, save v7; no UI to raise them yet). */
+  private skillRanks: Record<string, number> = this.save ? { ...this.save.golem.skillRanks } : {};
   /** Golem level and XP, carried into the next run; saved on entering the village. */
   private readonly progress = devProgress(this.save);
   /** Village the golem is in (autosave + notice on entry), null outside. */
@@ -216,6 +218,7 @@ export class Game {
         return p?.quests ? questList(p.quests, p.materials ?? {}) : questList(this.questLog, this.materials);
       },
       golemLevel: () => this.progress.level,
+      skillRanks: () => this.skillRanks,
       // Pause menu windows (Aşama 10): read-only looks at the paused run (no sim writes).
       codexData: () => this.runGolem()?.codex ?? this.codex,
       mapState: () => {
@@ -413,7 +416,7 @@ export class Game {
       world.halfSize = WORLD.halfSize;
       world.walkHalf = WORLD.walkHalf ?? WORLD.halfSize;
       const at = this.startPos(world.walkHalf);
-      const p = world.spawnPlayer(this.loadout, at.x, at.z, 0, this.progress, this.inventory, this.materials);
+      const p = world.spawnPlayer(this.loadout, at.x, at.z, 0, this.progress, this.inventory, this.materials, this.skillRanks);
       this.inVillage = villageAt(null, p.pos.x, p.pos.z, VILLAGES); // starting inside is not an "entry"
       world.safeZones = safeZonesOf(VILLAGES);
       world.npcBlockers = npcBlockers();
@@ -545,7 +548,7 @@ export class Game {
 
   /** The save for the golem as it stands (quest log + codex copied from the run golem, settings). */
   private makeSaveOf(p: Entity): SaveData {
-    return makeSave({ level: p.level, xp: p.xp ?? 0, loadout: this.loadout, inventory: this.inventory, materials: p.materials ?? this.materials, x: p.pos.x, z: p.pos.z }, this.villageLooks, new Date(), this.syncQuestLog(p), {
+    return makeSave({ level: p.level, xp: p.xp ?? 0, loadout: this.loadout, inventory: this.inventory, materials: p.materials ?? this.materials, x: p.pos.x, z: p.pos.z, skillRanks: p.skillRanks ?? this.skillRanks }, this.villageLooks, new Date(), this.syncQuestLog(p), {
       settings: { showFps: this.settings.showStats },
       codex: this.syncCodex(p),
     });

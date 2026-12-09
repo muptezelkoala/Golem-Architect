@@ -16,8 +16,8 @@
 - Tarayıcı testi: `npx vite --port 5173` + Playwright (yazılımsal GPU, FPS ölçülmez: 4–10 FPS normal). Vite'ı ayrı komutla kapat: `pgrep -f "[v]ite --port" | xargs -r kill`.
 - Bench: `npm run bench:tab -- --only q=medium,dr=off,enemies=32,reps=2[,pickups=20,skills=1,village=1,camps=N] --sec 45 --tag X`.
   Çıktı: `docs/perf/tab-s10-fe-<tarih>-<tag>.md` (özet) + `docs/perf/data/*.json` (ham), ekran özeti + `logs/bench-*.log`.
-- Bot: `npx tsx tools/bot/run.ts` (seed/profil seçenekleri dosya başında).
-- URL bayrakları: `?debugactive=1`, `?camps=N`, `?debugloot=1`, `?village=ruined|repaired`, `?stress=20`, `?enemies=64`, `?invillage=1|dense`.
+- Bot: politika kontrolü `npx tsx tools/bot/quick.ts 1,2` (yazmaz); denge tabanı `npx tsx tools/bot/run.ts` (docs/balance'ı yeniden yazar).
+- URL bayrakları: `?autoskill=1` (stres/bench: hazır skill'leri at; bench `skills=1`), `?debugactive=1`, `?camps=N`, `?debugloot=1`, `?village=ruined|repaired`, `?stress=20`, `?enemies=64`, `?invillage=1|dense`.
 
 ## ADB (tablet)
 - Girdi: `adb shell input tap X Y | swipe | text | keyevent`. UI ağacı: `adb shell uiautomator dump /sdcard/ui.xml`.

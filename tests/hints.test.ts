@@ -103,7 +103,7 @@ for (const q of QUESTS) {
 const V = VILLAGES[0], npc = NPCS[0];
 function questFlow(label: string, raw: string | null) {
   const save = raw ? parseSave(raw) : null;
-  ok(!raw || (save !== null && save.version === 6), `${label}: kayıt okundu (v${raw ? JSON.parse(raw).version : '-'} -> 6)`);
+  ok(!raw || (save !== null && save.version === 7), `${label}: kayıt okundu (v${raw ? JSON.parse(raw).version : '-'} -> 7)`);
   const w = new World(5);
   w.campSleep = false;
   w.safeZones = safeZonesOf(VILLAGES);

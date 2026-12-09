@@ -105,7 +105,7 @@ const kill = (w: World, p: ReturnType<World['spawnPlayer']>, def: string, x = 2,
   recordLoot(c, 'warrior', 'stone', 4, 9);
   const s = makeSave({ level: 3, xp: 1, loadout: { ...DEFAULT_LOADOUT }, x: 1, z: 2 }, undefined, new Date(0), undefined, { settings: { showFps: true }, codex: c });
   const back = parseSave(JSON.stringify(s))!;
-  ok(SAVE_VERSION === 6 && back.version === 6 && back.settings.showFps === true && back.codex.enemies.warrior.drops.stone.amount === 4 && observedSources(back.codex, 'stone')[0] === ENEMIES.warrior.name, 'v6: FPS ayarı ve codex kayıtta');
+  ok(back.version === SAVE_VERSION && back.settings.showFps === true && back.codex.enemies.warrior.drops.stone.amount === 4 && observedSources(back.codex, 'stone')[0] === ENEMIES.warrior.name, 'v6: FPS ayarı ve codex kayıtta');
   const plain = parseSave(JSON.stringify(makeSave({ level: 1, xp: 0, loadout: { ...DEFAULT_LOADOUT }, x: 0, z: 0 })))!;
   ok(plain.settings.showFps === false && Object.keys(plain.codex.enemies).length === 0, 'varsayılan: FPS HUD kapalı, codex boş');
   for (const v of [1, 2, 3, 4, 5]) {
@@ -114,7 +114,7 @@ const kill = (w: World, p: ReturnType<World['spawnPlayer']>, def: string, x = 2,
     delete old.codex;
     if (v < 5) delete old.progress;
     const m = parseSave(JSON.stringify(old));
-    ok(!!m && m.version === 6 && m.settings.showFps === false && Object.keys(m.codex.enemies).length === 0 && m.golem.level === 3, `v${v} kayıt -> v6 (FPS kapalı, boş codex)`);
+    ok(!!m && m.version === SAVE_VERSION && m.settings.showFps === false && Object.keys(m.codex.enemies).length === 0 && m.golem.level === 3, `v${v} kayıt -> güncel (FPS kapalı, boş codex)`);
   }
   ok(sanitizeSaveSettings({ showFps: 'yes' }).showFps === false && sanitizeSaveSettings(null).showFps === false, 'bozuk ayar -> FPS kapalı');
   ok(loadSettings().showStats === false, 'Settings varsayılanı: FPS HUD kapalı');

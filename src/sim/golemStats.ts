@@ -1,5 +1,5 @@
 import { TICK_RATE } from './constants';
-import { quantizeStat, type GolemStats } from './data';
+import { quantizeStat, skillRank, SKILLS_BY_ID, type GolemStats, type SkillDef } from './data';
 import type { Entity } from './entity';
 
 const secondsToTicks = (s: number) => Math.max(1, Math.round(s * TICK_RATE));
@@ -25,4 +25,13 @@ export function applyGolemStats(e: Entity, s: GolemStats): void {
     critChance: s.critChance,
     critMult: s.critMult,
   };
+  // Skill cooldowns with the golem's rank multipliers (R13).
+  for (const sk of e.skills) {
+    const def = SKILLS_BY_ID.get(sk.id);
+    if (def) sk.cooldownTotal = skillCooldownTicks(e, def);
+  }
 }
+
+/** Skill cooldown in ticks: skills.json cooldown × the golem's rank cooldown multiplier. */
+export const skillCooldownTicks = (e: Entity, def: SkillDef): number =>
+  secondsToTicks(def.cooldown * skillRank(def, e.skillRanks?.[def.id] ?? 1).cooldown);

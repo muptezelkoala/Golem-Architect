@@ -20,10 +20,10 @@ Sütunlar: dosya · satır · ana dışa aktarımlar (en çok 6) · dosya başı
 | dosya | satır | dışa aktarım | açıklama |
 |---|---|---|---|
 | Benchmark.ts | 428 | BENCH, QUALITY_NAMES, BenchOptions, BenchEnvironment, BenchmarkRun, BenchMedian +12 | Benchmark (measurement only): the stress-test bot route, world and enemy count, at a chosen quality level, re… |
-| Game.ts | 1232 | Game | Wires the layers together: TouchInput --(Command)--> Simulation --(World state + events)--> Renderer / HUD No… |
+| Game.ts | 1235 | Game | Wires the layers together: TouchInput --(Command)--> Simulation --(World state + events)--> Renderer / HUD No… |
 | GameLoop.ts | 74 | GameLoop | Max ticks simulated per frame; avoids a "spiral of death" after a hitch. |
 | PerfMonitor.ts | 74 | PerfMonitor, PerfWindow | Rolling frame-time statistics for the performance overlay (Settings > FPS göstergesi). |
-| StressTest.ts | 587 | STRESS, StressDriver, SLOW_FRAME_MS, MetricsSummary, SPIKE_MS_LEGACY, spikeMsFor +8 | In-village stress loop (5d): a 5 u circle around the starting village's well square. |
+| StressTest.ts | 588 | STRESS, StressDriver, SLOW_FRAME_MS, MetricsSummary, SPIKE_MS_LEGACY, spikeMsFor +8 | In-village stress loop (5d): a 5 u circle around the starting village's well square. |
 | mapMarkers.ts | 107 | MarkerKind, MapMarker, mapMarkers, MapEnemy, getMapEnemies, enemyCard +3 | Map data (Aşama 10), pure (no DOM): markers from the existing JSON (villages + their NPCs, craft stations, ca… |
 | mapTerrain.ts | 125 | MapImage, MapDecor, decorFromLayout, buildMapImage | Map terrain image (Aşama 10), pure: RGBA pixels of the walkable world seen from above, built ONCE from the te… |
 | stressRoute.ts | 115 | STRESS_HALF, STRESS_ROUTE, RouteFollower | Pure data (no DOM): the stress-test bot's patrol over the terrain. |
@@ -33,7 +33,7 @@ Sütunlar: dosya · satır · ana dışa aktarımlar (en çok 6) · dosya başı
 
 | dosya | satır | dışa aktarım | açıklama |
 |---|---|---|---|
-| TouchInput.ts | 124 | TouchInput | Touch controls -> Commands. |
+| TouchInput.ts | 127 | TouchInput | Touch controls -> Commands. |
 
 ## src/
 
@@ -56,7 +56,7 @@ Sütunlar: dosya · satır · ana dışa aktarımlar (en çok 6) · dosya başı
 | DynamicResolution.ts | 134 | MIN_RATIO, LEVELS, COOLDOWN_SEC, DynamicResolution | Dynamic resolution: the canvas pixel ratio follows the frame rate, in a few discrete steps (each change reall… |
 | EntityViews.ts | 198 | EntityViews | Mirrors simulation entities as views. |
 | Environment.ts | 284 | ThemeDef, THEMES, Environment | – |
-| GameRenderer.ts | 592 | GameRenderer, ResizeRecord | Read-only view of the simulation. |
+| GameRenderer.ts | 633 | GameRenderer, ResizeRecord | Read-only view of the simulation. |
 | IsoCamera.ts | 79 | IsoCamera | Orthographic isometric camera locked onto a target. |
 | NpcViews.ts | 90 | NpcViews | Village NPCs (5e): world objects, not sim entities. |
 | Pickups.ts | 86 | Pickups | Material stacks on the ground: ONE InstancedMesh (one draw call whatever the count, no shadow pass), a small… |
@@ -77,6 +77,7 @@ Sütunlar: dosya · satır · ana dışa aktarımlar (en çok 6) · dosya başı
 
 | dosya | satır | dışa aktarım | açıklama |
 |---|---|---|---|
+| Cracks.ts | 83 | Cracks | Ground cracks (Aşama 13: Yer Vuruşu, Deprem): radial dark strips on the ground, one InstancedMesh + one mater… |
 | DamageNumbers.ts | 85 | DamageNumbers | Floating combat text using a small pool of DOM nodes (crisp text, no texture atlas). |
 | Particles.ts | 194 | ParticleSpec, ParticlePool | – |
 | Telegraphs.ts | 200 | Telegraphs, Shockwaves | – |
@@ -95,14 +96,14 @@ Sütunlar: dosya · satır · ana dışa aktarımlar (en çok 6) · dosya başı
 | dosya | satır | dışa aktarım | açıklama |
 |---|---|---|---|
 | ground.ts | 19 | groundY, decalY | Ground height under a point (the same model the simulation uses). |
-| views.ts | 367 | FxContext, View, PlayerView, EnemyView, ProjectileView | Shared services views can use for effects. |
+| views.ts | 378 | FxContext, View, PlayerView, EnemyView, ProjectileView | Shared services views can use for effects. |
 | wind.ts | 130 | windUniforms, withWind, windProfile, applyWindWeights | GPU wind for static, batched decor (no extra draw calls, no CPU work per plant). |
 
 ## src/save/
 
 | dosya | satır | dışa aktarım | açıklama |
 |---|---|---|---|
-| save.ts | 182 | SAVE_VERSION, SAVE_KEY, SaveV6, SaveData, SaveSettings, DEFAULT_SAVE_SETTINGS +11 | Basic save (step 3d): golem position, level, XP and equipped limbs; v2 (step 6): + limb inventory; v3 (step 6… |
+| save.ts | 187 | SAVE_VERSION, SAVE_KEY, SaveV7, SaveData, SaveSettings, DEFAULT_SAVE_SETTINGS +11 | Basic save (step 3d): golem position, level, XP and equipped limbs; v2 (step 6): + limb inventory; v3 (step 6… |
 
 ## src/settings/
 
@@ -115,18 +116,18 @@ Sütunlar: dosya · satır · ana dışa aktarımlar (en çok 6) · dosya başı
 | dosya | satır | dışa aktarım | açıklama |
 |---|---|---|---|
 | Simulation.ts | 32 | Simulation | Owns the World and a queue of tick-stamped commands. |
-| World.ts | 518 | WorldSnapshot, CampSlot, CampState, CORPSE_TICKS, World | – |
+| World.ts | 537 | WorldSnapshot, CampSlot, CampState, CORPSE_TICKS, World | – |
 | codex.ts | 116 | CODEX_VERSION, CodexEnemy, CodexSource, Codex, newCodex, cloneCodex +6 | Codex (Aşama 10, R8): what the player has OBSERVED, never what the data says. |
 | collision.ts | 177 | StaticGrid | Static collision for the simulation (no DOM / three.js). |
 | commands.ts | 30 | Command, CommandType, TickCommand | Every player intent becomes a Command. |
 | constants.ts | 17 | TICK_RATE, DT, ARENA_HALF_SIZE, MOVE_DIR_MAX, DODGE | Fixed simulation rate. |
 | contentCheck.ts | 95 | checkQuests, checkDialogs | Checks of the hand-edited quest / dialog / NPC data (5e). |
 | craft.ts | 43 | CraftCheck, missingFor, canCraft, craft | Crafting (step 6): limbs are only obtained here. |
-| data.ts | 440 | Rarity, SlotId, SLOTS, GolemStats, LimbDef, EnemyDef +65 | Game content lives in src/data/*.json. |
+| data.ts | 489 | Rarity, SlotId, SLOTS, GolemStats, LimbDef, EnemyDef +71 | Game content lives in src/data/*.json. |
 | dialog.ts | 39 | DialogCtx, condOk, allOk, resolveNode, visibleChoices | Dialog trees (5e, dialogs.json): pure reading of conditions and routing. |
-| entity.ts | 137 | EntityId, EntityKind, Team, MoveState, DodgeState, TelegraphShape +8 | – |
-| events.ts | 43 | SimEvent | Things that happened during a tick. |
-| golemStats.ts | 29 | applyGolemStats | Golem stats -> entity fields (spawn and every level-up use this, so limbs and level bonus are always summed t… |
+| entity.ts | 152 | EntityId, EntityKind, Team, StatusState, MoveState, DodgeState +9 | – |
+| events.ts | 51 | SimEvent | Things that happened during a tick. |
+| golemStats.ts | 38 | applyGolemStats, skillCooldownTicks | Golem stats -> entity fields (spawn and every level-up use this, so limbs and level bonus are always summed t… |
 | hints.ts | 89 | MaterialSource, materialSources, missingFor, sourceLine, missingLines, targetCampFor +1 | Quest hints (5h): where each material comes from, generated from the data only (loot.json drop tables x camps… |
 | interact.ts | 100 | PlacedInteractable, placeInteractables, npcInteractables, PLACED, nearestInteractable, InteractHandlers +8 | Interactions and village safe zones (5d). |
 | inventory.ts | 81 | addToInventory, equipFromInventory, previewEquip, sanitizeInventory, slotOrder, Materials +2 | Golem inventory (step 6, vertical slice): a list of limb definition ids, newest last, at most LOOT.inventoryC… |
@@ -139,12 +140,13 @@ Sütunlar: dosya · satır · ana dışa aktarımlar (en çok 6) · dosya başı
 
 | dosya | satır | dışa aktarım | açıklama |
 |---|---|---|---|
-| ai.ts | 204 | aiSystem, keepOut | Simple data-driven monster brains: chase the nearest player, keep distance if ranged, start a windup when in… |
+| ai.ts | 220 | aiSystem, keepOut | Simple data-driven monster brains: chase the nearest player, keep distance if ranged, start a windup when in… |
 | camps.ts | 157 | campSystem, streamCamps, enterRadius, exitRadius, golemDistance, chooseActive | Camps: world streaming (R1, Aşama 11) + slot refills. |
 | collision.ts | 199 | STATIC_SHRINK, staticRadius, collisionSystem | Keeps bodies out of static colliders (trees, rocks, houses, fences...), out of water that is deeper than wadi… |
-| combat.ts | 205 | applyAttackCommand, skillUnlocked, skillDamage, applySkillCommand, dealDamage, attackSystem +1 | Player auto-targets the nearest enemy within this distance. |
+| combat.ts | 234 | applyAttackCommand, skillUnlocked, rankOf, skillDamage, applySkillCommand, dealDamage +2 | Player auto-targets the nearest enemy within this distance. |
 | loot.ts | 111 | Pickup, rollDrop, spawnPickup, pickupSystem | A stack of material lying on the ground until a golem walks over it. |
-| movement.ts | 98 | movementSystem, separationSystem, moveSpeedOf | – |
+| movement.ts | 99 | movementSystem, separationSystem, moveSpeedOf | – |
+| status.ts | 184 | secTicks, Zone, isAirborne, isDown, isBlind, isDisabled +7 | Statuses + skill zones (Aşama 13, R7; parameters src/data/status.json). |
 | xp.ts | 41 | grantKillXp, addXp | XP and levels (step 3c). |
 
 ## src/ui/
@@ -158,9 +160,9 @@ Sütunlar: dosya · satır · ana dışa aktarımlar (en çok 6) · dosya başı
 | LayoutEditor.ts | 115 | LayoutEditor | Edit mode: drag any control, set its size / opacity, reset, done. |
 | LootLog.ts | 23 | LootLog | 5h diagnosis overlay (?debugloot=1): the last lines of the loot trail — every kill, every loot table roll, ev… |
 | MapView.ts | 291 | MapState, MapView | What the map shows (read from the paused sim by the game, never written). |
-| Menus.ts | 664 | Screen, MenuCallbacks, DEV_CRAFT, Menus | – |
+| Menus.ts | 669 | Screen, MenuCallbacks, DEV_CRAFT, Menus | – |
 | UiLayout.ts | 204 | UiId, UI_IDS, UI_NAMES, UiItem, SCALE_MIN, SCALE_MAX +3 | – |
-| icons.ts | 61 | ICONS, IconId, SLOT_ICONS | Inline SVG icons (no image files, crisp at any DPI, recolor via CSS). |
+| icons.ts | 77 | ICONS, IconId, SLOT_ICONS | Inline SVG icons (no image files, crisp at any DPI, recolor via CSS). |
 | limbCard.ts | 35 | SLOT_NAMES, SLOT_SHORT, RARITY_NAMES, STAT_LABELS, limbCard | Shared limb display (golem screen, craft screen): names, stat labels, the limb card. |
 
 ## src/world/
@@ -192,7 +194,8 @@ Sütunlar: dosya · satır · ana dışa aktarımlar (en çok 6) · dosya başı
 
 | dosya | satır | dışa aktarım | açıklama |
 |---|---|---|---|
-| bot.ts | 699 | BotProfile, ProfileName, PROFILES, checkProfile, makeBotWorld, StuckEvent +7 | Headless gameplay bot (5f, balance baseline). |
+| bot.ts | 701 | BotProfile, ProfileName, PROFILES, checkProfile, makeBotWorld, StuckEvent +7 | Headless gameplay bot (5f, balance baseline). |
+| quick.ts | 12 | – | Policy bot check (2 seeds × ideal profile, CLAUDE.md): one line per seed, writes nothing. |
 | run-q10.ts | 88 | – | Progress after the starting chain (5g): the play bot finishes the chain, then farms camps and crafts upgrades… |
 | run.ts | 124 | – | Balance baseline (5f, profiles 5g): run the play bot on several seeds with the ideal and the human profile an… |
 

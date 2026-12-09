@@ -94,8 +94,8 @@ export class PlayerView implements View {
         this.golem.playAttack();
         break;
       case 'skill':
-        if (ev.kind === 'beam') this.golem.playAttack();
-        else if (ev.kind === 'guard') this.golem.flash();
+        if (ev.kind === 'headbutt') this.golem.playAttack();
+        else if (ev.kind === 'dustField') this.golem.flash();
         else this.golem.playSlam();
         break;
       case 'damage':
@@ -138,6 +138,9 @@ export class EnemyView implements View {
   private current: THREE.AnimationAction | null = null;
   private oneShot: THREE.AnimationAction | null = null;
   private walkSpeed = 1;
+  /** Knockdown pose: 0 standing .. 1 lying (Aşama 13). */
+  private down = 0;
+  private downTarget = 0;
   private flashT = 0;
   private deadT = -1;
   private names: typeof ANIM_FALLBACK;
@@ -226,6 +229,8 @@ export class EnemyView implements View {
     // The sim decides when the spawn is over; cut the clip there.
     if (e.spawnTicks === 0 && this.oneShot === this.actions.get('spawn')) this.endOneShot(0.2);
     if (e.spawnTicks > 0) return;
+    // Aşama 13: knocked down -> lying on its side (eased in update()).
+    this.downTarget = (e.status?.down ?? 0) > 0 ? 1 : 0;
     const moving = e.move.dir.x !== 0 || e.move.dir.z !== 0;
     const key = moving && e.attack.windupTicks === 0 ? 'walk' : 'idle';
     if (key !== this.baseKey) {
@@ -294,6 +299,10 @@ export class EnemyView implements View {
     this.flash = this.flashT > 0 ? 1 : 0;
     this.applyFlash();
     this.flashT = Math.max(0, this.flashT - dt);
+    if (this.down !== this.downTarget) {
+      this.down += Math.sign(this.downTarget - this.down) * Math.min(Math.abs(this.downTarget - this.down), dt * 6);
+      this.model.rotation.z = this.down * 1.35;
+    }
     if (this.deadT >= 0) {
       this.deadT += dt;
       // After the fall, sink into the ground.
@@ -311,6 +320,8 @@ export class EnemyView implements View {
     this.flash = 0;
     this.applyFlash();
     this.model.position.y = 0;
+    this.down = this.downTarget = 0;
+    this.model.rotation.z = 0;
     this.goBase(0);
   }
 

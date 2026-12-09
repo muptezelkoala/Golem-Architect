@@ -92,11 +92,14 @@ Golem Architect, izometrik bakış açılı, açık dünyada geçen, RPG öğele
 - Skill seviyesi arttıkça hasar, alan, bekleme süresi gibi değerleri gelişir.
 - Skill ağacı ekranı olur. Skill'lerin bir kısmı uzuvlardan gelir (örneğin bir kol uzvu kendine özgü bir skill açar).
 - Ekranda en fazla 4 aktif skill butonu olur, hangi skill'in takılacağı seçilebilir.
-- 5a (ilk dört skill, `src/data/skills.json`; açılış seviyesi, cooldown, hasar çarpanı, alan/menzil, süre JSON'da; buton sırası sabit, skill puanı/ağacı/seviyesi 5b–5c'de):
-  - Yer Sarsıntısı (Sv 1): çevrede alan hasarı ×2,2 saldırı, yarıçap 3,6, güçlü geri itme, 6 sn.
-  - Rün Çemberi (Sv 5, kontrol): çevrede 4,5 u, ×0,8 hasar, düşmanlar 3 sn %50 yavaş, 10 sn.
-  - Taş Kabuk (Sv 10, savunma): 4 sn alınan hasar ×0,5, anında canın %15'i, 16 sn.
-  - Çekirdek Işını (Sv 15, tek hedef): 8 u içindeki en yakın düşmana ×5 hasar (kritik olabilir), menzilde düşman yoksa harcanmaz, 9 sn.
+- 5a ilk dört skill (Yer Sarsıntısı, Rün Çemberi, Taş Kabuk, Çekirdek Işını) Aşama 13'te R7 revizyonuyla değişti (eski kimlikler kayıt/anlık görüntüde yenilere eşlenir).
+- Aşama 13 (R7, R13 altyapısı): `src/data/skills.json` + durum sistemi `src/data/status.json` (`sim/systems/status.ts`). Durumlar tick bazlı: havada (yalnız görsel `lift` yayı; inişte `land` olayı + kısa yerde), yerde, kör; havada/yerde düşman yürümez/saldırmaz, kör düşman hedef almaz, yavaş rastgele dolaşır (RNG'siz hash), kurulu yakın saldırısı ıskalar, menzilli ateş etmez. Yatay fırlatma engelde (collision geri itince), güvenli bölge sınırında ve harita kenarında durur.
+  - S1 Yer Vuruşu (Sv 1): 4 u, ×2,2, 0,8 sn havada; yerdeki düşmana kesin kritik; 7 sn.
+  - S2 Taş Tozu (Sv 5): golemi izleyen 4,5 u alan, 5 sn; içinde golemin takımı ×0,5 hasar alır (dost varlık yok: yalnız golem); saniyede ×0,4 + %25 3 sn kör; 14 sn.
+  - S3 Kafa Darbesi (Sv 10): 70° koni, 5 u, ×3; havadakini 6 u ileri fırlatır (0,45 sn uçuş), diğerlerini 0,8 u iter; 9 sn.
+  - S4 Deprem (Sv 15): döküldüğü yerde 7 u, 4 sn; saniyede ×1,2 + 1/3 ihtimalle 1,5 sn yere düşme; 24 sn.
+  - Alanlar `world.zones` (ilk vuruş döküm tick'inde, sonra saniyede bir; anlık görüntü v11). Rank (R13): `ranks[]` (hasar, alan, bekleme, süre çarpanı + `unlock.level`), oyuncuda `skillRanks`, kayıt v7 `golem.skillRanks` (v1–v6 boş = rank 1). Yükseltme arayüzü/NPC yok; Yetenekler penceresi rank'i gösterir.
+  - Render: mevcut halka/koni/parçacık havuzları + çatlak InstancedMesh (+1 draw, yalnız görünürken); "kör"/"yerde" DamageNumbers DOM havuzundan; yerdeki düşman yan yatar.
 
 ## Golem ve uzuv sistemi
 - Golemin 6 slotu var: Kafa, Göğüs, Sol Kol, Sağ Kol, Sol Bacak, Sağ Bacak.

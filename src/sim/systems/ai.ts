@@ -5,6 +5,7 @@ import { DT } from '../constants';
 import { quantize } from '../math';
 import type { World } from '../World';
 import { zoneAt, type SafeZone } from '../interact';
+import { blindHeading, isBlind, isDisabled } from './status';
 
 /**
  * Simple data-driven monster brains: chase the nearest player, keep distance
@@ -21,6 +22,21 @@ export function aiSystem(world: World): void {
   for (const e of world.entities.values()) {
     if (e.kind !== 'enemy' || !world.isAlive(e)) continue;
     e.move.dir.x = e.move.dir.z = 0;
+    if (e.status) {
+      // Aşama 13: in the air / lying down -> nothing; blind -> no target, slow wander (a melee windup still swings and misses).
+      if (isDisabled(e)) {
+        e.attack.windupTicks = 0;
+        continue;
+      }
+      if (isBlind(e) && e.attack.windupTicks === 0 && e.spawnTicks === 0) {
+        const h = blindHeading(e, world.tick);
+        e.move.dir.x = quantize(Math.sin(h));
+        e.move.dir.z = quantize(Math.cos(h));
+        steer(e);
+        if (zones.length) keepOut(e, zones);
+        continue;
+      }
+    }
     if (e.spawnTicks > 0 || e.attack.windupTicks > 0) continue;
 
     const camp = e.camp;

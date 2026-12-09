@@ -341,6 +341,7 @@ button { font: inherit; color: inherit; }
 .dmg.crit::after { content: '!'; }
 .dmg.hurt { color: #ff5a4a; font-size: 22px; }
 .dmg.xp { color: #bfe8ff; font-size: 18px; }
+.dmg.xp.status { color: #f3e7c9; font-size: 15px; opacity: .9; }
 
 /* ================= Joystick (fixed; side + size from settings) ================= */
 .joy-base {

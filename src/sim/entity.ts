@@ -7,6 +7,21 @@ export type EntityId = number;
 export type EntityKind = 'player' | 'enemy' | 'projectile';
 export type Team = 0 | 1; // 0 = players, 1 = monsters
 
+/** Airborne (with optional horizontal launch velocity, u/s), knocked down, blind: ticks left. */
+export interface StatusState {
+  air: number;
+  airTotal: number;
+  /** Arc peak of the current flight (u). */
+  arc: number;
+  vx: number;
+  vz: number;
+  /** Position at the previous tick (launch blocked check). */
+  px: number;
+  pz: number;
+  down: number;
+  blind: number;
+}
+
 export interface MoveState {
   /** Point-to-point movement (attack-move / AI). */
   active: boolean;
@@ -117,12 +132,12 @@ export interface Entity {
   inventory?: string[];
   /** Equipped limbs (players): level-ups recompute the stats from these + the level. */
   loadout?: Loadout;
-  /** Slowed (Rün Çemberi): ticks left and speed multiplier. */
-  slowTicks?: number;
-  slowMult?: number;
-  /** Guarded (Taş Kabuk): ticks left and incoming damage multiplier. */
-  guardTicks?: number;
-  guardMult?: number;
+  /** Statuses (Aşama 13, systems/status.ts): ticks left; absent = none. */
+  status?: StatusState;
+  /** Visual height above the ground while airborne (u; render offset only, no collision). */
+  lift?: number;
+  /** Skill ranks (players; R13 groundwork): skill id -> rank, missing = 1. */
+  skillRanks?: Record<string, number>;
   /** Quest log + dialog flags (players only, 5e; see sim/quests.ts). */
   quests?: QuestLog;
   /** Observed enemies / drops (players only, Aşama 10; see sim/codex.ts). */

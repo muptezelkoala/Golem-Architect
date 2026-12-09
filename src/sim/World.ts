@@ -1,6 +1,7 @@
 import type { Command } from './commands';
 import { ARENA_HALF_SIZE, DODGE, MOVE_DIR_MAX, TICK_RATE } from './constants';
-import { CAMPS, computeStats, ENEMIES, MAX_LEVEL, SKILLS, TERRAIN, type CampDef, type Loadout } from './data';
+import { CAMPS, computeStats, ENEMIES, MAX_LEVEL, migrateSkillRanks, SKILL_LEGACY_IDS, SKILLS, TERRAIN, type CampDef, type Loadout } from './data';
+import { skillCooldownTicks } from './golemStats';
 import { CAMP_IDLE, type Entity, type EntityId, type Team } from './entity';
 import { applyGolemStats } from './golemStats';
 import type { SimEvent } from './events';
@@ -9,6 +10,7 @@ import { Rng } from './rng';
 import { aiSystem } from './systems/ai';
 import { campSystem, streamCamps } from './systems/camps';
 import { applyAttackCommand, applySkillCommand, attackSystem, projectileSystem } from './systems/combat';
+import { statusSystem, type Zone } from './systems/status';
 import { collisionSystem } from './systems/collision';
 import { movementSystem, separationSystem } from './systems/movement';
 import { pickupSystem, type Pickup } from './systems/loot';
@@ -20,7 +22,7 @@ import { codexSystem } from './codex';
 import type { StaticColliders } from '../world/colliders';
 
 export interface WorldSnapshot {
-  version: 7 | 8 | 9 | 10;
+  version: 7 | 8 | 9 | 10 | 11;
   halfSize: number;
   walkHalf?: number;
   tick: number;
@@ -31,6 +33,8 @@ export interface WorldSnapshot {
   /** v8 (limbs) / v9 (material stacks): pickups on the ground + the loot RNG (step 6). */
   pickups?: Pickup[];
   lootRngState?: number;
+  /** v11 (Aşama 13): skill zones (Taş Tozu, Deprem). */
+  zones?: Zone[];
 }
 
 /** One enemy position of a camp: which enemy, where, who lives there now, when it refills. */
@@ -129,6 +133,9 @@ export class World {
   /** Events produced by the most recent step(). */
   events: SimEvent[] = [];
 
+  /** Skill zones (Aşama 13, systems/status.ts). Part of snapshots. */
+  zones: Zone[] = [];
+
   /** Limbs on the ground, oldest first (step 6; see systems/loot.ts). Part of snapshots. */
   pickups: Pickup[] = [];
   /** Drop rolls: a seeded stream of its own so loot does not shift combat / AI rolls. */
@@ -182,7 +189,7 @@ export class World {
   }
 
   /** Golem with the stats of its limbs plus its level bonus (computeStats(loadout, level)). */
-  spawnPlayer(loadout: Loadout, x = 0, z = 0, ownerId = 0, progress: { level: number; xp: number } = { level: 1, xp: 0 }, inventory: readonly string[] = [], materials: Readonly<Record<string, number>> = {}): Entity {
+  spawnPlayer(loadout: Loadout, x = 0, z = 0, ownerId = 0, progress: { level: number; xp: number } = { level: 1, xp: 0 }, inventory: readonly string[] = [], materials: Readonly<Record<string, number>> = {}, skillRanks: Readonly<Record<string, number>> = {}): Entity {
     const level = Math.max(1, Math.min(MAX_LEVEL, Math.floor(progress.level)));
     const e = this.base('player', 0, 'golem', x, z);
     e.ownerId = ownerId;
@@ -192,7 +199,8 @@ export class World {
     applyGolemStats(e, computeStats(loadout, level));
     e.hp = e.maxHp;
     // The four skills in button order (skills.json); locked ones are refused by level in combat.ts.
-    e.skills = SKILLS.map((d) => ({ id: d.id, cooldownTotal: secondsToTicks(d.cooldown), cooldownTicks: 0 }));
+    e.skillRanks = migrateSkillRanks(skillRanks);
+    e.skills = SKILLS.map((d) => ({ id: d.id, cooldownTotal: skillCooldownTicks(e, d), cooldownTicks: 0 }));
     e.xp = Math.max(0, Math.floor(progress.xp));
     e.inventory = [...inventory];
     e.materials = { ...materials };
@@ -321,6 +329,7 @@ export class World {
     this.events = [];
     for (const c of commands) this.apply(c);
     campSystem(this);
+    statusSystem(this);
     aiSystem(this);
     attackSystem(this);
     projectileSystem(this);
@@ -464,7 +473,7 @@ export class World {
 
   serialize(): WorldSnapshot {
     return {
-      version: 10, // v10 (Aşama 11): camps keep abstract slots (alive, timer), no sleeping entities
+      version: 11, // v11 (Aşama 13): R7 skills (new ids, statuses, zones); v10: camps keep abstract slots
       halfSize: this.halfSize,
       walkHalf: this.walkLimit,
       tick: this.tick,
@@ -474,6 +483,7 @@ export class World {
       camps: structuredClone(this.camps),
       pickups: structuredClone(this.pickups),
       lootRngState: this.lootRng.state,
+      zones: structuredClone(this.zones),
     };
   }
 
@@ -484,8 +494,17 @@ export class World {
     w.rng.state = s.rngState;
     w.halfSize = s.halfSize;
     w.walkHalf = s.walkHalf ?? 0;
+    w.zones = structuredClone(s.zones ?? []);
     for (const e of structuredClone(s.entities)) {
       e.level ??= 1;
+      // v10 and older: pre-R7 skill ids (button order) and their slow / guard fields.
+      for (const sk of e.skills) sk.id = SKILL_LEGACY_IDS[sk.id] ?? sk.id;
+      if (e.skillRanks) e.skillRanks = migrateSkillRanks(e.skillRanks);
+      const old = e as unknown as Record<string, unknown>;
+      delete old.slowTicks;
+      delete old.slowMult;
+      delete old.guardTicks;
+      delete old.guardMult;
       w.entities.set(e.id, e);
     }
     w.camps = structuredClone(s.camps ?? []);

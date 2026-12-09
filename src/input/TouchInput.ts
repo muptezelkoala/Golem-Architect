@@ -1,3 +1,5 @@
+import { SKILLS } from '../sim/data';
+import type { IconId } from '../ui/icons';
 import type { Command } from '../sim/commands';
 import type { EntityId } from '../sim/entity';
 import { ActionButtons, type ActionId } from '../ui/ActionButtons';
@@ -34,10 +36,11 @@ export class TouchInput {
     this.layout = new UiLayout(settings);
     this.buttons = new ActionButtons(parent, (id) => this.onAction(id), {
       attack: 'attack',
-      skill1: 'slam',
-      skill2: 'rune',
-      skill3: 'shield',
-      skill4: 'core',
+      // Button icons from skills.json (Aşama 13: R7 skills).
+      skill1: (SKILLS[0]?.icon ?? 'slam') as IconId,
+      skill2: (SKILLS[1]?.icon ?? 'rune') as IconId,
+      skill3: (SKILLS[2]?.icon ?? 'shield') as IconId,
+      skill4: (SKILLS[3]?.icon ?? 'core') as IconId,
       dodge: 'dodge',
     });
     this.layout.register('joystick', this.joystick.el, (d) => this.joystick.setSize(d));

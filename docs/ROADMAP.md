@@ -10,17 +10,18 @@ Kullanıcı istekleri, kimlikleriyle olduğu gibi. Durum: **yapıldı** / **kıs
 | R4 | Köyde NPC'ler: köy yöneticisi, demirci, tüccar, toplayıcı ve craft/gathering/vendor ihtiyaçlarını karşılayacak diğerleri. | kısmen (yalnız Köy Muhtarı) |
 | R5 | Toplama (gathering): yerdeki kütükler, taşlar (ve çubuk) toplanabilir, belirli süre sonra yeniden oluşur. | planlı (codex şeması malzeme kaynağı olarak toplama düğümüne hazır) |
 | R6 | Ağaçlar sorunlu: yaratıklar ağaçların içinde kayboluyor/görünmüyor. | planlı |
-| R7 | Skill revizyonu: skiller birbirine benziyor. S1 yere vurunca yaratıklar havaya zıplar; zaten yerde olan yaratığa kritik vuruş. S2 golemin etrafında taş tozu alanı: alan içinde golem ve dostları %50 az hasar alır, alandakilere her saniye hasar, %25 ihtimalle kör etme. S3 koni şeklinde sert kafa darbesi; S1 ile havaya fırlatılmış düşmanı ileri fırlatır. S4 deprem, en güçlü skill: alanda her saniye hasar, rakiplerin 1/3 ihtimalle yere düşmesi. | planlı (Aşama 10: Yetenekler penceresi skills.json'dan okur, değişime hazır) |
+| R7 | Skill revizyonu: skiller birbirine benziyor. S1 yere vurunca yaratıklar havaya zıplar; zaten yerde olan yaratığa kritik vuruş. S2 golemin etrafında taş tozu alanı: alan içinde golem ve dostları %50 az hasar alır, alandakilere her saniye hasar, %25 ihtimalle kör etme. S3 koni şeklinde sert kafa darbesi; S1 ile havaya fırlatılmış düşmanı ileri fırlatır. S4 deprem, en güçlü skill: alanda her saniye hasar, rakiplerin 1/3 ihtimalle yere düşmesi. | yapıldı (Aşama 13: dört skill + durum sistemi `status.json`; dost varlık yok, S2 yalnız golemi korur) |
 | R8 | Harita gerçek dünyayı andırmalı (arazi şekli/renk), pause menüsünden açılır. Minimap kaldırılır. Haritada her yaratık kırmızı nokta. Yaratık isimleri ve loot bilgisi keşfe bağlı açık/kapalıdır: oyuncu o yaratığı öldürüp loot kazanınca bilgi sisteme (veritabanına) girer ve codex'te görünür. | yapıldı (Aşama 10) |
 | R9 | Pause menüsünden açılan bölmeler: harita, envanter, codex, yetenekler, görevler, üretim (tarif defteri). Bu pencereler açıkken oyun duraklı kalır. HUD sol üst: can barı, altında görev, altında FPS HUD (açılıp kapanabilir). | yapıldı (Aşama 10) |
 | R10 | Oyun haritalara bölünecek; her harita ayrı dünya, aralarında teleport. Büyücülerden portal düşer, portallarla sürpriz haritalara ışınlanılır. Şimdilik başlangıç haritasında köy + 5-6 kamp. | planlı |
 | R11 | Oyun açılışında intro: taş golem bir köyün koruyucusuydu, köyünü ve dostlarını kaybettikten sonra ıssız diyarlarda gördüğü bütün köylere yardım etti, yağmalardan korudu. Metni kullanıcı sonra verecek. | planlı (metin bekleniyor) |
 | R12 | İleride: ses, model/görsel değişimi, yeni haritalar, daha büyük ölçekli oyun motoru (WebGL dışı), APK. Motor kararı Aşama 16'da ölçümle verilecek. | planlı (APK hattı var) |
-| R13 | Köyde usta/öğretmen NPC: yetenek geliştirme sistemi. | planlı |
+| R13 | Köyde usta/öğretmen NPC: yetenek geliştirme sistemi. | kısmen (Aşama 13: rank şeması `skills.json` `ranks`, kayıt v7 `skillRanks`; NPC/arayüz yok) |
 | R14 | Oyun tamamen dokunmatik. Klavye/fare kısayolu (M, F, Esc vb.) yok. | yapıldı (kod tabanında klavye kısayolu yok; Aşama 10'da da eklenmedi) |
 
 ## Aşama kayıtları
 - Aşama 9 (5h): görev ipucu (diyalog eksik listesi + kaynağı), iki satırlık HUD görev ilerlemesi, minimap + tam harita, renkli yığınlar. Minimap Aşama 10'da R8 gereği kaldırıldı.
 - Aşama 10: R8, R9, R14 (pause menüsü bölmeleri, arazi haritası + kırmızı noktalar, codex, kayıt v6).
 - Aşama 11: R1 dünya akışı (kamp aktivasyonu + üst sınır, `getMapEnemies()` kamp durumundan, `?camps=N` stres, `?debugactive=1`).
+- Aşama 13: R7 skill revizyonu + durum sistemi, R13 rank altyapısı (kayıt v7, `?autoskill=1`).
 - Aşama 12: token disiplini (CLAUDE.md sade, `docs/STATE.md`, `docs/CODEMAP.md`, `npm run check`, Read engelleri). Oyun davranışı değişmedi.

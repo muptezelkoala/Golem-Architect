@@ -6,7 +6,7 @@ import { CraftPanel, materialChips } from './CraftPanel';
 import { MapView, type MapState } from './MapView';
 import type { MapDecor } from '../game/mapTerrain';
 import { observedSources, type Codex } from '../sim/codex';
-import { ENEMIES, MATERIALS, MATERIALS_BY_ID, SKILLS } from '../sim/data';
+import { ENEMIES, MATERIALS, MATERIALS_BY_ID, SKILLS, skillRank } from '../sim/data';
 import { limbCard, SLOT_NAMES, SLOT_SHORT, STAT_LABELS } from './limbCard';
 
 export type Screen = 'loading' | 'main' | 'golem' | 'settings' | 'screeninfo' | 'pause' | 'report' | 'station' | 'dialog' | 'quests' | 'map' | 'codex' | 'skills' | 'book' | 'none';
@@ -41,6 +41,8 @@ export interface MenuCallbacks {
   questData(): { active: QuestView[]; done: QuestView[] };
   /** Golem level (stat sheet: level bonus share). */
   golemLevel(): number;
+  /** Skill ranks of the golem (R13 groundwork; missing = 1). */
+  skillRanks?(): Readonly<Record<string, number>>;
   /** Pause menu windows (Aşama 10): read-only views of the paused run. */
   codexData(): Codex | undefined;
   mapState(): MapState | null;
@@ -492,12 +494,15 @@ export class Menus {
     }
   }
 
-  /** Skills window: skills.json as is (name, unlock level, cooldown, text; locked below the level). No tree / points. */
+  /** Skills window: skills.json (name, unlock level, cooldown with the rank, text, rank; locked below the level). No tree / points. */
   private renderSkills(): void {
     const lv = this.cb.golemLevel();
+    const ranks = this.cb.skillRanks?.() ?? {};
     this.root.querySelector('.skill-list')!.innerHTML = SKILLS.map((s, i) => {
       const open = lv >= s.unlockLevel;
-      return `<div class="skill-card${open ? '' : ' locked'}"><div class="sk-head"><b>${i + 1}. ${s.name}</b><span class="sk-state">${open ? 'Açık' : `Kilitli · Seviye ${s.unlockLevel}`}</span></div><p>${s.desc ?? ''}</p><div class="sk-meta"><span>Açılış: Sv ${s.unlockLevel}</span><span>Bekleme: ${s.cooldown} sn</span></div></div>`;
+      const r = Math.max(1, Math.min(s.ranks.length, ranks[s.id] ?? 1));
+      const cd = Math.round(s.cooldown * skillRank(s, r).cooldown * 10) / 10;
+      return `<div class="skill-card${open ? '' : ' locked'}"><div class="sk-head"><b>${i + 1}. ${s.name}</b><span class="sk-state">${open ? 'Açık' : `Kilitli · Seviye ${s.unlockLevel}`}</span></div><p>${s.desc ?? ''}</p><div class="sk-meta"><span>Açılış: Sv ${s.unlockLevel}</span><span>Bekleme: ${String(cd).replace('.', ',')} sn</span><span>Rank ${r}/${s.ranks.length}</span></div></div>`;
     }).join('');
   }
   private stationCraft!: CraftPanel;

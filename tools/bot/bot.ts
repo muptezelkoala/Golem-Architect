@@ -454,14 +454,16 @@ export class PlayBot {
       this.stuckCheck.tick = this.world.tick; // standing to fight is not being stuck
     }
     emit({ type: 'Attack', entityId: p.id, targetId: 0 });
-    // Skills when they'd do something: area ones with an enemy close, the shell when hurt, the beam on its own target check.
+    // Skills when they'd do something (see the kind checks below).
     for (let i = 0; i < p.skills.length; i++) {
       const s = p.skills[i];
       const def = SKILLS_BY_ID.get(s.id);
       if (!def || s.cooldownTicks > 0 || !skillUnlocked(p, i)) continue;
       const kind = def.kind;
-      if ((kind === 'slam' || kind === 'slowField') && d > 2.5) continue;
-      if (kind === 'guard' && (p.hp > p.maxHp * 0.6 || d > 3)) continue;
+      // Aşama 13 (R7): area skills with the enemy close, the cone with it in reach.
+      if ((kind === 'groundSlam' || kind === 'dustField') && d > 2.5) continue;
+      if (kind === 'quake' && d > 4) continue;
+      if (kind === 'headbutt' && d > 3) continue;
       // a usable moment: human profile takes it with skillChance, else looks again after skillRetryMs
       if (this.prof.skillChance < 1) {
         if (this.world.tick < (this.skillRoll[i] ?? 0)) continue;

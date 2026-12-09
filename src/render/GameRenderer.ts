@@ -14,6 +14,7 @@ import { MATERIALS_BY_ID, TERRAIN, WORLD } from '../sim/data';
 import { groundY } from './ground';
 import { DamageNumbers } from './fx/DamageNumbers';
 import { ParticlePool } from './fx/Particles';
+import { Cracks } from './fx/Cracks';
 import { Shockwaves, Telegraphs } from './fx/Telegraphs';
 import { shaderTime } from './golem/materials';
 import { cloudUniforms } from './atmosphere';
@@ -41,6 +42,13 @@ export class GameRenderer {
   readonly views: EntityViews;
   readonly telegraphs = new Telegraphs();
   readonly shockwaves = new Shockwaves();
+  /** Ground cracks (Aşama 13): one instanced mesh. */
+  readonly cracks = new Cracks();
+  /** Taş Tozu zones of the last tick (x, z, r), copied without allocation for the per-frame dust. */
+  private readonly dust = new Float32Array(12);
+  private dustN = 0;
+  private dustAcc = 0;
+  private readonly dustOpts = { x: 0, y: 0, z: 0, speed: 0.6, up: 0.5, life: 1.4, size: 0.9, color: 0xd8ccb4, gravity: 0.15, endSize: 2.2, spread: 0.4 };
   readonly numbers: DamageNumbers;
   readonly fx: FxContext;
   showroom: Showroom | null = null;
@@ -75,7 +83,7 @@ export class GameRenderer {
     this.scene.add(this.hemi, this.sun, this.sun.target);
 
     this.fx = { add: new ParticlePool(1200, true), norm: new ParticlePool(900, false), level: 1, focus: new THREE.Vector3() };
-    this.scene.add(this.fx.add.points, this.fx.norm.points, this.telegraphs.group, this.shockwaves.group, this.pickups.mesh, this.npcs.group, this.zoneRings.group);
+    this.scene.add(this.fx.add.points, this.fx.norm.points, this.telegraphs.group, this.shockwaves.group, this.cracks.mesh, this.pickups.mesh, this.npcs.group, this.zoneRings.group);
     this.views = new EntityViews(this.scene, this.fx);
     this.numbers = new DamageNumbers(container);
 
@@ -287,6 +295,14 @@ export class GameRenderer {
   /** Call after each simulation tick. */
   sync(world: World): void {
     this.views.sync(world);
+    this.dustN = 0;
+    for (const z of world.zones)
+      if (z.kind === 'dustField' && this.dustN < 4) {
+        this.dust[this.dustN * 3] = z.x;
+        this.dust[this.dustN * 3 + 1] = z.z;
+        this.dust[this.dustN * 3 + 2] = z.r;
+        this.dustN++;
+      }
     this.pickups.sync(world.pickups);
   }
 
@@ -330,38 +346,44 @@ export class GameRenderer {
           break;
         }
         case 'skill': {
-          // Existing pooled shockwave rings + particle bursts only (≤ 2 rings per skill).
-          if (ev.kind === 'slowField') {
-            this.shockwaves.spawn(ev.x, ev.z, ev.radius, 0xd2c6ff, 0.6);
-            this.shockwaves.spawn(ev.x, ev.z, ev.radius * 0.55, 0x9c86ff, 0.45);
-            fx.add.burst(fx.level > 0 ? 24 : 10, { x: ev.x, y: gy + 0.3, z: ev.z, speed: 5, up: 0.6, life: 0.7, size: 0.3, color: 0xb6a4ff, gravity: 0, spread: 1.2 });
-            this.iso.shake(0.15);
+          // Aşama 13 (R7): pooled shockwave rings, telegraph cone, particles and the crack instances only.
+          if (ev.kind === 'dustField') {
+            this.shockwaves.spawn(ev.x, ev.z, ev.radius, 0xe8dcc4, 0.6);
+            fx.norm.burst(fx.level > 0 ? 26 : 12, { x: ev.x, y: gy + 0.4, z: ev.z, speed: 4.5, up: 0.8, life: 1, size: 0.9, color: 0xcdbfa6, gravity: 0, endSize: 2.4, spread: 1.2 });
+            this.iso.shake(0.12);
             break;
           }
-          if (ev.kind === 'guard') {
-            this.shockwaves.spawn(ev.x, ev.z, ev.radius, 0xffe7a0, 0.5);
-            fx.add.burst(fx.level > 0 ? 22 : 10, { x: ev.x, y: gy + 0.4, z: ev.z, speed: 1.2, up: 4.5, life: 0.9, size: 0.26, color: 0xffd56a, gravity: 0, spread: 1.1 });
-            const e = world.get(ev.id);
-            if (e && ev.heal) this.numbers.show(e.pos.x, e.y + 3.6, e.pos.z, `+${ev.heal}`, 'heal');
+          if (ev.kind === 'headbutt') {
+            this.telegraphs.show(-1, { shape: 'cone', radius: ev.radius, angle: ev.angle ?? 70 }, ev.x, ev.z, ev.facing ?? 0, 0.22, 0xffd9a0);
+            const fxx = Math.sin(ev.facing ?? 0), fzz = Math.cos(ev.facing ?? 0);
+            fx.norm.burst(fx.level > 0 ? 18 : 8, { x: ev.x + fxx * 1.6, y: gy + 1.1, z: ev.z + fzz * 1.6, speed: 4, up: 1.2, life: 0.55, size: 0.45, color: 0x8c8a86, gravity: -6, endSize: 1.2, spread: 0.6 });
+            this.iso.shake(0.3);
             break;
           }
-          if (ev.kind === 'beam' && ev.tx !== undefined && ev.tz !== undefined) {
-            // A line of small bursts golem -> target, a flash and one ring at the target.
-            const n = fx.level > 0 ? 8 : 4;
-            for (let i = 1; i <= n; i++) {
-              const k = i / (n + 1);
-              fx.add.burst(2, { x: ev.x + (ev.tx - ev.x) * k, y: gy + 1.4, z: ev.z + (ev.tz - ev.z) * k, speed: 0.6, up: 0.4, life: 0.35, size: 0.34, color: 0x8fd8ff, gravity: 0, spread: 0.1 });
-            }
-            fx.add.burst(fx.level > 0 ? 18 : 8, { x: ev.tx, y: gy + 1, z: ev.tz, speed: 4, up: 2, life: 0.5, size: 0.3, color: 0xbfeaff, gravity: 2, spread: 0.4 });
-            this.shockwaves.spawn(ev.tx, ev.tz, 1.4, 0x9fe0ff, 0.3);
-            this.iso.shake(0.2);
-            break;
-          }
-          this.shockwaves.spawn(ev.x, ev.z, ev.radius, 0xfff3d6, 0.45);
-          this.shockwaves.spawn(ev.x, ev.z, ev.radius * 0.6, 0xffb24a, 0.3);
-          fx.norm.burst(30, { x: ev.x, y: gy + 0.2, z: ev.z, speed: 7, up: 1.2, life: 0.8, size: 0.7, color: 0x7a6e60, gravity: -1, endSize: 2, spread: 1.5 });
+          const quake = ev.kind === 'quake';
+          this.shockwaves.spawn(ev.x, ev.z, ev.radius, 0xfff3d6, quake ? 0.7 : 0.45);
+          this.shockwaves.spawn(ev.x, ev.z, ev.radius * 0.6, 0xffb24a, quake ? 0.5 : 0.3);
+          this.cracks.spawn(ev.x, ev.z, ev.radius, fx.level > 0 ? 12 : 7, quake ? 4.2 : 1.6);
+          fx.norm.burst(30, { x: ev.x, y: gy + 0.2, z: ev.z, speed: quake ? 9 : 7, up: 1.2, life: 0.8, size: 0.7, color: 0x7a6e60, gravity: -1, endSize: 2, spread: 1.5 });
           fx.norm.burst(16, { x: ev.x, y: gy + 0.3, z: ev.z, speed: 4, up: 6, life: 0.9, size: 0.25, color: 0x8c8a86, gravity: -16, spread: 2 });
-          this.iso.shake(0.45);
+          this.iso.shake(quake ? 0.7 : 0.45);
+          break;
+        }
+        case 'zoneTick': {
+          if (ev.kind === 'quake') {
+            // Per-second pulse: particles + shake only (no extra ring mesh: the draw-call budget is the cast's rings + cracks).
+            fx.norm.burst(fx.level > 0 ? 14 : 6, { x: ev.x, y: gy + 0.2, z: ev.z, speed: 6, up: 1, life: 0.7, size: 0.8, color: 0x8a7c6a, gravity: -1, endSize: 2, spread: ev.radius });
+            this.iso.shake(0.35);
+          }
+          break;
+        }
+        case 'status': {
+          const e = world.get(ev.id);
+          if (e && (ev.status === 'blind' || ev.status === 'down')) this.numbers.show(e.pos.x, e.y + 2.6, e.pos.z, ev.status === 'blind' ? 'kör' : 'yerde', 'xp', 'status');
+          break;
+        }
+        case 'land': {
+          fx.norm.burst(6, { x: ev.x, y: gy + 0.1, z: ev.z, speed: 2, up: 0.5, life: 0.5, size: 0.6, color: 0x7a7060, gravity: 0, endSize: 1.6 });
           break;
         }
         case 'drop':
@@ -415,6 +437,22 @@ export class GameRenderer {
     }
   }
 
+  /** Taş Tozu: a few soft dust puffs per frame inside each active zone (particle pool, reused options). */
+  private emitDust(dt: number): void {
+    if (this.dustN === 0) return;
+    this.dustAcc += dt * (this.fx.level > 0 ? 22 : 9);
+    const o = this.dustOpts;
+    while (this.dustAcc >= 1) {
+      this.dustAcc--;
+      const i = Math.floor(Math.random() * this.dustN) * 3;
+      const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * this.dust[i + 2];
+      o.x = this.dust[i] + Math.sin(a) * r;
+      o.z = this.dust[i + 1] + Math.cos(a) * r;
+      o.y = TERRAIN.heightAt(o.x, o.z) + 0.3;
+      this.fx.norm.burst(1, o);
+    }
+  }
+
   /** Jump the camera to the golem (after a respawn teleport). */
   snapCamera(): void {
     this.camY = TERRAIN.heightAt(WORLD.respawn.x, WORLD.respawn.z);
@@ -435,6 +473,8 @@ export class GameRenderer {
     this.telegraphs.update(dt);
     this.pickups.update(dt);
     this.shockwaves.update(dt);
+    this.cracks.update(dt);
+    this.emitDust(dt);
     this.env?.update(dt);
     if (focusId !== null && this.views.positionOf(focusId, alpha, this.tmp)) {
       this.env?.chunks.update(this.tmp.x, this.tmp.z);
@@ -491,6 +531,7 @@ export class GameRenderer {
     this.telegraphs.show(-3, { shape: 'line', width: 1, length: 3 }, at.x, at.z, 0, 0.01);
     this.numbers.warm();
     this.shockwaves.spawn(at.x, at.z, 1, 0xffffff, 0.01);
+    this.cracks.spawn(at.x, at.z, 1, 1, 0.01);
     this.fx.add.burst(1, { x: at.x, y: 1, z: at.z, speed: 0, life: 0.01, size: 0.1, color: 0xffffff });
     this.fx.norm.burst(1, { x: at.x, y: 1, z: at.z, speed: 0, life: 0.01, size: 0.1, color: 0xffffff });
     this.renderer.compile(this.scene, this.iso.camera);

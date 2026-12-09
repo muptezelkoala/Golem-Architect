@@ -97,7 +97,7 @@ export class EntityViews {
         const k = this.key(e);
         const view = this.pool.get(k)?.pop() ?? this.create(e);
         view.reset();
-        const pose = { x: e.pos.x, y: e.y, z: e.pos.z, facing: e.facing };
+        const pose = { x: e.pos.x, y: e.y + (e.lift ?? 0), z: e.pos.z, facing: e.facing };
         s = { id: e.id, poolKey: k, view, prev: { ...pose }, curr: { ...pose }, shadow: e.kind === 'projectile' ? 0 : e.radius * 3.2 };
         view.root.position.set(pose.x, pose.y, pose.z);
         this.slots.set(e.id, s);
@@ -108,7 +108,7 @@ export class EntityViews {
       s.prev.z = s.curr.z;
       s.prev.facing = s.curr.facing;
       s.curr.x = e.pos.x;
-      s.curr.y = e.y;
+      s.curr.y = e.y + (e.lift ?? 0); // airborne: visual arc (Aşama 13)
       s.curr.z = e.pos.z;
       s.curr.facing = e.facing;
       s.view.sync(e);

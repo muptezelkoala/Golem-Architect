@@ -5,6 +5,7 @@ import levelsJson from '../data/levels.json';
 import limbsJson from '../data/limbs.json';
 import lootJson from '../data/loot.json';
 import skillsJson from '../data/skills.json';
+import statusJson from '../data/status.json';
 import materialsJson from '../data/materials.json';
 import recipesJson from '../data/recipes.json';
 import worldJson from '../data/world.json';
@@ -294,8 +295,18 @@ export function computeStats(loadout: Loadout, level = 1): GolemStats {
   return s;
 }
 
-/** skills.json: the golem's four skills (button order), unlocked by level. */
-export type SkillKind = 'slam' | 'slowField' | 'guard' | 'beam';
+/** skills.json: the golem's four skills (button order), unlocked by level (Aşama 13: R7 revision). */
+export type SkillKind = 'groundSlam' | 'dustField' | 'headbutt' | 'quake';
+/** R13 groundwork: per-rank multipliers (rank 1 = index 0) and the unlock condition. */
+export interface SkillRank {
+  damage: number;
+  /** Radius / range / launch distance. */
+  area: number;
+  cooldown: number;
+  /** Zone and status durations. */
+  duration: number;
+  unlock: { level: number };
+}
 export interface SkillDef {
   /** Skills window text (Aşama 10). */
   desc?: string;
@@ -307,23 +318,61 @@ export interface SkillDef {
   unlockLevel: number;
   /** Seconds. */
   cooldown: number;
-  /** × the golem's attack damage (0 = no damage). */
+  /** × the golem's attack damage (zones: per one-second hit). */
   damageMult: number;
-  /** Area radius (slam, slowField). */
+  /** Area radius (groundSlam, dustField, quake). */
   radius?: number;
-  /** Single-target reach (beam). */
+  /** Cone reach (headbutt) and its full angle in degrees. */
   range?: number;
+  angle?: number;
   knockback?: number;
-  /** slowField: enemy speed multiplier while slowed. */
-  slow?: number;
-  /** Seconds the slow / guard lasts. */
+  /** groundSlam: seconds airborne. */
+  airborne?: number;
+  /** headbutt: launch distance of an airborne enemy (u). */
+  launch?: number;
+  /** Zone seconds (dustField, quake). */
   duration?: number;
-  /** guard: incoming damage multiplier. */
+  /** dustField: incoming damage multiplier for the owner's team inside. */
   damageTaken?: number;
-  /** guard: instant heal, fraction of max health. */
-  healPct?: number;
+  /** dustField: blind seconds and chance per one-second hit. */
+  blind?: number;
+  blindChance?: number;
+  /** quake: knockdown seconds and chance per one-second hit. */
+  down?: number;
+  downChance?: number;
+  ranks: SkillRank[];
 }
-export const SKILLS = (skillsJson as unknown as { skills: SkillDef[] }).skills;
+const skillsData = skillsJson as unknown as { skills: SkillDef[]; legacyIds: Record<string, string> };
+export const SKILLS = skillsData.skills;
+/** Old skill ids (before Aşama 13) -> new ids, by button order (save / snapshot migration). */
+export const SKILL_LEGACY_IDS: Readonly<Record<string, string>> = skillsData.legacyIds;
+const NO_RANK: SkillRank = { damage: 1, area: 1, cooldown: 1, duration: 1, unlock: { level: 1 } };
+/** Rank multipliers (1-based rank, clamped to the defined ranks). */
+export const skillRank = (def: SkillDef, rank = 1): SkillRank => def.ranks[Math.max(0, Math.min(def.ranks.length - 1, Math.floor(rank) - 1))] ?? NO_RANK;
+
+/** Skill ranks (R13): old ids mapped, unknown ids dropped, ranks clamped to the defined ranks (>= 1). */
+export function migrateSkillRanks(v: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!v || typeof v !== 'object') return out;
+  // Current ids first, then old aliases only where the current id is missing.
+  for (const legacy of [false, true])
+    for (const [k, r] of Object.entries(v as Record<string, unknown>)) {
+      if ((k in SKILL_LEGACY_IDS) !== legacy) continue;
+      const id = legacy ? SKILL_LEGACY_IDS[k] : k;
+      const def = SKILLS_BY_ID.get(id);
+      if (!def || typeof r !== 'number' || !Number.isFinite(r) || id in out) continue;
+      out[id] = Math.max(1, Math.min(def.ranks.length, Math.floor(r)));
+    }
+  return out;
+}
+
+/** status.json (Aşama 13): airborne / knockdown / blind / launch parameters (seconds, u). */
+export interface StatusData {
+  airborne: { arcHeight: number; landDown: number };
+  blind: { wanderMult: number; turnSec: number };
+  launch: { sec: number; arcHeight: number; blockedFrac: number };
+}
+export const STATUS = statusJson as unknown as StatusData;
 export const SKILLS_BY_ID = new Map(SKILLS.map((s) => [s.id, s]));
 
 /** villages.json (5d): villages with a safe zone, and interactable objects (craft station). */

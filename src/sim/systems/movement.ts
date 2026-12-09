@@ -1,3 +1,4 @@
+import { STATUS } from '../data';
 import { DODGE, DT } from '../constants';
 import type { Entity } from '../entity';
 import { angleDelta, clamp, quantize } from '../math';
@@ -91,7 +92,7 @@ export function separationSystem(world: World): void {
   for (const e of bodies) clampToArena(e, world.halfSize);
 }
 
-/** Current walking speed: slowed entities (Rün Çemberi) move at `slowMult` of it. */
+/** Current walking speed: a blind enemy (Taş Tozu) wanders at status.json blind.wanderMult of it. */
 export function moveSpeedOf(e: Entity): number {
-  return (e.slowTicks ?? 0) > 0 ? e.moveSpeed * (e.slowMult ?? 1) : e.moveSpeed;
+  return (e.status?.blind ?? 0) > 0 ? e.moveSpeed * STATUS.blind.wanderMult : e.moveSpeed;
 }

@@ -233,11 +233,11 @@ const ENTER = enterRadius(), EXIT = exitRadius();
 // 9. Save: camp state is not saved (short timers); version stays 6, v1-v6 open.
 {
   const s = makeSave({ level: 2, xp: 0, loadout: { ...DEFAULT_LOADOUT }, x: 0, z: 0 });
-  ok(SAVE_VERSION === 6 && !('camps' in s) && !('camps' in s.world), 'kayıt kamp durumu taşımaz (v6 kalır)');
+  ok(SAVE_VERSION === 7 && !('camps' in s) && !('camps' in s.world), 'kayıt kamp durumu taşımaz (v7: yalnız skillRanks eklendi)');
   for (const v of [1, 2, 3, 4, 5, 6]) {
     const raw: Record<string, unknown> = { ...JSON.parse(JSON.stringify(s)), version: v };
     if (v < 6) delete raw.codex;
-    ok(parseSave(JSON.stringify(raw))?.version === 6, `v${v} kayıt açılır`);
+    ok(parseSave(JSON.stringify(raw))?.version === SAVE_VERSION, `v${v} kayıt açılır`);
   }
 }
 
