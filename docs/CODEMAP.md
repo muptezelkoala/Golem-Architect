@@ -258,7 +258,7 @@ Autoload: Data, Loc, Save, Sim (project.godot). sim/ saf mantık (RefCounted, No
 | data.gd | 10 | json | Data autoload: read-only game content from res://data/*.json (copied from src/data by tools/sync-data). |
 | loc.gd | 18 | set_lang, lang | Loc autoload: language (R23). |
 | save.gd | 11 | slot_path | Save autoload (Aşama 25 fills it in): format version and slot paths only for now. |
-| sim.gd | 88 | has_world, start_new, player, enqueue, set_move_dir, dodge +1 | Sim autoload: owns the world (WorldGen + SimWorld) and the fixed 30 Hz clock. |
+| sim.gd | 91 | has_world, start_new, player, enqueue, set_move_dir, dodge +1 | Sim autoload: owns the world (WorldGen + SimWorld) and the fixed 30 Hz clock. |
 
 ## godot/bench/
 
@@ -271,12 +271,13 @@ Autoload: Data, Loc, Save, Sim (project.godot). sim/ saf mantık (RefCounted, No
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
 | enemy_bench.gd | 72 | – | Debug-only enemy load bench (variant A: one MultiMesh per enemy type). |
+| smoke_probe.gd | 44 | – | Device smoke probe (debug builds, `--smoke` in user://bench_request): every 0.5 s prints one `GOLEM_SMOKE {js… |
 
 ## godot/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-| main.gd | 84 | launch_args | Main scene: builds the world (Sim), the views and the touch controls; per frame sends the stick to the sim an… |
+| main.gd | 88 | launch_args | Main scene: builds the world (Sim), the views and the touch controls; per frame sends the stick to the sim an… |
 
 ## godot/render/
 
@@ -287,8 +288,8 @@ Autoload: Data, Loc, Save, Sim (project.godot). sim/ saf mantık (RefCounted, No
 | fx_timer.gd | 30 | FxTimer, trigger, update, active | Render-side effect countdown (hit flash, pulses). |
 | golem_view.gd | 73 | GolemView, sync | Golem: simple part model (stone body, head, arms, legs) from MeshKit, one MeshInstance per part (swing animat… |
 | iso_camera.gd | 39 | IsoCamera, follow | Orthographic isometric camera locked onto a target (port of src/render/IsoCamera.ts): yaw 45°, pitch atan(1/√… |
-| mesh_kit.gd | 98 | MeshKit, box, cyl, ball, roof, is_empty +6 | Builds one ArrayMesh (single surface, vertex colors) from transformed primitives: one draw call per mesh. |
-| world_view.gd | 400 | WorldView, setup, update_focus, inst_transform, inst_color, chunk_count | Renders the static world from WorldGen (read only): streamed terrain chunks (built on a worker thread, upload… |
+| mesh_kit.gd | 100 | MeshKit, box, cyl, ball, roof, is_empty +6 | Builds one ArrayMesh (single surface, vertex colors) from transformed primitives: one draw call per mesh. |
+| world_view.gd | 411 | WorldView, setup, update_focus, inst_transform, inst_color, chunk_count | Renders the static world from WorldGen (read only): streamed terrain chunks (built on a worker thread, upload… |
 
 ## godot/sim/
 
@@ -320,6 +321,7 @@ Autoload: Data, Loc, Save, Sim (project.godot). sim/ saf mantık (RefCounted, No
 | test_fixed_step.gd | 48 | test_accumulates_to_ticks, test_alpha_range, test_hitch_is_capped, test_fx_timer_resets_when_paused, test_sim_world_tick_counts | Fixed 30 Hz clock: accumulator, max steps (no spiral of death), interpolation alpha; FxTimer pause reset. |
 | test_loc.gd | 60 | test_every_key_translated, test_default_english_and_switch, test_approved_names, test_no_hardcoded_text_in_ui | Language (R23): English default, every key has en + tr; approved English names (PORT_SPEC §7). |
 | test_rng.gd | 47 | test_golden_present, test_sequences_bit_exact, test_next_is_unit_interval, test_hash_and_noise, test_imul_matches_js | mulberry32 + integer hash noise must be bit-exact with TS (docs/golden/rng.json, tools/dev/world-golden.ts). |
+| test_touch_controls.gd | 61 | before_each, after_each, test_fills_viewport_and_rects_on_screen, test_multitouch_stick_and_dodge | Touch controls (Stage 22.1 bug: under a CanvasLayer the anchors never resolved, size stayed 0, so the joystic… |
 | test_world_golden.gd | 190 | test_world_golden | World generation equals the TS one (docs/golden/world.json from tools/dev/world-golden.ts), tolerance 1e-4. |
 
 ## godot/ui/
@@ -327,4 +329,4 @@ Autoload: Data, Loc, Save, Sim (project.godot). sim/ saf mantık (RefCounted, No
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
 | stick_math.gd | 28 | StickMath, to_world | Stick (screen space, y up) -> world MoveDir for the isometric camera (port of TouchInput.update): same on-scr… |
-| touch_controls.gd | 97 | TouchControls | Touch-only controls: fixed virtual joystick (bottom left) + dodge button (bottom right). |
+| touch_controls.gd | 120 | TouchControls, joystick_rect, dodge_rect | Touch-only controls: fixed virtual joystick (bottom left) + dodge button (bottom right). |

@@ -62,3 +62,5 @@ Aşama 14 (Topla + halka, düğüm işareti/tonu, tükenme/yeniden oluşma, hari
 Aşama 15 (yangın/duman görünümü, köylü modeli, balon konumu/okunurluğu, Muhtar yürüyüşü, aşamalı onarımda takılma, eski kayıt açılışı) ·
 Aşama 16 (NPC renk/ölçek, rol etiketi, harita ikonu, Ticaret/Yetenek Geliştir/intro pencereleri ve dokunma hedefleri, altın yığını rengi) ·
 Aşama 17 (demir madeni beneği, XP yazısı/altın satırı, doğma noktası, kuyu "+", Üret tek dokunuş, savaş zorluğu) · Aşama 18–20.
+- **Aşama 22.1 (Godot düzeltme):** kontroller CanvasLayer altında boyut 0 (çapa çözülmüyor) → ekran dışı çizim + dokunuş yakalanmıyordu: viewport boyutu. Renk: vertex renkleri lineer sayılıyordu (soluk/sarımsı) → sRGB, ACES, three.js /π ışık, TS su/yol renkleri.
+  `tools/device-smoke` (cihazda swipe/tap, kontrol dikdörtgenleri + hareket) doğrulama adımına eklendi (STAGE_TEMPLATE). Godot test 24.

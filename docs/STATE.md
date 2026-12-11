@@ -1,14 +1,14 @@
 # Durum (yeni oturum yalnız CLAUDE.md + bu dosya + ilgili ROADMAP satırını okur)
 
-Son güncelleme: 2026-12-11 · son aşama: 22 (Godot iskeleti + sim çekirdeği + dünya, taşımanın 1/4'ü) · önceki: 21 (Godot denemesi: **GO**, varyant A, `docs/perf/godot-spike.md`) · 20 ve öncesi TypeScript (dondu) · her aşama sonunda güncelle (en çok 60 satır).
+Son güncelleme: 2026-12-11 · son aşama: 22.1 (Godot kontroller + renk düzeltmesi, `tools/device-smoke`) · 22 (Godot iskeleti + sim çekirdeği + dünya, taşımanın 1/4'ü) · önceki: 21 (Godot denemesi: **GO**, varyant A, `docs/perf/godot-spike.md`) · 20 ve öncesi TypeScript (dondu) · her aşama sonunda güncelle (en çok 60 satır).
 
 ## Godot (godot/, Aşama 22; ayrıntı CODEMAP "Godot", PORT_SPEC §1 durum sütunu)
 - Godot 4.7.2 Mobile, GDScript statik tip (untyped = hata), autoload Data/Loc/Save/Sim, `sim/` saf (RefCounted), `render/`, `ui/`, `tests/` (GUT 9.7.1, MIT). Paket com.golemarchitect.godot.
 - Sim: mulberry32 bit-bit (10k golden), 30 Hz sabit adım (en çok 5 adım, alpha), hareket/atılma/ayrışma/çarpışma (statik ızgara, su geçilmez, kayma yardımı), kamp aktivasyonu (36/44 u, 32 üst sınır, uyuyan kamp). AI/savaş yok (Aşama 23): düşmanlar duran yer tutucu.
 - Dünya: arazi/nehir/köprü/yol/gölet, dekor (decorKeep), köy (harap görünüm), düğümler, kamp yuvaları, NPC/kuyu/doğma TS ile birebir: golden `docs/golden/world.json` (`npx tsx tools/dev/world-golden.ts`) 32303 eşleşen / 0.
-- Render: arazi parçaları iş parçacığında (16 u, yükleme bütçesi), dekor MultiMesh blok×tür (visibility range), su/köprü, prosedürel düz renkli modeller, izometrik ortografik kamera, derinlik sisi. Dil: `data/loc/strings.csv` (en varsayılan, tr), `tr()`.
+- Render: arazi parçaları iş parçacığında (16 u, yükleme bütçesi), dekor MultiMesh blok×tür (visibility range), su/köprü, prosedürel düz renkli modeller, izometrik ortografik kamera, derinlik sisi. Renk: vertex renkleri sRGB, ACES + tema pozlaması, ışık = three.js yoğunluğu/π (TS ile ±5/255). Joystick/atılma CanvasLayer altında viewport boyutlu (22.1). Dil: `data/loc/strings.csv` (en varsayılan, tr), `tr()`.
 - Veri: `src/data` tek kaynak → `tools/sync-data` → `godot/data` (test + CI bayatlık kontrolü); Aşama 26'da sahiplik godot/data'ya geçer.
-- Komut: `tools/godot-check [--export|--install|--bench SEC]`; CI `godot-android.yml` → `godot-dev-latest` (test anahtarı). Bench (Orta, 32 düşman): 60 / %1 60, CPU 2,9 ms, GPU 2,9 ms, 41 draw, 23k üçgen (`docs/perf/godot-s22.md`).
+- Komut: `tools/godot-check [--export|--install|--bench SEC]`, `tools/device-smoke` (cihazda giriş testi, her Godot aşamasında); CI `godot-android.yml` → `godot-dev-latest` (test anahtarı). Bench (Orta, 32 düşman): 60 / %1 60, CPU 2,9 ms, GPU 2,9 ms, 41 draw, 23k üçgen (`docs/perf/godot-s22.md`).
 
 ## Güncel durum (TypeScript, dondu)
 - Açık dünya çayır (300×300), tek köy, 3 kamp, görev zinciri (Köy Muhtarı), loot → craft → Tak, XP/seviye. Dünya akışı (R1): kamp yalnız golemin 36 u'sunda aktif (çıkış 44 u), en çok 32 aktif yaratık; uyuyan kamp soyut.
@@ -44,7 +44,7 @@ TS: kurulum … Aşama 20 (dondu) · Aşama 21 Godot denemesi (GO) · Aşama 22 
 - Android gerçek upload key yok (test anahtarı). Quaternius canavar modelleri kullanıcı yükleyecek. Görsel cila ertelendi.
 
 ## Bekleyen cihaz testleri (kullanıcı)
-TS: 3c–Aşama 20 listesi `docs/PROGRESS.md` sonunda (kayıt, köy, skill, toplama, NPC pencereleri, doğma, kuyu…). Godot Aşama 22: joystick/atılma hissi, kamera, arazi/su/köprü/dekor görünümü, sis, düşman yer tutucuları, parça akışında boşluk.
+TS: 3c–Aşama 20 listesi `docs/PROGRESS.md` sonunda (kayıt, köy, skill, toplama, NPC pencereleri, doğma, kuyu…). Godot Aşama 22/22.1: joystick/atılma görünür ve hissi, renkler (TS'e yakın), kamera, arazi/su/köprü/dekor görünümü, sis, düşman yer tutucuları, parça akışında boşluk.
 
 ## Bilinen eksikler
 - R1 kalan: haritada 5-6 kamp (bugün 3), köy içinde yaratıklar (R2 ile). 4. kamp bütçeye sığmazsa uyur.
