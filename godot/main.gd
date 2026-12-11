@@ -1,17 +1,28 @@
 extends Node3D
-## Main scene: builds the world (Sim), the views and the touch controls; per frame sends the stick to the sim
-## and syncs the views (read only). Command line: --bench (in-game bench), --enemy-bench (debug builds only).
+## Main scene: builds the world (Sim), the views, HUD and touch controls. Per frame: stick -> MoveDir, buttons ->
+## Attack / UseSkill / Dodge / Gather commands; views read the sim (alpha) and its events (Sim.ticked).
+## Command line / user://bench_request: --bench (in-game bench), --smoke (device smoke probe),
+## --enemy-bench (debug: AI enemy load scene), --village repaired|cleared (port flag until Aşama 25).
 
 var world_view: WorldView
 var golem_view: GolemView
 var enemy_view: EnemyView
+var fx_view: CombatFxView
 var camera: IsoCamera
 var controls: TouchControls
+var hud: Hud
+var numbers: DamageNumbers
 var debug_label: Label
 var quality: int = 1
 var bench_args: PackedStringArray = PackedStringArray()
 ## Wall time of main._process (input + view sync), ms.
 var frame_ms: float = 0.0
+## Damage events seen (device smoke test).
+var damage_events: int = 0
+var damage_to_enemies: int = 0
+var _death_t: float = -1.0
+var _cstate: TouchControls.ControlsState = TouchControls.ControlsState.new()
+var _hstate: Hud.HudState = Hud.HudState.new()
 
 
 func _ready() -> void:
@@ -22,6 +33,10 @@ func _ready() -> void:
 	var bench: bool = "--bench" in args
 	bench_args = args
 	Sim.start_new(1, not bench)
+	var vi: int = args.find("--village")
+	if vi >= 0 and vi + 1 < args.size():
+		Sim.world.village_state = args[vi + 1]
+		Sim.village_repaired = args[vi + 1] == "repaired"
 	world_view = WorldView.new()
 	add_child(world_view)
 	world_view.setup(Sim.gen, Data.json("themes")[Sim.gen.world_def["theme"]], quality)
@@ -29,18 +44,36 @@ func _ready() -> void:
 	add_child(golem_view)
 	enemy_view = EnemyView.new()
 	add_child(enemy_view)
+	fx_view = CombatFxView.new()
+	add_child(fx_view)
+	fx_view.setup(Sim.gen.terrain)
 	camera = IsoCamera.new()
 	add_child(camera)
 	camera.current = true
+	enemy_view.set_camera(camera)
 	var ui: CanvasLayer = CanvasLayer.new()
 	add_child(ui)
+	numbers = DamageNumbers.new()
+	ui.add_child(numbers)
+	numbers.setup(camera, Sim.player_id)
+	hud = Hud.new()
+	ui.add_child(hud)
 	controls = TouchControls.new()
 	ui.add_child(controls)
 	controls.dodge_pressed.connect(Sim.dodge)
+	controls.attack_pressed.connect(Sim.attack)
+	controls.skill_pressed.connect(Sim.use_skill)
+	controls.gather_pressed.connect(_on_gather)
+	for d: Dictionary in Sim.data.skills:
+		_cstate.skill_icons.append(str(d["id"]))
+		_cstate.skill_unlock.append(int(d["unlockLevel"]))
+		_cstate.skill_cd.append(0.0)
+	Sim.ticked.connect(_on_ticked)
 	if OS.is_debug_build():
 		debug_label = Label.new()
-		debug_label.position = Vector2(16, 12)
+		debug_label.position = Vector2(16, hud.top_inset() + hud.xp_rect().size.y * 2.0 + 70.0)
 		debug_label.add_theme_color_override("font_color", Color("#4a5560"))
+		debug_label.add_theme_font_size_override("font_size", 16)
 		ui.add_child(debug_label)
 	var p: SimEntity = Sim.player()
 	world_view.update_focus(p.x, p.z, true)
@@ -65,14 +98,41 @@ static func launch_args() -> PackedStringArray:
 	return args
 
 
-func _process(_delta: float) -> void:
+func _on_gather() -> void:
+	var p: SimEntity = Sim.player()
+	var i: int = ProgressSys.nearest_node(Sim.world, p.x, p.z, 0.5)
+	if i >= 0:
+		Sim.gather(i)
+
+
+func _on_ticked(events: Array[Dictionary]) -> void:
+	for ev: Dictionary in events:
+		if ev["type"] == "damage":
+			damage_events += 1
+			if int(ev["target"]) != Sim.player_id:
+				damage_to_enemies += 1
+		elif ev["type"] == "playerDied" and int(ev["id"]) == Sim.player_id:
+			_death_t = 0.0
+	enemy_view.on_events(events)
+	fx_view.on_events(events)
+	golem_view.on_events(events, Sim.player_id)
+	world_view.on_events(events)
+	numbers.on_events(events, Sim.world)
+
+
+func _process(delta: float) -> void:
 	if not Sim.has_world():
 		return
 	var t0: int = Time.get_ticks_usec()
 	if not get_tree().root.has_meta("bench_drive"):
 		var w: PackedFloat64Array = StickMath.to_world(controls.stick.x, controls.stick.y)
 		Sim.set_move_dir(w[0], w[1])
+		if controls.attack_held:
+			var p0: SimEntity = Sim.player()
+			if p0.cooldown_ticks == 0 and p0.windup_ticks == 0:
+				Sim.attack()
 	_sync()
+	_ui(delta)
 	frame_ms = float(Time.get_ticks_usec() - t0) / 1000.0
 	if debug_label != null and Engine.get_frames_drawn() % 15 == 0:
 		debug_label.text = tr("debug.stats") % [Engine.get_frames_per_second(), enemy_view.visible_count, world_view.chunk_count(), Sim.tick_ms]
@@ -82,6 +142,46 @@ func _sync() -> void:
 	var p: SimEntity = Sim.player()
 	var a: float = Sim.alpha()
 	golem_view.sync(p, a, Sim.frame_dt)
-	enemy_view.sync(Sim.world, a)
+	enemy_view.sync(Sim.world, a, Sim.frame_dt)
+	fx_view.sync(Sim.world, Sim.frame_dt)
+	numbers.sync(Sim.frame_dt)
 	camera.follow(golem_view.position + Vector3(0, 0.6, 0))
 	world_view.update_focus(golem_view.position.x, golem_view.position.z)
+
+
+## HUD + buttons from the sim state (snapshots; UI never reads the sim itself).
+func _ui(delta: float) -> void:
+	var w: SimWorld = Sim.world
+	var p: SimEntity = Sim.player()
+	_cstate.level = p.level
+	for i: int in p.skill_ids.size():
+		_cstate.skill_cd[i] = float(p.skill_cd[i]) / float(maxi(1, p.skill_cd_total[i]))
+	_cstate.attack_cd = float(p.cooldown_ticks) / float(maxi(1, p.cooldown_total))
+	_cstate.dodge_cd = float(p.dodge_cooldown) / float(maxi(1, p.dodge_cooldown_total))
+	_cstate.gather = p.dead_ticks == 0 and p.gather_node < 0 and ProgressSys.nearest_node(w, p.x, p.z, 0.5) >= 0
+	controls.set_state(_cstate)
+	_hstate.hp = p.hp
+	_hstate.max_hp = p.max_hp
+	_hstate.xp = p.xp
+	_hstate.xp_next = Sim.data.xp_to_next(p.level)
+	_hstate.level = p.level
+	_hstate.slots_used = Loot.slots_used(p.inventory, p.materials)
+	_hstate.slots_max = int(Sim.data.loot["inventorySlots"])
+	_hstate.gold = p.gold
+	_hstate.fade = 0.0
+	if _death_t >= 0.0:
+		_death_t += delta
+		var d: Dictionary = Sim.data.death
+		var back: float = Sim.data.death_respawn_sec()
+		var t: float = _death_t
+		if t < float(d["fadeOutAt"]):
+			_hstate.fade = 0.0
+		elif t < float(d["fadeOutAt"]) + float(d["fadeOut"]):
+			_hstate.fade = (t - float(d["fadeOutAt"])) / float(d["fadeOut"])
+		elif t < back:
+			_hstate.fade = 1.0
+		else:
+			_hstate.fade = maxf(0.0, 1.0 - (t - back) / float(d["fadeIn"]))
+			if _hstate.fade <= 0.0:
+				_death_t = -1.0
+	hud.set_state(_hstate)

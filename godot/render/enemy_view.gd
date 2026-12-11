@@ -1,14 +1,30 @@
 class_name EnemyView
 extends Node3D
-## Enemies, variant A (Aşama 21 GO decision): one MultiMeshInstance3D per enemy type = one draw call per type.
-## Placeholder model (standing skeleton-ish figure) until Aşama 23. Reads the sim; buffers resized as needed.
+## Enemy render interface (Aşama 23; swap point for Aşama 23.5 skeletal / VAT animation). Contract:
+##   sync(world, alpha, dt)   reads SimWorld entities (read only) every frame
+##   on_events(events)        reads sim events (Sim.ticked): hit flash, nothing else
+## No gameplay rules here. Placeholder look: ONE mesh per enemy type in one MultiMeshInstance3D per type (one
+## draw call per type); states by transform + instance color only:
+##   spawn rise, windup (lean + warm tint), hit flash (white), airborne (lift), knocked down / corpse (lying),
+##   blind (grey), corpse sinking; at most render.json corpse.maxDrawn corpses (oldest hidden).
+## Also: small HP bars over hurt enemies (one MultiMesh of camera-facing quads) and projectiles (one MultiMesh).
 
 const COLORS: Dictionary = {"minion": Color("#e8e2d6"), "rogue": Color("#d6dce8"), "warrior": Color("#e8d8d0"), "mage": Color("#dcd0ec")}
+const FLASH_SEC: float = 0.15
+const HP_W: float = 0.9
+const HP_H: float = 0.11
 
+var visible_count: int = 0
+var corpses_drawn: int = 0
 var _mmis: Dictionary = {}
 var _mat: StandardMaterial3D
 var _mesh: ArrayMesh
-var visible_count: int = 0
+var _bars: MultiMeshInstance3D
+var _proj: MultiMeshInstance3D
+var _cam: Camera3D
+## entity id -> seconds of flash left (render time; cleared on dt = 0 like FxTimer)
+var _flash: Dictionary = {}
+var _corpse: Dictionary = {}
 
 
 func _ready() -> void:
@@ -20,59 +36,180 @@ func _ready() -> void:
 	k.box(Vector3(0.1, 0.45, 0.1), MeshKit.at(0.12, 0.22, 0), Color(0.92, 0.92, 0.92))
 	k.box(Vector3(0.08, 0.5, 0.08), MeshKit.rot_x(-0.5, 0.3, 0.95, 0.1), Color(0.9, 0.88, 0.85))
 	_mesh = k.commit()
+	_corpse = Data.json("render").get("corpse", {"maxDrawn": 8, "visibleSec": 1.2, "sinkSec": 0.4})
+	_bars = _multi("hp_bars", _quad(), _unshaded(), true)
+	var pm: MeshKit = MeshKit.new()
+	pm.ball(1.0, MeshKit.at(0, 0, 0), Color(1, 1, 1), 8, 6)
+	var pmat: StandardMaterial3D = MeshKit.material()
+	pmat.emission_enabled = true
+	pmat.emission = Color("#b48cff") * 0.6
+	_proj = _multi("projectiles", pm.commit(), pmat, true)
 
 
-func _mmi(type: String) -> MultiMeshInstance3D:
-	if _mmis.has(type):
-		return _mmis[type]
+func set_camera(c: Camera3D) -> void:
+	_cam = c
+
+
+func _quad() -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for v: Vector3 in [Vector3(0, -0.5, 0), Vector3(1, -0.5, 0), Vector3(1, 0.5, 0), Vector3(0, -0.5, 0), Vector3(1, 0.5, 0), Vector3(0, 0.5, 0)]:
+		st.set_normal(Vector3(0, 0, 1))
+		st.add_vertex(v)
+	return st.commit()
+
+
+func _unshaded() -> StandardMaterial3D:
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.no_depth_test = true
+	m.render_priority = 2
+	return m
+
+
+func _multi(n: String, mesh: Mesh, mat: Material, colors: bool) -> MultiMeshInstance3D:
 	var mm: MultiMesh = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = _mesh
+	mm.use_colors = colors
+	mm.mesh = mesh
 	mm.instance_count = 16
 	mm.visible_instance_count = 0
 	var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	mmi.name = "enemies_" + type
+	mmi.name = n
 	mmi.multimesh = mm
-	mmi.material_override = _mat
+	mmi.material_override = mat
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Instances move: a world-size AABB keeps the MultiMesh from being culled by a stale box.
 	mmi.custom_aabb = AABB(Vector3(-200, -10, -200), Vector3(400, 40, 400))
 	add_child(mmi)
-	_mmis[type] = mmi
 	return mmi
 
 
-## Draw every living enemy from the sim (interpolated).
-func sync(world: SimWorld, alpha: float) -> void:
-	# Capacity first (resizing a MultiMesh clears it).
+func _mmi(type: String) -> MultiMeshInstance3D:
+	if not _mmis.has(type):
+		_mmis[type] = _multi("enemies_" + type, _mesh, _mat, true)
+	return _mmis[type]
+
+
+static func _ensure(mm: MultiMesh, n: int) -> void:
+	if n > mm.instance_count:
+		mm.instance_count = nearest_po2(n)
+
+
+## Sim events (read only): damage -> hit flash.
+func on_events(events: Array[Dictionary]) -> void:
+	for ev: Dictionary in events:
+		if ev["type"] == "damage":
+			_flash[int(ev["target"])] = FLASH_SEC
+
+
+## Draw enemies, corpses, HP bars and projectiles from the sim (interpolated by alpha).
+func sync(world: SimWorld, alpha: float, dt: float = 0.0) -> void:
+	if dt <= 0.0:
+		_flash.clear()
+	else:
+		for id: int in _flash.keys():
+			_flash[id] = float(_flash[id]) - dt
+			if float(_flash[id]) <= 0.0:
+				_flash.erase(id)
+	# Corpses: newest maxDrawn by death age (dead_ticks small = recent).
+	var max_c: int = int(_corpse["maxDrawn"])
+	var vis_ticks: float = float(_corpse["visibleSec"]) * float(SimWorld.TICK_RATE)
+	var sink_ticks: float = float(_corpse["sinkSec"]) * float(SimWorld.TICK_RATE)
+	var corpses: Array[SimEntity] = []
 	var need: Dictionary = {}
+	var hurt: int = 0
+	var projs: int = 0
 	for e: SimEntity in world.entities.values():
-		if e.kind == "enemy" and e.dead_ticks == 0:
-			need[e.def_id] = int(need.get(e.def_id, 0)) + 1
+		if e.kind == "projectile":
+			projs += 1
+			continue
+		if e.kind != "enemy":
+			continue
+		if e.dead_ticks > 0:
+			if float(e.dead_ticks) <= vis_ticks:
+				corpses.append(e)
+			continue
+		need[e.def_id] = int(need.get(e.def_id, 0)) + 1
+		if e.hp < e.max_hp:
+			hurt += 1
+	corpses.sort_custom(func(a: SimEntity, b: SimEntity) -> bool: return a.dead_ticks < b.dead_ticks)
+	if corpses.size() > max_c:
+		corpses.resize(max_c)
+	for e: SimEntity in corpses:
+		need[e.def_id] = int(need.get(e.def_id, 0)) + 1
 	for type: String in need:
-		var mm0: MultiMesh = _mmi(type).multimesh
-		if int(need[type]) > mm0.instance_count:
-			mm0.instance_count = nearest_po2(int(need[type]))
+		_ensure(_mmi(type).multimesh, int(need[type]))
+	_ensure(_bars.multimesh, hurt * 2)
+	_ensure(_proj.multimesh, projs)
+
 	var counts: Dictionary = {}
 	visible_count = 0
+	var cam_b: Basis = _cam.global_transform.basis if _cam != null else Basis()
+	var bars: MultiMesh = _bars.multimesh
+	var nb: int = 0
+	var np: int = 0
 	for e: SimEntity in world.entities.values():
+		if e.kind == "projectile":
+			var px: float = lerpf(e.prev_x, e.x, alpha)
+			var pz: float = lerpf(e.prev_z, e.z, alpha)
+			_proj.multimesh.set_instance_transform(np, Transform3D(Basis().scaled(Vector3.ONE * e.radius), Vector3(px, lerpf(e.prev_y, e.y, alpha) + 1.0, pz)))
+			_proj.multimesh.set_instance_color(np, Color("#d8c4ff"))
+			np += 1
+			continue
 		if e.kind != "enemy" or e.dead_ticks > 0:
 			continue
-		var mmi: MultiMeshInstance3D = _mmi(e.def_id)
-		var mm: MultiMesh = mmi.multimesh
-		var i: int = int(counts.get(e.def_id, 0))
-		if i >= mm.instance_count:
-			continue
-		var x: float = lerpf(e.prev_x, e.x, alpha)
-		var z: float = lerpf(e.prev_z, e.z, alpha)
-		var y: float = lerpf(e.prev_y, e.y, alpha)
-		var rise: float = 1.0 - float(e.spawn_ticks) / 30.0
-		var b: Basis = Basis(Vector3.UP, lerp_angle(e.prev_facing, e.facing, alpha)).scaled(Vector3.ONE * 1.1)
-		mm.set_instance_transform(i, Transform3D(b, Vector3(x, y - (1.0 - rise) * 1.4, z)))
-		mm.set_instance_color(i, COLORS.get(e.def_id, Color(1, 1, 1)))
-		counts[e.def_id] = i + 1
+		_draw_enemy(e, alpha, counts, 0.0)
 		visible_count += 1
+		if e.hp < e.max_hp:
+			var top: Vector3 = Vector3(lerpf(e.prev_x, e.x, alpha), lerpf(e.prev_y, e.y, alpha) + 2.0 + e.lift, lerpf(e.prev_z, e.z, alpha))
+			var left: Vector3 = top - cam_b.x * (HP_W * 0.5)
+			var frac: float = clampf(e.hp / e.max_hp, 0.0, 1.0)
+			bars.set_instance_transform(nb, Transform3D(Basis(cam_b.x * HP_W, cam_b.y * HP_H, cam_b.z), left))
+			bars.set_instance_color(nb, Color(0.15, 0.17, 0.2, 0.85))
+			bars.set_instance_transform(nb + 1, Transform3D(Basis(cam_b.x * HP_W * frac, cam_b.y * HP_H * 0.7, cam_b.z), left + cam_b.z * 0.01))
+			bars.set_instance_color(nb + 1, Color("#e0574f"))
+			nb += 2
+	corpses_drawn = corpses.size()
+	for e: SimEntity in corpses:
+		var left_t: float = vis_ticks - float(e.dead_ticks)
+		var sink: float = clampf(1.0 - left_t / maxf(1.0, sink_ticks), 0.0, 1.0)
+		_draw_enemy(e, alpha, counts, sink)
 	for type: String in _mmis:
 		var mmi: MultiMeshInstance3D = _mmis[type]
 		mmi.multimesh.visible_instance_count = int(counts.get(type, 0))
+	bars.visible_instance_count = nb
+	_proj.multimesh.visible_instance_count = np
+
+
+func _draw_enemy(e: SimEntity, alpha: float, counts: Dictionary, sink: float) -> void:
+	var mm: MultiMesh = _mmi(e.def_id).multimesh
+	var i: int = int(counts.get(e.def_id, 0))
+	if i >= mm.instance_count:
+		return
+	var x: float = lerpf(e.prev_x, e.x, alpha)
+	var z: float = lerpf(e.prev_z, e.z, alpha)
+	var y: float = lerpf(e.prev_y, e.y, alpha) + e.lift
+	var rise: float = 1.0 - float(e.spawn_ticks) / float(SimWorld.TICK_RATE)
+	var b: Basis = Basis(Vector3.UP, lerp_angle(e.prev_facing, e.facing, alpha))
+	var col: Color = COLORS.get(e.def_id, Color(1, 1, 1))
+	if e.dead_ticks > 0 or e.is_down():
+		# Lying on its back; a corpse also sinks and darkens.
+		b = b * Basis(Vector3.RIGHT, -PI * 0.5)
+		y += 0.25 - sink * 0.6
+		col = col.darkened(0.25 if e.dead_ticks > 0 else 0.05)
+	elif e.windup_ticks > 0:
+		var k: float = 1.0 - float(e.windup_ticks) / float(maxi(1, e.windup_total))
+		b = b * Basis(Vector3.RIGHT, -0.35 * k)
+		col = col.lerp(Color("#f0a070"), 0.5 * k)
+	if e.is_blind():
+		col = col.lerp(Color("#8a8f96"), 0.5)
+	if _flash.has(e.id):
+		col = Color(1.6, 1.6, 1.6)
+	b = b.scaled(Vector3.ONE * 1.1)
+	mm.set_instance_transform(i, Transform3D(b, Vector3(x, y - (1.0 - rise) * 1.4, z)))
+	mm.set_instance_color(i, col)
+	counts[e.def_id] = i + 1

@@ -21,3 +21,29 @@ node.log,Log,Kütük
 node.rock,Rock,Kaya
 node.iron,Iron Vein,Demir Damarı
 debug.stats,%d fps · %d enemies · %d chunks · tick %.2f ms,%d fps · %d düşman · %d parça · tick %.2f ms
+ui.attack,Attack,Vur
+ui.gather,Gather,Topla
+ui.level_short,Lv %d,Sv %d
+skill.short.0,Slam,Vuruş
+skill.short.1,Dust,Toz
+skill.short.2,Head,Kafa
+skill.short.3,Quake,Deprem
+skill.groundSlam,Ground Slam,Yer Vuruşu
+skill.stoneDust,Stone Dust,Taş Tozu
+skill.headbutt,Headbutt,Kafa Darbesi
+skill.quake,Earthquake,Deprem
+hud.hp,%d / %d,%d / %d
+hud.xp,XP %d / %d,XP %d / %d
+hud.xp_max,Max level,En yüksek seviye
+hud.level_tag,LV,SV
+hud.slots,Slots %d/%d,Yer %d/%d
+hud.gold,Gold %d,Altın %d
+death.text,Your golem gathers itself in the village,Köyde yeniden toplanıyorsun
+fx.xp,+%d XP,+%d XP
+material.wood,Wood,Tahta
+material.stone,Stone,Taş
+material.iron,Iron Scrap,Demir Hurdası
+material.leather,Leather,Deri
+material.bone,Bone,Kemik
+material.cloth,Cloth,Kumaş
+material.gold,Gold,Altın

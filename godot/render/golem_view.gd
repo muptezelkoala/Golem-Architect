@@ -46,7 +46,14 @@ func _limb(pivot: Vector3, w: float, h: float) -> Node3D:
 	return p
 
 
-## Place from the sim entity (interpolated) and animate the walk.
+## Sim events: damage to the golem -> hit flash.
+func on_events(events: Array[Dictionary], id: int) -> void:
+	for ev: Dictionary in events:
+		if ev["type"] == "damage" and int(ev["target"]) == id:
+			flash.trigger()
+
+
+## Place from the sim entity (interpolated) and animate the walk / swing; lying down while dead.
 func sync(e: SimEntity, alpha: float, dt: float) -> void:
 	var x: float = lerpf(e.prev_x, e.x, alpha)
 	var z: float = lerpf(e.prev_z, e.z, alpha)
@@ -64,6 +71,11 @@ func sync(e: SimEntity, alpha: float, dt: float) -> void:
 	_arm_l.rotation.x = -s * 0.8
 	_arm_r.rotation.x = s * 0.8
 	_body.position.y = 1.25 + absf(sin(_phase)) * 0.06
+	if e.windup_ticks > 0:
+		var k: float = 1.0 - float(e.windup_ticks) / float(maxi(1, e.windup_total))
+		_arm_r.rotation.x = -2.2 + k * 2.6
+		_arm_l.rotation.x = -1.2 + k * 1.4
+	rotation.x = -PI * 0.5 * minf(1.0, float(e.dead_ticks) / 12.0) if e.dead_ticks > 0 else 0.0
 	var f: float = flash.update(dt)
 	# Touch the material only when the flash state changes (setting it every frame dirties the material).
 	if _mat.emission_enabled != (f > 0.0):

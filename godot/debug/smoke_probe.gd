@@ -6,6 +6,22 @@ extends Node
 var main: Node
 var _acc: float = 0.0
 var _t: float = 0.0
+var _camp: SimWorld.CampState
+
+
+## Start 20 u south of the West Camp on dry land (debug smoke only): the script then walks in with the joystick.
+func _ready() -> void:
+	for c: SimWorld.CampState in Sim.world.camps:
+		if c.id == "west":
+			_camp = c
+	if _camp == null:
+		return
+	var p: SimEntity = Sim.player()
+	var at: PackedFloat64Array = Sim.world.nearest_dry(_camp.x, _camp.z + 20.0, p.radius)
+	p.x = at[0]
+	p.z = at[1]
+	p.prev_x = p.x
+	p.prev_z = p.z
 
 
 func _process(delta: float) -> void:
@@ -32,8 +48,31 @@ func _process(delta: float) -> void:
 		"screen": [DisplayServer.screen_get_size().x, DisplayServer.screen_get_size().y],
 		"joy": _rect(xf, c.joystick_rect(), win),
 		"dodge": _rect(xf, c.dodge_rect(), win),
+		"attack": _rect(xf, c.attack_rect(), win),
+		"slam": _rect(xf, c.skill_rect(0), win),
+		"attacks": Sim.attack_count, "skills": Sim.skill_count,
+		"dmg": main.get("damage_events"), "dmg_enemy": main.get("damage_to_enemies"),
+		"enemy_hp": _enemy_hp(), "active": Sim.world.active_enemy_count(),
+		"hp": p.hp, "level": p.level, "xp": p.xp,
+		"safe": [DisplayServer.get_display_safe_area().position.x, DisplayServer.get_display_safe_area().position.y, DisplayServer.get_display_safe_area().size.x, DisplayServer.get_display_safe_area().size.y],
+		"hud": _rect(xf, (main.get("hud") as Hud).hp_rect(), win),
 	}
+	if _camp != null:
+		var cam: Camera3D = get_viewport().get_camera_3d()
+		var gs: Vector2 = xf * cam.unproject_position(Vector3(p.x, p.y, p.z)) + Vector2(win)
+		var cs: Vector2 = xf * cam.unproject_position(Vector3(_camp.x, p.y, _camp.z)) + Vector2(win)
+		info["camp_d"] = SimMath.hypot(p.x - _camp.x, p.z - _camp.z)
+		info["camp_dir"] = [(cs - gs).normalized().x, (cs - gs).normalized().y]
 	print("GOLEM_SMOKE ", JSON.stringify(info))
+
+
+## Sum of living enemy HP (drops when the golem hits something).
+func _enemy_hp() -> float:
+	var t: float = 0.0
+	for e: SimEntity in Sim.world.entities.values():
+		if e.kind == "enemy" and e.dead_ticks == 0:
+			t += e.hp
+	return t
 
 
 ## Control-local rect -> screen pixels [x, y, w, h].

@@ -1,37 +1,58 @@
 class_name TouchControls
 extends Control
-## Touch-only controls: fixed virtual joystick (bottom left) + dodge button (bottom right).
-## Multi-touch by finger index; mouse is not used (rule 5). Sizes follow the screen height (≥ 48 dp targets).
+## Touch-only controls (rule 5): fixed virtual joystick (bottom left); bottom right: attack (big), dodge beside
+## it, the four skills in an arc above, a Gather button when a node is in reach. Multi-touch: every finger owns
+## one control (by index), so joystick + attack + skill work at once. Sizes follow the screen height.
+## Reads only a ControlsState snapshot (main.gd fills it from the sim); sends signals, never sim commands.
 
 signal dodge_pressed
+signal attack_pressed
+signal skill_pressed(slot: int)
+signal gather_pressed
 
 const DEAD: float = 0.12
 const FULL: float = 0.85
+const B_ATTACK: int = 0
+const B_DODGE: int = 1
+const B_GATHER: int = 2
+const B_SKILL0: int = 10
+
+
+## What the buttons show (filled by main.gd each frame from the sim; no sim access here).
+class ControlsState:
+	extends RefCounted
+	var level: int = 1
+	var skill_icons: PackedStringArray = PackedStringArray()
+	var skill_unlock: PackedInt32Array = PackedInt32Array()
+	## 0..1 cooldown left per skill.
+	var skill_cd: PackedFloat32Array = PackedFloat32Array()
+	var attack_cd: float = 0.0
+	var dodge_cd: float = 0.0
+	var gather: bool = false
+
 
 var stick: Vector2 = Vector2.ZERO
-var _finger: int = -1
-var _dodge_finger: int = -1
-var _base: Vector2 = Vector2.ZERO
-var _radius: float = 110.0
-var _knob: Vector2 = Vector2.ZERO
-var _dodge_center: Vector2 = Vector2.ZERO
-var _dodge_r: float = 70.0
-var _dodge_label: Label
+## Attack held (main.gd repeats the attack while held; the sim refuses during cooldown).
+var attack_held: bool = false
+var state: ControlsState = ControlsState.new()
 ## Event counters (device smoke test).
 var touch_events: int = 0
 var drag_events: int = 0
+var _finger: int = -1
+## finger index -> button id
+var _held: Dictionary = {}
+var _base: Vector2 = Vector2.ZERO
+var _radius: float = 110.0
+var _knob: Vector2 = Vector2.ZERO
+## button id -> [center: Vector2, radius: float]
+var _buttons: Dictionary = {}
+var _font: Font
 
 
 func _ready() -> void:
-	# Parent is a CanvasLayer (not a Control): anchors do not resolve there and size stays 0 (Stage 22 bug:
-	# controls drawn off screen, touches never claimed). Size from the viewport rect instead.
+	# Parent is a CanvasLayer (not a Control): anchors do not resolve there and size stays 0 (Aşama 22.1 bug).
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_dodge_label = Label.new()
-	_dodge_label.text = tr("ui.dodge")
-	_dodge_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_dodge_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_dodge_label.add_theme_color_override("font_color", Color("#4a5560"))
-	add_child(_dodge_label)
+	_font = ThemeDB.fallback_font
 	get_viewport().size_changed.connect(_fit)
 	_fit()
 
@@ -45,15 +66,20 @@ func _fit() -> void:
 
 func _layout() -> void:
 	var s: Vector2 = size
-	var safe: Rect2i = DisplayServer.get_display_safe_area()
 	var margin: float = maxf(24.0, s.y * 0.04)
 	_radius = clampf(s.y * 0.11, 80.0, 160.0)
-	_base = Vector2(margin + _radius + float(safe.position.x) * 0.0, s.y - margin - _radius)
-	_dodge_r = clampf(s.y * 0.065, 48.0, 96.0)
-	_dodge_center = Vector2(s.x - margin - _dodge_r * 1.4, s.y - margin - _dodge_r * 1.4)
-	_dodge_label.position = _dodge_center - Vector2(_dodge_r, _dodge_r)
-	_dodge_label.size = Vector2(_dodge_r * 2.0, _dodge_r * 2.0)
-	_dodge_label.add_theme_font_size_override("font_size", int(_dodge_r * 0.38))
+	_base = Vector2(margin + _radius, s.y - margin - _radius)
+	var big: float = clampf(s.y * 0.085, 60.0, 120.0)
+	var small: float = big * 0.58
+	var attack: Vector2 = Vector2(s.x - margin - big * 1.15, s.y - margin - big * 1.15)
+	_buttons[B_ATTACK] = [attack, big]
+	# Skills on an arc around the attack button (left -> top), spaced so no two circles overlap.
+	var arc_r: float = big + small * 2.0
+	for i: int in 4:
+		var a: float = deg_to_rad(188.0 + 32.0 * float(i))
+		_buttons[B_SKILL0 + i] = [attack + Vector2(cos(a), sin(a)) * arc_r, small]
+	_buttons[B_DODGE] = [attack + Vector2(-big * 3.3, big * 0.45), small]
+	_buttons[B_GATHER] = [attack + Vector2(0.0, -arc_r - small * 1.8), small]
 	queue_redraw()
 
 
@@ -63,11 +89,11 @@ func _input(event: InputEvent) -> void:
 		var t: InputEventScreenTouch = event
 		var p: Vector2 = _local(t.position)
 		if t.pressed:
-			if p.distance_to(_dodge_center) <= _dodge_r * 1.25 and _dodge_finger < 0:
-				_dodge_finger = t.index
-				dodge_pressed.emit()
-				queue_redraw()
-			elif _finger < 0 and p.x < size.x * 0.5 and p.y > size.y * 0.35:
+			var b: int = _button_at(p)
+			if b >= 0 and not _held.values().has(b):
+				_held[t.index] = b
+				_press(b)
+			elif b < 0 and _finger < 0 and p.x < size.x * 0.5 and p.y > size.y * 0.35:
 				_finger = t.index
 				_drag(p)
 		else:
@@ -75,15 +101,45 @@ func _input(event: InputEvent) -> void:
 				_finger = -1
 				stick = Vector2.ZERO
 				_knob = Vector2.ZERO
-				queue_redraw()
-			if t.index == _dodge_finger:
-				_dodge_finger = -1
-				queue_redraw()
+			if _held.has(t.index):
+				if int(_held[t.index]) == B_ATTACK:
+					attack_held = false
+				_held.erase(t.index)
+			queue_redraw()
 	elif event is InputEventScreenDrag:
 		drag_events += 1
 		var d: InputEventScreenDrag = event
 		if d.index == _finger:
 			_drag(_local(d.position))
+
+
+func _press(b: int) -> void:
+	match b:
+		B_ATTACK:
+			attack_held = true
+			attack_pressed.emit()
+		B_DODGE:
+			dodge_pressed.emit()
+		B_GATHER:
+			gather_pressed.emit()
+		_:
+			skill_pressed.emit(b - B_SKILL0)
+	queue_redraw()
+
+
+func _button_at(p: Vector2) -> int:
+	var best: int = -1
+	var bd: float = INF
+	for b: int in _buttons:
+		if b == B_GATHER and not state.gather:
+			continue
+		var c: Vector2 = _buttons[b][0]
+		var r: float = _buttons[b][1]
+		var d: float = p.distance_to(c)
+		if d <= r * 1.15 and d < bd:
+			bd = d
+			best = b
+	return best
 
 
 func _local(screen_pos: Vector2) -> Vector2:
@@ -100,20 +156,66 @@ func _drag(p: Vector2) -> void:
 	queue_redraw()
 
 
+## New button state from the sim (main.gd); redraws only when something visible changed.
+func set_state(s: ControlsState) -> void:
+	state = s
+	queue_redraw()
+
+
 func _draw() -> void:
-	# Light fill + dark outline: readable on the pale pastel ground.
 	var line: Color = Color(0.18, 0.24, 0.3, 0.55)
 	draw_circle(_base, _radius, Color(1, 1, 1, 0.3))
 	draw_arc(_base, _radius, 0.0, TAU, 48, line, 4.0, true)
 	draw_circle(_base + _knob, _radius * 0.42, Color(1, 1, 1, 0.8))
 	draw_arc(_base + _knob, _radius * 0.42, 0.0, TAU, 32, line, 3.0, true)
-	var pressed: bool = _dodge_finger >= 0
-	draw_circle(_dodge_center, _dodge_r, Color(1, 1, 1, 0.85 if pressed else 0.6))
-	draw_arc(_dodge_center, _dodge_r, 0.0, TAU, 40, line, 4.0, true)
+	_button(B_ATTACK, tr("ui.attack"), state.attack_cd, false)
+	_button(B_DODGE, tr("ui.dodge"), state.dodge_cd, false)
+	for i: int in 4:
+		var locked: bool = i < state.skill_unlock.size() and state.level < state.skill_unlock[i]
+		var label: String = tr("skill.short.%d" % i)
+		if locked:
+			label = tr("ui.level_short") % state.skill_unlock[i]
+		_button(B_SKILL0 + i, label, state.skill_cd[i] if i < state.skill_cd.size() else 0.0, locked)
+	if state.gather:
+		_button(B_GATHER, tr("ui.gather"), 0.0, false)
+
+
+func _button(b: int, label: String, cd: float, locked: bool) -> void:
+	var c: Vector2 = _buttons[b][0]
+	var r: float = _buttons[b][1]
+	var pressed: bool = _held.values().has(b)
+	var line: Color = Color(0.18, 0.24, 0.3, 0.55)
+	var fill: Color = Color(1, 1, 1, 0.85 if pressed else 0.6)
+	if locked:
+		fill = Color(0.55, 0.58, 0.62, 0.45)
+	draw_circle(c, r, fill)
+	draw_arc(c, r, 0.0, TAU, 40, line, 4.0, true)
+	if cd > 0.0 and not locked:
+		# Cooldown ring: the part still cooling, clockwise from the top; dimmed face.
+		draw_circle(c, r, Color(0.1, 0.12, 0.15, 0.25))
+		draw_arc(c, r - 5.0, -PI * 0.5, -PI * 0.5 + TAU * cd, 40, Color(0.2, 0.25, 0.32, 0.85), 8.0, true)
+	var fs: int = int(r * (0.36 if b == B_ATTACK else 0.42))
+	var w: float = _font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x
+	draw_string(_font, c + Vector2(-w * 0.5, fs * 0.35), label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs, Color("#36404a") if not locked else Color(1, 1, 1, 0.95))
+
 
 func joystick_rect() -> Rect2:
 	return Rect2(_base - Vector2(_radius, _radius), Vector2(_radius, _radius) * 2.0)
 
 
+func button_rect(b: int) -> Rect2:
+	var c: Vector2 = _buttons[b][0]
+	var r: float = _buttons[b][1]
+	return Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0)
+
+
 func dodge_rect() -> Rect2:
-	return Rect2(_dodge_center - Vector2(_dodge_r, _dodge_r), Vector2(_dodge_r, _dodge_r) * 2.0)
+	return button_rect(B_DODGE)
+
+
+func attack_rect() -> Rect2:
+	return button_rect(B_ATTACK)
+
+
+func skill_rect(i: int) -> Rect2:
+	return button_rect(B_SKILL0 + i)

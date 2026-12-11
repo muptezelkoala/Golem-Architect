@@ -34,6 +34,8 @@ var _quit: bool = false
 var _worker_terrain: Terrain
 var _jobs: Array[Vector2i] = []
 var stats_draw_blocks: int = 0
+## node index -> [MultiMesh, instance, Transform3D] (depleted nodes shrink away; sim events drive it).
+var _node_inst: Dictionary = {}
 
 
 func setup(gen: WorldGen, theme: Dictionary, p_quality: int) -> void:
@@ -377,6 +379,7 @@ func _build_nodes() -> void:
 		for j: int in ids.size():
 			var it: Layout.Inst = list[ids[j]]
 			mm.set_instance_transform(j, inst_transform(it))
+			_node_inst[ids[j]] = [mm, j, inst_transform(it)]
 			mm.set_instance_color(j, Color(str(types[_gen.nodes[ids[j]]["type"]]["tint"])))
 		var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
 		mmi.name = "nodes_" + kind
@@ -384,6 +387,25 @@ func _build_nodes() -> void:
 		mmi.material_override = _material
 		mmi.visibility_range_end = decor_range
 		add_child(mmi)
+
+
+## Sim events: a gathered node is depleted (drawn small and sunk), a regrown one is back.
+func on_events(events: Array[Dictionary]) -> void:
+	for ev: Dictionary in events:
+		var t: String = ev["type"]
+		if (t == "gather" and ev["what"] == "done") or t == "nodeRegrow":
+			set_node_ready(int(ev["node"]), t == "nodeRegrow")
+
+
+func set_node_ready(i: int, ready: bool) -> void:
+	if not _node_inst.has(i):
+		return
+	var rec: Array = _node_inst[i]
+	var mm: MultiMesh = rec[0]
+	var xf: Transform3D = rec[2]
+	if not ready:
+		xf = Transform3D(xf.basis.scaled(Vector3(0.35, 0.2, 0.35)), xf.origin)
+	mm.set_instance_transform(int(rec[1]), xf)
 
 
 func _build_npcs() -> void:

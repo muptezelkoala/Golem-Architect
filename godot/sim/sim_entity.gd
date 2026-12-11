@@ -129,8 +129,6 @@ var pr_damage: float = 0.0
 var pr_ttl: int = 0
 var pr_source: int = 0
 
-## Render-side helper: tick of the last damage taken (hit flash); not part of the state.
-var hit_tick: int = -1000
 
 
 func is_airborne() -> bool:
