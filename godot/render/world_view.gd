@@ -24,6 +24,7 @@ var _gen: WorldGen
 var _ground: Dictionary = {}
 var _material: Material
 var _ground_mat: Material
+var _art_root: Node3D
 var _chunks: Dictionary = {}
 var _pending: Array[Vector2i] = []
 var _ready_q: Array[Array] = []
@@ -50,14 +51,32 @@ func setup(gen: WorldGen, theme: Dictionary, p_quality: int) -> void:
 	_ground_mat = ArtDirector.terrain_mat
 	_worker_terrain = Terrain.new(gen.terrain.def)
 	_build_water()
+	_build_art()
+	_thread = Thread.new()
+	_thread.start(_worker)
+
+
+## Style-dependent geometry (bridges, decor, village, nodes, NPCs) under one container: rebuilt when the world
+## style changes (ArtDirector.theme_changed), since the theme picks the decor models (Aşama 23.6).
+func _build_art() -> void:
+	_art_root = Node3D.new()
+	_art_root.name = "art"
+	add_child(_art_root)
+	_node_inst.clear()
 	_build_bridges()
-	_build_decor(gen.layout.instances, "decor")
-	var ruined: Array[Layout.Inst] = gen.village_looks["ruined"]
+	_build_decor(_gen.layout.instances, "decor")
+	var ruined: Array[Layout.Inst] = _gen.village_looks["ruined"]
 	_build_decor(ruined, "village")
 	_build_nodes()
 	_build_npcs()
-	_thread = Thread.new()
-	_thread.start(_worker)
+
+
+func rebuild_art() -> void:
+	if _art_root != null:
+		_art_root.free()
+	ArtAssets.clear_cache()
+	stats_draw_blocks = 0
+	_build_art()
 
 
 func _exit_tree() -> void:
@@ -257,7 +276,7 @@ func _build_bridges() -> void:
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	mi.mesh = k.commit()
 	mi.material_override = _material
-	add_child(mi)
+	_art_root.add_child(mi)
 
 
 ## Instances -> one MultiMeshInstance3D per (block, kind).
@@ -293,7 +312,7 @@ func _build_decor(list: Array[Layout.Inst], tag: String) -> void:
 		mmi.visibility_range_end = decor_range
 		mmi.visibility_range_end_margin = 6.0
 		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
-		add_child(mmi)
+		_art_root.add_child(mmi)
 		stats_draw_blocks += 1
 
 
@@ -351,7 +370,7 @@ func _build_nodes() -> void:
 		mmi.material_override = ArtAssets.material(kind)
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ArtDirector.shadows_on(quality) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mmi.visibility_range_end = decor_range
-		add_child(mmi)
+		_art_root.add_child(mmi)
 
 
 ## Sim events: a gathered node is depleted (drawn small and sunk), a regrown one is back.
@@ -390,7 +409,7 @@ func _build_npcs() -> void:
 	mmi.name = "npcs"
 	mmi.multimesh = mm
 	mmi.material_override = _material
-	add_child(mmi)
+	_art_root.add_child(mmi)
 
 
 func chunk_count() -> int:

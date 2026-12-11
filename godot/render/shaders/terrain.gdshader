@@ -25,6 +25,8 @@ uniform int detail = 2;
 uniform float path_scale = 0.14; // 1 / tile size in m (texture stones ~0.9 m)
 uniform vec2 path_edge = vec2(0.3, 0.7);
 uniform float path_breakup = 0.6;
+uniform vec3 ember_color : source_color = vec3(1.0, 0.42, 0.12);
+uniform float ember_strength = 0.0; // S2 embers: veg layer alpha mask, slow flicker
 uniform float macro = 0.25; // large-scale brightness variation (anti tiling)
 
 varying vec3 v_wpos;
@@ -63,6 +65,11 @@ void fragment() {
 		vec3 grass = (two ? tex2(grass_tex, uv * 1.1, uv2) : texture(grass_tex, uv * 1.1).rgb) * grass_tint;
 		float wg = w_sharp(wg0, grass);
 		c = mix(c, grass, wg);
+		if (ember_strength > 0.0) {
+			float e = texture(grass_tex, uv * 1.1).a * wg;
+			float fl = 0.65 + 0.35 * sin(TIME * 1.7 + dot(v_wpos.xz, vec2(0.9, 1.3)));
+			EMISSION = ember_color * e * ember_strength * fl;
+		}
 		if (nm) { n = mix(n, texture(grass_nrm, uv * 1.1).rgb, wg); }
 	}
 	if (we0 > 0.002) {

@@ -1,0 +1,236 @@
+{
+  "_doc": "Dünya stili (Aşama 23.6, yalnız render; docs/ART_DIRECTION.md). Değerler corruption = 1 (Bone Lord işgali); freed = corruption 0 (kurtarılmış), ara değerler doğrusal karışım (--corruption). Renkler sRGB hex. terrain.layers: taban / toprak / yol / bitki doku katmanları (assets/gen/tex, tools/art/make_textures.gd); tonlar çarpan; grassBand/earthBand [miktar, alt, üst]; pathScale = 1 / yol döşemesi (m); ember: bitki katmanı alfa maskesinde kor parıltısı. decor: dekor türü -> [[model...], uydurma (wide/tall/keep)], modeller assets/gen/models/<model>_<varyant>.scn. sun: yükseklik/azimut derece (ay ışığı da sun). golem.light: golemle gelen mavi nokta ışık. enemy.eyes ayrı: data/art/view.json.",
+  "id": "s2_ash",
+  "name": "S2 · Kül toprakları",
+  "terrain": {
+    "layers": [
+      "s2_base",
+      "s2_earth",
+      "s2_path",
+      "s2_veg"
+    ],
+    "uvScale": 0.18,
+    "pathScale": 0.15,
+    "sand": "#c8c4bc",
+    "earth": "#c0bab2",
+    "gravel": "#c8c0b4",
+    "grass": "#c0b8b0",
+    "grassBand": [
+      0.7,
+      0.4,
+      0.66
+    ],
+    "earthBand": [
+      0.7,
+      0.4,
+      0.68
+    ],
+    "saturation": 0.45,
+    "brightness": 1.6,
+    "normal": 1,
+    "macro": 0.4,
+    "ember": {
+      "color": "#ff6a1e",
+      "strength": 2.2
+    }
+  },
+  "models": {
+    "saturation": 0.35,
+    "tint": "#c4c0ba",
+    "brightness": 0.85,
+    "grime": 0.65,
+    "dust": "#6c6862",
+    "dustAmount": 0.35
+  },
+  "water": {
+    "color": "#151515",
+    "alpha": 0.93
+  },
+  "sun": {
+    "elevation": 18,
+    "azimuth": 225,
+    "color": "#d8b8a0",
+    "energy": 2.1,
+    "shadow": true,
+    "shadowDistance": 55,
+    "shadowOpacity": 0.85
+  },
+  "ambient": {
+    "color": "#5e5650",
+    "energy": 1
+  },
+  "fog": {
+    "color": "#5c5652",
+    "near": 2,
+    "far": 50,
+    "density": 0.9
+  },
+  "background": "#38332f",
+  "grade": {
+    "exposure": 1,
+    "brightness": 0.95,
+    "contrast": 1.15,
+    "saturation": 0.5
+  },
+  "golem": {
+    "tint": "#b4aea6",
+    "energy": "#6ec0ff",
+    "energyStrength": 2.3,
+    "light": {
+      "color": "#5aa8ff",
+      "energy": 0.9,
+      "range": 6.5
+    }
+  },
+  "enemy": {
+    "saturation": 0.3,
+    "tint": "#d0ccc4",
+    "grime": 0.6,
+    "dustAmount": 0.25
+  },
+  "decor": {
+    "tree": [
+      [
+        "tree_charred"
+      ],
+      "tall"
+    ],
+    "tree_small": [
+      [
+        "tree_stump"
+      ],
+      "wide"
+    ],
+    "pine": [
+      [
+        "tree_charred"
+      ],
+      "tall"
+    ],
+    "pine_tall": [
+      [
+        "tree_charred"
+      ],
+      "tall"
+    ],
+    "pine_round": [
+      [
+        "tree_charred"
+      ],
+      "tall"
+    ],
+    "pine_small": [
+      [
+        "tree_stump"
+      ],
+      "wide"
+    ],
+    "bush": [
+      [
+        "tree_shrub"
+      ],
+      "wide"
+    ],
+    "grass": [
+      [
+        "tree_tuft"
+      ],
+      "wide"
+    ],
+    "stump": [
+      [
+        "tree_stump"
+      ],
+      "wide"
+    ],
+    "log": [
+      [
+        "tree_stump"
+      ],
+      "wide"
+    ],
+    "stone_large": [
+      [
+        "rock_boulder",
+        "rock_shard"
+      ],
+      "wide"
+    ],
+    "stone_small": [
+      [
+        "rock_shard"
+      ],
+      "wide"
+    ],
+    "stone_flat": [
+      [
+        "rock_slab"
+      ],
+      "wide"
+    ],
+    "house": [
+      [
+        "house"
+      ],
+      "wide"
+    ],
+    "house_ruin": [
+      [
+        "house_ruin"
+      ],
+      "wide"
+    ],
+    "fence": [
+      [
+        "fence"
+      ],
+      "wide"
+    ],
+    "well": [
+      [
+        "well"
+      ],
+      "wide"
+    ],
+    "pole": [
+      [
+        "torch"
+      ],
+      "tall"
+    ]
+  },
+  "freed": {
+    "sun": {
+      "elevation": 30,
+      "azimuth": 210,
+      "color": "#ffd2a0",
+      "energy": 2.3,
+      "shadowOpacity": 0.75
+    },
+    "ambient": {
+      "color": "#7a6e62",
+      "energy": 1.05
+    },
+    "fog": {
+      "color": "#8a7c6c",
+      "near": 10,
+      "far": 80,
+      "density": 0.5
+    },
+    "background": "#76695c",
+    "grade": {
+      "exposure": 1.05,
+      "brightness": 1.05,
+      "contrast": 1.08,
+      "saturation": 0.66
+    },
+    "terrain": {
+      "ember": {
+        "strength": 0.8
+      }
+    },
+    "golem": {
+      "energyStrength": 1.6
+    }
+  }
+}

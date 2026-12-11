@@ -28,6 +28,8 @@ void vertex() {
 
 void fragment() {
 	enemy_fragment(UV, ALBEDO, EMISSION);
+	RIM = 0.45;
+	RIM_TINT = 0.3;
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.2;
 }

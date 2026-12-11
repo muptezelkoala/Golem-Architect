@@ -1,5 +1,5 @@
 {
-  "_doc": "Düşman çizimi (yalnız render). enemyView: placeholder | skinned | vat (--enemy-view). types: tür -> saldırı klibi, vuruş anı (klip oranı). Model: assets/gen/models/skeleton_<varyant>.scn (tools/art/make_skeleton.gd, varyant data/art/choices.json). clips: ortak klip adları. scale: model ölçeği. vatFps: VAT örnekleme hızı. shadows: düşman gölgesi. quality: kalite başına render ayarı (msaa 0/2/4, scale = 3B çözünürlük oranı, terrainDetail 0 albedo / 1 +normal / 2 +ikinci örnek, shadowSplits, shadowSize).",
+  "_doc": "Düşman çizimi (yalnız render). enemyView: placeholder | skinned | vat (--enemy-view). types: tür -> saldırı klibi, vuruş anı (klip oranı). Model: assets/gen/models/skeleton_<varyant>.scn (tools/art/make_skeleton.gd, varyant data/art/choices.json). clips: ortak klip adları. scale: model ölçeği. vatFps: VAT örnekleme hızı. shadows: düşman gölgesi. quality: kalite başına render ayarı (msaa 0/2/4, scale = 3B çözünürlük oranı, terrainDetail 0 albedo / 1 +normal / 2 +ikinci örnek, shadowSplits, shadowSize). eyes: tür (rütbe) -> göz parıltısı rengi (okunabilirlik, ART_DIRECTION).",
   "enemyView": "vat",
   "scale": 0.9,
   "types": {
@@ -54,5 +54,11 @@
       "shadowSplits": 2,
       "shadowSize": 4096
     }
+  },
+  "eyes": {
+    "minion": "#9fd8ff",
+    "rogue": "#7dffb0",
+    "warrior": "#ffb347",
+    "mage": "#c78bff"
   }
 }

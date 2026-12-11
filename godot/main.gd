@@ -41,12 +41,19 @@ func _ready() -> void:
 	art = ArtDirector.new()
 	add_child(art)
 	var ti: int = args.find("--theme")
-	art.setup(quality, args[ti + 1] if ti >= 0 and ti + 1 < args.size() else ArtDirector.THEMES[0])
+	if ti < 0:
+		ti = args.find("--style")
+	var ci: int = args.find("--corruption")
+	if ci >= 0 and ci + 1 < args.size():
+		ArtDirector.corruption = clampf(args[ci + 1].to_float(), 0.0, 1.0)
+	art.setup(quality, args[ti + 1] if ti >= 0 and ti + 1 < args.size() else ArtDirector.default_theme())
 	world_view = WorldView.new()
 	add_child(world_view)
 	world_view.setup(Sim.gen, Data.json("themes")[Sim.gen.world_def["theme"]], quality)
+	art.theme_changed.connect(func(_id: String) -> void: world_view.rebuild_art())
 	golem_view = GolemView.new()
 	add_child(golem_view)
+	art.theme_changed.connect(func(_id: String) -> void: golem_view.refresh_light())
 	var vai: int = args.find("--variant")
 	if vai >= 0 and vai + 1 < args.size():
 		for kv: String in args[vai + 1].split(","):

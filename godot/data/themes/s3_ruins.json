@@ -1,0 +1,234 @@
+{
+  "_doc": "Dünya stili (Aşama 23.6, yalnız render; docs/ART_DIRECTION.md). Değerler corruption = 1 (Bone Lord işgali); freed = corruption 0 (kurtarılmış), ara değerler doğrusal karışım (--corruption). Renkler sRGB hex. terrain.layers: taban / toprak / yol / bitki doku katmanları (assets/gen/tex, tools/art/make_textures.gd); tonlar çarpan; grassBand/earthBand [miktar, alt, üst]; pathScale = 1 / yol döşemesi (m); ember: bitki katmanı alfa maskesinde kor parıltısı. decor: dekor türü -> [[model...], uydurma (wide/tall/keep)], modeller assets/gen/models/<model>_<varyant>.scn. sun: yükseklik/azimut derece (ay ışığı da sun). golem.light: golemle gelen mavi nokta ışık. enemy.eyes ayrı: data/art/view.json.",
+  "id": "s3_ruins",
+  "name": "S3 · Gotik harabeler ve bozkır",
+  "terrain": {
+    "layers": [
+      "s3_base",
+      "s3_earth",
+      "s3_path",
+      "s3_veg"
+    ],
+    "uvScale": 0.18,
+    "pathScale": 0.14,
+    "sand": "#c4c8cc",
+    "earth": "#c0c4c8",
+    "gravel": "#c8ccd0",
+    "grass": "#c8bcb8",
+    "grassBand": [
+      0.75,
+      0.4,
+      0.66
+    ],
+    "earthBand": [
+      0.55,
+      0.45,
+      0.72
+    ],
+    "saturation": 0.55,
+    "brightness": 1.35,
+    "normal": 1,
+    "macro": 0.35,
+    "ember": {
+      "color": "#ff6a20",
+      "strength": 0
+    }
+  },
+  "models": {
+    "saturation": 0.4,
+    "tint": "#c8ced8",
+    "brightness": 0.9,
+    "grime": 0.5,
+    "dust": "#5c6066",
+    "dustAmount": 0.18
+  },
+  "water": {
+    "color": "#1c232a",
+    "alpha": 0.9
+  },
+  "sun": {
+    "elevation": 24,
+    "azimuth": 200,
+    "color": "#a8bcd8",
+    "energy": 2.1,
+    "shadow": true,
+    "shadowDistance": 55,
+    "shadowOpacity": 0.85
+  },
+  "ambient": {
+    "color": "#4a5262",
+    "energy": 1
+  },
+  "fog": {
+    "color": "#525a68",
+    "near": 2,
+    "far": 50,
+    "density": 0.9
+  },
+  "background": "#2c323c",
+  "grade": {
+    "exposure": 1,
+    "brightness": 0.95,
+    "contrast": 1.12,
+    "saturation": 0.55
+  },
+  "golem": {
+    "tint": "#b8bcc4",
+    "energy": "#6ec0ff",
+    "energyStrength": 2.2,
+    "light": {
+      "color": "#5aa8ff",
+      "energy": 0.9,
+      "range": 6.5
+    }
+  },
+  "enemy": {
+    "saturation": 0.3,
+    "tint": "#d0d4dc",
+    "grime": 0.5,
+    "dustAmount": 0.12
+  },
+  "decor": {
+    "tree": [
+      [
+        "tree_gnarled"
+      ],
+      "tall"
+    ],
+    "tree_small": [
+      [
+        "tree_gnarled"
+      ],
+      "tall"
+    ],
+    "pine": [
+      [
+        "tree_gnarled",
+        "tree_dead"
+      ],
+      "tall"
+    ],
+    "pine_tall": [
+      [
+        "tree_dead"
+      ],
+      "tall"
+    ],
+    "pine_round": [
+      [
+        "tree_gnarled"
+      ],
+      "tall"
+    ],
+    "pine_small": [
+      [
+        "tree_heath"
+      ],
+      "wide"
+    ],
+    "bush": [
+      [
+        "tree_heath"
+      ],
+      "wide"
+    ],
+    "grass": [
+      [
+        "tree_heath"
+      ],
+      "wide"
+    ],
+    "stump": [
+      [
+        "tree_stump"
+      ],
+      "wide"
+    ],
+    "log": [
+      [
+        "ruin_block"
+      ],
+      "wide"
+    ],
+    "stone_large": [
+      [
+        "ruin_column",
+        "ruin_arch",
+        "rock_boulder"
+      ],
+      "wide"
+    ],
+    "stone_small": [
+      [
+        "ruin_block",
+        "rock_shard"
+      ],
+      "wide"
+    ],
+    "stone_flat": [
+      [
+        "rock_slab"
+      ],
+      "wide"
+    ],
+    "house": [
+      [
+        "house"
+      ],
+      "wide"
+    ],
+    "house_ruin": [
+      [
+        "house_ruin"
+      ],
+      "wide"
+    ],
+    "fence": [
+      [
+        "fence"
+      ],
+      "wide"
+    ],
+    "well": [
+      [
+        "well"
+      ],
+      "wide"
+    ],
+    "pole": [
+      [
+        "torch"
+      ],
+      "tall"
+    ]
+  },
+  "freed": {
+    "sun": {
+      "elevation": 32,
+      "azimuth": 205,
+      "color": "#ffe0b8",
+      "energy": 2.3,
+      "shadowOpacity": 0.75
+    },
+    "ambient": {
+      "color": "#6e7280",
+      "energy": 1.05
+    },
+    "fog": {
+      "color": "#8a8c90",
+      "near": 10,
+      "far": 80,
+      "density": 0.5
+    },
+    "background": "#70747c",
+    "grade": {
+      "exposure": 1.05,
+      "brightness": 1.05,
+      "contrast": 1.06,
+      "saturation": 0.7
+    },
+    "golem": {
+      "energyStrength": 1.6
+    }
+  }
+}

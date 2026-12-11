@@ -199,6 +199,8 @@ static func material(type: String, shader_path: String) -> ShaderMaterial:
 	var m: ShaderMaterial = ShaderMaterial.new()
 	m.shader = load(shader_path)
 	m.set_shader_parameter("albedo_tex", albedo(type))
+	var eyes: Dictionary = config().get("eyes", {})
+	m.set_shader_parameter("eye_color", Color(str(eyes.get(type, "#7fd0ff"))))
 	ArtDirector.register(m, "enemy")
 	return m
 

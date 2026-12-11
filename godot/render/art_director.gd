@@ -6,7 +6,7 @@ extends Node3D
 
 signal theme_changed(id: String)
 
-const THEMES: PackedStringArray = ["a_kenshi", "b_wartales", "c_mix"]
+const THEMES: PackedStringArray = ["s1_forest", "s2_ash", "s3_ruins"]
 const TERRAIN_SHADER: Shader = preload("res://render/shaders/terrain.gdshader")
 const MODEL_SHADER: Shader = preload("res://render/shaders/model.gdshader")
 const GOLEM_SHADER: Shader = preload("res://render/shaders/golem.gdshader")
@@ -20,6 +20,8 @@ static var golem_mat: ShaderMaterial
 static var _groups: Dictionary = {}
 static var theme: Dictionary = {}
 static var theme_id: String = ""
+## 1 = Bone Lord occupation (theme values), 0 = freed (theme "freed" block); linear blend (--corruption).
+static var corruption: float = 1.0
 ## Perf diagnosis flags (launch arg --art-diag a,b): noshadow, split1, shadow2k, detail0|detail1|detail2, nofog,
 ## noadjust. Debug only; the defaults come from quality.
 static var diag: PackedStringArray = PackedStringArray()
@@ -117,9 +119,39 @@ func next_theme() -> void:
 	apply(THEMES[(index_of(theme_id) + 1) % THEMES.size()])
 
 
+## Default world style: the user's choice (data/art/choices.json style.choice) or the provisional style.
+static func default_theme() -> String:
+	var ch: Dictionary = Data.json("art/choices")
+	var pick: String = str((ch.get("style", {}) as Dictionary).get("choice", ""))
+	return pick if pick != "" else str(ch.get("provisionalStyle", THEMES[0]))
+
+
+## Theme values at the current corruption: occupied values blended toward the "freed" block (numbers, colors).
+static func mix(raw: Dictionary, freed: Dictionary, k: float) -> Dictionary:
+	var out: Dictionary = raw.duplicate(true)
+	for key: String in freed:
+		var a: Variant = out.get(key)
+		var b: Variant = freed[key]
+		if b is Dictionary and a is Dictionary:
+			out[key] = mix(a, b, k)
+		elif (b is float or b is int) and (a is float or a is int):
+			out[key] = lerpf(float(a), float(b), k)
+		elif b is String and a is String and str(b).begins_with("#"):
+			out[key] = "#" + Color(str(a)).lerp(Color(str(b)), k).to_html(false)
+		elif k >= 0.5:
+			out[key] = b
+	return out
+
+
+func set_corruption(c: float) -> void:
+	corruption = clampf(c, 0.0, 1.0)
+	apply(theme_id)
+
+
 func apply(id: String) -> void:
 	theme_id = resolve(id)
-	theme = Data.json("themes/" + theme_id)
+	var raw: Dictionary = Data.json("themes/" + theme_id)
+	theme = mix(raw, raw.get("freed", {}), 1.0 - corruption)
 	var t: Dictionary = theme["terrain"]
 	# Layer slots base / earth / path / veg (shader names sand / earth / gravel / grass), generated textures.
 	var layers: Array = t["layers"]
@@ -143,6 +175,10 @@ func apply(id: String) -> void:
 			detail = k
 	terrain_mat.set_shader_parameter("detail", detail)
 	terrain_mat.set_shader_parameter("macro", float(t["macro"]))
+	terrain_mat.set_shader_parameter("path_scale", float(t.get("pathScale", 0.14)))
+	var em: Dictionary = t.get("ember", {})
+	terrain_mat.set_shader_parameter("ember_color", Color(str(em.get("color", "#ff6a20"))))
+	terrain_mat.set_shader_parameter("ember_strength", float(em.get("strength", 0.0)))
 	for group: String in _groups:
 		for m: ShaderMaterial in _groups[group]:
 			_apply_grade(m, theme.get(group, theme["models"]))
