@@ -1,0 +1,432 @@
+extends Node
+## Walkthrough bench (Aşama 23.8; real gameplay, not the synthetic fight ring): from the NEW-GAME start (normal
+## Sim.start_new, normal world, normal camps) the golem walks a fixed route — bridge -> north road -> ruined village ->
+## south / west road -> southwest camp -> west camp -> forest (off road) -> east camp — and fights at each camp
+## (hold-to-attack + skills while an enemy is near, at most FIGHT_MAX s per camp), west forest road out and back,
+## then back through the village to the bridge (~2.5 min). HP is topped up (bench only).
+## Measures from the very first frame after the scene is ready: first-30-s hitches (> 50 / > 100 ms, worst), frame
+## time percentiles, average FPS, 1 % low, the 10 worst frames (time, leg, position), per-leg stats (FPS, worst frame,
+## GPU, draws), CPU main (process / render setup) and sim, GPU ms, draw calls, primitives, shadow-pass draws.
+## Then an A/B diagnosis at the heaviest leg's spot (DIAG_S each): base, no shadows, no decor (trees / houses / rocks),
+## no glow, no VFX, no fog — the GPU-ms difference names the cost (shadow pass, canopy overdraw, post).
+## Start: echo "--walkthrough --time 12 --time-scale 0" > files/bench_request (tools/godot-check --walkthrough).
+## Result: GOLEM_WALK {json} + user://walkthrough.json.
+
+const SPEED_CAP: float = 1.0
+const FIGHT_R: float = 10.0
+const FIGHT_MAX: float = 26.0
+const MAX_T: float = 210.0
+const DIAG_S: float = 4.0
+const DIAG: PackedStringArray = ["base", "noshadow", "nodecor", "noglow", "novfx", "nofog"]
+
+var main: Node3D
+var _legs: Array = []
+var _leg: int = 0
+var _wp: int = 0
+var _t: float = 0.0
+var _fight_t: float = 0.0
+var _start_ms: int = 0
+var _stuck_t: float = 0.0
+var _stuck_p: Vector2 = Vector2.ZERO
+var _side_t: float = 0.0
+var _side: float = 1.0
+var _skill: int = 0
+var _idle_t: float = 0.0
+var _prev: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+var _done: bool = false
+## per frame: [t, ms, leg, x, z, gpu, draws, prims, shadow_draws, cpu_process, cpu_render, sim]
+var _rows: Array[PackedFloat32Array] = []
+var _diag_i: int = -1
+var _diag_t: float = 0.0
+var _diag: Dictionary = {}
+var _diag_acc: Array = [0.0, 0.0, 0.0, 0]
+var _result: Dictionary = {}
+## ms since engine start when the player gets control (after the loading screen / pre-warm).
+var _load_ms: int = -1
+var _leg_t0: PackedFloat32Array = PackedFloat32Array([0.0])
+## Frames > 50 ms with what changed since the previous frame (lights, live particles, visible enemies, chunks).
+var _spikes: Array = []
+## Sim event types seen this frame (spike attribution).
+var _ev_types: PackedStringArray = PackedStringArray()
+## usec stamps: [prev frame end (tail node), this frame start (head node)] filled by Stamp nodes.
+var _ts: Array = [0, 0, 0]
+var _last_split: String = ""
+
+
+func _ready() -> void:
+	_start_ms = Time.get_ticks_msec()
+	get_tree().root.set_meta("bench_drive", true)
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
+	_legs = route()
+	# Frame split for spikes: a head node (runs first) and a tail node (runs last) stamp the time.
+	var head: Stamp = Stamp.new(_ts, 1)
+	head.process_priority = -100000
+	var tail: Stamp = Stamp.new(_ts, 2)
+	tail.process_priority = 100000
+	get_tree().root.add_child.call_deferred(head)
+	get_tree().root.add_child.call_deferred(tail)
+	Sim.ticked.connect(func(evs: Array[Dictionary]) -> void:
+		for ev: Dictionary in evs:
+			if _ev_types.size() < 12 and not str(ev["type"]) in _ev_types:
+				_ev_types.append(str(ev["type"])))
+	print("GOLEM walkthrough start: %d legs, time %.1f" % [_legs.size(), DayNight.hour])
+
+
+## Route legs: [name, waypoints (Vector2), camp id or ""]. Waypoints follow the road polylines of data/world.json.
+func route() -> Array:
+	var g: WorldGen = Sim.gen
+	var roads: Dictionary = {}
+	for r: Dictionary in g.world_def["terrain"]["roads"]:
+		var pts: Array[Vector2] = []
+		for q: Array in r["points"]:
+			pts.append(Vector2(float(q[0]), float(q[1])))
+		roads[r["id"]] = pts
+	var camps: Dictionary = {}
+	for c: SimWorld.CampState in Sim.world.camps:
+		camps[c.id] = Vector2(c.x, c.z)
+	var v: Dictionary = g.world_def["village"]
+	var vc: Vector2 = Vector2(float(v["x"]), float(v["z"]))
+	var p: SimEntity = Sim.player()
+	var north: Array[Vector2] = roads["north"]
+	# Spawn is by the bridge on the north road: walk it back toward the village.
+	var start_i: int = 0
+	var best: float = INF
+	for i: int in north.size():
+		var d: float = north[i].distance_to(Vector2(p.x, p.z))
+		if d < best:
+			best = d
+			start_i = i
+	var bridge_wps: Array[Vector2] = []
+	for i: int in range(start_i, -1, -1):
+		bridge_wps.append(north[i])
+	return [
+		["bridge", bridge_wps.slice(0, 1), ""],
+		["north_road", bridge_wps.slice(1), ""],
+		["village", [vc + Vector2(6, 4), vc + Vector2(-6, 5), vc + Vector2(-5, -6), vc + Vector2(5, -5), vc + Vector2(3, 8)], ""],
+		["south_road", [Vector2(14, -11), Vector2(8, -6), Vector2(0, 0), Vector2(-14, -3)], ""],
+		["camp_southwest", [camps.get("southwest", Vector2(-25, -10))], "southwest"],
+		["west_forest_road", [Vector2(-14, -3), Vector2(-30, 6), Vector2(-52, -4), Vector2(-30, 6), Vector2(-14, -3), Vector2(-10, 12)], ""],
+		["camp_west", [camps.get("west", Vector2(-21, 16))], "west"],
+		["forest", [Vector2(-10, 12), Vector2(0, 14), Vector2(12, 18)], ""],
+		["camp_east", [camps.get("east", Vector2(23, 21))], "east"],
+		["return", [Vector2(24, 8), Vector2(22, -10), vc, Vector2(17, -17)] + north.slice(1, start_i + 1), ""],
+	]
+
+
+func _process(delta: float) -> void:
+	if _done:
+		return
+	var pw: Variant = main.get("prewarm")
+	if pw != null and is_instance_valid(pw) and (pw as Prewarm).active():
+		return
+	if _load_ms < 0:
+		_load_ms = Time.get_ticks_msec()
+	if _diag_i >= 0:
+		_diag_step(delta)
+		return
+	_t += delta
+	var p: SimEntity = Sim.player()
+	p.hp = p.max_hp
+	_drive(p, delta)
+	var vp: RID = get_viewport().get_viewport_rid()
+	var row: PackedFloat32Array = PackedFloat32Array([
+		_t, delta * 1000.0, float(_leg), p.x, p.z,
+		RenderingServer.viewport_get_measured_render_time_gpu(vp),
+		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
+		float(RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)),
+		float(main.get("frame_ms")) + Sim.process_ms,
+		RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu(),
+		Sim.tick_ms,
+	])
+	_rows.append(row)
+	var us: int = Time.get_ticks_usec()
+	# between = previous frame's tail -> this frame's head (render, physics, deferred frees / calls);
+	# before_wk = head -> this node (Sim, main, views); the rest of the previous frame = after this node -> tail.
+	var split: String = "prev_after_wk %.1f, between %.1f, before_wk %.1f" % [float(int(_ts[2]) - int(_ts[0])) / 1000.0, float(int(_ts[1]) - int(_ts[2])) / 1000.0, float(us - int(_ts[1])) / 1000.0]
+	_ts[0] = us
+	var prev_split: String = _last_split
+	_last_split = "before_wk %.1f main %.1f sim %.1f tick %.1f" % [float(us - int(_ts[1])) / 1000.0, float(main.get("frame_ms")), Sim.process_ms, Sim.tick_ms]
+	var now: PackedInt32Array = PackedInt32Array([(main.get("lights") as SceneLights).light_count, (main.get("vfx") as VfxView).alive(), (main.get("enemy_view") as EnemyView).visible_count, (main.get("world_view") as WorldView).chunk_count()])
+	if delta > 0.05 and _spikes.size() < 24:
+		_spikes.append({"ms": snappedf(delta * 1000.0, 0.1), "t": snappedf(_t, 0.01), "leg": _legs[mini(_leg, _legs.size() - 1)][0], "lights": "%d->%d" % [_prev[0], now[0]], "particles": "%d->%d" % [_prev[1], now[1]], "enemies": "%d->%d" % [_prev[2], now[2]], "chunks": "%d->%d" % [_prev[3], now[3]], "main_ms": snappedf(row[9], 0.1), "gpu_ms": snappedf(row[5], 0.1), "tick_ms": snappedf(row[11], 0.1), "x": snappedf(row[3], 0.1), "z": snappedf(row[4], 0.1), "events": ",".join(_ev_types), "split": split, "prev": prev_split, "sim_frame_ms": snappedf(Sim.process_ms, 0.1)})
+	_prev = now
+	_ev_types.clear()
+	if _leg >= _legs.size() or _t >= MAX_T:
+		_summarize()
+		_start_diag()
+
+
+func _drive(p: SimEntity, delta: float) -> void:
+	if _leg >= _legs.size():
+		Sim.set_move_dir(0.0, 0.0)
+		return
+	var leg: Array = _legs[_leg]
+	var wps: Array = leg[1]
+	var here: Vector2 = Vector2(p.x, p.z)
+	var camp: String = leg[2]
+	# Fight: nearest living enemy within FIGHT_R (camp legs only, at most FIGHT_MAX s).
+	if camp != "" and _wp >= wps.size() - 1 and here.distance_to(wps[wps.size() - 1]) < 9.0:
+		_fight_t += delta
+		var tgt: SimEntity = _nearest_enemy(here)
+		if tgt != null:
+			_idle_t = 0.0
+		else:
+			_idle_t += delta
+		if _fight_t < FIGHT_MAX and (tgt != null or _idle_t < 3.0):
+			if tgt == null:
+				Sim.set_move_dir(0.0, 0.0)
+				return
+			var to: Vector2 = Vector2(tgt.x, tgt.z) - here
+			if to.length() > 1.6:
+				Sim.set_move_dir(snappedf(to.normalized().x, 0.01), snappedf(to.normalized().y, 0.01))
+			else:
+				Sim.set_move_dir(0.0, 0.0)
+			if HoldRepeat.attack_ready(p):
+				Sim.attack()
+			_skill = (_skill + 1) % maxi(1, p.skill_ids.size())
+			if p.skill_ids.size() > 0 and HoldRepeat.skill_ready(p, _skill, PackedInt32Array()):
+				Sim.use_skill(_skill)
+			return
+		_next_leg()
+		return
+	if wps.is_empty():
+		_next_leg()
+		return
+	var target: Vector2 = wps[_wp]
+	var d: Vector2 = target - here
+	if d.length() < 1.5:
+		_wp += 1
+		if _wp >= wps.size():
+			if camp == "":
+				_next_leg()
+			else:
+				_wp = wps.size() - 1
+		return
+	var dir: Vector2 = d.normalized()
+	# Stuck (collider): side-step for 0.8 s.
+	_stuck_t += delta
+	if _stuck_t > 1.5:
+		if here.distance_to(_stuck_p) < 0.5:
+			_side_t = 0.8
+			_side = -_side
+		_stuck_t = 0.0
+		_stuck_p = here
+	if _side_t > 0.0:
+		_side_t -= delta
+		dir = (dir + Vector2(-dir.y, dir.x) * _side * 1.4).normalized()
+	Sim.set_move_dir(snappedf(dir.x * SPEED_CAP, 0.01), snappedf(dir.y * SPEED_CAP, 0.01))
+
+
+func _next_leg() -> void:
+	_leg += 1
+	_wp = 0
+	_fight_t = 0.0
+	_idle_t = 0.0
+	_leg_t0.append(_t)
+
+
+func _nearest_enemy(at: Vector2) -> SimEntity:
+	var best: SimEntity = null
+	var bd: float = FIGHT_R
+	for e: SimEntity in Sim.world.entities.values():
+		if e.kind != "enemy" or e.dead_ticks > 0 or e.hp <= 0.0:
+			continue
+		var d: float = at.distance_to(Vector2(e.x, e.z))
+		if d < bd:
+			bd = d
+			best = e
+	return best
+
+
+func _summarize() -> void:
+	var ms: PackedFloat32Array = PackedFloat32Array()
+	for r: PackedFloat32Array in _rows:
+		ms.append(r[1])
+	var total: float = 0.0
+	for m: float in ms:
+		total += m
+	var sorted: PackedFloat32Array = ms.duplicate()
+	sorted.sort()
+	var n1: int = maxi(1, ms.size() / 100)
+	var low: float = 0.0
+	for i: int in n1:
+		low += sorted[sorted.size() - 1 - i]
+	# First 30 s.
+	var f30: Dictionary = {"over50": 0, "over100": 0, "worst_ms": 0.0, "frames": 0}
+	for r: PackedFloat32Array in _rows:
+		if r[0] > 30.0:
+			break
+		f30["frames"] = int(f30["frames"]) + 1
+		f30["over50"] = int(f30["over50"]) + int(r[1] > 50.0)
+		f30["over100"] = int(f30["over100"]) + int(r[1] > 100.0)
+		f30["worst_ms"] = snappedf(maxf(float(f30["worst_ms"]), r[1]), 0.1)
+	# 10 worst frames.
+	var idx: Array = range(_rows.size())
+	idx.sort_custom(func(a: int, b: int) -> bool: return _rows[a][1] > _rows[b][1])
+	var worst: Array = []
+	for k: int in mini(10, idx.size()):
+		var r: PackedFloat32Array = _rows[idx[k]]
+		worst.append({"ms": snappedf(r[1], 0.1), "t": snappedf(r[0], 0.01), "leg": _legs[mini(int(r[2]), _legs.size() - 1)][0], "x": snappedf(r[3], 0.1), "z": snappedf(r[4], 0.1)})
+	# Per leg.
+	var legs: Dictionary = {}
+	for r: PackedFloat32Array in _rows:
+		var name: String = _legs[mini(int(r[2]), _legs.size() - 1)][0]
+		if not legs.has(name):
+			legs[name] = {"frames": 0, "ms": 0.0, "worst": 0.0, "gpu": 0.0, "draws": 0.0, "prims": 0.0, "shadow_draws": 0.0, "over33": 0, "x": r[3], "z": r[4]}
+		var l: Dictionary = legs[name]
+		l["frames"] = int(l["frames"]) + 1
+		l["ms"] = float(l["ms"]) + r[1]
+		l["gpu"] = float(l["gpu"]) + r[5]
+		l["draws"] = float(l["draws"]) + r[6]
+		l["prims"] = float(l["prims"]) + r[7]
+		l["shadow_draws"] = float(l["shadow_draws"]) + r[8]
+		l["over33"] = int(l["over33"]) + int(r[1] > 33.4)
+		if r[1] > float(l["worst"]):
+			l["worst"] = r[1]
+			l["x"] = r[3]
+			l["z"] = r[4]
+	var heavy: String = ""
+	var heavy_gpu: float = -1.0
+	for name: String in legs:
+		var l: Dictionary = legs[name]
+		var fn: float = maxf(1.0, float(l["frames"]))
+		var g: float = float(l["gpu"]) / fn
+		legs[name] = {"fps": snappedf(1000.0 * fn / maxf(1.0, float(l["ms"])), 0.1), "worst_ms": snappedf(float(l["worst"]), 0.1), "at": [snappedf(float(l["x"]), 0.1), snappedf(float(l["z"]), 0.1)], "gpu_ms": snappedf(g, 0.01), "draws": int(float(l["draws"]) / fn), "prims": int(float(l["prims"]) / fn), "shadow_draws": int(float(l["shadow_draws"]) / fn), "frames_over_33ms": l["over33"]}
+		if g > heavy_gpu:
+			heavy_gpu = g
+			heavy = name
+	var avg: Array = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+	for r: PackedFloat32Array in _rows:
+		for j: int in 7:
+			avg[j] += r[5 + j]
+	var n: float = maxf(1.0, float(_rows.size()))
+	_result = {
+		"mode": "walkthrough",
+		"time_of_day": snappedf(DayNight.hour, 0.01),
+		"seconds": snappedf(_t, 0.1),
+		"legs_done": mini(_leg, _legs.size()),
+		"frames": ms.size(),
+		"fps": snappedf(1000.0 * float(ms.size()) / maxf(1.0, total), 0.1),
+		"low1": snappedf(1000.0 / (low / float(n1)), 0.1),
+		"p50_ms": _pct(ms, 0.5), "p90_ms": _pct(ms, 0.9), "p99_ms": _pct(ms, 0.99),
+		"over50": _count_over(ms, 50.0),
+		"over100": _count_over(ms, 100.0),
+		"first30": f30,
+		"worst10": worst,
+		"legs": legs,
+		"heaviest_leg": heavy,
+		"gpu_ms": snappedf(avg[0] / n, 0.01),
+		"draw_calls": int(avg[1] / n),
+		"primitives": int(avg[2] / n),
+		"shadow_draws": int(avg[3] / n),
+		"cpu_main_ms": snappedf(avg[4] / n, 0.01),
+		"cpu_render_ms": snappedf(avg[5] / n, 0.01),
+		"sim_tick_ms": snappedf(avg[6] / n, 0.01),
+		"startup_ms": _start_ms,
+		"loading_ms": _load_ms,
+		"spikes": _spikes,
+		"leg_start_s": Array(_leg_t0).map(func(x: float) -> float: return snappedf(x, 0.1)),
+		"quality": ["low", "medium", "high"][int(main.get("quality"))],
+		"device": OS.get_model_name(),
+		"godot": Engine.get_version_info()["string"],
+		"date": Time.get_datetime_string_from_system(),
+	}
+
+
+static func _pct(a: PackedFloat32Array, q: float) -> float:
+	if a.is_empty():
+		return 0.0
+	var s: PackedFloat32Array = a.duplicate()
+	s.sort()
+	return snappedf(s[mini(s.size() - 1, int(float(s.size()) * q))], 0.01)
+
+
+static func _count_over(a: PackedFloat32Array, lim: float) -> int:
+	var c: int = 0
+	for x: float in a:
+		c += int(x > lim)
+	return c
+
+
+## A/B diagnosis at the heaviest leg's worst spot (golem parked there, no fighting).
+func _start_diag() -> void:
+	var l: Dictionary = _result["legs"].get(_result["heaviest_leg"], {})
+	var p: SimEntity = Sim.player()
+	if l.has("at"):
+		p.x = float(l["at"][0])
+		p.z = float(l["at"][1])
+		p.prev_x = p.x
+		p.prev_z = p.z
+	Sim.set_move_dir(0.0, 0.0)
+	_diag_i = 0
+	_diag_t = 0.0
+	_apply_diag(DIAG[0], true)
+
+
+func _diag_step(delta: float) -> void:
+	_diag_t += delta
+	Sim.player().hp = Sim.player().max_hp
+	if _diag_t > 0.6:
+		var vp: RID = get_viewport().get_viewport_rid()
+		_diag_acc[0] += delta * 1000.0
+		_diag_acc[1] += RenderingServer.viewport_get_measured_render_time_gpu(vp)
+		_diag_acc[2] += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+		_diag_acc[3] += 1
+	if _diag_t < DIAG_S:
+		return
+	var n: float = maxf(1.0, float(_diag_acc[3]))
+	_diag[DIAG[_diag_i]] = {"fps": snappedf(1000.0 * n / maxf(1.0, _diag_acc[0]), 0.1), "gpu_ms": snappedf(_diag_acc[1] / n, 0.01), "draws": int(_diag_acc[2] / n)}
+	_apply_diag(DIAG[_diag_i], false)
+	_diag_acc = [0.0, 0.0, 0.0, 0]
+	_diag_t = 0.0
+	_diag_i += 1
+	if _diag_i >= DIAG.size():
+		_finish()
+		return
+	_apply_diag(DIAG[_diag_i], true)
+
+
+func _apply_diag(what: String, on: bool) -> void:
+	var art: ArtDirector = main.get("art")
+	match what:
+		"noshadow":
+			art.sun.shadow_enabled = not on
+		"nodecor":
+			var root: Node3D = (main.get("world_view") as Node).get("_art_root")
+			if root != null:
+				root.visible = not on
+		"noglow":
+			art.env.glow_enabled = not on and ArtDirector.quality > 0
+		"novfx":
+			(main.get("vfx") as Node3D).visible = not on
+		"nofog":
+			art.env.fog_enabled = not on
+
+
+func _finish() -> void:
+	_done = true
+	_result["diag_at"] = _result["legs"].get(_result["heaviest_leg"], {}).get("at", [])
+	_result["diag"] = _diag
+	var json: String = JSON.stringify(_result)
+	var f: FileAccess = FileAccess.open("user://walkthrough.json", FileAccess.WRITE)
+	if f != null:
+		f.store_string(json)
+		f.close()
+	print("GOLEM_WALK " + json)
+	get_tree().quit()
+
+
+## Frame stamp helper (spike split): writes Time.get_ticks_usec() into arr[slot] every frame.
+class Stamp:
+	extends Node
+	var arr: Array
+	var slot: int
+
+	func _init(p_arr: Array, p_slot: int) -> void:
+		arr = p_arr
+		slot = p_slot
+
+	func _process(_dt: float) -> void:
+		arr[slot] = Time.get_ticks_usec()

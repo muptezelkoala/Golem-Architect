@@ -44,6 +44,12 @@ func _mmi(look: String) -> MultiMeshInstance3D:
 	return mmi
 
 
+func prewarm_looks() -> void:
+	for type: String in (Data.json("art/enemies")["types"] as Dictionary):
+		for look: String in SkeletonKit.looks(type):
+			_mmi(look)
+
+
 func _key(e: SimEntity) -> String:
 	return SkeletonKit.look_of(e.def_id, e.id)
 

@@ -179,6 +179,11 @@ func play(name: String, x: float, z: float, dir: float = 0.0, scale: float = 1.0
 		_burst(ee, x, z, y, dir)
 
 
+## Effect names (data/art/vfx.json effects; Prewarm plays each once behind the loading screen).
+func effect_names() -> Array:
+	return (cfg["effects"] as Dictionary).keys()
+
+
 ## Sim events -> effects.
 func on_events(events: Array[Dictionary], world: SimWorld) -> void:
 	for ev: Dictionary in events:

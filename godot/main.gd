@@ -2,7 +2,7 @@ extends Node3D
 ## Main scene: builds the world (Sim), the views, HUD and touch controls. Per frame: stick -> MoveDir, buttons ->
 ## Attack / UseSkill / Dodge / Gather commands; views read the sim (alpha) and its events (Sim.ticked).
 ## Command line / user://bench_request: --bench (in-game bench), --smoke (device smoke probe),
-## --bench --sec S --enemies N (fight bench), --village repaired|cleared (port flag until Aşama 25),
+## --bench --sec S --enemies N (fight bench), --walkthrough (real route bench, Aşama 23.8), --village repaired|cleared (port flag until Aşama 25),
 ## --time H (time of day 0..24) / --time-scale K (day-night debug, Aşama 23.8).
 
 var art: ArtDirector
@@ -13,6 +13,8 @@ var fx_view: CombatFxView
 var vfx: VfxView
 var lights: SceneLights
 var day_night: DayNight
+## Loading screen + shader pre-warm (Aşama 23.8); null once done.
+var prewarm: Prewarm
 var camera: IsoCamera
 var controls: TouchControls
 var hud: Hud
@@ -136,7 +138,25 @@ func _ready() -> void:
 		if fxi >= 0 and fxi + 1 < args.size():
 			sh.set("fx", args[fxi + 1])
 		add_child(sh)
-	if bench:
+	# Loading screen + shader pre-warm (Aşama 23.8): start, village, camps, west forest road; not for screenshots.
+	if not "--shot" in args and not "--no-prewarm" in args:
+		var p0: SimEntity = Sim.player()
+		var spots: Array[Vector3] = [Vector3(p0.x, 0.0, p0.z)]
+		var vd: Dictionary = Sim.gen.world_def["village"]
+		spots.append(Vector3(float(vd["x"]), 0.0, float(vd["z"])))
+		for c: SimWorld.CampState in Sim.world.camps:
+			spots.append(Vector3(c.x, 0.0, c.z))
+		spots.append(Vector3(-40.0, 0.0, 1.0))
+		spots.append(Vector3(p0.x, 0.0, p0.z))
+		enemy_view.prewarm_looks()
+		prewarm = Prewarm.new(spots)
+		add_child(prewarm)
+	if "--walkthrough" in args:
+		# Walkthrough bench (Aşama 23.8): normal new game, fixed route, day / night (bench/walkthrough.gd).
+		var wk: Node = (load("res://bench/walkthrough.gd") as GDScript).new()
+		wk.set("main", self)
+		add_child(wk)
+	elif bench:
 		var b: Node = (load("res://bench/bench.gd") as GDScript).new()
 		b.set("main", self)
 		add_child(b)
@@ -234,11 +254,18 @@ func _sync() -> void:
 	golem_view.sync(p, a, Sim.frame_dt)
 	enemy_view.sync(Sim.world, a, Sim.frame_dt)
 	fx_view.sync(Sim.world, Sim.frame_dt)
-	vfx.sync(Sim.world, Sim.frame_dt, golem_view.position)
-	lights.sync(Sim.frame_dt, golem_view.position)
+	var focus: Vector3 = golem_view.position
+	var warming: bool = prewarm != null and is_instance_valid(prewarm) and prewarm.active()
+	if warming:
+		focus = prewarm.focus()
+	vfx.sync(Sim.world, Sim.frame_dt, focus)
+	lights.sync(Sim.frame_dt, focus)
 	numbers.sync(Sim.frame_dt)
-	camera.follow(golem_view.position + Vector3(0, 0.6, 0))
-	world_view.update_focus(golem_view.position.x, golem_view.position.z)
+	camera.follow(focus + Vector3(0, 0.6, 0))
+	world_view.update_focus(focus.x, focus.z, warming)
+	if warming and prewarm.step():
+		for fx: String in vfx.effect_names():
+			vfx.play(fx, focus.x + 2.0, focus.z + 2.0)
 	world_view.animate_npcs(float(Time.get_ticks_msec()) * 0.001)
 
 

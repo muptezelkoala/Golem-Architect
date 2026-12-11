@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Walkthrough bench (Aşama 23.8; every visual stage, docs/STAGE_TEMPLATE.md): real gameplay route from the new-game
+# start (bridge -> north road -> ruined village -> south / west road -> 3 camps with fights), day and night, on the
+# device, full screen. Result json per run -> docs/perf/data/godot-walk-<date>-<day|night>.json + a short table.
+#   tools/walkthrough [--no-install] [day|night|both]   (default both; export: tools/godot-check --export)
+#   env WALK_EXTRA="--art-diag noshadow" (extra args), WALK_TAG=x (file name tag)
+set -uo pipefail
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+PKG=com.golemarchitect.godot
+APK="$ROOT/godot/build/golem-architect-godot.apk"
+[ -f "$HOME/.local/golem-env.sh" ] && source "$HOME/.local/golem-env.sh"
+fail() { echo "FAIL walkthrough: $*"; exit 1; }
+adb get-state > /dev/null 2>&1 || fail "no adb device (adb devices)"
+INSTALL=1; WHICH=both
+for a in "$@"; do case "$a" in --no-install) INSTALL=0;; day|night|both) WHICH=$a;; esac; done
+if [ $INSTALL = 1 ]; then
+  [ -f "$APK" ] || fail "no APK ($APK): tools/godot-check --export"
+  adb install -r "$APK" 2>&1 | grep -q Success || fail "install"
+fi
+mkdir -p "$ROOT/docs/perf/data"
+stamp=$(date +%Y-%m-%d-%H%M)${WALK_TAG:+-$WALK_TAG}
+runs=(); [ "$WHICH" != night ] && runs+=(day); [ "$WHICH" != day ] && runs+=(night)
+for r in "${runs[@]}"; do
+  h=12; [ "$r" = night ] && h=0
+  adb shell am force-stop "$PKG"
+  adb shell "run-as $PKG sh -c 'mkdir -p files && echo --walkthrough --time $h --time-scale 0 ${WALK_EXTRA:-} > files/bench_request'" || fail "run-as (debug APK?)"
+  adb logcat -c
+  adb shell am start -W --windowingMode 1 -n "$PKG/com.godot.game.GodotAppLauncher" > /dev/null
+  tid=$(adb shell am stack list 2>/dev/null | grep "$PKG" | grep -o "taskId=[0-9]*" | head -1 | cut -d= -f2)
+  [ -n "$tid" ] && adb shell am task resize "$tid" 0 0 $(adb shell wm size | grep -o "[0-9]*x[0-9]*" | tail -1 | awk -Fx "{print (\$1>\$2?\$1:\$2), (\$1>\$2?\$2:\$1)}") > /dev/null 2>&1
+  line=""
+  for _ in $(seq 1 330); do
+    line=$(adb logcat -d -s godot:I | grep -o "GOLEM_WALK .*" | head -1)
+    [ -n "$line" ] && break
+    sleep 1
+  done
+  [ -n "$line" ] || fail "$r: no result in 330 s (adb logcat -s godot)"
+  json=$(adb exec-out run-as $PKG cat files/walkthrough.json 2>/dev/null); echo "$json" | jq -e . > /dev/null 2>&1 || json="${line#GOLEM_WALK }"
+  out="$ROOT/docs/perf/data/godot-walk-$stamp-$r.json"
+  echo "$json" > "$out"
+  echo "OK walkthrough $r -> ${out#$ROOT/}"
+  echo "$json" | jq -r '"  \(.seconds) s, legs \(.legs_done): fps \(.fps), 1% low \(.low1), p99 \(.p99_ms) ms, >50 ms \(.over50), >100 ms \(.over100); first 30 s: >50 \(.first30.over50), >100 \(.first30.over100), worst \(.first30.worst_ms) ms; startup \(.startup_ms) ms, control at \(.loading_ms) ms",
+    "  gpu \(.gpu_ms) ms, cpu main \(.cpu_main_ms), render \(.cpu_render_ms), sim tick \(.sim_tick_ms); draws \(.draw_calls), shadow draws \(.shadow_draws), prims \(.primitives)",
+    "  worst10: \([.worst10[] | "\(.ms)@\(.leg)/\(.t)s"] | join(" "))",
+    "  legs: \([.legs | to_entries[] | "\(.key) \(.value.fps)fps gpu\(.value.gpu_ms) sh\(.value.shadow_draws)"] | join(" | "))",
+    "  spikes: \([.spikes[] | "\(.ms)ms@\(.leg)/\(.t)s L\(.lights) P\(.particles) E\(.enemies) C\(.chunks) main\(.main_ms) gpu\(.gpu_ms) tick\(.tick_ms) @\(.x),\(.z)"] | join(" "))",
+    "  leg start s: \(.leg_start_s)",
+    "  diag @\(.heaviest_leg) \(.diag_at): \([.diag | to_entries[] | "\(.key) \(.value.fps)fps gpu\(.value.gpu_ms) d\(.value.draws)"] | join(" | "))"'
+done
+adb shell am force-stop "$PKG"

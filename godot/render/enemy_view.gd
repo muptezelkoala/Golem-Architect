@@ -114,6 +114,12 @@ func _mmi(type: String) -> MultiMeshInstance3D:
 	return _mmis[type]
 
 
+## Build every look's draw data up front (Aşama 23.8 walkthrough: a look seen for the first time baked its VAT on the
+## main thread, ~120 ms). Called once at load behind the loading screen (main.gd); placeholder view: no-op.
+func prewarm_looks() -> void:
+	pass
+
+
 static func _ensure(mm: MultiMesh, n: int) -> void:
 	if n > mm.instance_count:
 		mm.instance_count = nearest_po2(n)

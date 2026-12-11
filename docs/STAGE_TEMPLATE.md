@@ -13,7 +13,9 @@ GÖREV:
 
 KISITLAR: (ör. değerlere dokunma, yeni model/ses yok, ek draw call yok, kayıt sürümü)
 DOĞRULAMA: politika (varsayılan). Godot aşamasında ayrıca: `tools/godot-check --export` + `tools/device-smoke`
-  (cihaza kur, joystick sürükle + atılma dokun; kontroller ekranda ve golem > 1 u hareket). Ek: ... (yalnız gerekiyorsa)
+  (cihaza kur, joystick sürükle + atılma dokun; kontroller ekranda ve golem > 1 u hareket; basılı Saldırı ≥ 3 vuruş, basılı Atılma ≥ 2).
+  Görsel/render etkili her Godot aşamasında: `tools/walkthrough` (Aşama 23.8; yeni oyun başlangıcından gerçek rota, gündüz + gece,
+  hedef ort. ≥ 58 FPS, %1 low ≥ 45, başlangıçtan sonraki 30 sn'de 0 kare > 100 ms; raporda tablo). Ek: ... (yalnız gerekiyorsa)
 COMMIT: her ana madde sonunda commit + push, [apk] | [skip apk], push, CI tam SHA ≤ 10 dk.
 RAPOR: ≤ 40 satır (politika 7); ek isteğe özel tablo: ...
   APK bağlantısı (yalnız bu, Godot): https://github.com/muptezelkoala/Golem-Architect/releases/download/godot-dev-latest/golem-architect-godot.apk
