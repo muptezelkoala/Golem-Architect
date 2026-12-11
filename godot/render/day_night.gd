@@ -11,6 +11,10 @@ extends Node
 
 static var hour: float = -1.0
 static var time_scale: float = 1.0
+## Light direction step in degrees (shadow stability).
+const SHADOW_STEP: float = 0.75
+var _el: float = -999.0
+var _az: float = -999.0
 
 var cfg: Dictionary = {}
 var _art: ArtDirector
@@ -53,8 +57,11 @@ func setup(art: ArtDirector, lights: SceneLights, vfx: VfxView, cam: Camera3D, o
 	var q: int = ArtDirector.quality
 	env.glow_enabled = q > 0 and not "noglow" in ArtDirector.diag
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
-	env.glow_hdr_threshold = 0.95
-	env.glow_hdr_scale = 2.0
+	# Glow only on truly bright sources (Aşama 23.9): HDR > 1.25 (sun / moon disc, fire, spell / spark particles);
+	# lit surfaces stay below it, so no milky bloom over the ground.
+	env.glow_hdr_threshold = 1.25
+	env.glow_hdr_scale = 1.5
+	env.glow_hdr_luminance_cap = 8.0
 	env.glow_bloom = 0.0
 	for i: int in 7:
 		env.set_glow_level(i, 1.0 if i in [1, 2, 4] else 0.0)
@@ -98,7 +105,8 @@ func sample(h: float) -> Dictionary:
 	if hb <= ha:
 		hb += 24.0
 	var t: float = clampf((h - ha) / maxf(0.001, hb - ha), 0.0, 1.0)
-	return _lerp(a, b, t)
+	# Aşama 23.9: smoothstep between keys (no slope kinks at the keys: colour and light change without jumps).
+	return _lerp(a, b, t * t * (3.0 - 2.0 * t))
 
 
 static func _lerp(a: Variant, b: Variant, t: float) -> Variant:
@@ -125,6 +133,7 @@ func light_angles(h: float) -> Array:
 	var m: Dictionary = cfg["moon"]
 	var rise: float = float(s["rise"])
 	var set_h: float = float(s["set"])
+	# Horizon switch: the light fades out and back in over switchFade hours (smoothstep, no brightness jump).
 	var fade: float = minf(smoothstep(0.0, float(cfg["switchFade"]), absf(h - rise)), smoothstep(0.0, float(cfg["switchFade"]), absf(h - set_h)))
 	if h >= rise and h < set_h:
 		var t: float = (h - rise) / (set_h - rise)
@@ -143,7 +152,14 @@ func apply_now(sky_too: bool) -> void:
 	var lc: Array = v["light"]
 	sun.light_color = Color(str(lc[0]))
 	sun.light_energy = float(lc[1]) * float(ang[3])
-	sun.rotation_degrees = Vector3(-float(ang[0]), float(ang[1]), 0.0)
+	# Shadow stability (Aşama 23.9): the light direction moves in SHADOW_STEP° steps, not every frame (a continuously
+	# turning light re-projects the shadow map each frame: crawling / shimmering edges).
+	var el: float = snappedf(float(ang[0]), SHADOW_STEP)
+	var az: float = snappedf(float(ang[1]), SHADOW_STEP)
+	if not is_equal_approx(el, _el) or not is_equal_approx(az, _az):
+		_el = el
+		_az = az
+		sun.rotation_degrees = Vector3(-el, az, 0.0)
 	sun.light_angular_distance = float(cfg["moon" if moon else "sun"]["angular"])
 	sun.shadow_opacity = float(v["shadow"])
 	var fl: Dictionary = cfg["readabilityFloor"]
