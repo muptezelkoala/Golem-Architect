@@ -25,11 +25,11 @@ timeout 900 "$GODOT" --headless --path "$ROOT/godot" -s addons/gut/gut_cmdln.gd 
 rc=$?
 summary=$(grep -E "^(Tests|Passing Tests|Failing Tests|Asserts)" "$ROOT/logs/godot-test.log" | tr -s ' ' | tr '\n' ' ')
 if [ $rc -ne 0 ] || grep -q "SCRIPT ERROR\|Parse Error" "$ROOT/logs/godot-test.log"; then
-  grep -E "\[Failed\]|SCRIPT ERROR|Parse Error" -A2 "$ROOT/logs/godot-test.log" | head -20
+  grep -E "\[Failed\]|SCRIPT ERROR|Parse Error|GOLDEN" -A2 "$ROOT/logs/godot-test.log" | head -40
   fail "tests rc=$rc: $summary"
 fi
 echo "OK godot tests: $summary($(( $(date +%s) - t0 )) s)"
-grep -o "GOLDEN world: .*" "$ROOT/logs/godot-test.log" | head -1
+grep -o "GOLDEN [a-z]*.*" "$ROOT/logs/godot-test.log" | head -12
 [ -z "$MODE" ] && exit 0
 
 s=$(date +%s.%N)
