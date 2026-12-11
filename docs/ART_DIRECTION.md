@@ -30,6 +30,16 @@ tek dosya, seçim tablosu yok; kararları Claude verir ve gerekçesini yazar (`g
 - **Malzeme:** pürüzlü, kirli, aşınmış; yalnız ıslak zemin/izler ve zırh metali/pası hafif speküler; tüm dokular prosedürel,
   mipmap + anizotropik + ETC2/ASTC.
 
+## Aşama 23.9 düzeltmeleri
+- **Sahte huzme kartı ve sis paneli yok:** kenarı görünen, ışıkla yanlış etkileşen kart kalmadı; pus yalnız derinlik sisi.
+- **Kararlı ışık:** ışık yönü 0,75° adımla değişir (gölge kenarı kaymaz), saat anahtarları arası smoothstep, ufukta 0,8 sa sönme.
+- **Glow yalnız parlak kaynakta:** HDR eşiği 1,25 (güneş/ay diski, ateş, büyü, kıvılcım; VFX `hdr` çarpanı); yüzeyde süt beyazı yok.
+- **Gece = kasvetli, zifiri değil:** soğuk mavi-gri ay, belirgin silüet, yol seçilir. Hedef luma gece 55–70, alacakaranlık 60–80, gündüz 90–120.
+- **Golem:** kaya ailesi tonu, mat (pürüzlülük 0,97, speküler 0,15), kir, yosun, ince çatlak, köşe AO; parlak/yapay görünüm yok.
+- **Savaş hissi (yalnız görsel):** hit-stop 65–85 ms, sönümlü kamera sarsıntısı (kapatılabilir), 3'lü saldırı zinciri, sendeleme/devrilme/çökme, düşman saldırı telegraph'ı (`data/art/feel.json`).
+- **Legion çeşitliliği:** slotlar kafatası/miğfer/göğüs/omuzluk/kol bandı/tabard/pelerin/silah/kalkan/beden/kemik rengi/hasar; tür başına 8 görünüm, tür kimliği silah ve kıyafetle okunur.
+- **Köylü:** gerçekçi oran, soluk kirli ortaçağ kıyafeti, 6 görünüm; sevimli/komik oran yok. **Ağaç:** kuru/ölü ağaç ana aile, az koyu iğne yapraklı.
+
 ## Yol ilkesi (Aşama 23.8)
 Yol, köy/orman arasında doğal aşınmış bir izdir; zeminden ayrı bir "kaplama" değildir. Sıkışmış toprak/çamur, golemin ayağından
 küçük seyrek çakıl, iki tekerlek izi, ortada otlu şerit, ayak izi çukurları; kenarı ot ve yosunla düzensiz kırılır. Zeminle aynı
