@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cg13xpfanyskr"
-path.etc2="res://.godot/imported/s2_earth_albedo.png-b7fc3281227aa5599991fa0ace45aa4f.etc2.ctex"
+uid="uid://brf7kly6w7ku7"
+path.etc2="res://.godot/imported/ground_base_albedo.png-283a95a4ff0944342a037a9e7345333b.etc2.ctex"
 metadata={
 "imported_formats": ["etc2_astc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/gen/tex/s2_earth_albedo.png"
-dest_files=["res://.godot/imported/s2_earth_albedo.png-b7fc3281227aa5599991fa0ace45aa4f.etc2.ctex"]
+source_file="res://assets/gen/tex/ground_base_albedo.png"
+dest_files=["res://.godot/imported/ground_base_albedo.png-283a95a4ff0944342a037a9e7345333b.etc2.ctex"]
 
 [params]
 

@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dy43lgya6x38u"
-path.etc2="res://.godot/imported/s2_veg_normal.png-9171ea135f9f3ec45f00e75591141181.etc2.ctex"
+uid="uid://bm140ekyo5k4r"
+path.etc2="res://.godot/imported/ground_earth_albedo.png-1f1cabfc84868fee4e556e50f70c518e.etc2.ctex"
 metadata={
 "imported_formats": ["etc2_astc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/gen/tex/s2_veg_normal.png"
-dest_files=["res://.godot/imported/s2_veg_normal.png-9171ea135f9f3ec45f00e75591141181.etc2.ctex"]
+source_file="res://assets/gen/tex/ground_earth_albedo.png"
+dest_files=["res://.godot/imported/ground_earth_albedo.png-1f1cabfc84868fee4e556e50f70c518e.etc2.ctex"]
 
 [params]
 

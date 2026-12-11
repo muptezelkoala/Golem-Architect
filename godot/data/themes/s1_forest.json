@@ -4,10 +4,10 @@
   "name": "S1 · Lanetli orman",
   "terrain": {
     "layers": [
-      "s1_base",
-      "s1_earth",
-      "s1_path",
-      "s1_veg"
+      "ground_base",
+      "ground_earth",
+      "ground_path",
+      "ground_veg"
     ],
     "uvScale": 0.2,
     "pathScale": 0.16,

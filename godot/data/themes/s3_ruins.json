@@ -4,10 +4,10 @@
   "name": "S3 · Gotik harabeler ve bozkır",
   "terrain": {
     "layers": [
-      "s3_base",
-      "s3_earth",
-      "s3_path",
-      "s3_veg"
+      "ground_base",
+      "ground_earth",
+      "ground_path",
+      "ground_veg"
     ],
     "uvScale": 0.18,
     "pathScale": 0.14,

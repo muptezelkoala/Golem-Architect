@@ -1,12 +1,15 @@
 extends SceneTree
-## Procedural textures (Aşama 23.6), seeded and tileable, 512 px:
+## Procedural textures (Aşama 23.6; one ground set since Aşama 23.8), seeded and tileable, 512 px:
 ##   godot --headless --path godot -s "$PWD/tools/art/make_textures.gd"
-## -> godot/assets/gen/tex/<style>_<layer>_{albedo,normal}.png for the terrain layer slots of each world style
-##    (slot order base / earth / path / veg, see data/themes/s*.json terrain.layers) and rock_{albedo}.png (golem).
-## Road fix (Aşama 23.6): path layers are LOW frequency (stones 0.4–0.8 m at the default 4–5 m tile), fine grain
-## amplitude ≤ 0.05, so mipmapped minification stays calm; the old photo gravel was pure high-frequency speckle and
-## was imported without mipmaps (textures assigned from code -> no 3D detection; now importer_defaults in project.godot).
-## S2 veg layer alpha = ember mask (terrain shader emission).
+## -> godot/assets/gen/tex/ground_{base,earth,path,veg}_{albedo,normal}.png (terrain slots base / earth / path / veg,
+##    data/themes/world.json terrain.layers) and rock_albedo.png (golem, triplanar).
+## One dark gothic-heath language everywhere (Aşama 23.8): every layer is the same grey-brown family and brightness,
+## so regions differ only softly (density, moisture, corruption). Alpha = dryness (1 dry, 0 wet: puddles / damp mud
+## -> lower roughness, specular glints in the terrain shader).
+## Road (Aşama 23.8): packed earth / mud with a few small sunk pebbles (2–12 cm at the 4 m tile, never paving), faint
+## footprint dents, low-contrast mottling; no cells, no joints. Wheel ruts, the grass middle strip and the mossy soft
+## edge are drawn by the terrain shader from the road-distance attribute (they follow the road's direction).
+## Imported with mipmaps + anisotropic filtering + VRAM compression (project.godot importer_defaults).
 
 const OUT: String = "res://assets/gen/tex/"
 const SIZE: int = 512
@@ -17,21 +20,12 @@ var A: GDScript
 func _init() -> void:
 	A = load(get_script().resource_path.get_base_dir() + "/artkit.gd")
 	var t0: int = Time.get_ticks_msec()
-	# S1 cursed forest: moss ground, dark soil, packed mud path with sunk stones, needles + roots.
-	_layer("s1_base", "moss", [Color("#2f3a2c"), Color("#4a5a3f"), Color("#5e6b4a")], 101)
-	_layer("s1_earth", "soil", [Color("#2b2520"), Color("#3f362d"), Color("#54493b")], 102)
-	_layer("s1_path", "mudpath", [Color("#3e3529"), Color("#5a4e3e"), Color("#6f6556")], 103)
-	_layer("s1_veg", "needles", [Color("#2a2219"), Color("#4b3a28"), Color("#3b4a30")], 104)
-	# S2 ash wastes: ash, burnt soil with cracks, cinder road, char + embers (alpha).
-	_layer("s2_base", "ash", [Color("#55524e"), Color("#7a7670"), Color("#9a958c")], 201)
-	_layer("s2_earth", "burnt", [Color("#1d1b1a"), Color("#33302d"), Color("#4a4540")], 202)
-	_layer("s2_path", "cinder", [Color("#2a2826"), Color("#45413c"), Color("#5f5952")], 203)
-	_layer("s2_veg", "char", [Color("#231f1c"), Color("#3a3430"), Color("#544b43")], 204)
-	# S3 gothic ruins + heath: cold soil, frosty grey earth, flagstone road, dry heath tufts.
-	_layer("s3_base", "soil", [Color("#3a3833"), Color("#57534b"), Color("#6c675d")], 301)
-	_layer("s3_earth", "frost", [Color("#4a4c4e"), Color("#676a6b"), Color("#85888a")], 302)
-	_layer("s3_path", "flagstone", [Color("#4b4a48"), Color("#6a6865"), Color("#8a8682")], 303)
-	_layer("s3_veg", "heath", [Color("#3a2a2c"), Color("#5a4038"), Color("#6e5a44")], 304)
+	# Base: dark heath soil with sparse dry grass. Earth: damp mud with puddles. Path: packed track earth.
+	# Veg: heather + dry grass tufts. All around sRGB luma 0.27–0.33.
+	_layer("ground_base", "heathsoil", [Color("#34302a"), Color("#4c463c"), Color("#5f5848")], 801)
+	_layer("ground_earth", "mud", [Color("#2c2722"), Color("#433b33"), Color("#574d42")], 802)
+	_layer("ground_path", "track", [Color("#3e382f"), Color("#544c40"), Color("#6a6050")], 803)
+	_layer("ground_veg", "heath", [Color("#33302a"), Color("#463c36"), Color("#575040")], 804)
 	# Golem stone (triplanar in the golem shader).
 	_layer("rock", "rock", [Color("#4d4a46"), Color("#6f6a63"), Color("#8f897f")], 401)
 	print("make_textures: %d ms" % (Time.get_ticks_msec() - t0))
@@ -61,73 +55,60 @@ func _layer(name: String, kind: String, pal: Array, sd: int) -> void:
 			img.set_pixel(x, y, col)
 	A.save_png(img, OUT + name + "_albedo.png")
 	if name != "rock":
-		A.save_png(A.normal_from_height(hm, SIZE, 6.0), OUT + name + "_normal.png")
+		A.save_png(A.normal_from_height(hm, SIZE, 5.0), OUT + name + "_normal.png")
 	print("  ", name)
 
 
-## [height 0..1, tone 0..1, alpha, optional overlay color, overlay weight]
+## Small sunk pebbles: Worley cells, only some hold a stone, stone radius a fraction of the cell (random size and
+## squash per cell, so no grid reads). Returns [mask 0..1, stone tone 0..1].
+func _pebbles(u: float, v: float, p: int, keep: float, rad: float, sd: int) -> Array:
+	var c: Array = A.tworley(u, v, p, sd)
+	var id: float = c[2]
+	if id > keep:
+		return [0.0, 0.0]
+	var r: float = rad * (0.55 + 0.9 * fmod(id * 7.13, 1.0))
+	var m: float = 1.0 - smoothstep(r * 0.55, r, float(c[0]))
+	return [m, fmod(id * 13.7, 1.0)]
+
+
+## [height 0..1, tone 0..1, alpha (dryness), optional overlay color, overlay weight]
 func _sample(kind: String, u: float, v: float, sd: int) -> Array:
 	var grain: float = A.tfbm(u, v, 64, 2, sd + 900) - 0.5
 	match kind:
-		"soil":
+		"heathsoil":
 			var f: float = A.tfbm(u, v, 4, 5, sd)
 			var clumps: float = A.tfbm(u, v, 12, 3, sd + 5)
-			var h: float = f * 0.7 + clumps * 0.3
-			return [h, clamp(h + grain * 0.08, 0.0, 1.0), 1.0]
-		"moss":
+			var blades: float = smoothstep(0.6, 0.72, A.tfbm(u * 1.0, v * 1.0, 40, 2, sd + 11)) * smoothstep(0.4, 0.6, clumps)
+			var peb: Array = _pebbles(u, v, 22, 0.06, 0.32, sd + 21)
+			var h: float = f * 0.6 + clumps * 0.25 + blades * 0.25 + float(peb[0]) * 0.3
+			var tone: float = clampf(0.3 + f * 0.35 + blades * 0.2 + float(peb[0]) * (0.1 + float(peb[1]) * 0.2) + grain * 0.06, 0.0, 1.0)
+			return [h, tone, 1.0, Color("#55553f"), blades * 0.45]
+		"mud":
 			var f: float = A.tfbm(u, v, 4, 5, sd)
-			var moss: float = smoothstep(0.45, 0.62, A.tfbm(u, v, 3, 4, sd + 3))
-			var h: float = f * 0.6 + moss * 0.4
-			return [h, clampf(0.25 + f * 0.4 + grain * 0.06, 0.0, 1.0), 1.0, Color("#54663f"), moss * 0.55]
-		"mudpath":
-			# Rubble stones = Voronoi cells (polygonal) with rounded edges; ~half the cells are mud.
-			var f: float = A.tfbm(u, v, 3, 4, sd)
-			var cell: Array = A.tworley(u, v, 8, sd + 1)
-			var stone: float = smoothstep(0.03, 0.14, float(cell[1]) - float(cell[0])) * (1.0 if float(cell[2]) > 0.5 else 0.0)
-			var h: float = f * 0.5 + stone * 0.5
-			var tone: float = clampf(0.28 + f * 0.3 + stone * (0.12 + float(cell[2]) * 0.3) + grain * 0.05, 0.0, 1.0)
-			return [h, tone, 1.0]
-		"needles":
-			var f: float = A.tfbm(u, v, 4, 4, sd)
-			var lit: Array = A.tworley(u, v, 18, sd + 2)
-			var leaf: float = smoothstep(0.02, 0.1, float(lit[1]) - float(lit[0])) * float(lit[2])
-			var roots: float = 1.0 - smoothstep(0.0, 0.03, absf(A.tfbm(u, v, 3, 3, sd + 9) - 0.5))
-			var h: float = f * 0.6 + leaf * 0.25 + roots * 0.4
-			return [h, clampf(0.2 + f * 0.35 + leaf * 0.3, 0.0, 1.0), 1.0, Color("#4e3d2a"), roots * 0.8]
-		"ash":
-			var f: float = A.tfbm(u, v, 4, 5, sd)
-			var streak: float = smoothstep(0.55, 0.7, A.tfbm(u * 1.0, v * 1.0, 5, 3, sd + 4))
-			return [f, clampf(0.3 + f * 0.6 - streak * 0.35 + grain * 0.05, 0.0, 1.0), 1.0]
-		"burnt":
-			var f: float = A.tfbm(u, v, 4, 4, sd)
-			var cell: Array = A.tworley(u, v, 6, sd + 1)
-			var crack: float = 1.0 - smoothstep(0.0, 0.05, float(cell[1]) - float(cell[0]))
-			return [f * (1.0 - crack * 0.6), clampf(0.3 + f * 0.5 - crack * 0.4, 0.0, 1.0), 1.0]
-		"cinder":
-			var cell: Array = A.tworley(u, v, 10, sd + 1)
-			var stone: float = smoothstep(0.02, 0.12, float(cell[1]) - float(cell[0]))
-			var f: float = A.tfbm(u, v, 4, 3, sd)
-			return [stone * 0.6 + f * 0.4, clampf(0.18 + stone * (0.1 + float(cell[2]) * 0.35) + f * 0.25 + grain * 0.04, 0.0, 1.0), 1.0]
-		"char":
-			var f: float = A.tfbm(u, v, 4, 4, sd)
-			var cell: Array = A.tworley(u, v, 10, sd + 1)
-			var ember: float = (1.0 - smoothstep(0.03, 0.09, float(cell[0]))) * (1.0 if float(cell[2]) > 0.8 else 0.0)
-			return [f, clampf(0.2 + f * 0.6, 0.0, 1.0), ember, Color("#6a2a10"), ember * 0.8]
-		"frost":
-			var f: float = A.tfbm(u, v, 4, 5, sd)
-			var rime: float = smoothstep(0.55, 0.75, A.tfbm(u, v, 8, 3, sd + 6))
-			return [f, clampf(0.25 + f * 0.5 + rime * 0.3, 0.0, 1.0), 1.0]
-		"flagstone":
-			var cell: Array = A.tworley(u, v, 5, sd + 1)
-			var edge: float = float(cell[1]) - float(cell[0])
-			var mortar: float = 1.0 - smoothstep(0.03, 0.08, edge)
-			var f: float = A.tfbm(u, v, 6, 3, sd)
-			var tone: float = clampf(0.35 + float(cell[2]) * 0.35 + f * 0.2 - mortar * 0.45, 0.0, 1.0)
-			return [(1.0 - mortar) * (0.7 + f * 0.3), tone, 1.0, Color("#3a4a33"), mortar * 0.35]
+			var puddle: float = smoothstep(0.58, 0.66, A.tfbm(u, v, 3, 4, sd + 3))
+			var peb: Array = _pebbles(u, v, 26, 0.08, 0.3, sd + 23)
+			var h: float = f * 0.7 * (1.0 - puddle * 0.7) + float(peb[0]) * 0.25
+			var tone: float = clampf(0.28 + f * 0.35 - puddle * 0.18 + float(peb[0]) * 0.2 + grain * 0.05, 0.0, 1.0)
+			return [h, tone, clampf(1.0 - puddle * 0.75 - (1.0 - f) * 0.15, 0.15, 1.0)]
+		"track":
+			# Packed earth: low-frequency mottling, faint dents (footprints, hooves), sparse small pebbles at two sizes.
+			var f: float = A.tfbm(u, v, 3, 5, sd)
+			var mott: float = A.tfbm(u, v, 9, 3, sd + 4)
+			var dent: Array = A.tworley(u, v, 14, sd + 8)
+			var dents: float = (1.0 - smoothstep(0.08, 0.3, float(dent[0]))) * (1.0 if float(dent[2]) < 0.25 else 0.0)
+			var p1: Array = _pebbles(u, v, 30, 0.22, 0.3, sd + 31)
+			var p2: Array = _pebbles(u, v, 11, 0.07, 0.26, sd + 37)
+			var stones: float = maxf(float(p1[0]), float(p2[0]))
+			var st: float = float(p1[1]) if float(p1[0]) > float(p2[0]) else float(p2[1])
+			var damp: float = smoothstep(0.55, 0.7, A.tfbm(u, v, 2, 3, sd + 12))
+			var h: float = f * 0.45 + mott * 0.15 - dents * 0.12 + stones * 0.35
+			var tone: float = clampf(0.36 + f * 0.25 + mott * 0.12 - dents * 0.1 - damp * 0.08 + stones * (0.08 + st * 0.32) + grain * 0.05, 0.0, 1.0)
+			return [h, tone, clampf(1.0 - damp * 0.6 - dents * 0.3, 0.15, 1.0)]
 		"heath":
 			var f: float = A.tfbm(u, v, 4, 4, sd)
 			var tuft: float = smoothstep(0.52, 0.64, A.tfbm(u, v, 24, 3, sd + 7))
-			return [f * 0.5 + tuft * 0.5, clampf(0.2 + f * 0.3 + tuft * 0.5, 0.0, 1.0), 1.0]
+			var dry: float = smoothstep(0.5, 0.65, A.tfbm(u, v, 6, 3, sd + 9))
+			return [f * 0.5 + tuft * 0.5, clampf(0.25 + f * 0.3 + tuft * 0.3, 0.0, 1.0), 1.0, Color("#55533f"), dry * tuft * 0.35]
 		"rock":
 			var f: float = A.tfbm(u, v, 4, 5, sd)
 			var cell: Array = A.tworley(u, v, 5, sd + 1)

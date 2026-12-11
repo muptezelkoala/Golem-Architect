@@ -4,10 +4,10 @@
   "name": "S2 · Kül toprakları",
   "terrain": {
     "layers": [
-      "s2_base",
-      "s2_earth",
-      "s2_path",
-      "s2_veg"
+      "ground_base",
+      "ground_earth",
+      "ground_path",
+      "ground_veg"
     ],
     "uvScale": 0.18,
     "pathScale": 0.15,

@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d2ehh1fcjljgj"
-path.etc2="res://.godot/imported/s3_path_normal.png-5eb3bc6e54c24d9c2eabe279774cdb76.etc2.ctex"
+uid="uid://drb7rqea3n7ci"
+path.etc2="res://.godot/imported/ground_path_albedo.png-40a0872f2548a9b80b673ba71b4ba183.etc2.ctex"
 metadata={
 "imported_formats": ["etc2_astc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/gen/tex/s3_path_normal.png"
-dest_files=["res://.godot/imported/s3_path_normal.png-5eb3bc6e54c24d9c2eabe279774cdb76.etc2.ctex"]
+source_file="res://assets/gen/tex/ground_path_albedo.png"
+dest_files=["res://.godot/imported/ground_path_albedo.png-40a0872f2548a9b80b673ba71b4ba183.etc2.ctex"]
 
 [params]
 

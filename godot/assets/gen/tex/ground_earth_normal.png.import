@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://csp2pbaxeshfy"
-path.etc2="res://.godot/imported/s3_veg_normal.png-93fbc32c1981b4d2cd7d24002cce9e56.etc2.ctex"
+uid="uid://cuc205nxfv4gg"
+path.etc2="res://.godot/imported/ground_earth_normal.png-ce2468ab3f3fa2992417f46aba34f66a.etc2.ctex"
 metadata={
 "imported_formats": ["etc2_astc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/gen/tex/s3_veg_normal.png"
-dest_files=["res://.godot/imported/s3_veg_normal.png-93fbc32c1981b4d2cd7d24002cce9e56.etc2.ctex"]
+source_file="res://assets/gen/tex/ground_earth_normal.png"
+dest_files=["res://.godot/imported/ground_earth_normal.png-ce2468ab3f3fa2992417f46aba34f66a.etc2.ctex"]
 
 [params]
 

@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bu8xi3ywfj7bj"
-path.etc2="res://.godot/imported/s3_base_albedo.png-b9348374b304d2f71f7ab92f55a0bada.etc2.ctex"
+uid="uid://huy6djcivkyu"
+path.etc2="res://.godot/imported/ground_veg_normal.png-0aaeb6d1f1959cd07b0eeee656cb8dcc.etc2.ctex"
 metadata={
 "imported_formats": ["etc2_astc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/gen/tex/s3_base_albedo.png"
-dest_files=["res://.godot/imported/s3_base_albedo.png-b9348374b304d2f71f7ab92f55a0bada.etc2.ctex"]
+source_file="res://assets/gen/tex/ground_veg_normal.png"
+dest_files=["res://.godot/imported/ground_veg_normal.png-0aaeb6d1f1959cd07b0eeee656cb8dcc.etc2.ctex"]
 
 [params]
 

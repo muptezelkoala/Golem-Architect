@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cuh1ysrn85svr"
-path.etc2="res://.godot/imported/s2_base_normal.png-3515b94d83b2cf0a1219a8a7f0ad8a72.etc2.ctex"
+uid="uid://c8srpfjguxjry"
+path.etc2="res://.godot/imported/ground_path_normal.png-1aef968e553595957fac036f92272d00.etc2.ctex"
 metadata={
 "imported_formats": ["etc2_astc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/gen/tex/s2_base_normal.png"
-dest_files=["res://.godot/imported/s2_base_normal.png-3515b94d83b2cf0a1219a8a7f0ad8a72.etc2.ctex"]
+source_file="res://assets/gen/tex/ground_path_normal.png"
+dest_files=["res://.godot/imported/ground_path_normal.png-1aef968e553595957fac036f92272d00.etc2.ctex"]
 
 [params]
 
