@@ -26,7 +26,7 @@
       0.72
     ],
     "saturation": 0.7,
-    "brightness": 1.45,
+    "brightness": 1.9,
     "normal": 1,
     "macro": 0.35,
     "ember": {
@@ -37,7 +37,7 @@
   "models": {
     "saturation": 0.5,
     "tint": "#d8e0d0",
-    "brightness": 0.9,
+    "brightness": 0.72,
     "grime": 0.5,
     "dust": "#3e4a36",
     "dustAmount": 0.2

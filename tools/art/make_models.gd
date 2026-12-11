@@ -98,9 +98,9 @@ func _house(vi: int, ruined: bool) -> RefCounted:
 	var d: float = [3.2, 3.2, 3.0][vi]
 	var hw: float = [2.3, 2.1, 2.8][vi]
 	var pitch: float = deg_to_rad([48.0, 36.0, 58.0][vi])
-	var wall: String = ["#8c8270", "#6e6a62", "#3a332c"][vi]
+	var wall: String = ["#6e6656", "#5e5a54", "#3a332c"][vi]
 	var beam: String = ["#3a2c20", "#4a4038", "#241c16"][vi]
-	var roof: String = ["#6a5a3c", "#3c3f44", "#2c2a2a"][vi]
+	var roof: String = ["#4e4230", "#34363a", "#262424"][vi]
 	var stone: String = "#5c5852"
 	var base_h: float = 0.4
 	k.color = _c(stone)

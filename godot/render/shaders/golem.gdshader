@@ -38,6 +38,7 @@ void fragment() {
 	float d = abs(fract(k * 4.0) - 0.5);
 	float line = 1.0 - smoothstep(0.0, line_width + fwidth(k * 4.0), d);
 	float pulse = 0.7 + 0.3 * sin(TIME * 2.2 + k * 6.0);
-	EMISSION = energy_color * line * pulse * energy_strength + vec3(flash * 0.6);
-	ALBEDO = mix(ALBEDO, vec3(1.0), flash * 0.5);
+	// Hit flash: short warm-red pulse (readable, keeps the stone and energy lines visible; was a white blow-out).
+	EMISSION = energy_color * line * pulse * energy_strength + vec3(0.9, 0.22, 0.12) * flash * 0.45;
+	ALBEDO = mix(ALBEDO, vec3(0.8, 0.3, 0.25), flash * 0.2);
 }
