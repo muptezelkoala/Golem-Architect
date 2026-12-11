@@ -2,7 +2,7 @@
 // (blind grey, corpse dark), the part above 1 is a white hit flash (emission).
 #include "res://render/shaders/art_common.gdshaderinc"
 
-uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable, hint_default_white;
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
 
 varying vec3 v_wpos;
 varying vec3 v_wnormal;

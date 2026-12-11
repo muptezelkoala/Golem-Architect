@@ -2,8 +2,8 @@ shader_type spatial;
 // Models (procedural vertex-colored meshes and textured CC0 assets): one look via art_grade (Aşama 23.5).
 #include "res://render/shaders/art_common.gdshaderinc"
 
-uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable, hint_default_white;
-uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
+uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool use_normal = false;
 uniform bool vertex_color_srgb = true;
 uniform float roughness_value = 0.92;

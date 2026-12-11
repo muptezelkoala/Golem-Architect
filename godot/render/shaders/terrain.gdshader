@@ -3,14 +3,14 @@ render_mode cull_disabled;
 // Terrain (Aşama 23.5): 4 CC0 textures in world-space UVs. Vertex color = masks (r path, g wet, b and a large
 // noise fields from the sim terrain sampler), the blend and tints come from the art theme.
 
-uniform sampler2D sand_tex : source_color, filter_linear_mipmap, repeat_enable;
-uniform sampler2D earth_tex : source_color, filter_linear_mipmap, repeat_enable;
-uniform sampler2D gravel_tex : source_color, filter_linear_mipmap, repeat_enable;
-uniform sampler2D grass_tex : source_color, filter_linear_mipmap, repeat_enable;
-uniform sampler2D sand_nrm : hint_normal, filter_linear_mipmap, repeat_enable;
-uniform sampler2D earth_nrm : hint_normal, filter_linear_mipmap, repeat_enable;
-uniform sampler2D gravel_nrm : hint_normal, filter_linear_mipmap, repeat_enable;
-uniform sampler2D grass_nrm : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D sand_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D earth_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D gravel_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D grass_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D sand_nrm : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D earth_nrm : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D gravel_nrm : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D grass_nrm : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 sand_tint : source_color = vec3(1.0);
 uniform vec3 earth_tint : source_color = vec3(1.0);
 uniform vec3 gravel_tint : source_color = vec3(1.0);
@@ -22,6 +22,9 @@ uniform float saturation = 0.8;
 uniform float brightness = 1.0;
 uniform float normal_depth = 1.0;
 uniform int detail = 2;
+uniform float path_scale = 0.14; // 1 / tile size in m (texture stones ~0.9 m)
+uniform vec2 path_edge = vec2(0.3, 0.7);
+uniform float path_breakup = 0.6;
 uniform float macro = 0.25; // large-scale brightness variation (anti tiling)
 
 varying vec3 v_wpos;
@@ -68,13 +71,17 @@ void fragment() {
 		c = mix(c, earth, we);
 		if (nm) { n = mix(n, texture(earth_nrm, uv * 0.8).rgb, we); }
 	}
-	if (v_mask.r > 0.002) {
-		vec3 gravel = texture(gravel_tex, uv * 1.4).rgb * gravel_tint;
-		float wp = w_sharp(v_mask.r, gravel);
-		c = mix(c, gravel, wp);
-		if (nm) { n = mix(n, texture(gravel_nrm, uv * 1.4).rgb, wp); }
-	}
+	// Path (road fix, Aşama 23.6): larger tile (path_scale), soft edge broken by a low-frequency macro value instead
+	// of the hard w_sharp step (which made a 1-pixel-wide speckled border), macro brightness variation on the road.
 	float m = texture(earth_tex, v_wpos.xz * 0.011).r;
+	float pm = clamp(v_mask.r + (m - 0.45) * path_breakup, 0.0, 1.0);
+	if (pm > 0.05) {
+		vec2 puv = v_wpos.xz * path_scale;
+		vec3 gravel = texture(gravel_tex, puv).rgb * gravel_tint;
+		float wp = smoothstep(path_edge.x, path_edge.y, pm);
+		c = mix(c, gravel, wp);
+		if (nm) { n = mix(n, texture(gravel_nrm, puv).rgb, wp); }
+	}
 	c *= 1.0 + (m - 0.45) * macro;
 	float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
 	ALBEDO = mix(vec3(l), c, saturation) * brightness;

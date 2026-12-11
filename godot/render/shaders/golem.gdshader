@@ -3,7 +3,7 @@ shader_type spatial;
 // blue energy lines along noise contours (pulse), hit flash.
 #include "res://render/shaders/art_common.gdshaderinc"
 
-uniform sampler2D rock_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D rock_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float tex_scale = 0.9;
 uniform float tex_gain = 1.35;
 uniform vec3 energy_color : source_color = vec3(0.55, 0.75, 0.92);
@@ -34,7 +34,9 @@ void fragment() {
 	ALBEDO = art_grade(c, v_wpos, v_wnormal);
 	ROUGHNESS = 0.9;
 	float k = art_noise(v_lpos * line_scale + vec3(3.1)) * 0.65 + art_noise(v_lpos * line_scale * 2.3) * 0.35;
-	float line = 1.0 - smoothstep(0.0, line_width, abs(fract(k * 4.0) - 0.5));
+	// fwidth keeps the contour lines anti-aliased at any zoom.
+	float d = abs(fract(k * 4.0) - 0.5);
+	float line = 1.0 - smoothstep(0.0, line_width + fwidth(k * 4.0), d);
 	float pulse = 0.7 + 0.3 * sin(TIME * 2.2 + k * 6.0);
 	EMISSION = energy_color * line * pulse * energy_strength + vec3(flash * 0.6);
 	ALBEDO = mix(ALBEDO, vec3(1.0), flash * 0.5);
