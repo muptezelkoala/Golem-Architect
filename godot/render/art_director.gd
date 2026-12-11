@@ -1,12 +1,13 @@
 class_name ArtDirector
 extends Node3D
 ## Art theme (Aşama 23.5, render only): owns the shared materials (terrain, models, water, golem, enemies), the
-## WorldEnvironment and the sun, and applies a theme from data/themes/<id>.json. Switching a theme only changes
-## uniforms / environment values, so it works live (debug button, --theme a|b|c).
+## WorldEnvironment and the sun, and applies the one world look from data/themes/world.json (Aşama 23.8: a single
+## dark gothic-heath language; styles S1/S2, lighting sets and model variants removed). Corruption blends toward the
+## theme's "freed" block; the day-night cycle (render/day_night.gd) drives sun / sky / fog / exposure on top.
 
 signal theme_changed(id: String)
 
-const THEMES: PackedStringArray = ["s1_forest", "s2_ash", "s3_ruins"]
+const THEME: String = "world"
 const TERRAIN_SHADER: Shader = preload("res://render/shaders/terrain.gdshader")
 const MODEL_SHADER: Shader = preload("res://render/shaders/model.gdshader")
 const GOLEM_SHADER: Shader = preload("res://render/shaders/golem.gdshader")
@@ -22,9 +23,6 @@ static var theme: Dictionary = {}
 static var theme_id: String = ""
 ## 1 = Bone Lord occupation (theme values), 0 = freed (theme "freed" block); linear blend (--corruption).
 static var corruption: float = 1.0
-## Lighting set of the theme (Aşama 23.7, S3 only: theme "lighting" L1 / L2 / L3; "" = the theme's own values).
-## Default: data/art/choices.json lighting.choice or provisionalLighting; debug button / --lighting.
-static var lighting_id: String = ""
 ## Perf diagnosis flags (launch arg --art-diag a,b): noshadow, split1, shadow2k, detail0|detail1|detail2, nofog,
 ## noadjust. Debug only; the defaults come from quality.
 static var diag: PackedStringArray = PackedStringArray()
@@ -77,19 +75,7 @@ static func _apply_grade(m: ShaderMaterial, g: Dictionary) -> void:
 	m.set_shader_parameter("art_dust_amount", float(g.get("dustAmount", base["dustAmount"])))
 
 
-static func index_of(id: String) -> int:
-	return maxi(0, THEMES.find(id))
-
-
-## "a" / "b" / "c" or a full id -> theme id.
-static func resolve(name: String) -> String:
-	for t: String in THEMES:
-		if t == name or t.begins_with(name + "_"):
-			return t
-	return THEMES[0]
-
-
-func setup(p_quality: int, id: String) -> void:
+func setup(p_quality: int) -> void:
 	quality = p_quality
 	ensure_materials()
 	env = Environment.new()
@@ -120,37 +106,13 @@ func setup(p_quality: int, id: String) -> void:
 		for sc: String in ["scale85", "scale75", "scale67"]:
 			if sc in diag:
 				vp.scaling_3d_scale = float(sc.substr(5)) / 100.0
-	apply(id)
+	apply()
 
 
-## Lighting ids of the current theme (empty: the theme has none).
-static func lighting_options() -> Array:
-	var l: Dictionary = Data.json("themes/" + theme_id).get("lighting", {})
-	return l.get("options", [])
-
-
-static func default_lighting() -> String:
-	var ch: Dictionary = Data.json("art/choices")
-	var pick: String = str((ch.get("lighting", {}) as Dictionary).get("choice", ""))
-	return pick if pick != "" else str(ch.get("provisionalLighting", "L1"))
-
-
-## The active lighting set (points, glow, readability, ambientFx, particleTint); {} when the theme has none.
+## Fire lights, glow, readability, ambient effects, particle tint (theme keys points / glow / readability / ambientFx /
+## particleTint).
 static func lighting() -> Dictionary:
-	return theme.get("_lighting", {})
-
-
-func next_lighting() -> void:
-	var opts: Array = lighting_options()
-	if opts.is_empty():
-		return
-	lighting_id = str(opts[(opts.find(lighting_id) + 1) % opts.size()])
-	apply(theme_id)
-
-
-func set_lighting(id: String) -> void:
-	lighting_id = id
-	apply(theme_id)
+	return theme
 
 
 ## Deep overlay: dictionaries merge, everything else is replaced by b.
@@ -162,17 +124,6 @@ static func overlay(a: Dictionary, b: Dictionary) -> Dictionary:
 		else:
 			out[k] = b[k].duplicate(true) if (b[k] is Dictionary or b[k] is Array) else b[k]
 	return out
-
-
-func next_theme() -> void:
-	apply(THEMES[(index_of(theme_id) + 1) % THEMES.size()])
-
-
-## Default world style: the user's choice (data/art/choices.json style.choice) or the provisional style.
-static func default_theme() -> String:
-	var ch: Dictionary = Data.json("art/choices")
-	var pick: String = str((ch.get("style", {}) as Dictionary).get("choice", ""))
-	return pick if pick != "" else str(ch.get("provisionalStyle", THEMES[0]))
 
 
 ## Theme values at the current corruption: occupied values blended toward the "freed" block (numbers, colors).
@@ -194,18 +145,12 @@ static func mix(raw: Dictionary, freed: Dictionary, k: float) -> Dictionary:
 
 func set_corruption(c: float) -> void:
 	corruption = clampf(c, 0.0, 1.0)
-	apply(theme_id)
+	apply()
 
 
-func apply(id: String) -> void:
-	theme_id = resolve(id)
-	var raw: Dictionary = Data.json("themes/" + theme_id)
-	var lsets: Dictionary = raw.get("lighting", {})
-	if lighting_id == "" or not lsets.has(lighting_id):
-		lighting_id = default_lighting() if lsets.has(default_lighting()) else ""
-	if lighting_id != "":
-		raw = overlay(raw, lsets[lighting_id])
-		raw["_lighting"] = lsets[lighting_id]
+func apply() -> void:
+	theme_id = THEME
+	var raw: Dictionary = Data.json("themes/" + THEME)
 	theme = mix(raw, raw.get("freed", {}), 1.0 - corruption)
 	var t: Dictionary = theme["terrain"]
 	# Layer slots base / earth / path / veg (shader names sand / earth / gravel / grass), generated textures.
@@ -231,9 +176,6 @@ func apply(id: String) -> void:
 	terrain_mat.set_shader_parameter("detail", detail)
 	terrain_mat.set_shader_parameter("macro", float(t["macro"]))
 	terrain_mat.set_shader_parameter("path_scale", float(t.get("pathScale", 0.14)))
-	var em: Dictionary = t.get("ember", {})
-	terrain_mat.set_shader_parameter("ember_color", Color(str(em.get("color", "#ff6a20"))))
-	terrain_mat.set_shader_parameter("ember_strength", float(em.get("strength", 0.0)))
 	for group: String in _groups:
 		for m: ShaderMaterial in _groups[group]:
 			_apply_grade(m, theme.get(group, theme["models"]))

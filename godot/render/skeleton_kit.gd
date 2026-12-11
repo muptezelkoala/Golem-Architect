@@ -33,13 +33,12 @@ static func template_look(look: String) -> Node3D:
 static var _looks: Dictionary = {}
 
 
-## Allowed looks of a sim type: data/art/choices.json enemy_<type> ("" = every look in data/art/enemies.json,
-## "V2" or "V1,V3" = those only).
+## Allowed looks of a sim type: data/art/choices.json enemies.<type> ("V1,V2" = those, mixed per camp; "" = all).
 static func looks(type: String) -> PackedStringArray:
 	if _looks.has(type):
 		return _looks[type]
 	var all: Dictionary = (Data.json("art/enemies")["types"] as Dictionary).get(type, {}).get("looks", {"V1": {}})
-	var pick: String = str((Data.json("art/choices")["families"] as Dictionary).get("enemy_" + type, {}).get("choice", ""))
+	var pick: String = str((Data.json("art/choices").get("enemies", {}) as Dictionary).get(type, ""))
 	var out: PackedStringArray = PackedStringArray()
 	for v: String in all:
 		if pick == "" or v in pick.split(","):

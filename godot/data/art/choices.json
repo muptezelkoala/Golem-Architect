@@ -1,124 +1,19 @@
 {
-  "_doc": "Kullanıcı seçimleri (seçim sayfaları docs/art/stage-23.6/ ve stage-23.7/README.md). Aşama 23.7: stil s3_ruins kilitli (kullanıcı kararı; S1/S2 yalnız debug: tema düğmesi, --style). Aileler: choice boşken provisional (V1, geçici). Debug: --variant golem=V2,trees=V3. Düşman aileleri enemy_<tür>: boş = görünümler kampta karışık (data/art/enemies.json).",
-  "provisional": "V1",
-  "provisionalStyle": "s1_forest",
-  "style": {
-    "options": [
-      "s1_forest",
-      "s2_ash",
-      "s3_ruins"
-    ],
-    "choice": "s3_ruins"
+  "_doc": "Görsel kararlar (Aşama 23.8'den itibaren tek değer; seçim tablosu yok, kararlar Claude Code'da, gerekçe docs/ART_DIRECTION.md). world: tek dünya teması data/themes/world.json. models: her model ailesinden üretilen tek görünüm (tools/art/make_models.gd / make_golem.gd VARIANT; V1 = aşınmış / yuvarlak dil, kullanıcının beğendiği golem V1 ile aynı). enemies: sim türü -> oyunda kullanılan görünümler (data/art/enemies.json; birden çok ise kampta varlık id hash'iyle karışık).",
+  "world": "world",
+  "models": {
+    "golem": "V1",
+    "house": "V1",
+    "bridge": "V1",
+    "trees": "V1",
+    "rocks": "V1",
+    "props": "V1",
+    "villager": "V1"
   },
-  "provisionalLighting": "L1",
-  "lighting": {
-    "label": "S3 ışık kurgusu (Aşama 23.7)",
-    "options": [
-      "L1",
-      "L2",
-      "L3"
-    ],
-    "choice": ""
-  },
-  "families": {
-    "golem": {
-      "label": "Golem (parça yapısı aynı)",
-      "options": [
-        "V1",
-        "V2",
-        "V3"
-      ],
-      "choice": ""
-    },
-    "enemy_minion": {
-      "label": "Düşman Soldier (sim minion; boş = V1–V3 karışık, seed'li)",
-      "options": [
-        "V1",
-        "V2",
-        "V3"
-      ],
-      "choice": ""
-    },
-    "enemy_rogue": {
-      "label": "Düşman Rogue (sim rogue; boş = V1–V3 karışık, seed'li)",
-      "options": [
-        "V1",
-        "V2",
-        "V3"
-      ],
-      "choice": ""
-    },
-    "enemy_warrior": {
-      "label": "Düşman Brute (sim warrior; boş = V1–V3 karışık, seed'li)",
-      "options": [
-        "V1",
-        "V2",
-        "V3"
-      ],
-      "choice": ""
-    },
-    "enemy_mage": {
-      "label": "Düşman Acolyte (sim mage; boş = V1–V3 karışık, seed'li)",
-      "options": [
-        "V1",
-        "V2",
-        "V3"
-      ],
-      "choice": ""
-    },
-    "house": {
-      "label": "Köy evi (sağlam + harap)",
-      "options": [
-        "V1",
-        "V2",
-        "V3"
-      ],
-      "choice": ""
-    },
-    "bridge": {
-      "label": "Köprü",
-      "options": [
-        "V1",
-        "V2",
-        "V3"
-      ],
-      "choice": ""
-    },
-    "trees": {
-      "label": "Ağaç seti (stile göre türler)",
-      "options": [
-        "V1",
-        "V2",
-        "V3"
-      ],
-      "choice": ""
-    },
-    "rocks": {
-      "label": "Kaya seti (+ S3 harabe parçaları)",
-      "options": [
-        "V1",
-        "V2",
-        "V3"
-      ],
-      "choice": ""
-    },
-    "props": {
-      "label": "Çit / kapı / kuyu / meşale",
-      "options": [
-        "V1",
-        "V2",
-        "V3"
-      ],
-      "choice": ""
-    },
-    "villager": {
-      "label": "Köylü (insan, idle + yürüme)",
-      "options": [
-        "V1",
-        "V2",
-        "V3"
-      ],
-      "choice": ""
-    }
+  "enemies": {
+    "minion": "V1,V2",
+    "rogue": "V1",
+    "warrior": "V1,V3",
+    "mage": "V1"
   }
 }

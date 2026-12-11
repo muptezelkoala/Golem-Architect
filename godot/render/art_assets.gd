@@ -1,18 +1,18 @@
 class_name ArtAssets
 extends RefCounted
-## Decor kind -> generated model (Aşama 23.6; render only, colliders and layout unchanged). The world style (theme
-## "decor": kind -> [[model, ...], fit]) picks the models; the model family's variant comes from data/art/choices.json
-## (V1 until the user chooses). Files: res://assets/gen/models/<model>_<variant>.scn (tools/art/make_*.gd), first
-## MeshInstance3D, vertex colors (sRGB). The model is scaled to the footprint ("wide") or height ("tall") of the
-## procedural mesh it replaces (DecorMeshes), or kept ("keep"); base on y = 0. Unmapped kinds keep the procedural mesh.
+## Decor kind -> generated model (Aşama 23.6; render only, colliders and layout unchanged). The world theme
+## (data/themes/world.json "decor": kind -> [[model, ...], fit]) picks the models; one model family, no variants
+## (Aşama 23.8). Files: res://assets/gen/models/<model>.scn (tools/art/make_*.gd), first MeshInstance3D, vertex colors
+## (sRGB). The model is scaled to the footprint ("wide") or height ("tall") of the procedural mesh it replaces
+## (DecorMeshes); base on y = 0. "hide" (empty model list) = not drawn (e.g. lilies, old path stones). Every decor
+## kind of the world is mapped (debug/map_audit.gd, tests/test_map_audit.gd): no procedural fallback in game.
 
 const GEN: String = "res://assets/gen/models/"
-## Model name prefix -> family (choices.json key).
-const FAMILY: Dictionary = {"tree_": "trees", "rock_": "rocks", "ruin_": "rocks", "house": "house", "fence": "props", "gate": "props", "well": "props", "torch": "props", "campfire": "props", "golem": "golem", "villager": "villager", "bridge": "bridge"}
+## Model name prefix -> family (map audit, model sheet).
+const FAMILY: Dictionary = {"tree_": "trees", "rock_": "rocks", "ruin_": "rocks", "house": "house", "fence": "props", "gate": "props", "well": "props", "post": "props", "campfire": "props", "golem": "golem", "villager": "villager", "bridge": "bridge"}
+const HIDE: String = "hide"
 
 static var enabled: bool = true
-## Launch override (--variant fam=V2,fam2=V3), debug.
-static var overrides: Dictionary = {}
 static var _meshes: Dictionary = {}
 
 
@@ -23,19 +23,8 @@ static func family_of(model: String) -> String:
 	return ""
 
 
-## Variant of a family: launch override > choices.json choice > provisional default (V1).
-static func variant(family: String) -> String:
-	if overrides.has(family):
-		return overrides[family]
-	var ch: Dictionary = Data.json("art/choices")
-	var fams: Dictionary = ch.get("families", {})
-	var f: Dictionary = fams.get(family, {})
-	var pick: String = str(f.get("choice", ""))
-	return pick if pick != "" else str(ch.get("provisional", "V1"))
-
-
 static func path(model: String) -> String:
-	return GEN + "%s_%s.scn" % [model, variant(family_of(model)).to_lower()]
+	return GEN + model + ".scn"
 
 
 ## Render kind for one instance: "asset:<model>|<kind>|<fit>" or the procedural kind itself.
@@ -46,11 +35,21 @@ static func kind_for(kind: String, x: float, z: float) -> String:
 	if not decor.has(kind):
 		return kind
 	var vs: Array = decor[kind][0]
+	if vs.is_empty():
+		return HIDE
 	var h: int = absi(int(floor(x * 7.31)) * 73856093 ^ int(floor(z * 5.17)) * 19349663)
 	var model: String = vs[h % vs.size()]
 	if not ResourceLoader.exists(path(model)):
 		return kind
 	return "asset:%s|%s|%s" % [model, kind, str(decor[kind][1])]
+
+
+## Gathering node model (theme "nodeModels": decor kind -> model; e.g. log -> tree_log, stone_large -> rock_boulder).
+static func node_kind(kind: String) -> String:
+	var nm: Dictionary = ArtDirector.theme.get("nodeModels", {})
+	if not enabled or not nm.has(kind) or not ResourceLoader.exists(path(str(nm[kind]))):
+		return kind
+	return "asset:%s|%s|wide" % [str(nm[kind]), kind]
 
 
 static func is_asset(render_kind: String) -> bool:

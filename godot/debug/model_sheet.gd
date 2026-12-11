@@ -1,10 +1,10 @@
 class_name ModelSheet
 extends Node3D
-## Model selection sheet (Aşama 23.6, debug): one family, rows V1 / V2 / V3, columns = angles (ön, yan, arka, 3/4)
-## and, for characters, walk / attack frames; dark neutral background, studio light. Launch: --model-sheet <family>
-## (golem, villager, house, bridge, trees, trees2, rocks, ruins, props; Aşama 23.7: enemy_minion, enemy_rogue,
-## enemy_warrior, enemy_mage = 3 looks each, future = Risen / Bone Archer / Shieldbearer / Legion Captain / Bone Hound). Output via screenshot
-## (tools/art/device-shot). Models load straight from assets/gen/models (variant per row), never from choices.json.
+## Model sheet (Aşama 23.6, debug; Aşama 23.8: one model per family, no variant rows): columns = angles (ön, yan,
+## arka, 3/4) and, for characters, walk / attack frames; dark neutral background, studio light. Launch:
+## --model-sheet <family>: golem, villager, house, bridge, trees, rocks, ruins, props (one row each), enemies (one row
+## per look used in game, data/art/choices.json enemies), future (Risen / Bone Archer / Shieldbearer / Legion Captain /
+## Bone Hound; model sheet only). Output via screenshot (tools/art/device-shot).
 
 const GEN: String = "res://assets/gen/models/"
 const ANG: Dictionary = {"ön": 0.0, "yan": 90.0, "arka": 180.0, "3/4": -40.0}
@@ -35,7 +35,7 @@ func _columns() -> Array:
 			cols = four.call(family)
 			cols.append(["yürüme", [[family, -40.0, "walk"]]])
 			cols.append(["saldırı", [[family, -40.0, "attack"]]])
-		"enemy_minion", "enemy_rogue", "enemy_warrior", "enemy_mage", "future":
+		"enemies", "future":
 			cols = four.call("enemy")
 			cols.append(["yürüme", [["enemy", -40.0, "walk"]]])
 			cols.append(["saldırı", [["enemy", -40.0, "attack"]]])
@@ -50,13 +50,9 @@ func _columns() -> Array:
 		"bridge":
 			cols = four.call("bridge")
 		"trees":
-			cols = four.call("tree_pine")
-			cols.append(["ölü ağaç", [["tree_dead", -40.0, ""]]])
-			cols.append(["kömürleşmiş", [["tree_charred", -40.0, ""]]])
-		"trees2":
 			cols = four.call("tree_gnarled")
-			cols.append(["funda + çalı", [["tree_heath", -40.0, ""], ["tree_shrub", -40.0, ""]]])
-			cols.append(["ot + kütük", [["tree_tuft", -40.0, ""], ["tree_stump", -40.0, ""]]])
+			cols.append(["ölü ağaç", [["tree_dead", -40.0, ""]]])
+			cols.append(["funda + kütük + gövde", [["tree_heath", -40.0, ""], ["tree_stump", -40.0, ""], ["tree_log", -40.0, ""]]])
 		"rocks":
 			cols = four.call("rock_boulder")
 			cols.append(["levha + kıymık", [["rock_slab", -40.0, ""], ["rock_shard", -40.0, ""]]])
@@ -68,7 +64,7 @@ func _columns() -> Array:
 		"props":
 			cols = four.call("well")
 			cols.append(["kapı", [["gate", -30.0, ""]]])
-			cols.append(["çit + meşale", [["fence", -30.0, ""], ["torch", -30.0, ""]]])
+			cols.append(["çit + direk", [["fence", -30.0, ""], ["post", -30.0, ""]]])
 	return cols
 
 
@@ -77,7 +73,7 @@ func _ready() -> void:
 	# Theme grading of the default style (no environment): models look as in game.
 	var art: ArtDirector = ArtDirector.new()
 	add_child(art)
-	art.apply(ArtDirector.default_theme())
+	art.apply()
 	var env: Environment = Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("#1c1d21")
@@ -137,7 +133,7 @@ func _ready() -> void:
 	_label(cl, "Golem Architect · model sheet · %s · %s (seçim: data/art/choices.json)" % [family, " / ".join(rows.map(func(r: Array) -> String: return str(r[0])))], Vector3.ZERO, 18, -1.0)
 
 
-## Rows: [label, variant]; V1–V3 per family; enemy families: code enemy-<name>-V<N>; future: one row per type.
+## Rows: [label, variant]; world families one row; enemies: one row per look in game; future: one row per type.
 func _rows() -> Array:
 	var out: Array = []
 	if family == "future":
@@ -145,13 +141,13 @@ func _rows() -> Array:
 		for k: String in fut:
 			out.append(["future-" + str(fut[k]["name"]).to_lower().replace(" ", "-"), str(fut[k]["look"])])
 		return out
-	for v: int in 3:
-		var label: String = "%s-V%d" % [family, v + 1]
-		if family.begins_with("enemy_"):
-			var nm: String = str(Data.json("art/enemies")["types"][family.substr(6)]["name"]).to_lower()
-			label = "enemy-%s-V%d" % [nm, v + 1]
-		out.append([label, "V%d" % (v + 1)])
-	return out
+	if family == "enemies":
+		var types: Dictionary = Data.json("art/enemies")["types"]
+		for t: String in types:
+			for look: String in SkeletonKit.looks(t):
+				out.append(["enemy-%s-%s" % [str(types[t]["name"]).to_lower(), look.substr(look.rfind("_v") + 1).to_upper()], look])
+		return out
+	return [[family, "V1"]]
 
 
 func _label(cl: CanvasLayer, text: String, world: Vector3, size: int, center: float) -> void:
@@ -206,7 +202,6 @@ func _aabb(n: Node, xf: Transform3D) -> AABB:
 
 
 func _make(item: String, variant: String, pose: String) -> Node3D:
-	ArtAssets.overrides[ArtAssets.family_of(item) if ArtAssets.family_of(item) != "" else item] = variant
 	var root: Node3D = Node3D.new()
 	add_child(root)
 	match item:
@@ -215,8 +210,8 @@ func _make(item: String, variant: String, pose: String) -> Node3D:
 			root.add_child(g)
 			g.pose(PI * 0.5 if pose == "walk" else 0.0, 0.35 if pose == "attack" else -1.0)
 		"enemy":
-			# Look: enemy_<type> family row V<N> -> "<type>_v<n>"; future rows carry the look id.
-			var look: String = (family.substr(6) + "_" + variant.to_lower()) if family.begins_with("enemy_") else variant
+			# Enemy and future rows carry the look id.
+			var look: String = variant
 			var t: Node3D = SkeletonKit.template_look(look).duplicate() as Node3D
 			# The hound is drawn 1.5x (small next to a man; the sheet is for its shape).
 			t.scale = Vector3.ONE * SkeletonKit.look_scale(look) * (1.5 if look.begins_with("hound") else 1.0)
@@ -242,7 +237,7 @@ func _make(item: String, variant: String, pose: String) -> Node3D:
 				mi.transform = ps[i]
 				root.add_child(mi)
 		"bridge":
-			var parts: Dictionary = _parts(GEN + "bridge_%s.scn" % variant.to_lower())
+			var parts: Dictionary = _parts(ArtAssets.path("bridge"))
 			for s: int in 3:
 				var z: float = (float(s) - 1.0) * 1.0
 				_mi(root, parts["deck"], Transform3D(Basis.from_scale(Vector3(2.4, 1, 1)), Vector3(0, 0.6, z)))
@@ -252,7 +247,7 @@ func _make(item: String, variant: String, pose: String) -> Node3D:
 				for z2: float in [-1.5, 1.5]:
 					_mi(root, parts["post"], Transform3D(Basis(), Vector3(side * 1.32, 0.6, z2)))
 		_:
-			var parts2: Dictionary = _parts(GEN + "%s_%s.scn" % [item, variant.to_lower()])
+			var parts2: Dictionary = _parts(ArtAssets.path(item))
 			var mesh: Mesh = parts2["mesh"]
 			_mi(root, mesh, Transform3D())
 	# Centre decor models on their footprint (base stays on y = 0).

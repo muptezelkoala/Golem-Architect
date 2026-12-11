@@ -1,16 +1,20 @@
 extends SceneTree
-## World model families (Aşama 23.6), seeded and reproducible, three variants each (V1 / V2 / V3; the user picks
-## in data/art/choices.json, docs/art/stage-23.6/README.md):
+## World model families (Aşama 23.6), seeded and reproducible. Aşama 23.8: ONE model per name (one dark language;
+## the builders keep their variant parameter, VARIANT picks the one generated: V1 = weathered / rounded, matches the
+## golem V1):
 ##   godot --headless --path godot -s "$PWD/tools/art/make_models.gd"
-## -> godot/assets/gen/models/<model>_v<N>.scn (MeshInstance3D children; decor models have one child "mesh",
+## -> godot/assets/gen/models/<model>.scn (MeshInstance3D children; decor models have one child "mesh",
 ##    bridge: "deck" / "rail" / "post", villager: "body" / "head" / "arm" / "leg") + models_stats.json (triangles).
 ## Vertex colors are sRGB; vertex alpha < 1 marks fire (model shader warm emission).
-## Families: house (house, house_ruin), bridge, trees (tree_pine, tree_dead, tree_charred, tree_gnarled, tree_heath,
-## tree_shrub, tree_tuft, tree_stump), rocks (rock_boulder, rock_slab, rock_shard, ruin_column, ruin_arch,
-## ruin_block), props (fence, gate, well, torch), villager. (Ground loot model removed in Aşama 23.7: loot is not shown on the ground.)
+## Families: house (house, house_ruin), bridge, trees (tree_gnarled, tree_dead, tree_heath, tree_stump, tree_log),
+## rocks (rock_boulder, rock_slab, rock_shard, ruin_column, ruin_arch,
+## ruin_block), props (fence, gate, well, post = unlit lantern post, campfire), villager. Decorative torches removed
+## (Aşama 23.8: fire light only from camp and village fires). (Ground loot model removed in Aşama 23.7: loot is not shown on the ground.)
 ## Budgets: buildings ≤ 3000 triangles, characters ≤ 5000, decor as low as the read allows (instanced).
 
 const OUT: String = "res://assets/gen/models/"
+## The one generated variant (0 = V1).
+const VARIANT: int = 0
 
 var A: GDScript
 var _stats: Dictionary = {}
@@ -19,30 +23,27 @@ var _stats: Dictionary = {}
 func _init() -> void:
 	A = load(get_script().resource_path.get_base_dir() + "/artkit.gd")
 	var t0: int = Time.get_ticks_msec()
-	for vi: int in 3:
-		_one("house", vi, _house(vi, false))
-		_one("house_ruin", vi, _house(vi, true))
-		_parts("bridge", vi, _bridge(vi))
-		_one("tree_pine", vi, _pine(vi))
-		_one("tree_dead", vi, _dead(vi, false))
-		_one("tree_charred", vi, _dead(vi, true))
-		_one("tree_gnarled", vi, _gnarled(vi))
-		_one("tree_heath", vi, _heath(vi))
-		_one("tree_shrub", vi, _shrub(vi))
-		_one("tree_tuft", vi, _tuft(vi))
-		_one("tree_stump", vi, _stump(vi))
-		_one("rock_boulder", vi, _boulder(vi, 11))
-		_one("rock_slab", vi, _slab(vi))
-		_one("rock_shard", vi, _shard(vi))
-		_one("ruin_column", vi, _column(vi))
-		_one("ruin_arch", vi, _arch(vi))
-		_one("ruin_block", vi, _block(vi))
-		_one("fence", vi, _fence(vi))
-		_one("gate", vi, _gate(vi))
-		_one("well", vi, _well(vi))
-		_one("torch", vi, _torch(vi))
-		_one("campfire", vi, _campfire(vi))
-		_parts("villager", vi, _villager(vi))
+	var vi: int = VARIANT
+	_one("house", vi, _house(vi, false))
+	_one("house_ruin", vi, _house(vi, true))
+	_parts("bridge", vi, _bridge(vi))
+	_one("tree_dead", vi, _dead(vi, false))
+	_one("tree_gnarled", vi, _gnarled(vi))
+	_one("tree_heath", vi, _heath(vi))
+	_one("tree_stump", vi, _stump(vi))
+	_one("tree_log", vi, _log(vi))
+	_one("rock_boulder", vi, _boulder(vi, 11))
+	_one("rock_slab", vi, _slab(vi))
+	_one("rock_shard", vi, _shard(vi))
+	_one("ruin_column", vi, _column(vi))
+	_one("ruin_arch", vi, _arch(vi))
+	_one("ruin_block", vi, _block(vi))
+	_one("fence", vi, _fence(vi))
+	_one("gate", vi, _gate(vi))
+	_one("well", vi, _well(vi))
+	_one("post", vi, _post(vi))
+	_one("campfire", vi, _campfire(vi))
+	_parts("villager", vi, _villager(vi))
 	var f: FileAccess = FileAccess.open(OUT + "models_stats.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(_stats, "  ", true) + "\n")
 	f.close()
@@ -64,7 +65,7 @@ func _parts(name: String, vi: int, parts: Dictionary) -> void:
 	for p: String in parts:
 		meshes[p] = parts[p].mesh()
 		tris += int(parts[p].triangles())
-	var key: String = "%s_v%d" % [name, vi + 1]
+	var key: String = name
 	A.save_meshes(meshes, OUT + key + ".scn")
 	_stats[key] = tris
 
@@ -276,34 +277,6 @@ func _bridge(vi: int) -> Dictionary:
 # --- trees --------------------------------------------------------------------------------------------------
 # V1 dense / full, V2 sparse / crooked, V3 tall / thin. Base on y = 0, trunk at x = z = 0.
 
-func _pine(vi: int) -> RefCounted:
-	var k: RefCounted = _k()
-	var sd: int = 500 + vi
-	var h: float = [6.0, 5.4, 7.6][vi]
-	k.color = _c("#2e241c")
-	k.cone(Vector3(0, -0.2, 0), Vector3(0, h * 0.97, 0), [0.2, 0.18, 0.14][vi], 0.03, 6)
-	var tiers: int = [7, 6, 8][vi]
-	for i: int in tiers:
-		var t: float = float(i) / float(tiers)
-		if vi == 1 and i < 2:
-			# Dead lower whorls: bare twigs.
-			k.color = _c("#3a3026")
-			for b: int in 5:
-				var a: float = TAU * float(b) / 5.0 + _h(i * 7 + b, sd)
-				var y: float = h * (0.2 + 0.1 * float(i))
-				k.sweep([Vector3(0, y, 0), Vector3(cos(a) * 0.9, y - 0.15, sin(a) * 0.9)], [0.035, 0.008], 3)
-			continue
-		var y0: float = h * (0.18 + 0.74 * t)
-		var r: float = (1.0 - t * 0.82) * [1.35, 1.15, 0.85][vi]
-		var hc: float = h * [0.26, 0.22, 0.2][vi]
-		var jx: float = (_h(i, sd + 1) - 0.5) * 0.12
-		var jz: float = (_h(i, sd + 2) - 0.5) * 0.12
-		k.color = _c(["#25301f", "#2b3122", "#1f2a1f"][vi], 0.8 + 0.4 * _h(i, sd + 3))
-		var droop: float = [0.12, 0.05, 0.25][vi]
-		k.sweep([Vector3(jx, y0 - droop, jz), Vector3(jx * 0.6, y0 + hc * 0.35, jz * 0.6), Vector3(0, y0 + hc, 0)], [r, r * 0.55, 0.01], 7, false, true)
-	return k
-
-
 func _dead(vi: int, charred: bool) -> RefCounted:
 	var k: RefCounted = _k()
 	var sd: int = (620 if charred else 600) + vi
@@ -397,34 +370,22 @@ func _heath(vi: int) -> RefCounted:
 	return k
 
 
-func _shrub(vi: int) -> RefCounted:
+## Fallen trunk (decor logs and the wood gathering node): bent sweep, broken end, a stub branch.
+func _log(vi: int) -> RefCounted:
 	var k: RefCounted = _k()
-	var sd: int = 680 + vi
-	var n: int = [5, 3, 6][vi]
-	for i: int in n:
-		var a: float = TAU * float(i) / float(n) + _h(i, sd)
-		var r: float = 0.35 * _h(i, sd + 1)
-		k.color = _c(["#2c3424", "#3a3428", "#262c22"][vi], 0.8 + 0.4 * _h(i, sd + 2))
-		k.ball(Vector3(cos(a) * r, 0.35, sin(a) * r), Vector3(0.5, 0.42, 0.5) * (0.7 + 0.5 * _h(i, sd + 3)), 6, 4)
-	if vi == 1:
-		k.color = _c("#2e261e")
-		for t: int in 5:
-			var a2: float = TAU * float(t) / 5.0
-			k.sweep([Vector3(0, 0.1, 0), Vector3(cos(a2) * 0.7, 0.8, sin(a2) * 0.7)], [0.03, 0.005], 3)
-	return k
-
-
-func _tuft(vi: int) -> RefCounted:
-	var k: RefCounted = _k()
-	var sd: int = 700 + vi
-	var n: int = [7, 5, 9][vi]
-	for i: int in n:
-		var a: float = TAU * float(i) / float(n) + _h(i, sd)
-		var lean: float = 0.12 + 0.2 * _h(i, sd + 1)
-		var hh: float = [0.55, 0.4, 0.7][vi] * (0.7 + 0.5 * _h(i, sd + 2))
-		var side: Vector3 = Vector3(-sin(a), 0, cos(a)) * 0.05
-		k.color = _c(["#4a5236", "#6a6040", "#5a5a44"][vi], 0.8 + 0.4 * _h(i, sd + 3))
-		_blade(k, side, -side, Vector3(cos(a) * lean, hh, sin(a) * lean))
+	var sd: int = 740 + vi
+	var path: Array = []
+	var radii: Array = []
+	for s2: int in 6:
+		var f: float = float(s2) / 5.0
+		path.append(Vector3((f - 0.5) * 3.2, 0.24 + sin(f * 3.1) * 0.05, sin(f * 2.2 + 0.4) * 0.18))
+		radii.append(lerpf(0.3, 0.22, f) * (0.9 + 0.2 * _h(s2, sd)))
+	k.color = _c("#3e362e")
+	k.sweep(path, radii, 7, false, true)
+	k.color = _c("#6a5c48")
+	k.ball(path[0] - Vector3(0.02, 0, 0), Vector3(0.03, 0.27, 0.27), 7, 2)
+	k.color = _c("#3a322a")
+	k.sweep([path[3], path[3] + Vector3(0.3, 0.5, 0.25)], [0.08, 0.02], 4)
 	return k
 
 
@@ -681,7 +642,8 @@ func _well(vi: int) -> RefCounted:
 	return k
 
 
-func _torch(vi: int) -> RefCounted:
+## Unlit lantern post (village "pole" decor; no flame, Aşama 23.8).
+func _post(vi: int) -> RefCounted:
 	var k: RefCounted = _k()
 	var top: float = [2.0, 1.3, 2.2][vi]
 	if vi == 0:
@@ -701,17 +663,6 @@ func _torch(vi: int) -> RefCounted:
 		k.cone(Vector3(0, -0.1, 0), Vector3(0, top, 0), 0.06, 0.045, 5)
 		k.color = _c("#d8ceb4")
 		k.ball(Vector3(0, top + 0.12, 0), Vector3(0.15, 0.17, 0.16), 7, 5)
-	# Flame: outer orange, inner yellow (fire alpha).
-	var fy: float = top + (0.2 if vi == 0 else 0.12 if vi == 1 else 0.12)
-	var fs: float = [1.0, 1.4, 0.6][vi]
-	k.color = _c("#ff6a20", 1.0, 0.1)
-	k.sweep([Vector3(0, fy, 0), Vector3(0.02, fy + 0.18 * fs, 0), Vector3(0, fy + 0.45 * fs, 0)], [0.12 * fs, 0.1 * fs, 0.005], 6, false, true)
-	k.color = _c("#ffd070", 1.0, 0.0)
-	k.sweep([Vector3(0, fy - 0.01, 0), Vector3(0, fy + 0.25 * fs, 0)], [0.06 * fs, 0.005], 5, false, true)
-	if vi == 2:
-		k.color = _c("#ffa040", 1.0, 0.0)
-		for ex: float in [-0.055, 0.055]:
-			k.ball(Vector3(ex, top + 0.14, 0.14), Vector3(0.035, 0.035, 0.02), 4, 3)
 	return k
 
 

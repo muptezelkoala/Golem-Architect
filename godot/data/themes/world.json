@@ -1,0 +1,350 @@
+{
+  "_doc": "Tek dünya dili (Aşama 23.8; eski S3 gotik harabe + L1 ay ışığı karakteri, docs/ART_DIRECTION.md). Yalnız render. Değerler corruption = 1 (Bone Lord işgali); freed = corruption 0, ara değerler doğrusal karışım (--corruption). Renkler sRGB hex. terrain.layers: taban / toprak / yol / bitki (assets/gen/tex/ground_*, tools/art/make_textures.gd); tonlar çarpan; grassBand/earthBand [miktar, alt, üst]; pathScale = 1 / yol dokusu karosu (m). sun/ambient/fog/background/grade: gece-gündüz eğrileri data/art/daynight.json bunların yerine geçer (burada yedek). decor: dekor türü -> [[model, ...], 'tall' | 'wide'] (tek aile: assets/gen/models/<model>.scn). points/glow: yalnız kamp ateşi ve yanan köy ateşleri (gölgesiz OmniLight en çok 4, mesafeyle söner; render/scene_lights.gd). readability: gece okunabilirliği (ince rim, göz). ambientFx: sis panelleri + toz zerreleri (render/vfx.gd).",
+  "id": "world",
+  "name": "Karanlık gotik harabe ve fundalık",
+  "terrain": {
+    "layers": [
+      "ground_base",
+      "ground_earth",
+      "ground_path",
+      "ground_veg"
+    ],
+    "uvScale": 0.18,
+    "pathScale": 0.25,
+    "sand": "#c8c8c8",
+    "earth": "#c8c8c8",
+    "gravel": "#c8c8c8",
+    "grass": "#c8c8c8",
+    "grassBand": [
+      0.75,
+      0.4,
+      0.66
+    ],
+    "earthBand": [
+      0.55,
+      0.45,
+      0.72
+    ],
+    "saturation": 0.55,
+    "brightness": 1.75,
+    "normal": 1,
+    "macro": 0.35
+  },
+  "models": {
+    "saturation": 0.4,
+    "tint": "#c8ced8",
+    "brightness": 0.72,
+    "grime": 0.5,
+    "dust": "#5c6066",
+    "dustAmount": 0.18
+  },
+  "water": {
+    "color": "#1c232a",
+    "alpha": 0.9
+  },
+  "sun": {
+    "elevation": 16,
+    "azimuth": 215,
+    "color": "#9cb2d6",
+    "energy": 2,
+    "shadow": true,
+    "shadowDistance": 60,
+    "shadowOpacity": 0.9
+  },
+  "ambient": {
+    "color": "#46506a",
+    "energy": 1
+  },
+  "fog": {
+    "color": "#3e4656",
+    "near": 4,
+    "far": 48,
+    "density": 0.8
+  },
+  "background": "#1e242e",
+  "grade": {
+    "exposure": 1,
+    "brightness": 0.94,
+    "contrast": 1.14,
+    "saturation": 0.52
+  },
+  "golem": {
+    "tint": "#b8bcc4",
+    "energy": "#6ec0ff",
+    "energyStrength": 2.2,
+    "energyOn": false,
+    "brightness": 1.45
+  },
+  "enemy": {
+    "saturation": 0.3,
+    "tint": "#d0d4dc",
+    "grime": 0.5,
+    "dustAmount": 0.12
+  },
+  "decor": {
+    "tree": [
+      [
+        "tree_gnarled"
+      ],
+      "tall"
+    ],
+    "tree_small": [
+      [
+        "tree_gnarled"
+      ],
+      "tall"
+    ],
+    "pine": [
+      [
+        "tree_gnarled",
+        "tree_dead"
+      ],
+      "tall"
+    ],
+    "pine_tall": [
+      [
+        "tree_dead"
+      ],
+      "tall"
+    ],
+    "pine_round": [
+      [
+        "tree_gnarled"
+      ],
+      "tall"
+    ],
+    "pine_small": [
+      [
+        "tree_heath"
+      ],
+      "wide"
+    ],
+    "bush": [
+      [
+        "tree_heath"
+      ],
+      "wide"
+    ],
+    "grass": [
+      [
+        "tree_heath"
+      ],
+      "wide"
+    ],
+    "stump": [
+      [
+        "tree_stump"
+      ],
+      "wide"
+    ],
+    "log": [
+      [
+        "tree_log"
+      ],
+      "wide"
+    ],
+    "stone_large": [
+      [
+        "ruin_column",
+        "ruin_arch",
+        "rock_boulder"
+      ],
+      "wide"
+    ],
+    "stone_small": [
+      [
+        "ruin_block",
+        "rock_shard"
+      ],
+      "wide"
+    ],
+    "stone_flat": [
+      [
+        "rock_slab"
+      ],
+      "wide"
+    ],
+    "house": [
+      [
+        "house"
+      ],
+      "wide"
+    ],
+    "house_ruin": [
+      [
+        "house_ruin"
+      ],
+      "wide"
+    ],
+    "fence": [
+      [
+        "fence"
+      ],
+      "wide"
+    ],
+    "well": [
+      [
+        "well"
+      ],
+      "wide"
+    ],
+    "pole": [
+      [
+        "post"
+      ],
+      "tall"
+    ],
+    "flower": [
+      [
+        "tree_heath"
+      ],
+      "wide"
+    ],
+    "mushroom": [
+      [
+        "tree_stump"
+      ],
+      "wide"
+    ],
+    "lily": [
+      [],
+      "wide"
+    ],
+    "path_stone": [
+      [],
+      "wide"
+    ],
+    "stall": [
+      [
+        "ruin_block"
+      ],
+      "wide"
+    ],
+    "box": [
+      [
+        "ruin_block"
+      ],
+      "wide"
+    ]
+  },
+  "freed": {
+    "sun": {
+      "elevation": 32,
+      "azimuth": 205,
+      "color": "#ffe0b8",
+      "energy": 2.3,
+      "shadowOpacity": 0.75
+    },
+    "ambient": {
+      "color": "#6e7280",
+      "energy": 1.05
+    },
+    "fog": {
+      "color": "#8a8c90",
+      "near": 10,
+      "far": 80,
+      "density": 0.5
+    },
+    "background": "#70747c",
+    "grade": {
+      "exposure": 1.05,
+      "brightness": 1.05,
+      "contrast": 1.06,
+      "saturation": 0.7
+    },
+    "golem": {
+      "energyStrength": 1.6
+    }
+  },
+  "points": {
+    "max": 4,
+    "fadeBegin": 28,
+    "fadeLength": 8,
+    "flicker": 0.2,
+    "campfire": {
+      "color": "#ff8030",
+      "energy": 3.5,
+      "range": 10
+    },
+    "villageFire": {
+      "color": "#ff7428",
+      "energy": 3,
+      "range": 9
+    }
+  },
+  "glow": {
+    "campfire": {
+      "size": 6,
+      "color": "#ff8a40",
+      "alpha": 0.3
+    },
+    "villageFire": {
+      "size": 5,
+      "color": "#ff7a38",
+      "alpha": 0.26
+    }
+  },
+  "readability": {
+    "rimGlow": 0.35,
+    "rimColor": "#8aa4c8",
+    "eyeBoost": 1,
+    "golemRim": 0.3
+  },
+  "ambientFx": {
+    "fog": {
+      "rate": 0.8,
+      "cell": 10,
+      "mode": 1,
+      "count": 1,
+      "radius": 18,
+      "inner": 3,
+      "speed": [
+        0.2,
+        0.5
+      ],
+      "life": [
+        9,
+        14
+      ],
+      "size": [
+        6,
+        9
+      ],
+      "color": "#7a8494",
+      "alpha": 0.2,
+      "y": 0.35
+    },
+    "motes": {
+      "rate": 4,
+      "add": true,
+      "cell": 0,
+      "count": 1,
+      "radius": 14,
+      "inner": 0,
+      "speed": [
+        0.05,
+        0.2
+      ],
+      "up": [
+        0.02,
+        0.15
+      ],
+      "life": [
+        5,
+        8
+      ],
+      "size": [
+        0.08,
+        0.08
+      ],
+      "color": "#c8d0e0",
+      "alpha": 0.5,
+      "y": 1.4
+    }
+  },
+  "particleTint": "#8a92a0",
+  "nodeModels": {
+    "log": "tree_log",
+    "stone_large": "rock_boulder"
+  }
+}

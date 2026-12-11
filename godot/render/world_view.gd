@@ -156,6 +156,8 @@ func _chunk_arrays(k: Vector2i, terrain: Terrain) -> Array:
 	var verts: PackedVector3Array = PackedVector3Array()
 	var cols: PackedColorArray = PackedColorArray()
 	var norms: PackedVector3Array = PackedVector3Array()
+	var uvs: PackedVector2Array = PackedVector2Array()
+	uvs.resize(n * n)
 	verts.resize(n * n)
 	cols.resize(n * n)
 	norms.resize(n * n)
@@ -173,6 +175,8 @@ func _chunk_arrays(k: Vector2i, terrain: Terrain) -> Array:
 			var c: Color = Color(terrain.out_path, terrain.out_wet, nv, nv2)
 			verts[j * n + i] = Vector3(x, h, z)
 			cols[j * n + i] = c
+			# UV.x = road distance in half-widths (ruts / middle strip / soft edge in terrain.gdshader).
+			uvs[j * n + i] = Vector2(terrain.out_road_d, 0.0)
 			heights[j * n + i] = h
 	for j: int in n:
 		for i: int in n:
@@ -191,6 +195,7 @@ func _chunk_arrays(k: Vector2i, terrain: Terrain) -> Array:
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = norms
 	arrays[Mesh.ARRAY_COLOR] = cols
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
 	arrays[Mesh.ARRAY_INDEX] = idx
 	return arrays
 
@@ -325,7 +330,10 @@ func _build_decor(list: Array[Layout.Inst], tag: String) -> void:
 		return
 	var groups: Dictionary = {}
 	for it: Layout.Inst in list:
-		var key: String = "%d,%d,%s" % [floori(it.x / BLOCK), floori(it.z / BLOCK), ArtAssets.kind_for(DecorMeshes.kind_of(it.model), it.x, it.z)]
+		var rk: String = ArtAssets.kind_for(DecorMeshes.kind_of(it.model), it.x, it.z)
+		if rk == ArtAssets.HIDE:
+			continue
+		var key: String = "%d,%d,%s" % [floori(it.x / BLOCK), floori(it.z / BLOCK), rk]
 		if not groups.has(key):
 			groups[key] = [] as Array[Layout.Inst]
 		var arr: Array[Layout.Inst] = groups[key]
@@ -385,9 +393,7 @@ func _build_nodes() -> void:
 	# Nodes: own MultiMeshes per kind with the node tint (rock / iron share a kind, tint differs per instance).
 	var groups: Dictionary = {}
 	for i: int in list.size():
-		var kind: String = DecorMeshes.kind_of(list[i].model)
-		if kind == "stone_large":
-			kind = ArtAssets.kind_for(kind, 0.0, 0.0)
+		var kind: String = ArtAssets.node_kind(DecorMeshes.kind_of(list[i].model))
 		if not groups.has(kind):
 			groups[kind] = [] as Array[int]
 		var arr: Array[int] = groups[kind]

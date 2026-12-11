@@ -41,7 +41,7 @@ var _head: PackedInt32Array = PackedInt32Array([0, 0])
 var _cap: PackedInt32Array = PackedInt32Array([0, 0])
 var _terrain: Terrain
 var _seed: int = 1
-## Continuous sources (campfires, torches) [x, y, z, kind]; emitted only near the focus point.
+## Continuous sources (campfires, village fires) [x, y, z, kind]; emitted only near the focus point.
 var _sources: Array[Dictionary] = []
 var _acc: Dictionary = {}
 var _focus: Vector3 = Vector3.ZERO
@@ -103,7 +103,7 @@ func set_ambient(l: Dictionary) -> void:
 	_alpha_mat.set_shader_parameter("light_tint", Color(str(l.get("particleTint", "#ffffff"))))
 
 
-## Static light / fire sources from SceneLights: [{x, y, z, kind}] (campfire, torch, window).
+## Static light / fire sources from SceneLights: [{x, y, z, kind}] (campfire, villageFire).
 func set_sources(list: Array[Dictionary]) -> void:
 	_sources = list
 

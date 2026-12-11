@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# World look consistency audit (Aşama 23.8): ground layer and model per region of the starting map
+# (godot/debug/map_audit.gd). Prints the table; logs/map-audit.md; exit 1 on a rule failure.
+set -u
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+source ~/.local/golem-env.sh 2>/dev/null || true
+export GODOT_SILENCE_ROOT_WARNING=1
+mkdir -p "$ROOT/logs"
+timeout 600 "${GODOT:-godot}" --headless --path "$ROOT/godot" -s res://debug/map_audit_run.gd > "$ROOT/logs/map-audit.log" 2>&1
+rc=$?
+grep -E "MAP_AUDIT|SCRIPT ERROR|Parse Error" "$ROOT/logs/map-audit.log" | sed 's/^MAP_AUDIT //' | head -30
+exit $rc

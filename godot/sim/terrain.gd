@@ -119,6 +119,9 @@ var _pond_t: PackedFloat64Array = PackedFloat64Array()
 ## Sample output (overwritten by sample()).
 var out_h: float = 0.0
 var out_path: float = 0.0
+## Distance to the nearest road centreline in road half-widths (render only: wheel ruts / middle strip in the
+## terrain shader, Aşama 23.8; 9 = no road). Not used by the sim.
+var out_road_d: float = 9.0
 var out_wet: float = 0.0
 
 
@@ -312,7 +315,9 @@ func sample(x: float, z: float) -> void:
 		h -= 0.95 * (1.0 - ValueNoise.smoothstep_js(0.5, 1.12, t))
 		wet = maxf(wet, 1.0 - ValueNoise.smoothstep_js(0.95, 1.5, t))
 
+	out_road_d = 9.0
 	if road != null:
+		out_road_d = minf(9.0, nr.d / maxf(0.01, road.half_w))
 		path = 1.0 - ValueNoise.smoothstep_js(road.half_w * 0.72, road.half_w * 1.2, nr.d)
 		if river_d < INF:
 			path *= ValueNoise.smoothstep_js(river_half * 1.3, river_half * 1.9, river_d)

@@ -4,7 +4,7 @@ extends Node
 ## die (HP refilled; bench only). Dead enemies are replaced on the ring so N stays active. Sim profiled per system:
 ## sim ms per tick and AI ms per tick separately.
 ## Phase 1: vsync ON  -> FPS, 1% low, hitches. Phase 2: vsync OFF -> CPU ms (process + render) and GPU ms separately.
-## Aşama 23.7: lighting set (--lighting L1|L2|L3), average point lights, live particles (avg / max), memory per phase.
+## Aşama 23.7: average point lights, live particles (avg / max), memory per phase.
 ## Result: user://bench.json + one log line "GOLEM_BENCH {json}" (adb logcat), then quit.
 ## Start: adb shell run-as com.golemarchitect.godot sh -c "echo --bench --sec 30 > files/bench_request", then launch (tools/godot-check --bench).
 
@@ -269,7 +269,6 @@ func _finish() -> void:
 	var ev: Object = main.get("enemy_view")
 	_result["enemy_view"] = "vat" if ev is VatEnemyView else ("skinned" if ev is SkinnedEnemyView else "placeholder")
 	_result["theme"] = ArtDirector.theme_id
-	_result["lighting"] = ArtDirector.lighting_id
 	_result["think_ticks"] = int(Sim.world.data.k["ai"]["thinkTicks"])
 	_result["seconds_per_phase"] = seconds
 	_result["quality"] = ["low", "medium", "high"][int(main.get("quality"))]

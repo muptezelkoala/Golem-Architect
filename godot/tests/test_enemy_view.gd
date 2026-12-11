@@ -63,11 +63,11 @@ func test_vat_bake_rest_frames() -> void:
 	assert_true(is_finite(c.r) and absf(c.r) <= 1.5)
 
 
-## Aşama 23.7: 2-3 looks per sim type, mixed by entity id (seeded), one VAT MultiMesh per look.
+## Aşama 23.7: looks per sim type (Aşama 23.8: the chosen 1-2, data/art/choices.json enemies), mixed by entity id (seeded), one VAT MultiMesh per look.
 func test_looks_mixed_per_type() -> void:
 	for type: String in ["minion", "rogue", "warrior", "mage"]:
 		var l: PackedStringArray = SkeletonKit.looks(type)
-		assert_between(l.size(), 2, 3, type)
+		assert_between(l.size(), 1, 2, type)
 		var seen: Dictionary = {}
 		for id: int in range(1, 60):
 			var look: String = SkeletonKit.look_of(type, id)

@@ -1,14 +1,16 @@
 extends SceneTree
 ## Procedural golem parts (Aşama 23.5, variants Aşama 23.6), reproducible (own hash noise, no randomness):
 ##   godot --headless --path godot -s "$PWD/tools/art/make_golem.gd"
-## -> godot/assets/gen/models/golem_v{1,2,3}.scn: MeshInstance3D "body", "head", "arm", "leg" (same part structure
+## -> godot/assets/gen/models/golem.scn (one variant since Aşama 23.8): MeshInstance3D "body", "head", "arm", "leg" (same part structure
 ## and pivots as GolemView: body centred, head on top, limbs hang from their pivot along -y). Every part is a few
 ## faceted rock chunks (displaced cube-spheres, flat normals) with stone vertex tones; the generated rock texture
 ## (assets/gen/tex/rock_albedo.png, tools/art/make_textures.gd) and the blue energy lines come from
 ## render/shaders/golem.gdshader (object-space triplanar), so no UVs are needed. Eyes: two blue stones.
 ## V1 rough boulders, V2 cut blocks (angular, tight joints), V3 layered slate with blue crystal shards.
 
-const OUT: String = "res://assets/gen/models/golem_v%d.scn"
+const OUT: String = "res://assets/gen/models/golem.scn"
+## The one generated variant (Aşama 23.8: V1 rough boulders, the user's pick).
+const VARIANT: int = 0
 const STONE: Color = Color("#c9c2b4")
 const STONE_DARK: Color = Color("#b3aa9a")
 const EYE: Color = Color("#7fb2e6")
@@ -19,9 +21,8 @@ var _squash: float = 0.0
 
 
 func _init() -> void:
-	for vi: int in 3:
-		_tris = 0
-		_build(vi)
+	_tris = 0
+	_build(VARIANT)
 	quit()
 
 
@@ -72,8 +73,8 @@ func _build(vi: int) -> void:
 	var ps: PackedScene = PackedScene.new()
 	ps.pack(root)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT.get_base_dir()))
-	var err: int = ResourceSaver.save(ps, OUT % (vi + 1), ResourceSaver.FLAG_COMPRESS)
-	print("make_golem: %s err=%d triangles=%d" % [OUT % (vi + 1), err, _tris])
+	var err: int = ResourceSaver.save(ps, OUT, ResourceSaver.FLAG_COMPRESS)
+	print("make_golem: %s err=%d triangles=%d" % [OUT, err, _tris])
 	root.free()
 
 

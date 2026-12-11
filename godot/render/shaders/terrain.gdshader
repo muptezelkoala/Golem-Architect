@@ -31,10 +31,12 @@ uniform float macro = 0.25; // large-scale brightness variation (anti tiling)
 
 varying vec3 v_wpos;
 varying vec4 v_mask;
+varying float v_road;
 
 void vertex() {
 	v_wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_mask = COLOR;
+	v_road = UV.x;
 	TANGENT = vec3(1.0, 0.0, 0.0);
 	BINORMAL = vec3(0.0, 0.0, 1.0);
 }
@@ -80,14 +82,33 @@ void fragment() {
 	}
 	// Path (road fix, Aşama 23.6): larger tile (path_scale), soft edge broken by a low-frequency macro value instead
 	// of the hard w_sharp step (which made a 1-pixel-wide speckled border), macro brightness variation on the road.
+	// Road (Aşama 23.8): natural worn track. Two samples of the packed-earth layer (second one rotated 37° and
+	// rescaled) blended by a macro field (no visible tiling); wheel ruts and a grassy middle strip follow the road
+	// from v_road (distance to the centreline in half-widths); the edge is broken by the veg texture (moss / grass
+	// creeping in), never a hard line. Same brightness family as the ground.
 	float m = texture(earth_tex, v_wpos.xz * 0.011).r;
+	float dry = 1.0;
 	float pm = clamp(v_mask.r + (m - 0.45) * path_breakup, 0.0, 1.0);
 	if (pm > 0.05) {
 		vec2 puv = v_wpos.xz * path_scale;
-		vec3 gravel = texture(gravel_tex, puv).rgb * gravel_tint;
-		float wp = smoothstep(path_edge.x, path_edge.y, pm);
+		vec2 puv2 = mat2(vec2(0.799, 0.602), vec2(-0.602, 0.799)) * puv * 0.73 + vec2(0.31, 0.57);
+		float mk = smoothstep(0.35, 0.65, texture(grass_tex, v_wpos.xz * 0.019).g * 1.6);
+		vec4 g1 = texture(gravel_tex, puv);
+		vec4 g2 = texture(gravel_tex, puv2);
+		vec4 gv = mix(g1, g2, mk);
+		float brk = texture(earth_tex, v_wpos.xz * 0.09).r - 0.45;
+		float rd = v_road + brk * 0.12;
+		float rut = smoothstep(0.26, 0.38, rd) * (1.0 - smoothstep(0.5, 0.64, rd));
+		float mid = (1.0 - smoothstep(0.08, 0.2, rd)) * smoothstep(0.42, 0.6, m + brk * 0.8);
+		vec3 gravel = gv.rgb * gravel_tint * (1.0 - rut * 0.16);
+		vec3 tuft = texture(grass_tex, uv * 1.1).rgb * grass_tint;
+		gravel = mix(gravel, mix(c, tuft, 0.6), mid * 0.75);
+		// Soft edge: grass / moss tufts decide the border pixel by pixel (height-blend), not a line.
+		float edge_n = dot(tuft, vec3(0.333)) * 2.2 - 0.35;
+		float wp = smoothstep(path_edge.x, path_edge.y, pm + (edge_n - 0.5) * 0.35 * (1.0 - pm));
 		c = mix(c, gravel, wp);
-		if (nm) { n = mix(n, texture(gravel_nrm, puv).rgb, wp); }
+		dry = mix(dry, gv.a * (1.0 - rut * 0.45), wp);
+		if (nm) { n = mix(n, mix(texture(gravel_nrm, puv).rgb, texture(gravel_nrm, puv2).rgb, mk), wp * (1.0 - mid * 0.6)); }
 	}
 	c *= 1.0 + (m - 0.45) * macro;
 	float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -96,6 +117,9 @@ void fragment() {
 		NORMAL_MAP = n;
 		NORMAL_MAP_DEPTH = normal_depth;
 	}
-	ROUGHNESS = 0.96;
-	SPECULAR = 0.15;
+	// Damp ground (river banks, puddles, ruts) is smoother: moon / low-sun glints on wet earth and stone.
+	float wet = clamp(v_mask.g * 0.8 + (1.0 - dry), 0.0, 1.0);
+	if (we0 > 0.002) { wet = max(wet, (1.0 - texture(earth_tex, uv * 0.8).a) * smoothstep(0.3, 0.8, we0)); }
+	ROUGHNESS = mix(0.95, 0.42, wet);
+	SPECULAR = mix(0.15, 0.5, wet);
 }

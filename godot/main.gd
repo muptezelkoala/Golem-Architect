@@ -3,7 +3,7 @@ extends Node3D
 ## Attack / UseSkill / Dodge / Gather commands; views read the sim (alpha) and its events (Sim.ticked).
 ## Command line / user://bench_request: --bench (in-game bench), --smoke (device smoke probe),
 ## --bench --sec S --enemies N (fight bench), --village repaired|cleared (port flag until Aşama 25),
-## --lighting L1|L2|L3 (S3 lighting set, Aşama 23.7).
+## --time H (time of day 0..24) / --time-scale K (day-night debug, Aşama 23.8).
 
 var art: ArtDirector
 var world_view: WorldView
@@ -49,23 +49,12 @@ func _ready() -> void:
 	var adi: int = args.find("--art-diag")
 	if adi >= 0 and adi + 1 < args.size():
 		ArtDirector.diag = args[adi + 1].split(",")
-	var vai: int = args.find("--variant")
-	if vai >= 0 and vai + 1 < args.size():
-		for kv: String in args[vai + 1].split(","):
-			if kv.contains("="):
-				ArtAssets.overrides[kv.get_slice("=", 0)] = kv.get_slice("=", 1).to_upper()
 	art = ArtDirector.new()
 	add_child(art)
-	var ti: int = args.find("--theme")
-	if ti < 0:
-		ti = args.find("--style")
-	var li: int = args.find("--lighting")
-	if li >= 0 and li + 1 < args.size():
-		ArtDirector.lighting_id = args[li + 1].to_upper()
 	var ci: int = args.find("--corruption")
 	if ci >= 0 and ci + 1 < args.size():
 		ArtDirector.corruption = clampf(args[ci + 1].to_float(), 0.0, 1.0)
-	art.setup(quality, args[ti + 1] if ti >= 0 and ti + 1 < args.size() else ArtDirector.default_theme())
+	art.setup(quality)
 	world_view = WorldView.new()
 	add_child(world_view)
 	world_view.setup(Sim.gen, Data.json("themes")[Sim.gen.world_def["theme"]], quality)
@@ -115,31 +104,6 @@ func _ready() -> void:
 		debug_label.add_theme_color_override("font_color", Color("#aab4c0"))
 		debug_label.add_theme_font_size_override("font_size", 16)
 		ui.add_child(debug_label)
-		# Debug: art theme switch (Aşama 23.5), top right.
-		var tb: Button = Button.new()
-		tb.text = tr("debug.theme") % ArtDirector.theme_id
-		tb.add_theme_font_size_override("font_size", 22)
-		tb.focus_mode = Control.FOCUS_NONE
-		tb.anchor_left = 1.0
-		tb.anchor_right = 1.0
-		tb.position = Vector2(get_viewport().get_visible_rect().size.x - 260.0, hud.top_inset() + 8.0)
-		tb.size = Vector2(240, 56)
-		tb.pressed.connect(func() -> void:
-			art.next_theme()
-			tb.text = tr("debug.theme") % ArtDirector.theme_id)
-		ui.add_child(tb)
-		# Debug: S3 lighting set L1 / L2 / L3 (Aşama 23.7), under the theme button.
-		var lb: Button = Button.new()
-		lb.text = tr("debug.lighting") % ArtDirector.lighting_id
-		lb.add_theme_font_size_override("font_size", 22)
-		lb.focus_mode = Control.FOCUS_NONE
-		lb.position = tb.position + Vector2(0, 64)
-		lb.size = Vector2(240, 56)
-		lb.pressed.connect(func() -> void:
-			art.next_lighting()
-			lb.text = tr("debug.lighting") % ArtDirector.lighting_id)
-		tb.pressed.connect(func() -> void: lb.text = tr("debug.lighting") % ArtDirector.lighting_id)
-		ui.add_child(lb)
 	var p: SimEntity = Sim.player()
 	world_view.update_focus(p.x, p.z, true)
 	_sync()

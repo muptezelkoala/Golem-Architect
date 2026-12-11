@@ -1,11 +1,12 @@
 class_name SceneLights
 extends Node3D
-## Scene lights for the lighting sets (Aşama 23.7; render only). Mobile renderer budget: the sun (ArtDirector) is the
-## only shadowed light; fire light = a small pool of shadowless OmniLights (theme lighting points.max) given to the
-## sources nearest the golem, faded out with distance and flickering, plus cheap fake light: additive ground glow
-## decals under every source (one MultiMesh, vfx shader) and particle flames / embers / smoke (VfxView sources).
-## Sources: village lanterns (decor "pole" = k_lantern*), one campfire per camp (generated model + 2 torches,
-## render only, no collider), house windows (L3). Skill flash lights (L3 points.skillFlash) on skill events.
+## Fire light (Aşama 23.7; Aşama 23.8: only camp fires and burning village fires, no decorative torches / windows;
+## render only). Mobile renderer budget: the sun / moon (DayNight) is the only shadowed light; fire light = a pool of
+## at most points.max (4) shadowless OmniLights given to the fires nearest the golem, faded out with distance and
+## flickering; cheap fake light: additive ground glow decals under every fire (one MultiMesh, vfx shader) and
+## particle flames / embers / smoke (VfxView sources). Fires: one per camp (generated campfire model, no collider);
+## while the village is invaded (port flag villageState), up to 3 ruined houses burn. Night strength: DayNight sets
+## fire_scale (fires read stronger at night, weaker by day).
 
 const POOL: int = 8
 const FLASH_POOL: int = 2
@@ -23,6 +24,8 @@ var _vfx: VfxView
 var _gen: WorldGen
 var _t: float = 0.0
 var _cfg: Dictionary = {}
+## Fire light multiplier from the day-night cycle (1 at night, ~0.35 at noon).
+var fire_scale: float = 1.0
 
 
 func setup(gen: WorldGen, vfx: VfxView) -> void:
@@ -45,7 +48,7 @@ func setup(gen: WorldGen, vfx: VfxView) -> void:
 	refresh()
 
 
-## Rebuild sources, camp props and glow decals for the current theme / lighting set (theme_changed).
+## Rebuild fires, camp props and glow decals (theme_changed).
 func refresh() -> void:
 	_cfg = ArtDirector.lighting()
 	if _props != null:
@@ -54,42 +57,24 @@ func refresh() -> void:
 	_props.name = "light_props"
 	add_child(_props)
 	sources.clear()
-	var torch_xf: Array[Transform3D] = []
 	var fire_xf: Array[Transform3D] = []
-	var looks: Array[Layout.Inst] = _gen.layout.instances.duplicate()
-	looks.append_array(_gen.village_looks["ruined"])
-	var n: int = 0
-	for it: Layout.Inst in looks:
-		var kind: String = DecorMeshes.kind_of(it.model)
-		if kind == "pole" and it.model.begins_with("k_lantern"):
-			var top: float = ArtAssets.mesh(ArtAssets.kind_for("pole", it.x, it.z)).get_aabb().end.y * it.scale
-			sources.append({"id": "t%d" % n, "kind": "torch", "x": it.x, "y": it.y + top * 0.86, "z": it.z})
-		elif kind == "house" or kind == "house_ruin":
-			sources.append({"id": "w%d" % n, "kind": "window", "x": it.x, "y": it.y + 1.2, "z": it.z})
-		n += 1
-	var tmesh: Mesh = _mesh("torch")
-	var ttop: float = tmesh.get_aabb().end.y if tmesh != null else 2.0
 	for c: Dictionary in _gen.camps:
 		var x: float = float(c["x"])
 		var z: float = float(c["z"])
 		var y: float = _gen.terrain.height_at(x, z)
 		sources.append({"id": "c" + str(c["id"]), "kind": "campfire", "x": x, "y": y, "z": z})
 		fire_xf.append(Transform3D(Basis(), Vector3(x, y, z)))
-		var off: float = float((c["def"] as Dictionary).get("spread", 3.0)) + 2.2
-		for sx: float in [-1.0, 1.0]:
-			var tx: float = x + sx * off
-			var ty: float = _gen.terrain.height_at(tx, z)
-			torch_xf.append(Transform3D(Basis(), Vector3(tx, ty, z)))
-			sources.append({"id": "c%s%d" % [c["id"], int(sx)], "kind": "torch", "x": tx, "y": ty + ttop * 0.86, "z": z})
+	if Sim.world != null and Sim.world.village_state == "invaded":
+		var n: int = 0
+		for it: Layout.Inst in _gen.village_looks["ruined"]:
+			if n >= 3 or DecorMeshes.kind_of(it.model) != "house_ruin":
+				continue
+			sources.append({"id": "v%d" % n, "kind": "villageFire", "x": it.x, "y": it.y + 0.6, "z": it.z})
+			n += 1
 	_multi("campfires", _mesh("campfire"), fire_xf)
-	_multi("camp_torches", tmesh, torch_xf)
 	_build_glow()
-	var fire_sources: Array[Dictionary] = []
-	for s: Dictionary in sources:
-		if s["kind"] != "window":
-			fire_sources.append(s)
 	if _vfx != null:
-		_vfx.set_sources(fire_sources)
+		_vfx.set_sources(sources)
 		_vfx.set_ambient(_cfg)
 
 
@@ -159,7 +144,7 @@ func _build_glow() -> void:
 	_props.add_child(_glow)
 
 
-## Skill events -> short flash light (L3 points.skillFlash).
+## Skill events -> short flash light (theme points.skillFlash, off by default).
 func on_events(events: Array[Dictionary]) -> void:
 	var f: Variant = _cfg.get("points", {}).get("skillFlash")
 	if not f is Dictionary:
@@ -215,9 +200,9 @@ func sync(dt: float, focus: Vector3) -> void:
 		l.light_color = Color(str(p["color"]))
 		l.omni_range = float(p["range"])
 		var fade: float = 1.0 - smoothstep(fb, reach, sqrt(best_d))
-		var fk: float = float(pts.get("flicker", 0.0)) if s2["kind"] != "window" else 0.0
+		var fk: float = float(pts.get("flicker", 0.0))
 		var wob: float = 0.5 + 0.5 * sin(_t * 7.3 + float(best) * 1.7) * sin(_t * 11.9 + float(best) * 0.9)
-		l.light_energy = float(p["energy"]) * fade * (1.0 - fk * wob)
+		l.light_energy = float(p["energy"]) * fade * (1.0 - fk * wob) * fire_scale
 		l.visible = true
 		light_count += 1
 	for k: int in range(light_count, POOL):

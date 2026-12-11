@@ -1,11 +1,10 @@
 class_name GolemView
 extends Node3D
 ## Golem: part model (stone body, head, arms, legs), one MeshInstance per part; parts are rock chunks from
-## assets/gen/models/golem_<variant>.scn (tools/art/make_golem.gd; variant from data/art/choices.json)
+## assets/gen/models/golem.scn (tools/art/make_golem.gd, one variant)
 ## (swing animation). No light of its own (Aşama 23.7: the scene lights the golem; energy lines off by default,
 ## theme golem.energyOn). Position/facing interpolated between the last two sim ticks (alpha).
 
-const PARTS: String = "res://assets/gen/models/golem_%s.scn"
 
 var _mat: ShaderMaterial
 var _meshes: Dictionary = {}
@@ -23,7 +22,7 @@ var _flash_on: bool = false
 func _ready() -> void:
 	ArtDirector.ensure_materials()
 	_mat = ArtDirector.golem_mat
-	var parts: Node = (load(PARTS % ArtAssets.variant("golem").to_lower()) as PackedScene).instantiate()
+	var parts: Node = (load(ArtAssets.path("golem")) as PackedScene).instantiate()
 	for c: Node in parts.get_children():
 		_meshes[c.name] = (c as MeshInstance3D).mesh
 	parts.free()
