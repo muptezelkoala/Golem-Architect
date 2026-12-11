@@ -27,7 +27,11 @@ func _init() -> void:
 	_one("house", vi, _house(vi, false))
 	_one("house_ruin", vi, _house(vi, true))
 	_parts("bridge", vi, _bridge(vi))
-	_one("tree_dead", vi, _dead(vi, false))
+	# Aşama 23.9: the dead / dry tree family is the main tree (three shapes), a few dark conifers.
+	_one("tree_dead", vi, _dead(0, false))
+	_one("tree_dead_b", vi, _dead(1, false))
+	_one("tree_dead_c", vi, _dead(2, false))
+	_one("tree_pine", vi, _pine_dark())
 	_one("tree_gnarled", vi, _gnarled(vi))
 	_one("tree_heath", vi, _heath(vi))
 	_one("tree_stump", vi, _stump(vi))
@@ -316,9 +320,13 @@ func _dead(vi: int, charred: bool) -> RefCounted:
 			if charred:
 				k.sweep([p0, p1], [base_r * 0.4, base_r * 0.25], 4, false, true)
 			else:
+				# Bark tone varies per limb (grey-brown, weathered).
+				k.color = _c(bark, 0.82 + 0.3 * _h(bi + t * 5, sd + 10))
 				k.sweep([p0, p1, p2], [base_r * 0.38, base_r * 0.2, 0.01], 4)
-				if vi == 2:
-					k.sweep([p1, p1 + Vector3(-sin(a2) * l * 0.3, l * 0.35, cos(a2) * l * 0.3)], [base_r * 0.15, 0.008], 3)
+				# Forked twigs (Aşama 23.9): every limb splits at its middle, the outer part splits again.
+				k.sweep([p1, p1 + Vector3(-sin(a2) * l * 0.3, l * 0.35, cos(a2) * l * 0.3)], [base_r * 0.15, 0.008], 3)
+				var p3: Vector3 = (p1 + p2) * 0.5
+				k.sweep([p3, p3 + Vector3(cos(a2 - 0.9) * l * 0.25, l * 0.22, sin(a2 - 0.9) * l * 0.25)], [base_r * 0.09, 0.006], 3)
 	if charred:
 		# Ember cracks: thin glowing slivers on the trunk (fire alpha -> warm emission, S2 only accent).
 		for e: int in [5, 3, 7][vi]:
@@ -327,6 +335,20 @@ func _dead(vi: int, charred: bool) -> RefCounted:
 			var rr: float = [0.26, 0.2, 0.16][vi] * 1.25 * (1.0 - y / h * 0.5) + 0.005
 			k.color = _c("#ff6a24", 1.0, 0.25)
 			k.box(Vector3(cos(a3) * rr, y, sin(a3) * rr), Basis(Vector3(0.03, 0, 0), Vector3(0, 0.18 + 0.2 * _h(e, sd + 9), 0), Vector3(0, 0, 0.03)).rotated(Vector3.UP, a3))
+	return k
+
+
+## Dark conifer (Aşama 23.9; few, between the dead trees): straight trunk, five drooping needle tiers.
+func _pine_dark() -> RefCounted:
+	var k: RefCounted = _k()
+	var sd: int = 700
+	k.color = _c("#3a322c")
+	k.sweep([Vector3(0, -0.05, 0), Vector3(0, 5.2, 0)], [0.17, 0.04], 6, false, true)
+	for t: int in 5:
+		var y: float = 1.1 + float(t) * 0.85
+		var r: float = 1.45 - float(t) * 0.25
+		k.color = _c(["#252b22", "#283024", "#22281f"][t % 3], 0.85 + 0.25 * _h(t, sd))
+		k.cone(Vector3(0, y - 0.25, 0), Vector3(0, y + 0.95, 0), r, 0.05, 8)
 	return k
 
 

@@ -85,32 +85,37 @@
   "decor": {
     "tree": [
       [
-        "tree_gnarled"
+        "tree_dead",
+        "tree_dead_b",
+        "tree_dead_c"
       ],
       "tall"
     ],
     "tree_small": [
       [
-        "tree_gnarled"
+        "tree_dead_c",
+        "tree_dead"
       ],
       "tall"
     ],
     "pine": [
       [
-        "tree_gnarled",
-        "tree_dead"
+        "tree_pine",
+        "tree_dead_b"
       ],
       "tall"
     ],
     "pine_tall": [
       [
-        "tree_dead"
+        "tree_dead_b",
+        "tree_pine"
       ],
       "tall"
     ],
     "pine_round": [
       [
-        "tree_gnarled"
+        "tree_dead",
+        "tree_dead_c"
       ],
       "tall"
     ],

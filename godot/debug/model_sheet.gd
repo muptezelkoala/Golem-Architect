@@ -54,8 +54,9 @@ func _columns() -> Array:
 		"bridge":
 			cols = four.call("bridge")
 		"trees":
-			cols = four.call("tree_gnarled")
-			cols.append(["ölü ağaç", [["tree_dead", -40.0, ""]]])
+			cols = four.call("tree_dead")
+			cols.append(["kuru B + C", [["tree_dead_b", -40.0, ""], ["tree_dead_c", -40.0, ""]]])
+			cols.append(["iğne yapraklı", [["tree_pine", -40.0, ""]]])
 			cols.append(["funda + kütük + gövde", [["tree_heath", -40.0, ""], ["tree_stump", -40.0, ""], ["tree_log", -40.0, ""]]])
 		"rocks":
 			cols = four.call("rock_boulder")
