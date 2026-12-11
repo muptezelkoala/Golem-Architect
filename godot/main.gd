@@ -30,6 +30,10 @@ func _ready() -> void:
 	var args: PackedStringArray = launch_args()
 	var bench: bool = "--bench" in args
 	bench_args = args
+	var msi: int = args.find("--model-sheet")
+	if msi >= 0 and msi + 1 < args.size():
+		add_child(ModelSheet.new(args[msi + 1]))
+		return
 	Sim.start_new(1, not bench)
 	var vi: int = args.find("--village")
 	if vi >= 0 and vi + 1 < args.size():
@@ -38,6 +42,11 @@ func _ready() -> void:
 	var adi: int = args.find("--art-diag")
 	if adi >= 0 and adi + 1 < args.size():
 		ArtDirector.diag = args[adi + 1].split(",")
+	var vai: int = args.find("--variant")
+	if vai >= 0 and vai + 1 < args.size():
+		for kv: String in args[vai + 1].split(","):
+			if kv.contains("="):
+				ArtAssets.overrides[kv.get_slice("=", 0)] = kv.get_slice("=", 1).to_upper()
 	art = ArtDirector.new()
 	add_child(art)
 	var ti: int = args.find("--theme")
@@ -54,11 +63,6 @@ func _ready() -> void:
 	golem_view = GolemView.new()
 	add_child(golem_view)
 	art.theme_changed.connect(func(_id: String) -> void: golem_view.refresh_light())
-	var vai: int = args.find("--variant")
-	if vai >= 0 and vai + 1 < args.size():
-		for kv: String in args[vai + 1].split(","):
-			if kv.contains("="):
-				ArtAssets.overrides[kv.get_slice("=", 0)] = kv.get_slice("=", 1).to_upper()
 	var evi: int = args.find("--enemy-view")
 	enemy_view = EnemyView.create(args[evi + 1] if evi >= 0 and evi + 1 < args.size() else EnemyView.default_kind())
 	add_child(enemy_view)
@@ -184,6 +188,7 @@ func _sync() -> void:
 	numbers.sync(Sim.frame_dt)
 	camera.follow(golem_view.position + Vector3(0, 0.6, 0))
 	world_view.update_focus(golem_view.position.x, golem_view.position.z)
+	world_view.animate_npcs(float(Time.get_ticks_msec()) * 0.001)
 
 
 ## HUD + buttons from the sim state (snapshots; UI never reads the sim itself).

@@ -25,6 +25,8 @@ var _ground: Dictionary = {}
 var _material: Material
 var _ground_mat: Material
 var _art_root: Node3D
+var _npc_mm: Dictionary = {}
+var _npc_xf: Array[Transform3D] = []
 var _chunks: Dictionary = {}
 var _pending: Array[Vector2i] = []
 var _ready_q: Array[Array] = []
@@ -255,7 +257,45 @@ func _river_pt(t: Terrain, river: Terrain.Polyline, i: int, side: float) -> Vect
 	return Vector3(river.xs[i] - dz / l * w, y, river.zs[i] + dx / l * w)
 
 
+## Bridges from the generated kit (assets/gen/models/bridge_<variant>.scn: deck / rail / post in a 1 m frame), tiled
+## along each sim bridge (same footprint as before); procedural planks if the kit is missing.
 func _build_bridges() -> void:
+	var kp: String = ArtAssets.path("bridge")
+	if not ResourceLoader.exists(kp) or _gen.terrain.bridges.is_empty():
+		_build_bridges_procedural()
+		return
+	var parts: Dictionary = {}
+	var root: Node = (load(kp) as PackedScene).instantiate()
+	for c: Node in root.get_children():
+		parts[str(c.name)] = (c as MeshInstance3D).mesh
+	root.free()
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for b: Terrain.Bridge in _gen.terrain.bridges:
+		var basis: Basis = Basis(Vector3.UP, atan2(b.dx, b.dz))
+		var o: Vector3 = Vector3(b.x, b.deck_y, b.z)
+		var length: float = b.half_len * 2.0
+		var segs: int = maxi(1, int(round(length)))
+		var seg: float = length / float(segs)
+		var wid: float = b.half_wid * 2.0
+		for i: int in segs:
+			var along: float = -b.half_len + seg * (float(i) + 0.5)
+			st.append_from(parts["deck"], 0, Transform3D(basis * Basis.from_scale(Vector3(wid, 1.0, seg)), o + basis * Vector3(0, 0, along)))
+			for side: float in [-1.0, 1.0]:
+				st.append_from(parts["rail"], 0, Transform3D(basis * Basis.from_scale(Vector3(1.0, 1.0, seg)), o + basis * Vector3(side * (b.half_wid + 0.12), 0, along)))
+		for side: float in [-1.0, 1.0]:
+			var posts: int = maxi(2, int(round(length / 2.5)) + 1)
+			for pi: int in posts:
+				var along2: float = -b.half_len + float(pi) * length / float(posts - 1)
+				st.append_from(parts["post"], 0, Transform3D(basis, o + basis * Vector3(side * (b.half_wid + 0.12), 0, along2)))
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.name = "bridges"
+	mi.mesh = st.commit()
+	mi.material_override = _material
+	_art_root.add_child(mi)
+
+
+func _build_bridges_procedural() -> void:
 	var k: MeshKit = MeshKit.new()
 	for b: Terrain.Bridge in _gen.terrain.bridges:
 		var yaw: float = atan2(b.dx, b.dz)
@@ -392,24 +432,49 @@ func set_node_ready(i: int, ready: bool) -> void:
 	mm.set_instance_transform(int(rec[1]), xf)
 
 
+## Villagers (generated model, VillagerView parts): one MultiMesh per part, idle clip animated in animate_npcs().
 func _build_npcs() -> void:
-	var k: MeshKit = MeshKit.new()
-	k.cyl(0.28, 0.22, 0.9, 7, MeshKit.at(0, 0, 0), Color("#e8d6b8"))
-	k.ball(0.2, MeshKit.at(0, 1.1, 0), Color("#f2dcc6"))
-	var mm: MultiMesh = MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = k.commit()
-	mm.instance_count = _gen.npcs.size()
+	_npc_mm.clear()
+	_npc_xf.clear()
+	if _gen.npcs.is_empty():
+		return
+	var parts: Dictionary = VillagerView.meshes()
 	for i: int in _gen.npcs.size():
 		var n: Dictionary = _gen.npcs[i]
 		var x: float = n["x"]
 		var z: float = n["z"]
-		mm.set_instance_transform(i, Transform3D(Basis(), Vector3(x, _gen.terrain.height_at(x, z), z)))
-	var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	mmi.name = "npcs"
-	mmi.multimesh = mm
-	mmi.material_override = _material
-	_art_root.add_child(mmi)
+		_npc_xf.append(Transform3D(Basis(Vector3.UP, float(i) * 2.39), Vector3(x, _gen.terrain.height_at(x, z), z)))
+	for part: String in ["body", "head", "arm", "leg"]:
+		var mm: MultiMesh = MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = parts[part]
+		mm.instance_count = _npc_xf.size() * (2 if part == "arm" or part == "leg" else 1)
+		var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		mmi.name = "npc_" + part
+		mmi.multimesh = mm
+		mmi.material_override = _material
+		_art_root.add_child(mmi)
+		_npc_mm[part] = mm
+	animate_npcs(0.0)
+
+
+## Idle animation of the villagers (render time; 6 transforms per villager).
+func animate_npcs(t: float) -> void:
+	if _npc_mm.is_empty():
+		return
+	var body: MultiMesh = _npc_mm["body"]
+	var head: MultiMesh = _npc_mm["head"]
+	var arm: MultiMesh = _npc_mm["arm"]
+	var leg: MultiMesh = _npc_mm["leg"]
+	for i: int in _npc_xf.size():
+		var xf: Transform3D = _npc_xf[i]
+		var ps: Array[Transform3D] = VillagerView.pose("idle", t, float(i) * 1.3)
+		body.set_instance_transform(i, xf * ps[0])
+		head.set_instance_transform(i, xf * ps[1])
+		arm.set_instance_transform(i * 2, xf * ps[2])
+		arm.set_instance_transform(i * 2 + 1, xf * ps[3])
+		leg.set_instance_transform(i * 2, xf * ps[4])
+		leg.set_instance_transform(i * 2 + 1, xf * ps[5])
 
 
 func chunk_count() -> int:

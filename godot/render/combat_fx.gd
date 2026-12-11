@@ -27,6 +27,7 @@ var _disc: MultiMeshInstance3D
 var _wedge: MultiMeshInstance3D
 var _wedge_angle: float = 70.0
 var _loot: MultiMeshInstance3D
+var _loot_glow: Dictionary = {}
 var _mat_colors: Dictionary = {}
 var _terrain: Terrain
 
@@ -46,9 +47,30 @@ func setup(terrain: Terrain) -> void:
 	fx_mat.render_priority = 1
 	_disc = _multi("fx_disc", _fan(360.0, 40), fx_mat, POOL)
 	_wedge = _multi("fx_wedge", _fan(_wedge_angle, 14), fx_mat, POOL)
-	var lk: MeshKit = MeshKit.new()
-	lk.box(Vector3(0.45, 0.3, 0.45), MeshKit.at(0, 0.15, 0), Color(1, 1, 1))
-	_loot = _multi("loot", lk.commit(), MeshKit.material(), 32)
+	# Ground loot: generated limb model + rarity glow (loot shader; Aşama 23.6). Rarity per material is a placeholder
+	# (data/art/view.json loot) until the loot redesign (Aşama 23.7).
+	var lcfg: Dictionary = Data.json("art/view").get("loot", {})
+	for mid: String in (lcfg.get("rarity", {}) as Dictionary):
+		var glow: Color = Color(str((lcfg["glow"] as Dictionary)[lcfg["rarity"][mid]]))
+		glow.a = float(lcfg.get("glowStrength", 3.0))
+		_loot_glow[mid] = glow
+	var lmat: ShaderMaterial = ShaderMaterial.new()
+	lmat.shader = load("res://render/shaders/loot.gdshader")
+	ArtDirector.register(lmat, "models")
+	var lp: String = ArtAssets.path("loot_limb")
+	var lmesh: Mesh
+	if ResourceLoader.exists(lp):
+		var lr: Node = (load(lp) as PackedScene).instantiate()
+		lmesh = (lr.get_child(0) as MeshInstance3D).mesh
+		lr.free()
+	else:
+		var lk: MeshKit = MeshKit.new()
+		lk.box(Vector3(0.45, 0.3, 0.45), MeshKit.at(0, 0.15, 0), Color(1, 1, 1))
+		lmesh = lk.commit()
+	_loot = _multi("loot", lmesh, lmat, 32)
+	_loot.multimesh.instance_count = 0
+	_loot.multimesh.use_custom_data = true
+	_loot.multimesh.instance_count = 32
 
 
 ## Flat fan of unit radius (angle in degrees, centred on +Z), y = 0.
@@ -168,7 +190,8 @@ func sync(world: SimWorld, dt: float) -> void:
 	var n: int = 0
 	for p: Loot.Pickup in world.pickups:
 		var sc: float = 0.8 + minf(float(p.count), 6.0) * 0.08
-		lm.set_instance_transform(n, Transform3D(Basis().scaled(Vector3.ONE * sc), Vector3(p.x, p.y, p.z)))
-		lm.set_instance_color(n, _mat_colors.get(p.material, Color(1, 1, 1)))
+		lm.set_instance_transform(n, Transform3D(Basis(Vector3.UP, float(p.id) * 2.39).scaled(Vector3.ONE * sc), Vector3(p.x, p.y, p.z)))
+		lm.set_instance_color(n, _mat_colors.get(p.material, Color(1, 1, 1)).lerp(Color(1, 1, 1), 0.45))
+		lm.set_instance_custom_data(n, _loot_glow.get(p.material, Color(0.6, 0.65, 0.7, 2.0)))
 		n += 1
 	lm.visible_instance_count = n

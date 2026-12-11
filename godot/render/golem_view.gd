@@ -107,3 +107,16 @@ func sync(e: SimEntity, alpha: float, dt: float) -> void:
 	if f > 0.0 or _flash_on:
 		_mat.set_shader_parameter("flash", f)
 		_flash_on = f > 0.0
+
+
+## Static pose for the model sheet (debug/model_sheet.gd): walk phase (radians) and attack progress (0..1, < 0 = none).
+func pose(phase: float, attack: float) -> void:
+	var s: float = sin(phase) * 0.55
+	_leg_l.rotation.x = s
+	_leg_r.rotation.x = -s
+	_arm_l.rotation.x = -s * 0.8
+	_arm_r.rotation.x = s * 0.8
+	_body.position.y = 1.25 + absf(sin(phase)) * 0.06
+	if attack >= 0.0:
+		_arm_r.rotation.x = -2.2 + attack * 2.6
+		_arm_l.rotation.x = -1.2 + attack * 1.4

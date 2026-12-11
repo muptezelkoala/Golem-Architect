@@ -9,7 +9,7 @@ varying vec3 v_wnormal;
 // Eye glow (rank color per enemy type, data/art/view.json eyes): atlas column of the eye balls (make_skeleton.gd U_EYE).
 uniform vec3 eye_color : source_color = vec3(0.4, 0.8, 1.0);
 uniform float eye_strength = 5.0;
-uniform vec2 eye_u = vec2(0.81, 0.87);
+uniform vec2 eye_u = vec2(0.755, 0.805);
 varying vec4 v_tint;
 
 void enemy_fragment(vec2 uv, out vec3 albedo, out vec3 emission) {

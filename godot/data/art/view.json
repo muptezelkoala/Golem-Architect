@@ -60,5 +60,25 @@
     "rogue": "#7dffb0",
     "warrior": "#ffb347",
     "mage": "#c78bff"
+  },
+  "loot": {
+    "_doc": "Yerdeki ganimet: üretilmiş uzuv modeli + nadirlik parıltısı. rarity: malzeme -> nadirlik (geçici, ganimet yeniden tasarımı Aşama 23.7). glow: nadirlik -> renk.",
+    "rarity": {
+      "wood": "common",
+      "stone": "common",
+      "bone": "common",
+      "leather": "uncommon",
+      "cloth": "uncommon",
+      "iron": "rare",
+      "gold": "legendary"
+    },
+    "glow": {
+      "common": "#a8b0b8",
+      "uncommon": "#5fd36a",
+      "rare": "#4aa3ff",
+      "epic": "#b65cff",
+      "legendary": "#ffae3a"
+    },
+    "glowStrength": 3
   }
 }

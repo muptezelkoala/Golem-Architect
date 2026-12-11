@@ -1,7 +1,10 @@
 extends SceneTree
-## Procedural skeleton enemy (Aşama 23.5), reproducible (no randomness, own hash):
+## Procedural skeleton soldier (Aşama 23.5, variants Aşama 23.6), reproducible (no randomness, own hash):
 ##   godot --headless --path godot -s "$PWD/tools/art/make_skeleton.gd"
-## -> godot/assets/models/skeletons/bone_skeleton.scn (+ bone_skeleton_albedo.png, a copy of the embedded texture).
+## -> godot/assets/gen/models/skeleton_v{1,2,3}.scn (texture embedded, mipmapped).
+## V1 rusty soldier (bare bones, sword), V2 armoured (helmet, pauldrons, breastplate, shield, axe),
+## V3 ancient (dark aged bone, tattered hood and cape, long spear). Eye balls use the U_EYE atlas column:
+## the enemy shaders glow them in the type's rank color (data/art/view.json eyes, enemy_common eye_u).
 ## Realistic proportions: 1.80 m, head ~1/7.5 of the height, shoulders 0.38 m. Rigid pieces (a skeleton is bones):
 ## skull + jaw, vertebrae, 5 rib rings + sternum, clavicles, pelvis, humerus, radius + ulna, femur, tibia + fibula,
 ## hands, feet, rusty sword in the right hand; every vertex weighted 1.0 to one bone. Dirty bone texture (256 px
@@ -9,13 +12,16 @@ extends SceneTree
 ## Idle, Walking_D_Skeletons, 1H_Melee_Attack_Chop, 2H_Melee_Attack_Chop, Spellcast_Shoot, Hit_A, Death_A,
 ## Lie_Idle, Jump_Idle, Spawn_Ground_Skeletons. Model faces +Z; right side is -X.
 
-const OUT: String = "res://assets/models/skeletons/bone_skeleton.scn"
-const OUT_PNG: String = "res://assets/models/skeletons/bone_skeleton_albedo.png"
+const OUT: String = "res://assets/gen/models/skeleton_v%d.scn"
 const TEX: int = 256
-# Atlas columns (u): bone, socket (dark), rust (sword).
-const U_BONE: Vector2 = Vector2(0.0, 0.74)
-const U_SOCKET: Vector2 = Vector2(0.78, 0.86)
-const U_RUST: Vector2 = Vector2(0.9, 0.99)
+# Atlas columns (u): bone, socket (dark), eye (glow, shader eye_u 0.755..0.805), metal (armour), rust / cloth.
+const U_BONE: Vector2 = Vector2(0.0, 0.64)
+const U_SOCKET: Vector2 = Vector2(0.68, 0.73)
+const U_EYE: Vector2 = Vector2(0.765, 0.795)
+const U_METAL: Vector2 = Vector2(0.83, 0.87)
+const U_RUST: Vector2 = Vector2(0.91, 0.99)
+
+var _vi: int = 0
 
 # name, parent, local rest offset
 const BONES: Array = [
@@ -51,13 +57,26 @@ var _i: PackedInt32Array = PackedInt32Array()
 
 
 func _init() -> void:
+	for vi: int in 3:
+		_vi = vi
+		_v = PackedVector3Array()
+		_n = PackedVector3Array()
+		_uv = PackedVector2Array()
+		_b = PackedInt32Array()
+		_w = PackedFloat32Array()
+		_i = PackedInt32Array()
+		_make()
+	quit()
+
+
+func _make() -> void:
 	for k: int in BONES.size():
 		var d: Array = BONES[k]
 		_bi[d[0]] = k
 		_glob[d[0]] = (_glob[d[1]] if d[1] != "" else Vector3.ZERO) + (d[2] as Vector3)
 	_build_mesh()
 	var root: Node3D = Node3D.new()
-	root.name = "bone_skeleton"
+	root.name = "skeleton_v%d" % (_vi + 1)
 	var rig: Node3D = Node3D.new()
 	rig.name = "Rig"
 	root.add_child(rig)
@@ -74,7 +93,6 @@ func _init() -> void:
 		skel.set_bone_pose(k, Transform3D(Basis(), d[2]))
 		skin.add_bind(k, Transform3D(Basis(), -(_glob[d[0]] as Vector3)))
 	var img: Image = _texture()
-	img.save_png(ProjectSettings.globalize_path(OUT_PNG))
 	img.generate_mipmaps()
 	var mat: StandardMaterial3D = StandardMaterial3D.new()
 	mat.albedo_texture = ImageTexture.create_from_image(img)
@@ -107,10 +125,10 @@ func _init() -> void:
 		n.owner = root
 	var ps: PackedScene = PackedScene.new()
 	ps.pack(root)
-	var err: int = ResourceSaver.save(ps, OUT, ResourceSaver.FLAG_COMPRESS)
-	print("make_skeleton: %s err=%d triangles=%d vertices=%d bones=%d clips=%d" % [OUT, err, _i.size() / 3, _v.size(), BONES.size(), lib.get_animation_list().size()])
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT.get_base_dir()))
+	var err: int = ResourceSaver.save(ps, OUT % (_vi + 1), ResourceSaver.FLAG_COMPRESS)
+	print("make_skeleton: %s err=%d triangles=%d vertices=%d bones=%d clips=%d" % [OUT % (_vi + 1), err, _i.size() / 3, _v.size(), BONES.size(), lib.get_animation_list().size()])
 	root.free()
-	quit()
 
 
 # --- mesh -------------------------------------------------------------------------------------------------
@@ -214,6 +232,9 @@ func _build_mesh() -> void:
 	for s: float in [-1.0, 1.0]:
 		_ball(hc + Vector3(0.035 * s, 0.005, 0.085), Vector3(0.024, 0.022, 0.018), 6, 4, "head", U_SOCKET)
 	_ball(hc + Vector3(0, -0.035, 0.1), Vector3(0.012, 0.016, 0.01), 4, 3, "head", U_SOCKET)
+	# Eye lights deep in the sockets (rank glow).
+	for s: float in [-1.0, 1.0]:
+		_ball(hc + Vector3(0.035 * s, 0.005, 0.088), Vector3(0.011, 0.01, 0.008), 5, 3, "head", U_EYE)
 	# Spine: vertebrae from pelvis to skull.
 	for k: int in 9:
 		var y: float = 0.99 + float(k) * 0.065
@@ -262,15 +283,51 @@ func _build_mesh() -> void:
 		_ball(kn + Vector3(0, 0.0, 0.03), Vector3(0.025, 0.028, 0.015), 5, 3, "shin." + side, U_BONE)
 		_box(an + Vector3(0, -0.03, 0.06), Basis(Vector3(0.07, 0, 0), Vector3(0, 0.04, 0), Vector3(0, 0, 0.19)), "foot." + side, U_BONE)
 		_ball(an + Vector3(0, -0.02, -0.03), Vector3(0.03, 0.03, 0.035), 5, 3, "foot." + side, U_BONE)
-	# Rusty sword in the right hand: forward, slightly down at rest.
+	_gear()
+
+
+## Variant gear: weapon in the right hand, armour (V2), hood and cape (V3).
+func _gear() -> void:
 	var g: Vector3 = _p("hand.r", Vector3(0, -0.085, 0.03))
 	var d: Vector3 = Vector3(0, -0.3, 1.0).normalized()
 	var side_ax: Vector3 = Vector3(1, 0, 0)
 	var flat: Vector3 = d.cross(side_ax).normalized()
-	_box(g + d * 0.45, Basis(side_ax * 0.012, flat * 0.048, d * 0.68), "hand.r", U_RUST)
-	_box(g + d * 0.1, Basis(side_ax * 0.025, flat * 0.16, d * 0.025), "hand.r", U_RUST)
-	_box(g + d * 0.02, Basis(side_ax * 0.022, flat * 0.022, d * 0.14), "hand.r", U_SOCKET)
-	_ball(g - d * 0.06, Vector3.ONE * 0.02, 5, 3, "hand.r", U_RUST)
+	if _vi == 0:
+		# Rusty sword: forward, slightly down at rest.
+		_box(g + d * 0.45, Basis(side_ax * 0.012, flat * 0.048, d * 0.68), "hand.r", U_RUST)
+		_box(g + d * 0.1, Basis(side_ax * 0.025, flat * 0.16, d * 0.025), "hand.r", U_RUST)
+		_box(g + d * 0.02, Basis(side_ax * 0.022, flat * 0.022, d * 0.14), "hand.r", U_SOCKET)
+		_ball(g - d * 0.06, Vector3.ONE * 0.02, 5, 3, "hand.r", U_RUST)
+		return
+	if _vi == 1:
+		# Bearded axe: haft + blade.
+		_box(g + d * 0.25, Basis(side_ax * 0.022, flat * 0.022, d * 0.75), "hand.r", U_SOCKET)
+		_box(g + d * 0.55 + flat * 0.07, Basis(side_ax * 0.012, flat * 0.16, d * 0.13), "hand.r", U_METAL)
+		_box(g + d * 0.5 + flat * 0.14, Basis(side_ax * 0.01, flat * 0.05, d * 0.22), "hand.r", U_METAL)
+		# Helmet (open-face bascinet) + nasal.
+		var hc: Vector3 = _p("head", Vector3(0, 0.11, 0.01))
+		_ball(hc + Vector3(0, 0.035, -0.008), Vector3(0.1, 0.095, 0.115), 10, 5, "head", U_METAL)
+		_box(hc + Vector3(0, 0.0, 0.112), Basis(Vector3(0.018, 0, 0), Vector3(0, 0.08, 0), Vector3(0, 0, 0.01)), "head", U_METAL)
+		# Breastplate, belt, pauldrons.
+		_ball(_p("chest", Vector3(0, 0.08, 0.03)), Vector3(0.16, 0.17, 0.11), 8, 5, "chest", U_METAL)
+		_box(_p("hips", Vector3(0, 0.03, 0)), Basis(Vector3(0.27, 0, 0), Vector3(0, 0.05, 0), Vector3(0, 0, 0.18)), "hips", U_RUST)
+		for side: String in ["l", "r"]:
+			_ball(_p("upperarm." + side, Vector3(0, 0.01, 0)), Vector3(0.075, 0.05, 0.08), 7, 4, "upperarm." + side, U_METAL)
+		# Round shield on the left forearm.
+		var sc: Vector3 = _p("forearm.l", Vector3(0.05, -0.13, 0.0))
+		_sweep([sc + Vector3(-0.01, 0, 0), sc + Vector3(0.025, 0, 0)], [0.2, 0.17], 12, "forearm.l", false, U_RUST)
+		_ball(sc + Vector3(0.03, 0, 0), Vector3(0.025, 0.05, 0.05), 5, 3, "forearm.l", U_METAL)
+		return
+	# V3: long spear + tattered hood and cape.
+	_box(g + d * 0.35 - d * 0.35, Basis(side_ax * 0.016, flat * 0.016, d * 1.6), "hand.r", U_SOCKET)
+	_box(g + d * 0.5 + d * 0.2, Basis(side_ax * 0.008, flat * 0.05, d * 0.22), "hand.r", U_RUST)
+	var h2: Vector3 = _p("head", Vector3(0, 0.12, -0.005))
+	_sweep([h2 + Vector3(0, -0.06, -0.04), h2 + Vector3(0, 0.05, -0.03), h2 + Vector3(0, 0.12, -0.06)], [0.13, 0.12, 0.03], 9, "head", false, U_RUST)
+	var nk: Vector3 = _p("chest", Vector3(0, 0.15, -0.09))
+	for k: int in 5:
+		var x: float = (float(k) - 2.0) * 0.07
+		var ln: float = 0.55 + 0.25 * _h(k, 3, 91)
+		_box(nk + Vector3(x, -ln * 0.5, -0.02 - 0.01 * absf(x) * 10.0), Basis(Vector3(0.075, 0, 0), Vector3(0, ln, 0), Vector3(0, 0, 0.008)), "chest", U_RUST)
 
 
 # --- texture ----------------------------------------------------------------------------------------------
@@ -299,20 +356,26 @@ static func _fbm(x: float, y: float, s: int) -> float:
 
 func _texture() -> Image:
 	var img: Image = Image.create_empty(TEX, TEX, false, Image.FORMAT_RGB8)
-	var bone_a: Color = Color("#ddd2b8")
-	var bone_b: Color = Color("#b9a988")
-	var grime: Color = Color("#6f6250")
-	var rust_a: Color = Color("#7b6656")
-	var rust_b: Color = Color("#5a4a3e")
+	var bone_a: Color = [Color("#ddd2b8"), Color("#d6cdb6"), Color("#a89a80")][_vi]
+	var bone_b: Color = [Color("#b9a988"), Color("#b3a68a"), Color("#7e7058")][_vi]
+	var grime: Color = [Color("#6f6250"), Color("#5e5448"), Color("#3e352c")][_vi]
+	# V3 rust column = tattered cloth (dark wool).
+	var rust_a: Color = [Color("#7b6656"), Color("#6b5a4c"), Color("#3a3430")][_vi]
+	var rust_b: Color = [Color("#5a4a3e"), Color("#4e4036"), Color("#26221f")][_vi]
 	for y: int in TEX:
 		for x: int in TEX:
 			var u: float = float(x) / float(TEX)
 			var fx: float = float(x) / 16.0
 			var fy: float = float(y) / 16.0
 			var c: Color
-			if u >= U_RUST.x - 0.02:
+			if u >= U_RUST.x - 0.015:
 				c = rust_a.lerp(rust_b, _fbm(fx * 1.7, fy * 1.7, 31))
 				c = c.lerp(Color("#8e8a84"), 0.25 * _noise(fx * 6.0, fy * 0.7, 33))
+			elif u >= U_METAL.x - 0.015:
+				c = Color("#4a4c50").lerp(Color("#6a6c70"), _fbm(fx * 2.0, fy * 2.0, 51))
+				c = c.lerp(rust_a, 0.35 * smoothstep(0.55, 0.8, _fbm(fx * 1.3, fy * 1.3, 53)))
+			elif u >= U_EYE.x - 0.015:
+				c = Color("#30363e")
 			elif u >= U_SOCKET.x - 0.02:
 				c = Color("#2e2822").lerp(Color("#463c32"), _noise(fx * 3.0, fy * 3.0, 41))
 			else:

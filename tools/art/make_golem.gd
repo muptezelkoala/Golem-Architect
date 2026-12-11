@@ -1,53 +1,80 @@
 extends SceneTree
-## Procedural golem parts (Aşama 23.5), reproducible (own hash noise, no randomness):
+## Procedural golem parts (Aşama 23.5, variants Aşama 23.6), reproducible (own hash noise, no randomness):
 ##   godot --headless --path godot -s "$PWD/tools/art/make_golem.gd"
-## -> godot/assets/models/golem/golem_parts.scn: MeshInstance3D "body", "head", "arm", "leg" (same part structure
+## -> godot/assets/gen/models/golem_v{1,2,3}.scn: MeshInstance3D "body", "head", "arm", "leg" (same part structure
 ## and pivots as GolemView: body centred, head on top, limbs hang from their pivot along -y). Every part is a few
-## faceted rock chunks (displaced cube-spheres, flat normals) with stone vertex tones; the photogrammetry rock
-## texture (assets/textures/golem/rock_albedo.jpg, Poly Haven rock_boulder_dry, CC0) and the pale blue energy
-## lines come from render/shaders/golem.gdshader (object-space triplanar), so no UVs are needed. Eyes: two blue
-## stones on the body front.
+## faceted rock chunks (displaced cube-spheres, flat normals) with stone vertex tones; the generated rock texture
+## (assets/gen/tex/rock_albedo.png, tools/art/make_textures.gd) and the blue energy lines come from
+## render/shaders/golem.gdshader (object-space triplanar), so no UVs are needed. Eyes: two blue stones.
+## V1 rough boulders, V2 cut blocks (angular, tight joints), V3 layered slate with blue crystal shards.
 
-const OUT: String = "res://assets/models/golem/golem_parts.scn"
+const OUT: String = "res://assets/gen/models/golem_v%d.scn"
 const STONE: Color = Color("#c9c2b4")
 const STONE_DARK: Color = Color("#b3aa9a")
 const EYE: Color = Color("#7fb2e6")
 
 var _tris: int = 0
+var _round: float = 0.45
+var _squash: float = 0.0
 
 
 func _init() -> void:
+	for vi: int in 3:
+		_tris = 0
+		_build(vi)
+	quit()
+
+
+func _build(vi: int) -> void:
 	var root: Node3D = Node3D.new()
-	root.name = "golem_parts"
-	# body: torso block (1.0 x 0.9 x 0.7) + shoulder boulders + belly stone + eyes.
+	root.name = "golem_v%d" % (vi + 1)
+	_round = [0.45, 0.08, 0.3][vi]
+	_squash = [0.0, 0.0, 0.25][vi]
+	var stone: Color = [STONE, Color("#bdbab2"), Color("#a9a8a6")][vi]
+	var dark: Color = [STONE_DARK, Color("#a5a196"), Color("#8f8f90")][vi]
+	var rough: float = [1.0, 0.45, 0.8][vi]
+	var o: int = vi * 40
 	var body: SurfaceTool = _begin()
-	_chunk(body, Vector3(0, 0, 0), Vector3(1.0, 0.9, 0.7), 4, 1, STONE, 0.13)
-	_chunk(body, Vector3(-0.45, 0.3, 0.0), Vector3(0.5, 0.42, 0.55), 3, 2, STONE_DARK, 0.16)
-	_chunk(body, Vector3(0.45, 0.3, 0.0), Vector3(0.5, 0.42, 0.55), 3, 3, STONE_DARK, 0.16)
-	_chunk(body, Vector3(0, -0.38, 0.06), Vector3(0.7, 0.32, 0.55), 3, 4, STONE_DARK, 0.15)
+	if vi == 2:
+		# Stacked slate plates instead of one torso block.
+		for l: int in 4:
+			_chunk(body, Vector3(0, -0.33 + float(l) * 0.22, 0), Vector3(1.0 - absf(float(l) - 1.5) * 0.08, 0.26, 0.72), 3, 1 + l + o, stone if l % 2 == 0 else dark, 0.1)
+	else:
+		_chunk(body, Vector3(0, 0, 0), Vector3(1.0, 0.9, 0.7), 4 if vi == 0 else 2, 1 + o, stone, 0.13 * rough)
+	_chunk(body, Vector3(-0.45, 0.3, 0.0), Vector3(0.5, 0.42, 0.55), 3 if vi != 1 else 2, 2 + o, dark, 0.16 * rough)
+	_chunk(body, Vector3(0.45, 0.3, 0.0), Vector3(0.5, 0.42, 0.55), 3 if vi != 1 else 2, 3 + o, dark, 0.16 * rough)
+	_chunk(body, Vector3(0, -0.38, 0.06), Vector3(0.7, 0.32, 0.55), 3 if vi != 1 else 2, 4 + o, dark, 0.15 * rough)
 	_chunk(body, Vector3(-0.18, 0.15, 0.34), Vector3(0.15, 0.13, 0.08), 2, 5, EYE, 0.05)
 	_chunk(body, Vector3(0.18, 0.15, 0.34), Vector3(0.15, 0.13, 0.08), 2, 6, EYE, 0.05)
+	if vi == 1:
+		# Rune keystone on the chest.
+		_chunk(body, Vector3(0, -0.05, 0.36), Vector3(0.22, 0.28, 0.06), 1, 7, dark, 0.0)
+	if vi == 2:
+		var sr: float = _round
+		_round = 0.0
+		for c: int in 5:
+			var side: float = -1.0 if c % 2 == 0 else 1.0
+			var p: Vector3 = Vector3(side * (0.35 + 0.08 * float(c)), 0.5 + 0.05 * float(c), -0.15 - 0.05 * float(c))
+			_chunk(body, p, Vector3(0.1, 0.32 + 0.06 * float(c % 3), 0.1), 1, 60 + c, EYE, 0.25)
+		_round = sr
 	_add(root, "body", body)
-	# head: rough stone on top (0.55 x 0.4 x 0.5).
 	var head: SurfaceTool = _begin()
-	_chunk(head, Vector3(0, 0, 0), Vector3(0.58, 0.42, 0.52), 3, 7, STONE_DARK, 0.15)
+	_chunk(head, Vector3(0, 0, 0), Vector3(0.58, 0.42, 0.52) if vi != 1 else Vector3(0.55, 0.38, 0.5), 3 if vi != 1 else 2, 7 + o, dark, 0.15 * rough)
 	_add(root, "head", head)
-	# arm (w 0.32, h 0.95): upper stone + heavy fist; pivot at the top.
 	var arm: SurfaceTool = _begin()
-	_chunk(arm, Vector3(0, -0.25, 0), Vector3(0.34, 0.55, 0.34), 3, 8, STONE_DARK, 0.14)
-	_chunk(arm, Vector3(0, -0.72, 0.02), Vector3(0.42, 0.45, 0.42), 3, 9, STONE, 0.17)
+	_chunk(arm, Vector3(0, -0.25, 0), Vector3(0.34, 0.55, 0.34), 3 if vi != 1 else 2, 8 + o, dark, 0.14 * rough)
+	_chunk(arm, Vector3(0, -0.72, 0.02), Vector3(0.42, 0.45, 0.42) if vi != 1 else Vector3(0.46, 0.42, 0.46), 3 if vi != 1 else 2, 9 + o, stone, 0.17 * rough)
 	_add(root, "arm", arm)
-	# leg (w 0.34, h 0.8): thigh stone + foot block.
 	var leg: SurfaceTool = _begin()
-	_chunk(leg, Vector3(0, -0.28, 0), Vector3(0.36, 0.56, 0.36), 3, 10, STONE_DARK, 0.14)
-	_chunk(leg, Vector3(0, -0.66, 0.05), Vector3(0.42, 0.3, 0.5), 3, 11, STONE, 0.12)
+	_chunk(leg, Vector3(0, -0.28, 0), Vector3(0.36, 0.56, 0.36), 3 if vi != 1 else 2, 10 + o, dark, 0.14 * rough)
+	_chunk(leg, Vector3(0, -0.66, 0.05), Vector3(0.42, 0.3, 0.5), 3 if vi != 1 else 2, 11 + o, stone, 0.12 * rough)
 	_add(root, "leg", leg)
 	var ps: PackedScene = PackedScene.new()
 	ps.pack(root)
-	var err: int = ResourceSaver.save(ps, OUT, ResourceSaver.FLAG_COMPRESS)
-	print("make_golem: %s err=%d triangles=%d" % [OUT, err, _tris])
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT.get_base_dir()))
+	var err: int = ResourceSaver.save(ps, OUT % (vi + 1), ResourceSaver.FLAG_COMPRESS)
+	print("make_golem: %s err=%d triangles=%d" % [OUT % (vi + 1), err, _tris])
 	root.free()
-	quit()
 
 
 func _begin() -> SurfaceTool:
@@ -87,10 +114,12 @@ func _chunk(st: SurfaceTool, c: Vector3, size: Vector3, n: int, sd: int, col: Co
 	var half: Vector3 = size * 0.5
 	var pt: Callable = func(q: Vector3) -> Vector3:
 		var sph: Vector3 = q.normalized() * 1.0
-		var r: Vector3 = q.lerp(sph * 1.15, 0.45)
+		var r: Vector3 = q.lerp(sph * 1.15, _round)
 		var d: float = (_noise(q * 2.3 + Vector3(sd, 0, 0), sd) - 0.5) * 2.0
 		var d2: float = (_noise(q * 5.1, sd + 50) - 0.5)
 		r *= 1.0 + rough * d + rough * 0.4 * d2
+		if _squash > 0.0:
+			r.y *= 1.0 - _squash
 		return c + r * half
 	for ax: int in 3:
 		for sgn: float in [-1.0, 1.0]:
