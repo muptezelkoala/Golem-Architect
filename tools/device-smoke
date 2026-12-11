@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Device input smoke test (Godot debug APK): install, launch with --smoke, read the control rects from
+# logcat, swipe the joystick and tap dodge with `adb shell input`, then check:
+#   controls visible with size > 0 and on screen, golem moved > 1 u, dodge registered.
+# Usage: tools/device-smoke [--no-install]   (needs adb device; export via tools/godot-check --export)
+set -uo pipefail
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+PKG=com.golemarchitect.godot
+APK="$ROOT/godot/build/golem-architect-godot.apk"
+LOG="$ROOT/logs/device-smoke.log"
+mkdir -p "$ROOT/logs"
+[ -f "$HOME/.local/golem-env.sh" ] && source "$HOME/.local/golem-env.sh"
+fail() { echo "FAIL device-smoke: $*"; exit 1; }
+adb get-state > /dev/null 2>&1 || fail "no adb device (adb devices)"
+if [ "${1:-}" != "--no-install" ]; then
+  [ -f "$APK" ] || fail "no APK ($APK): tools/godot-check --export"
+  out=$(adb install -r "$APK" 2>&1)
+  if echo "$out" | grep -q "INSTALL_FAILED_UPDATE_INCOMPATIBLE"; then adb uninstall "$PKG" > /dev/null; out=$(adb install -r "$APK" 2>&1); fi
+  echo "$out" | grep -q Success || fail "install: $(echo "$out" | tail -1)"
+fi
+adb shell am force-stop "$PKG"
+adb shell "run-as $PKG sh -c 'mkdir -p files && echo --smoke > files/bench_request'" || fail "run-as (debug APK?)"
+adb logcat -c
+# --windowingMode 1 asks for fullscreen; in freeform (desktop) mode the window stays a pop-up (offset below).
+adb shell am start -W --windowingMode 1 -n "$PKG/com.godot.game.GodotAppLauncher" > /dev/null
+smoke() { adb logcat -d -s godot:I | grep -o 'GOLEM_SMOKE .*' | sed 's/^GOLEM_SMOKE //'; }
+first=""
+for _ in $(seq 1 40); do first=$(smoke | tail -1); [ -n "$first" ] && break; sleep 0.5; done
+[ -n "$first" ] || fail "no GOLEM_SMOKE line in 20 s"
+sleep 1; first=$(smoke | tail -1)
+echo "$first" > "$LOG"
+read -r jx jy jw jh <<< "$(echo "$first" | jq -r '.joy | map(floor|tostring) | join(" ")')"
+read -r dx dy dw dh <<< "$(echo "$first" | jq -r '.dodge | map(floor|tostring) | join(" ")')"
+read -r sw sh <<< "$(adb shell wm size | grep -o "[0-9]*x[0-9]*" | tail -1 | tr x " ")"
+[ "$sw" -lt "$sh" ] && { t=$sw; sw=$sh; sh=$t; }   # landscape
+# Window origin on screen: the tablet may run apps in freeform (pop-up/desktop) windows and Godot then
+# reports position 0,0. Read the app bounds from the window manager and shift the control rects.
+read -r ox oy <<< "$(adb shell dumpsys window windows 2>/dev/null | grep -A40 "Window{.*$PKG" | grep -o 'mAppBounds=Rect([0-9]*, [0-9]*' | head -1 | grep -o '[0-9]*, [0-9]*' | tr -d ,)"
+ox=${ox:-0}; oy=${oy:-0}
+jx=$((jx + ox)); jy=$((jy + oy)); dx=$((dx + ox)); dy=$((dy + oy))
+on() { awk -v x="$1" -v y="$2" -v w="$3" -v h="$4" -v W="$sw" -v H="$sh" 'BEGIN{exit !(w>0 && h>0 && x>=0 && y>=0 && x+w<=W && y+h<=H)}'; }
+vis=$(echo "$first" | jq -r .visible)
+x0=$(echo "$first" | jq .x); z0=$(echo "$first" | jq .z)
+cx=$(( ${jx%.*} + ${jw%.*} / 2 )); cy=$(( ${jy%.*} + ${jh%.*} / 2 ))
+adb shell input swipe $cx $cy $((cx + ${jw%.*} / 2)) $((cy - ${jh%.*} / 3)) 1500
+sleep 0.3
+adb shell input tap $(( ${dx%.*} + ${dw%.*} / 2 )) $(( ${dy%.*} + ${dh%.*} / 2 ))
+sleep 1.2
+last=$(smoke | tail -1); echo "$last" >> "$LOG"
+moved=$(echo "$first $last" | jq -s '((.[1].x-.[0].x)*(.[1].x-.[0].x)+(.[1].z-.[0].z)*(.[1].z-.[0].z))|sqrt|.*100|round/100')
+dodges=$(echo "$last" | jq .dodges)
+echo "screen ${sw}x${sh}  window origin $ox,$oy  win $(echo "$first" | jq -c '{win_pos,win_size,vp,size}')"
+echo "joystick [$jx,$jy,$jw,$jh]  dodge [$dx,$dy,$dw,$dh]  visible $vis"
+echo "golem ($x0,$z0) -> moved $moved u, dodges $dodges, touch $(echo "$last" | jq -c '[.touch,.drag]')"
+ok=1
+[ "$vis" = true ] || { echo "FAIL controls not visible"; ok=0; }
+on $jx $jy $jw $jh || { echo "FAIL joystick rect not on screen"; ok=0; }
+on $dx $dy $dw $dh || { echo "FAIL dodge rect not on screen"; ok=0; }
+awk -v m="$moved" 'BEGIN{exit !(m>1)}' || { echo "FAIL golem moved $moved u (<= 1)"; ok=0; }
+[ "$dodges" -ge 1 ] || { echo "FAIL dodge not registered"; ok=0; }
+adb shell am force-stop "$PKG"
+[ $ok = 1 ] && echo "OK device-smoke: moved $moved u, dodge $dodges" || exit 1

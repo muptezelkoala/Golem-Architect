@@ -12,10 +12,11 @@ GÖREV:
 2. ...
 
 KISITLAR: (ör. değerlere dokunma, yeni model/ses yok, ek draw call yok, kayıt sürümü)
-DOĞRULAMA: politika (varsayılan). Ek: ... (yalnız gerekiyorsa)
-COMMIT: tek commit, [apk] | [skip apk], push, CI tam SHA ≤ 10 dk.
+DOĞRULAMA: politika (varsayılan). Godot aşamasında ayrıca: `tools/godot-check --export` + `tools/device-smoke`
+  (cihaza kur, joystick sürükle + atılma dokun; kontroller ekranda ve golem > 1 u hareket). Ek: ... (yalnız gerekiyorsa)
+COMMIT: her ana madde sonunda commit + push, [apk] | [skip apk], push, CI tam SHA ≤ 10 dk.
 RAPOR: ≤ 40 satır (politika 7); ek isteğe özel tablo: ...
 ```
 
-Aşama sonu: `npm run check`, `docs/STATE.md` + `docs/PROGRESS.md` (≤ 5 satır) + ROADMAP durum sütunu, gerekiyorsa
+Aşama sonu: `npm run check` (Godot: `tools/godot-check`, `tools/device-smoke`), `docs/STATE.md` + `docs/PROGRESS.md` (≤ 5 satır) + ROADMAP durum sütunu, gerekiyorsa
 `npm run codemap`, commit, push.

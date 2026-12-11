@@ -45,6 +45,10 @@ func _ready() -> void:
 	var p: SimEntity = Sim.player()
 	world_view.update_focus(p.x, p.z, true)
 	_sync()
+	if "--smoke" in args and OS.is_debug_build():
+		var sp: Node = (load("res://debug/smoke_probe.gd") as GDScript).new()
+		sp.set("main", self)
+		add_child(sp)
 	if bench:
 		var b: Node = (load("res://bench/bench.gd") as GDScript).new()
 		b.set("main", self)

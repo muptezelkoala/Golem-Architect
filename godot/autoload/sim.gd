@@ -17,6 +17,8 @@ var frame_dt: float = 0.0
 var tick_ms: float = 0.0
 ## Wall time of this frame's Sim._process (all ticks), ms.
 var process_ms: float = 0.0
+## Dodge commands received (device smoke test).
+var dodge_count: int = 0
 var _queue: Array[Dictionary] = []
 var _move_x: float = 0.0
 var _move_z: float = 0.0
@@ -60,6 +62,7 @@ func set_move_dir(x: float, z: float) -> void:
 
 
 func dodge() -> void:
+	dodge_count += 1
 	enqueue({"type": "Dodge", "entity": player_id})
 
 
