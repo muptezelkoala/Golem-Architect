@@ -108,14 +108,19 @@ func _process(delta: float) -> void:
 	var f0: int = Time.get_ticks_usec()
 	var n: int = clock.advance(delta)
 	for i: int in n:
-		var t0: int = Time.get_ticks_usec()
-		var cmds: Array[Dictionary] = _queue.duplicate()
-		_queue.clear()
-		world.step(cmds)
-		tick_ms = float(Time.get_ticks_usec() - t0) / 1000.0
-		_death_rules()
-		ticked.emit(world.events)
+		step_tick()
 	process_ms = float(Time.get_ticks_usec() - f0) / 1000.0
+
+
+## One fixed tick: queued commands -> world.step, death/respawn rule, events out.
+func step_tick() -> void:
+	var t0: int = Time.get_ticks_usec()
+	var cmds: Array[Dictionary] = _queue.duplicate()
+	_queue.clear()
+	world.step(cmds)
+	tick_ms = float(Time.get_ticks_usec() - t0) / 1000.0
+	_death_rules()
+	ticked.emit(world.events)
 
 
 func _death_rules() -> void:

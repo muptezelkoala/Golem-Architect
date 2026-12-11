@@ -65,14 +65,25 @@ static func add_gold(w: SimWorld, e: SimEntity, n: int) -> int:
 static func _room_for(w: SimWorld, e: SimEntity, id: String) -> bool:
 	if id == GOLD_ID:
 		return e.gold < w.data.gold_cap
+	if w.data.limbs_by_id.has(id):
+		return has_free_slot(w, e.inventory, e.materials)
 	return can_take_material(w, e.inventory, e.materials, id)
 
 
+## Ground stacks hold a material, gold or (port) limbs; a limb takes one place each.
 static func _collect(w: SimWorld, e: SimEntity, id: String, n: int) -> int:
-	return add_gold(w, e, n) if id == GOLD_ID else add_material(w, e, id, n)
+	if id == GOLD_ID:
+		return add_gold(w, e, n)
+	if w.data.limbs_by_id.has(id):
+		var got: int = 0
+		while got < n and add_limb(w, e, id):
+			got += 1
+		return got
+	return add_material(w, e, id, n)
 
 
-## Give a reward (quest, gather) to a golem; what does not fit goes on the ground at the golem (never lost).
+## Give a reward (quest, gather; material, gold or limb) to a golem; with port dropWhenFull what does not fit
+## goes on the ground at the golem and can be picked up later (TS: lost, PORT_SPEC §8).
 static func give_or_drop(w: SimWorld, e: SimEntity, id: String, n: int, at_x: float, at_z: float) -> int:
 	var got: int = _collect(w, e, id, n)
 	if got < n and bool(w.data.k["port"]["dropWhenFull"]):
@@ -131,7 +142,7 @@ static func drop_gold(w: SimWorld, enemy: SimEntity) -> void:
 
 ## Put a stack on the ground (at most maxOnGround: over the cap the oldest goes to the nearest golem with room).
 static func spawn_pickup(w: SimWorld, material: String, count: int, x: float, z: float, src: String) -> Pickup:
-	if (not w.data.materials.has(material) and material != GOLD_ID) or count <= 0:
+	if (not w.data.materials.has(material) and material != GOLD_ID and not w.data.limbs_by_id.has(material)) or count <= 0:
 		return null
 	var cap: int = int(w.data.loot["pickup"]["maxOnGround"])
 	var guard: int = w.pickups.size()

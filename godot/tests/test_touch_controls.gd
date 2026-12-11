@@ -58,3 +58,43 @@ func test_multitouch_stick_and_dodge() -> void:
 	assert_almost_eq(_c.stick.y, 1.0, 0.01, "releasing dodge keeps the stick")
 	_touch(0, j, false)
 	assert_eq(_c.stick, Vector2.ZERO, "release recenters")
+
+
+func test_joystick_attack_and_skill_together() -> void:
+	watch_signals(_c)
+	var vp: Rect2 = _c.get_viewport().get_visible_rect()
+	var rects: Array[Rect2] = [_c.attack_rect(), _c.dodge_rect()]
+	for i: int in 4:
+		rects.append(_c.skill_rect(i))
+	for a: int in rects.size():
+		assert_true(vp.encloses(rects[a]), "button %d on screen" % a)
+		for b: int in range(a + 1, rects.size()):
+			var ca: Vector2 = rects[a].get_center()
+			var cb: Vector2 = rects[b].get_center()
+			assert_gt(ca.distance_to(cb), (rects[a].size.x + rects[b].size.x) * 0.5, "buttons %d/%d do not overlap" % [a, b])
+	var j: Vector2 = _c.joystick_rect().get_center()
+	_touch(0, j, true)
+	_drag(0, j + Vector2(_c.joystick_rect().size.x * 0.5, 0.0))
+	_touch(1, _c.attack_rect().get_center(), true)
+	_touch(2, _c.skill_rect(0).get_center(), true)
+	assert_signal_emit_count(_c, "attack_pressed", 1)
+	assert_signal_emitted_with_parameters(_c, "skill_pressed", [0])
+	assert_true(_c.attack_held, "attack held")
+	assert_almost_eq(_c.stick.x, 1.0, 0.01, "stick still active")
+	_touch(1, _c.attack_rect().get_center(), false)
+	assert_false(_c.attack_held)
+	_touch(2, _c.skill_rect(0).get_center(), false)
+	_touch(0, j, false)
+	# Gather appears only when a node is in reach.
+	var st: TouchControls.ControlsState = TouchControls.ControlsState.new()
+	st.skill_cd = PackedFloat32Array([0, 0, 0, 0])
+	st.skill_unlock = PackedInt32Array([1, 5, 10, 15])
+	_c.set_state(st)
+	var g: Vector2 = _c.button_rect(TouchControls.B_GATHER).get_center()
+	_touch(3, g, true)
+	assert_signal_emit_count(_c, "gather_pressed", 0, "hidden: no gather")
+	_touch(3, g, false)
+	st.gather = true
+	_touch(3, g, true)
+	assert_signal_emit_count(_c, "gather_pressed", 1)
+	_touch(3, g, false)
