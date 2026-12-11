@@ -76,7 +76,7 @@ func xp_rect() -> Rect2:
 	return Rect2(r.position + Vector2(0, r.size.y), r.size)
 
 
-## Baseline of the "Pending: N" line (under the slots / gold line); the loot toast starts below it.
+## Baseline of the "Pending: N" line (under the slots line); the loot toast starts below it.
 func pending_pos() -> Vector2:
 	var u: float = _unit()
 	return Vector2(hp_rect().position.x, xp_rect().end.y + u * 3.5)
@@ -116,8 +116,9 @@ func _draw() -> void:
 	var tfs: int = int(u * 0.95)
 	var tw: float = _font.get_string_size(tag, HORIZONTAL_ALIGNMENT_CENTER, -1, tfs).x
 	draw_string(_font, c + Vector2(-tw * 0.5, -u * 1.25), tag, HORIZONTAL_ALIGNMENT_CENTER, -1, tfs, Color(1, 1, 1, 0.85))
-	# Inventory places + gold under the bars.
-	var info: String = tr("hud.slots") % [state.slots_used, state.slots_max] + "   " + tr("hud.gold") % state.gold
+	# Inventory places under the bars.
+	# Gold is not on the HUD (Aşama 23.8; shown in the bag from Aşama 24).
+	var info: String = tr("hud.slots") % [state.slots_used, state.slots_max]
 	# Light text + dark outline: readable on the dark S3 lighting sets (was dark grey for the bright TS meadow).
 	draw_string_outline(_font, Vector2(hp.position.x, xr.end.y + u * 1.6), info, HORIZONTAL_ALIGNMENT_LEFT, -1, int(u * 1.6), 4, Color(0, 0, 0, 0.55))
 	draw_string(_font, Vector2(hp.position.x, xr.end.y + u * 1.6), info, HORIZONTAL_ALIGNMENT_LEFT, -1, int(u * 1.6), Color("#d2d6dc"))
