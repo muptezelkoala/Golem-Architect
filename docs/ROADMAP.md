@@ -22,7 +22,7 @@ Kullanıcı istekleri, kimlikleriyle olduğu gibi. Durum: **yapıldı** / **kıs
 | R16 | Haritalar arası geçiş teleport / scroll ile. | planlı (Aşama 27, Godot; hızlı yolculuk dahil) |
 | R17 | Başlangıç haritası öğretici, kolay bitmeyecek; zindan / haydut ini bölgeleri eklenecek. | planlı (Aşama 29, Godot: dikey kesit) |
 | R18 | Yaratık, XP, görev, NPC, skill dahil her şey zamanla dengelenecek. | planlı (Aşama 33+, denge/ses) |
-| R19 | Motor Godot. Ortam: tablette Termux + Ubuntu/Debian proot, kablosuz adb sürekli bağlı. | planlı (Aşama 21 deneme, 22–25 taşıma, 26 eşitlik) |
+| R19 | Motor Godot. Ortam: tablette Termux + Ubuntu/Debian proot, kablosuz adb sürekli bağlı. | kısmen (Aşama 21 deneme: **GO**, varyant A, `docs/perf/godot-spike.md`; 22–25 taşıma, 26 eşitlik) |
 | R20 | Grafik yenileme: model değişimi, palet yeşilden sarı/gri tonlara. | planlı (Aşama 32, Godot) |
 | R21 | Alt sekme çubuğu (Harita, Çanta, Görevler, Codex, Yetenekler). | yapıldı (Aşama 18) |
 | R22 | Üretim yalnız Demirci'den (tarif defteri ve Atölye istasyonu etkileşimi yok). | yapıldı (Aşama 18) |
@@ -46,7 +46,7 @@ Kullanıcı istekleri, kimlikleriyle olduğu gibi. Durum: **yapıldı** / **kıs
 ## Aşama tablosu (Aşama 20'den sonra; 18–20 TypeScript'te yapıldı)
 | Aşama | İçerik |
 |---|---|
-| 21 | Godot denemesi (ortam, dilim, ölçüm) |
+| 21 | Godot denemesi (ortam, dilim, ölçüm): **GO**, varyant A (`docs/perf/godot-spike.md`) |
 | 22–25 | Godot'a taşıma (sim çekirdeği, dünya/render, UI, kayıt/ses); İngilizce metin + dil dosyası (CSV, `tr()`) baştan; envanter doluyken görev ödülü kaybolma hatası düzeltilir |
 | 26 | Eşitlik: `docs/golden/` ile TS ↔ Godot karşılaştırma |
 | 27 | Çoklu harita / bölge altyapısı + hızlı yolculuk (R10, R16, R27) |
