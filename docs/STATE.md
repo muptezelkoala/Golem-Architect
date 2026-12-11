@@ -1,6 +1,6 @@
 # Durum (yeni oturum yalnız CLAUDE.md + bu dosya + ilgili ROADMAP satırını okur)
 
-Son güncelleme: 2026-12-09 · son aşama: 20 (TS hata düzeltme 2: pembe golem, HUD, Phosphor ikonlar, işaretçiler, dekor, Çanta listesi + 100 yer, kayıt) · önceki: 19 (TS hata düzeltme: tasarım değişkenleri + Arayüz boyutu, opak pencereler (kök neden: CSS özgüllüğü), Çanta tek ızgara + önizleme, ana menü Devam Et/Yeni Oyun/Yükle, kayıt yuvaları v12) · önceki: 18 (TS son özellik aşaması; sekme çubuğu, birleşik envanter, Muhtar eşliği, köprüde doğma, balon azaltma, kayıt v11, Godot şartnamesi) · önceki: 17 (denge: yaratık canı/hasarı, kamp/drop; demir madeni, dekor temizliği, doğma noktası, kuyu) · her aşama sonunda güncelle (en çok 60 satır).
+Son güncelleme: 2026-12-11 · son aşama: 21 (Godot denemesi: **GO**, varyant A, `docs/perf/godot-spike.md`) · önceki: 20 (TS hata düzeltme 2: pembe golem, HUD, Phosphor ikonlar, işaretçiler, dekor, Çanta listesi + 100 yer, kayıt) · önceki: 19 (TS hata düzeltme: tasarım değişkenleri + Arayüz boyutu, opak pencereler (kök neden: CSS özgüllüğü), Çanta tek ızgara + önizleme, ana menü Devam Et/Yeni Oyun/Yükle, kayıt yuvaları v12) · önceki: 18 (TS son özellik aşaması; sekme çubuğu, birleşik envanter, Muhtar eşliği, köprüde doğma, balon azaltma, kayıt v11, Godot şartnamesi) · önceki: 17 (denge: yaratık canı/hasarı, kamp/drop; demir madeni, dekor temizliği, doğma noktası, kuyu) · her aşama sonunda güncelle (en çok 60 satır).
 
 ## Güncel durum
 - Açık dünya çayır (300×300), tek köy, 3 kamp, görev zinciri (Köy Muhtarı), loot → craft → Tak, XP/seviye. Dünya akışı (R1): kamp yalnız golemin 36 u'sunda aktif (çıkış 44 u), en çok 32 aktif yaratık; uyuyan kamp soyut.
@@ -56,5 +56,6 @@ Aşama 17 (demir madeni beneği, XP yazısı/altın satırı, doğma noktası, k
 - Düğümlerin çarpıştırıcısı yok (içinden geçilir). Kuyu güvenli bölge içinde: savaş duraklaması yalnız bölge kapalıyken (safeZoneFrom repaired) işler. Uzak/kalabalık yaratıklar ağaç tepesinde kaybolabilir. Yerdeki yığınlar ve kamp durumu kayda girmez. Tak yalnız ana menüdeki Çanta'da.
 
 ## Sonraki aşama
-Aşama 21: Godot denemesi. Kararlar (Aşama 20 sonrası belge turu, R23–R29): ana dil İngilizce + CSV `tr()`, kurtarma seferi yapısı (GDD), ittifak/bölge/içerik/golem ilerlemesi maddeleri. Aşama tablosu: 21 deneme · 22–25 taşıma (İngilizce metin baştan; görev ödülü kaybolma hatası) · 26 eşitlik · 27 çoklu harita/bölge + hızlı yolculuk · 28 ittifak · 29 dikey kesit · 30 içerik hattı · 31 golem ilerlemesi · 32 grafik · 33+ bölgeler/ses/denge. İsim eşlemesi onaylandı: `docs/PORT_SPEC.md` §7.
-Cihaz testi bekliyor: Aşama 18–20. Kullanıcının promptu (şablon `docs/STAGE_TEMPLATE.md`); özellik metni ROADMAP R maddesinden okunur.
+Aşama 21 sonucu: **GO** (Godot 4.7.2, Gradle'sız export 12,4 sn, döngü ≈17 sn; 256 düşmanda Godot 60,2 / %1 55 vs TS 30,8 / 20,1; vsync sınırında). Ortam `tools/setup-env.sh` (DEV.md).
+Aşama 22: Godot iskeleti + sim çekirdeği + dünya (taşımanın 1/4'ü). Aşama tablosu: 22–25 taşıma · 26 eşitlik · 27 çoklu harita · 28 ittifak · 29 dikey kesit · 30 içerik hattı · 31 golem ilerlemesi · 32 grafik · 33+. İsimler: `docs/PORT_SPEC.md` §7.
+Cihaz testi bekliyor: Aşama 18–20.

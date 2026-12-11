@@ -65,5 +65,6 @@ Prompt başka ölçüm şartı yazsa bile varsayılan budur; prompt açıkça da
 
 ## Oturum kuralları
 - Her aşama sonunda test et (`npm run check`), `docs/STATE.md` ve `docs/PROGRESS.md` güncelle, git commit ve push.
+- **Ara commit + push zorunlu:** her ana madde (prompttaki numaralı madde / A-B-C bölümü) bitince commit + push, uzun maddede aşama ortasında da. Ortam (Termux) kaybında push edilmemiş iş kaybolur (Aşama 21 spike kaybı). Ara commit'lerde `[skip apk]`.
 - Başka uygulamaların verisine, hesaplara, ödemelere, sistem ayarlarına dokunma.
 - Silme işlemi yalnızca repo içinde.
