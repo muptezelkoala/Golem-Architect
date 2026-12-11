@@ -1,0 +1,39 @@
+{
+  "_doc": "Arayüz (Aşama 24, Godot): tabs = alt sekme çubuğu sırası (ikon: assets/icons, Phosphor duotone). discoverRadius: golem bir kampa bu kadar yaklaşınca harita adı/loot'u açılır. allianceVillage: müttefik köy (Aşama 28; null = yok, {x, z, name} mavi gösterilir). mapPx: harita arazi görüntüsü çözünürlüğü (piksel/kenar). statOrder: Çanta istatistik sütunu sırası.",
+  "tabs": [
+    [
+      "map",
+      "map-trifold"
+    ],
+    [
+      "bag",
+      "backpack"
+    ],
+    [
+      "quests",
+      "scroll"
+    ],
+    [
+      "codex",
+      "book-open"
+    ],
+    [
+      "skills",
+      "lightning"
+    ]
+  ],
+  "discoverRadius": 26,
+  "allianceVillage": null,
+  "mapPx": 192,
+  "statOrder": [
+    "maxHp",
+    "armor",
+    "damage",
+    "attackSpeed",
+    "moveSpeed",
+    "critChance",
+    "critMult",
+    "range",
+    "dodgeCooldown"
+  ]
+}

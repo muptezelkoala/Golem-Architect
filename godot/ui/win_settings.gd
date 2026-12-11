@@ -1,0 +1,83 @@
+class_name SettingsWindow
+extends VBoxContainer
+## Settings (Aşama 24): UI size 80–120 %, quality Low / Medium / High (a change in game reloads the world through a
+## hidden slot), camera shake, language, FPS display, About / Credits.
+
+const RELOAD_SLOT: String = "_reload"
+
+var ui: GameUi
+var _about: bool = false
+
+
+func _init(p_ui: GameUi) -> void:
+	ui = p_ui
+
+
+func build() -> void:
+	for c: Node in get_children():
+		c.free()
+	var k: float = ui.k
+	var t: float = ui.touch
+	add_theme_constant_override("separation", int(12.0 * k))
+	var col: VBoxContainer = WinLists.column(k)
+	var pct: int = roundi(Settings.ui_scale * 100.0)
+	col.add_child(_row(tr("settings.ui_size"), [["−", _scale.bind(-1), false], ["%d%%" % pct, Callable(), true], ["+", _scale.bind(1), false]], "ui_size"))
+	col.add_child(_row(tr("settings.quality"), [[tr("q.low"), _quality.bind(0), Settings.quality == 0], [tr("q.medium"), _quality.bind(1), Settings.quality == 1], [tr("q.high"), _quality.bind(2), Settings.quality == 2]], "quality"))
+	col.add_child(_row(tr("settings.shake"), [[tr("settings.on"), _put.bind("shake", true), Settings.shake], [tr("settings.off"), _put.bind("shake", false), not Settings.shake]], "shake"))
+	col.add_child(_row(tr("settings.language"), [[tr("lang.en"), _put.bind("lang", "en"), Settings.lang == "en"], [tr("lang.tr"), _put.bind("lang", "tr"), Settings.lang == "tr"]], "lang"))
+	col.add_child(_row(tr("settings.fps"), [[tr("settings.on"), _put.bind("show_fps", true), Settings.show_fps], [tr("settings.off"), _put.bind("show_fps", false), not Settings.show_fps]], "fps"))
+	var ab: Button = UiKit.button(tr("settings.about"), k, t, func() -> void:
+		_about = not _about
+		build(), 320.0 * k)
+	ab.name = "About"
+	ab.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	col.add_child(ab)
+	if _about:
+		var lines: Array = []
+		for i: int in 4:
+			lines.append([tr("about.%d" % (i + 1)), UiTheme.TEXT if i == 0 else UiTheme.TEXT_DIM])
+		col.add_child(WinLists.card(k, lines))
+	col.add_child(UiTheme.label(tr("settings.quality_note"), UiTheme.LABEL, k, UiTheme.TEXT_DIM))
+	add_child(UiKit.scroll(col))
+
+
+func _row(label: String, opts: Array, id: String) -> Control:
+	var k: float = ui.k
+	var h: HBoxContainer = HBoxContainer.new()
+	h.name = "Row_" + id
+	var l: Label = UiTheme.label(label, UiTheme.BODY, k)
+	l.custom_minimum_size = Vector2(260.0 * k, 0)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	h.add_child(l)
+	for o: Array in opts:
+		var b: Button = UiKit.button(str(o[0]), k, ui.touch, o[1], 150.0 * k)
+		if bool(o[2]):
+			b.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PANEL_HI, UiTheme.ACCENT, 6.0 * k, 10.0 * k))
+		if not (o[1] as Callable).is_valid():
+			b.disabled = true
+			b.add_theme_color_override("font_disabled_color", UiTheme.TEXT)
+		h.add_child(b)
+	return h
+
+
+func _scale(d: int) -> void:
+	var i: int = Settings.UI_SCALES.find(snappedf(Settings.ui_scale, 0.1))
+	i = clampi((i if i >= 0 else 2) + d, 0, Settings.UI_SCALES.size() - 1)
+	Settings.ui_scale = Settings.UI_SCALES[i]
+	Settings.apply()
+
+
+func _put(key: String, v: Variant) -> void:
+	Settings.set(key, v)
+	Settings.apply()
+
+
+func _quality(q: int) -> void:
+	if q == Settings.quality:
+		return
+	Settings.quality = q
+	Settings.apply()
+	if not ui.menu_mode and Sim.player() != null:
+		# Rebuild the world at the new quality where the golem stands.
+		if Save.write(RELOAD_SLOT) == OK:
+			GameUi.restart(get_tree(), RELOAD_SLOT, false)

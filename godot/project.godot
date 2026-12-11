@@ -4,6 +4,7 @@ config_version=5
 
 [application]
 
+config/quit_on_go_back=false
 config/name="Golem Architect"
 config/description="Isometric open-world hack & slash (Godot port)"
 run/main_scene="res://main.tscn"
@@ -14,6 +15,7 @@ config/icon="res://icon.svg"
 
 Data="*res://autoload/data.gd"
 Loc="*res://autoload/loc.gd"
+Settings="*res://autoload/settings.gd"
 Save="*res://autoload/save.gd"
 Sim="*res://autoload/sim.gd"
 
@@ -34,7 +36,7 @@ window/vsync/vsync_mode=1
 
 [input_devices]
 
-pointing/emulate_mouse_from_touch=false
+pointing/emulate_mouse_from_touch=true
 
 [internationalization]
 

@@ -31,7 +31,7 @@ func _ready() -> void:
 	var cfg: Dictionary = Data.json("art/view").get("lootToast", {})
 	_rarity_color = cfg.get("rarity", {})
 	for l: Dictionary in Data.json("limbs")["items"]:
-		_names[l["id"]] = str(l["name"])
+		_names[l["id"]] = "limb." + str(l["id"])
 		_rarity[l["id"]] = str(l["rarity"])
 	for i: int in LINES:
 		var ln: Line = Line.new()
@@ -78,7 +78,7 @@ func _add(kind: String, id: String, n: int) -> void:
 		ln.count = 0
 	ln.count += n
 	ln.t = 0.0
-	var name: String = _names[id] if _names.has(id) else tr("material." + id)
+	var name: String = tr(_names[id]) if _names.has(id) else tr("material." + id)
 	var text: String = tr("loot.gain_line") % [ln.count, name]
 	var col: Color = _base
 	if _rarity.has(id):

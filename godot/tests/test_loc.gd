@@ -57,3 +57,54 @@ func test_no_hardcoded_text_in_ui() -> void:
 			if f.ends_with(".gd"):
 				var src: String = FileAccess.get_file_as_string(dir.path_join(f))
 				assert_null(rx.search(src), "literal .text in " + dir.path_join(f))
+
+
+## Aşama 24: every key the windows build from data ids exists in both languages, and switching the language
+## leaves no key untranslated.
+func test_window_keys_complete() -> void:
+	var keys: PackedStringArray = PackedStringArray()
+	var ui_cfg: Dictionary = Data.json("port/ui")
+	for t: Array in ui_cfg["tabs"]:
+		keys.append("tab." + str(t[0]))
+	for s: String in GolemStats.SLOTS:
+		keys.append("slot." + s)
+	for r: String in ["common", "rare", "epic", "legendary"]:
+		keys.append("rarity." + r)
+	for st: Variant in ui_cfg["statOrder"]:
+		keys.append("stat." + str(st))
+	for l: Dictionary in Data.json("limbs")["items"]:
+		keys.append("limb." + str(l["id"]))
+	for m: Dictionary in Data.json("materials")["items"]:
+		keys.append("material." + str(m["id"]))
+	for e: String in Data.json("enemies"):
+		if not e.begins_with("_"):
+			keys.append("enemy." + e)
+	for n: String in Data.json("nodes")["types"]:
+		keys.append("node." + n)
+	for q: Dictionary in Data.json("quests")["quests"]:
+		keys.append("quest." + str(q["id"]))
+		keys.append("quest." + str(q["id"]) + ".desc")
+		keys.append("npc." + str(q["giver"]))
+	for s2: Dictionary in Data.json("skills")["skills"]:
+		keys.append("skill." + str(s2["id"]))
+		keys.append("skill." + str(s2["id"]) + ".desc")
+	for c: Dictionary in Data.json("camps")["camps"]:
+		keys.append("camp." + str(c["id"]))
+	for v: String in ["invaded", "cleared", "repaired"]:
+		keys.append("saves.village." + v)
+	# Literal tr("...") keys in the UI scripts.
+	var rx: RegEx = RegEx.create_from_string("tr\\(\"([a-z_.0-9]+)\"\\)")
+	for f: String in DirAccess.get_files_at("res://ui"):
+		if f.ends_with(".gd"):
+			for m2: RegExMatch in rx.search_all(FileAccess.get_file_as_string("res://ui/" + f)):
+				keys.append(m2.get_string(1))
+	var have: Dictionary = {}
+	for row: PackedStringArray in _rows():
+		have[row[0]] = true
+	for key: String in keys:
+		assert_true(have.has(key), "missing key " + key)
+	for lang: String in ["en", "tr"]:
+		Loc.set_lang(lang)
+		for key2: String in keys:
+			assert_ne(tr(key2), key2, "%s untranslated in %s" % [key2, lang])
+	Loc.set_lang("en")

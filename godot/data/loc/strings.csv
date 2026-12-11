@@ -53,3 +53,159 @@ loot.lost_line,%d %s lost (queue full),%d %s kayboldu (kuyruk dolu)
 loot.gain_line,+%d %s,+%d %s
 debug.time,Time %s,Saat %s
 debug.speed,Speed %s,Hız %s
+tab.map,Map,Harita
+tab.bag,Bag,Çanta
+tab.quests,Quests,Görevler
+tab.codex,Codex,Kodeks
+tab.skills,Skills,Yetenekler
+ui.close,Close,Kapat
+ui.pause,Pause,Duraklat
+ui.yes,Yes,Evet
+ui.no,No,Hayır
+pause.title,Paused,Duraklatıldı
+pause.resume,Resume,Devam
+pause.save,Save,Kaydet
+pause.load,Load,Yükle
+pause.settings,Settings,Ayarlar
+pause.main_menu,Main Menu,Ana Menü
+pause.menu_confirm,Return to the main menu? Progress since the last save is lost.,Ana menüye dönülsün mü? Son kayıttan sonraki ilerleme kaybolur.
+bag.gold,Gold %d,Altın %d
+bag.slots,Slots %d/%d,Yer %d/%d
+bag.equip,Equip,Tak
+bag.unequip,Unequip,Çıkar
+bag.empty_slot,Empty,Boş
+bag.stats,Stats,Özellikler
+bag.items,Items,Eşyalar
+bag.pending,Pending loot,Bekleyen loot
+bag.take_all,Take all,Hepsini al
+bag.no_items,Nothing carried,Taşınan bir şey yok
+bag.source,Source: %s,Kaynak: %s
+bag.count,Carried: %d,Taşınan: %d
+bag.full,No free place to unequip into.,Çıkarmak için boş yer yok.
+bag.hint,Tap an item for details.,Ayrıntı için bir eşyaya dokun.
+bag.equipped,Equipped · %s,Takılı · %s
+bag.limb_line,%s · %s,%s · %s
+bag.gold_source,Enemies,Düşmanlar
+slot.head,Head,Kafa
+slot.chest,Chest,Gövde
+slot.arm_l,Left arm,Sol kol
+slot.arm_r,Right arm,Sağ kol
+slot.leg_l,Left leg,Sol bacak
+slot.leg_r,Right leg,Sağ bacak
+rarity.common,Common,Sıradan
+rarity.rare,Rare,Nadir
+rarity.epic,Epic,Destansı
+rarity.legendary,Legendary,Efsanevi
+stat.maxHp,Health,Can
+stat.armor,Armor,Zırh
+stat.damage,Damage,Hasar
+stat.attackSpeed,Attack speed,Saldırı hızı
+stat.moveSpeed,Move speed,Hareket hızı
+stat.critChance,Crit chance,Kritik şansı
+stat.critMult,Crit damage,Kritik hasarı
+stat.range,Reach,Menzil
+stat.dodgeCooldown,Dodge cooldown,Atılma bekleme
+map.village,Village,Köy
+map.camp_unknown,Unknown camp,Bilinmeyen kamp
+map.loot,Loot: %s,Loot: %s
+map.hint,"Pinch to zoom, drag to move","İki parmakla yakınlaştır, sürükleyerek kaydır"
+map.alliance,Allied village,Müttefik köy
+quests.note,Quests are given in the village (coming soon).,Görevler köyde verilir (yakında).
+quests.state,Not started,Başlamadı
+quests.rewards,Rewards: %s,Ödül: %s
+quests.giver,From: %s,Veren: %s
+quest.clear_raiders,Free the village,Köyü kurtar
+quest.clear_raiders.desc,"Destroy every raider inside the village, then talk to the Elder.","Köyün içine yerleşen yağmacıların hepsini yok et, sonra Köy Muhtarı ile konuş."
+quest.return_goods,Bring back the stolen goods,Yağmalanan eşyaları geri getir
+quest.return_goods.desc,Gather the goods the creatures stole and hand them to the Elder.,Yaratıkların köyden çaldığı eşyaları topla ve Köy Muhtarı'na teslim et.
+quest.gather_wood,Gather wood,Tahta topla
+quest.gather_wood.desc,The gatherer needs wood for repairs. Collect it from logs and hand it over.,Toplayıcı onarım için tahta istiyor. Kütüklerden Tahta topla ve ona teslim et.
+quest.gather_stone,Gather stone,Taş topla
+quest.gather_stone.desc,The gatherer needs stone for the walls. Collect it from rocks and hand it over.,Toplayıcı duvarlar için taş istiyor. Kayalardan Taş topla ve ona teslim et.
+obj.clear,Clear the village raiders,Köy yağmacılarını temizle
+obj.deliver,Deliver %s,Teslim et: %s
+reward.xp,%d XP,%d XP
+reward.repair,village repair,köy onarımı
+codex.enemies,Enemies,Düşmanlar
+codex.loot,Loot,Loot
+codex.unknown,Not met yet,Henüz karşılaşılmadı
+codex.kills,Defeated: %d,Yenilen: %d
+codex.drops,Drops: %s,Düşürür: %s
+codex.got,Obtained: %d,Elde edilen: %d
+codex.from,From: %s,Kaynak: %s
+codex.not_found,Not found yet,Henüz bulunmadı
+skills.rank,Rank %d/%d,Kademe %d/%d
+skills.unlock,Unlocks at level %d,%d. seviyede açılır
+skills.cooldown,Cooldown %.1f s,Bekleme %.1f sn
+skills.locked,Locked,Kilitli
+skills.note,Ranks are raised by the Master in the village (coming soon).,Kademeleri köydeki Usta yükseltir (yakında).
+skill.groundSlam.desc,Strikes the ground: damages nearby enemies and throws them up. A sure crit on enemies lying down.,Yere vurur: çevredeki düşmanlara hasar verir ve onları havaya zıplatır. Yerde yatan düşmana kesin kritik vurur.
+skill.stoneDust.desc,A stone dust field around the golem: it takes 50% less damage; enemies inside are hurt every second and may be blinded.,Golemin çevresinde taş tozu alanı: içinde golem %50 az hasar alır; alandaki düşmanlar her saniye hasar alır ve kör olabilir.
+skill.headbutt.desc,"A hard headbutt in a cone ahead. Launches airborne enemies forward, pushes the rest back.","Önündeki koniye sert kafa darbesi. Havaya zıplamış düşmanları ileri fırlatır, diğerlerini geri iter."
+skill.quake.desc,Shakes the ground: enemies in the area are hurt every second and may fall down.,Yeri sarsar: alandaki düşmanlar her saniye hasar alır ve yere düşebilir.
+settings.title,Settings,Ayarlar
+settings.ui_size,Interface size,Arayüz boyutu
+settings.quality,Quality,Kalite
+q.low,Low,Düşük
+q.medium,Medium,Orta
+q.high,High,Yüksek
+settings.shake,Camera shake,Kamera sarsıntısı
+settings.on,On,Açık
+settings.off,Off,Kapalı
+settings.language,Language,Dil
+lang.en,English,English
+lang.tr,Türkçe,Türkçe
+settings.fps,Show FPS,FPS göster
+settings.about,About / Credits,Hakkında / Emeği geçenler
+settings.quality_note,A quality change reloads the world.,Kalite değişince dünya yeniden yüklenir.
+about.1,Golem Architect · Godot port,Golem Architect · Godot sürümü
+about.2,"Every model, texture and effect is generated by the project's own scripts.","Tüm model, doku ve efektler projenin kendi betikleriyle üretilir."
+about.3,Interface icons: Phosphor Icons (MIT).,Arayüz ikonları: Phosphor Icons (MIT).
+about.4,Engine: Godot Engine (MIT).,Motor: Godot Engine (MIT).
+saves.title_save,Save game,Oyunu kaydet
+saves.title_load,Load game,Oyun yükle
+saves.auto,Autosave,Otomatik kayıt
+saves.slot,Slot %d,Yuva %d
+saves.empty,Empty,Boş
+saves.summary,Level %d · %s · %s,Seviye %d · %s · %s
+saves.village.invaded,village occupied,köy işgalde
+saves.village.cleared,village freed,köy kurtarıldı
+saves.village.repaired,village rebuilt,köy onarıldı
+saves.delete,Delete,Sil
+saves.delete_confirm,Delete this save?,Bu kayıt silinsin mi?
+saves.overwrite_confirm,Overwrite this save?,Bu kaydın üzerine yazılsın mı?
+saves.saved,Saved,Kaydedildi
+saves.save_btn,Save,Kaydet
+saves.load_btn,Load,Yükle
+saves.failed,Could not save,Kaydedilemedi
+menu.continue,Continue,Devam et
+menu.new,New Game,Yeni oyun
+menu.load,Load,Yükle
+menu.settings,Settings,Ayarlar
+menu.new_confirm,Start a new game? Your saves stay in their slots.,Yeni oyun başlasın mı? Kayıtların yuvalarında kalır.
+menu.hint,Drag to turn the golem,Golemi döndürmek için sürükle
+hud.fps,%d FPS,%d FPS
+limb.head_common,Rough Stone Head,Kaba Taş Kafa
+limb.head_rare,Runed Watcher,Rünlü Gözcü
+limb.head_epic,Cleft Seer,Yarık Kâhin
+limb.head_legendary,Gold-Crowned Sage,Altın Taçlı Bilge
+limb.chest_common,Rubble Torso,Moloz Gövde
+limb.chest_rare,Runed Shield Torso,Rünlü Kalkan Gövde
+limb.chest_epic,Cracked Core,Çatlak Çekirdek
+limb.chest_legendary,Ancient Keep,Kadim Kale
+limb.arm_l_common,Stone Arm (Left),Taş Kol (Sol)
+limb.arm_l_rare,Runed Shield Arm,Rünlü Kalkan Kol
+limb.arm_l_epic,Cleft Claw (Left),Yarık Pençe (Sol)
+limb.arm_l_legendary,Golden Bulwark,Altın Siper
+limb.arm_r_common,Stone Arm (Right),Taş Kol (Sağ)
+limb.arm_r_rare,Runed Maul,Rünlü Tokmak
+limb.arm_r_epic,Cleft Claw (Right),Yarık Pençe (Sağ)
+limb.arm_r_legendary,Doom Sledge,Kıyamet Balyozu
+limb.leg_l_common,Stone Leg (Left),Taş Bacak (Sol)
+limb.leg_l_rare,Runed Stride (Left),Rünlü Adım (Sol)
+limb.leg_l_epic,Cleft Leap (Left),Yarık Sıçrayış (Sol)
+limb.leg_l_legendary,Golden Wind (Left),Altın Rüzgâr (Sol)
+limb.leg_r_common,Stone Leg (Right),Taş Bacak (Sağ)
+limb.leg_r_rare,Runed Stride (Right),Rünlü Adım (Sağ)
+limb.leg_r_epic,Cleft Leap (Right),Yarık Sıçrayış (Sağ)
+limb.leg_r_legendary,Golden Wind (Right),Altın Rüzgâr (Sağ)

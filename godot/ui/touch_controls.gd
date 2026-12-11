@@ -50,6 +50,8 @@ var _radius: float = 110.0
 var _knob: Vector2 = Vector2.ZERO
 ## button id -> [center: Vector2, radius: float]
 var _buttons: Dictionary = {}
+## Screen rects the controls leave alone (Aşama 24: bottom tab bar, pause button; set by GameUi).
+var blocked: Array[Rect2] = []
 var _font: Font
 
 
@@ -88,10 +90,14 @@ func _layout() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree():
+		return
 	if event is InputEventScreenTouch:
 		touch_events += 1
 		var t: InputEventScreenTouch = event
 		var p: Vector2 = _local(t.position)
+		if t.pressed and _in_blocked(p):
+			return
 		if t.pressed:
 			var b: int = _button_at(p)
 			if b >= 0 and not _held.values().has(b):
@@ -117,6 +123,24 @@ func _input(event: InputEvent) -> void:
 		var d: InputEventScreenDrag = event
 		if d.index == _finger:
 			_drag(_local(d.position))
+
+
+func _in_blocked(p: Vector2) -> bool:
+	for r: Rect2 in blocked:
+		if r.has_point(p):
+			return true
+	return false
+
+
+## Let go of everything (a window opened: no stuck stick or held button).
+func release_all() -> void:
+	_finger = -1
+	stick = Vector2.ZERO
+	_knob = Vector2.ZERO
+	_held.clear()
+	_since.clear()
+	attack_held = false
+	queue_redraw()
 
 
 ## Buttons held longer than HOLD_DELAY (auto-repeat): action ids "attack", "dodge", "skill0".."skill3" (not Gather).

@@ -168,17 +168,22 @@ static func pending_system(w: SimWorld) -> void:
 	for e: SimEntity in w.entities.values():
 		if e.kind != "player" or e.pending_loot.is_empty() or not w.is_alive(e):
 			continue
-		var i: int = 0
-		while i < e.pending_loot.size():
-			var p: Dictionary = e.pending_loot[i]
-			var got: int = _collect(w, e, p["id"], int(p["n"]))
-			if got > 0:
-				w.events.append({"type": "lootGain", "id": e.id, "material": p["id"], "count": got, "from": "pending"})
-			if got >= int(p["n"]):
-				e.pending_loot.remove_at(i)
-				continue
-			p["n"] = int(p["n"]) - got
-			i += 1
+		take_pending(w, e)
+
+
+## Move queued loot in now, oldest first, as far as places allow (pending_system; Bag "Take all", Aşama 24).
+static func take_pending(w: SimWorld, e: SimEntity) -> void:
+	var i: int = 0
+	while i < e.pending_loot.size():
+		var p: Dictionary = e.pending_loot[i]
+		var got: int = _collect(w, e, p["id"], int(p["n"]))
+		if got > 0:
+			w.events.append({"type": "lootGain", "id": e.id, "material": p["id"], "count": got, "from": "pending"})
+		if got >= int(p["n"]):
+			e.pending_loot.remove_at(i)
+			continue
+		p["n"] = int(p["n"]) - got
+		i += 1
 
 
 # --- drops ---

@@ -104,6 +104,24 @@ func start_new(seed: int = 1, with_camps: bool = true) -> void:
 	world_ready.emit()
 
 
+## Apply a command at once between ticks (Aşama 24: Bag equip / unequip / take all while a window pauses the sim).
+## Same handler as queued commands (SimWorld._apply); events it makes go out with the next tick.
+func command_now(cmd: Dictionary) -> void:
+	if world == null:
+		return
+	settle()
+	world._apply(cmd)
+
+
+## Drop the world (main menu: nothing ticks behind it).
+func clear() -> void:
+	_finish_task()
+	_ahead = 0
+	_queue.clear()
+	world = null
+	paused = false
+
+
 func player() -> SimEntity:
 	return world.get_entity(player_id) if world != null else null
 

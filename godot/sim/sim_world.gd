@@ -446,6 +446,12 @@ func _apply(c: Dictionary) -> void:
 	if e.gather_node >= 0 and (type == "MoveTo" or type == "Attack" or type == "UseSkill" or type == "Dodge" or (type == "MoveDir" and (float(c["x"]) != 0.0 or float(c["z"]) != 0.0))):
 		ProgressSys.cancel_gather(self, e)
 	match type:
+		"Equip":
+			InventoryOps.equip(self, e, int(c["index"]))
+		"Unequip":
+			InventoryOps.unequip(self, e, str(c["slot"]))
+		"TakePending":
+			Loot.take_pending(self, e)
 		"Gather":
 			ProgressSys.start_gather(self, e, int(c["node"]))
 		"MoveTo":

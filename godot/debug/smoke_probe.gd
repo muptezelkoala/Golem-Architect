@@ -4,6 +4,8 @@ extends Node
 ## screen pixels (what `adb shell input` uses). tools/device-smoke reads these lines.
 
 var main: Node
+## Main menu run (Aşama 24, --smoke --menu): print GOLEM_MENU lines with the Continue button rect.
+var menu_mode: bool = false
 var _acc: float = 0.0
 var _t: float = 0.0
 var _camp: SimWorld.CampState
@@ -12,6 +14,8 @@ var _kills: int = 0
 
 ## Start 20 u south of the West Camp on dry land (debug smoke only): the script then walks in with the joystick.
 func _ready() -> void:
+	if menu_mode:
+		return
 	Sim.ticked.connect(func(evs: Array[Dictionary]) -> void:
 		for ev: Dictionary in evs:
 			if ev["type"] == "death" and int(ev.get("by", 0)) == Sim.player_id:
@@ -19,7 +23,8 @@ func _ready() -> void:
 	for c: SimWorld.CampState in Sim.world.camps:
 		if c.id == "west":
 			_camp = c
-	if _camp == null:
+	# A game continued from a slot keeps its saved place (save -> restart -> Continue check).
+	if _camp == null or Save.loaded_slot != "":
 		return
 	var p: SimEntity = Sim.player()
 	var at: PackedFloat64Array = Sim.world.nearest_dry(_camp.x, _camp.z + 20.0, p.radius)
@@ -34,6 +39,9 @@ var _last_cd: int = 0
 
 
 func _process(delta: float) -> void:
+	if menu_mode:
+		_menu_line(delta)
+		return
 	# Real dashes (Aşama 23.8 hold check): the dodge cooldown jumps up when the sim starts a dash.
 	var pd: SimEntity = Sim.player()
 	if pd.dodge_cooldown > _last_cd:
@@ -72,7 +80,18 @@ func _process(delta: float) -> void:
 		"items": _items(p), "pending": p.pending_loot.size(), "ground": Sim.world.pickups.size(),
 		"safe": [DisplayServer.get_display_safe_area().position.x, DisplayServer.get_display_safe_area().position.y, DisplayServer.get_display_safe_area().size.x, DisplayServer.get_display_safe_area().size.y],
 		"hud": _rect(xf, (main.get("hud") as Hud).hp_rect(), win),
+		# Aşama 24 windows.
+		"win": (main.get("game_ui") as GameUi).current, "paused": Sim.paused, "hud_vis": (main.get("hud") as Hud).visible,
+		"head": str(p.loadout.get("head", "")), "inv": p.inventory.size(), "sig": sig(p), "loaded": Save.loaded_slot,
 	}
+	var gu: GameUi = main.get("game_ui")
+	var gxf: Transform2D = vp.get_final_transform() * gu.get_global_transform_with_canvas()
+	var tabs: Dictionary = {}
+	for i: int in gu.bar().size():
+		tabs[str(gu.tabs[i][0])] = _rect(gxf, gu.bar()[i], win)
+	tabs["pause"] = _rect(gxf, gu.pause_button(), win)
+	info["tabs"] = tabs
+	info["btn"] = buttons(gu, vp, win)
 	if _camp != null:
 		var cam: Camera3D = get_viewport().get_camera_3d()
 		var gs: Vector2 = xf * cam.unproject_position(Vector3(p.x, p.y, p.z)) + Vector2(win)
@@ -80,6 +99,51 @@ func _process(delta: float) -> void:
 		info["camp_d"] = SimMath.hypot(p.x - _camp.x, p.z - _camp.z)
 		info["camp_dir"] = [(cs - gs).normalized().x, (cs - gs).normalized().y]
 	print("GOLEM_SMOKE ", JSON.stringify(info))
+
+
+var _macc: float = 0.0
+
+
+func _menu_line(delta: float) -> void:
+	_macc += delta
+	if _macc < 0.5:
+		return
+	_macc = 0.0
+	var m: MainMenu = main.get("menu")
+	var vp: Viewport = get_viewport()
+	var win: Vector2i = DisplayServer.window_get_position()
+	print("GOLEM_MENU ", JSON.stringify({"latest": Save.latest(), "btn": buttons(m, vp, win)}))
+
+
+## Visible buttons under a node: key (row parent "Slot_x/" + name) -> screen rect.
+func buttons(root: Node, vp: Viewport, win: Vector2i) -> Dictionary:
+	var out: Dictionary = {}
+	for n: Node in root.find_children("*", "Button", true, false):
+		var b: Button = n
+		if not b.is_visible_in_tree() or b.disabled:
+			continue
+		var key: String = str(b.name)
+		var par: Node = b.get_parent()
+		while par != null and par != root:
+			if str(par.name).begins_with("Slot_"):
+				key = str(par.name) + "/" + key
+				break
+			par = par.get_parent()
+		out[key] = _rect(vp.get_final_transform() * b.get_global_transform_with_canvas(), Rect2(Vector2.ZERO, b.size), win)
+	return out
+
+
+## Golem progress signature (save -> restart -> Continue must give the same).
+func sig(p: SimEntity) -> String:
+	var keys: Array = p.materials.keys()
+	keys.sort()
+	var mats: PackedStringArray = PackedStringArray()
+	for key: Variant in keys:
+		mats.append("%s=%d" % [key, int(p.materials[key])])
+	var lo: PackedStringArray = PackedStringArray()
+	for s: String in GolemStats.SLOTS:
+		lo.append(str(p.loadout.get(s, "")))
+	return "L%d xp%d g%d [%s] [%s] [%s]" % [p.level, int(p.xp), p.gold, ",".join(lo), ",".join(PackedStringArray(p.inventory)), ",".join(mats)]
 
 
 ## Materials + gold + limbs held (loot reaches the inventory directly, lootMode direct).

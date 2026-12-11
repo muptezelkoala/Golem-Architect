@@ -4,6 +4,10 @@ extends Node3D
 ## Command line / user://bench_request: --bench (in-game bench), --smoke (device smoke probe),
 ## --bench --sec S --enemies N (fight bench), --walkthrough (real route bench, Aşama 23.8), --village repaired|cleared (port flag until Aşama 25),
 ## --time H (time of day 0..24) / --time-scale K (day-night debug, Aşama 23.8).
+## Aşama 24: a plain start shows the main menu first (no world behind it; --menu forces it for the smoke test,
+## --no-menu skips it); a choice reloads this scene into the game, Save.pending_slot applied before the views.
+## Windows (GameUi): tab bar + pause button; automatic save on entering the village border and on going to the
+## background.
 
 var art: ArtDirector
 var world_view: WorldView
@@ -21,6 +25,11 @@ var hud: Hud
 var numbers: DamageNumbers
 var toast: LootToast
 var debug_label: Label
+var game_ui: GameUi
+var menu: MainMenu
+## Normal play (not a bench / smoke / screenshot run): menu, settings quality, automatic saves.
+var plain: bool = false
+var _in_village: bool = false
 var quality: int = 1
 var bench_args: PackedStringArray = PackedStringArray()
 ## Wall time of main._process (input + view sync), ms.
@@ -44,7 +53,35 @@ func _ready() -> void:
 	if msi >= 0 and msi + 1 < args.size():
 		add_child(ModelSheet.new(args[msi + 1]))
 		return
+	plain = not (bench or "--smoke" in args or "--shot" in args or "--walkthrough" in args or "--no-menu" in args)
+	if "--smoke" in args:
+		# The smoke test never touches the player's own slots.
+		Save.dir = "user://smoke_saves/"
+	if not Save.menu_done and (plain or "--menu" in args):
+		Sim.clear()
+		var ml: CanvasLayer = CanvasLayer.new()
+		add_child(ml)
+		menu = MainMenu.new()
+		ml.add_child(menu)
+		if "--smoke" in args and OS.is_debug_build():
+			var mp: Node = (load("res://debug/smoke_probe.gd") as GDScript).new()
+			mp.set("main", self)
+			mp.set("menu_mode", true)
+			add_child(mp)
+		return
+	Save.menu_done = true
+	if plain:
+		quality = Settings.quality
 	Sim.start_new(1, not bench)
+	if Save.pending_slot != "":
+		var err: Error = Save.apply(Save.pending_slot)
+		if err != OK:
+			push_warning("load %s failed: %d" % [Save.pending_slot, err])
+		if Save.pending_slot == SettingsWindow.RELOAD_SLOT:
+			Save.delete(SettingsWindow.RELOAD_SLOT)
+		Save.pending_slot = ""
+	else:
+		Save.reset_progress()
 	var vi: int = args.find("--village")
 	if vi >= 0 and vi + 1 < args.size():
 		Sim.world.village_state = args[vi + 1]
@@ -107,6 +144,10 @@ func _ready() -> void:
 	controls.attack_pressed.connect(Sim.attack)
 	controls.skill_pressed.connect(Sim.use_skill)
 	controls.gather_pressed.connect(_on_gather)
+	game_ui = GameUi.new()
+	game_ui.controls = controls
+	game_ui.hide_nodes = [hud, toast, numbers] as Array[CanvasItem]
+	ui.add_child(game_ui)
 	for d: Dictionary in Sim.data.skills:
 		_cstate.skill_icons.append(str(d["id"]))
 		_cstate.skill_unlock.append(int(d["unlockLevel"]))
@@ -118,13 +159,16 @@ func _ready() -> void:
 		debug_label.add_theme_color_override("font_color", Color("#aab4c0"))
 		debug_label.add_theme_font_size_override("font_size", 16)
 		ui.add_child(debug_label)
+		game_ui.hide_nodes.append(debug_label)
 		# Debug: time of day slider + speed (Aşama 23.8), top right.
 		var dbg: Control = Control.new()
 		dbg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		dbg.visible = not "--shot" in args
 		ui.add_child(dbg)
-		day_night.debug_ui(dbg, Vector2(get_viewport().get_visible_rect().size.x - 330.0, hud.top_inset() + 8.0))
+		game_ui.hide_nodes.append(dbg)
+		day_night.debug_ui(dbg, Vector2(game_ui.pause_button().position.x - 340.0, hud.top_inset() + 8.0))
 	var p: SimEntity = Sim.player()
+	_in_village = _inside_village(p)
 	world_view.update_focus(p.x, p.z, true)
 	_sync()
 	if "--smoke" in args and OS.is_debug_build():
@@ -191,6 +235,7 @@ func _on_ticked(events: Array[Dictionary]) -> void:
 		elif ev["type"] == "playerDied" and int(ev["id"]) == Sim.player_id:
 			_death_t = 0.0
 	CombatFeel.on_events(events, Sim.player_id)
+	game_ui.on_events(events, Sim.player_id)
 	enemy_view.on_events(events)
 	fx_view.on_events(events)
 	vfx.on_events(events, Sim.world)
@@ -202,7 +247,9 @@ func _on_ticked(events: Array[Dictionary]) -> void:
 
 
 func _process(delta: float) -> void:
-	if not Sim.has_world():
+	if not Sim.has_world() or menu != null:
+		return
+	if game_ui.is_open():
 		return
 	var t0: int = Time.get_ticks_usec()
 	if not get_tree().root.has_meta("bench_drive"):
@@ -211,9 +258,40 @@ func _process(delta: float) -> void:
 		_hold_repeat()
 	_sync()
 	_ui(delta)
+	_auto_save()
 	frame_ms = float(Time.get_ticks_usec() - t0) / 1000.0
 	if debug_label != null and Engine.get_frames_drawn() % 15 == 0:
 		debug_label.text = tr("debug.stats") % [Engine.get_frames_per_second(), enemy_view.visible_count, world_view.chunk_count(), Sim.tick_ms]
+
+
+func _inside_village(p: SimEntity) -> bool:
+	var v: Dictionary = Sim.gen.world_def["village"]
+	return Vector2(p.x - float(v["x"]), p.z - float(v["z"])).length() <= float(v["r"])
+
+
+## Automatic save (normal play): stepping inside the village border, at most once per villageCooldownSec of play;
+## map discovery from the golem position.
+func _auto_save() -> void:
+	var p: SimEntity = Sim.player()
+	game_ui.discover(p.x, p.z)
+	var inside: bool = _inside_village(p)
+	var now: float = Save.play_sec()
+	if plain and Save.village_auto_due(_in_village, inside, now, Save.last_village_auto, float(Data.json("saves").get("villageCooldownSec", 120))):
+		Save.last_village_auto = now
+		Save.write(Save.AUTO)
+	_in_village = inside
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		if plain and menu == null and Sim.has_world() and Sim.player() != null:
+			Save.write(Save.AUTO)
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if menu != null:
+			if menu.gui.is_open():
+				menu.gui.back()
+		elif game_ui != null:
+			game_ui.back()
 
 
 ## Hold to use (Aşama 23.8): each held button repeats as soon as its cooldown ends; at most one command per button
@@ -263,6 +341,8 @@ func _sync() -> void:
 	var warming: bool = prewarm != null and is_instance_valid(prewarm) and prewarm.active()
 	if warming:
 		focus = prewarm.focus()
+	# No windows during the loading screen.
+	game_ui.visible = not warming
 	vfx.sync(Sim.world, Sim.frame_dt, focus)
 	lights.sync(Sim.frame_dt, focus)
 	numbers.sync(Sim.frame_dt)

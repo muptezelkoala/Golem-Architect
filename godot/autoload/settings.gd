@@ -1,0 +1,50 @@
+extends Node
+## Settings autoload (Aşama 24): UI size, quality, camera shake, language, FPS display. Stored in
+## user://settings.json (not in save slots). Changes emit `changed`; quality applies on the next world load.
+
+signal changed
+
+const PATH: String = "user://settings.json"
+const UI_SCALES: Array[float] = [0.8, 0.9, 1.0, 1.1, 1.2]
+
+var ui_scale: float = 1.0
+## 0 Low, 1 Medium, 2 High (ArtDirector.setup).
+var quality: int = 1
+var shake: bool = true
+var lang: String = "en"
+var show_fps: bool = false
+
+
+func _ready() -> void:
+	load_file()
+	apply()
+
+
+func load_file() -> void:
+	if not FileAccess.file_exists(PATH):
+		return
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+	if not d is Dictionary:
+		return
+	var s: Dictionary = d
+	ui_scale = clampf(float(s.get("uiScale", ui_scale)), 0.8, 1.2)
+	quality = clampi(int(s.get("quality", quality)), 0, 2)
+	shake = bool(s.get("shake", shake))
+	lang = str(s.get("lang", lang))
+	show_fps = bool(s.get("showFps", show_fps))
+
+
+func save_file() -> void:
+	var f: FileAccess = FileAccess.open(PATH, FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_string(JSON.stringify({"uiScale": ui_scale, "quality": quality, "shake": shake, "lang": lang, "showFps": show_fps}))
+	f.close()
+
+
+## Push the values to the systems that read them, store and tell listeners.
+func apply() -> void:
+	Loc.set_lang(lang)
+	CombatFeel.shake_on = shake
+	save_file()
+	changed.emit()
