@@ -92,6 +92,8 @@ static func rot_x(a: float, x: float = 0.0, y: float = 0.0, z: float = 0.0) -> T
 static func material() -> StandardMaterial3D:
 	var m: StandardMaterial3D = StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
+	# Colors come from sRGB hex (data/TS palette): without this Godot treats them as linear -> washed out.
+	m.vertex_color_is_srgb = true
 	m.roughness = 1.0
 	m.metallic_specular = 0.2
 	return m

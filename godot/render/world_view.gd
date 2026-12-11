@@ -7,9 +7,12 @@ extends Node3D
 const CHUNK: float = 16.0
 const CHUNK_RES: int = 16
 const BLOCK: float = 32.0
-const PATH_COLOR: Color = Color("#dccaa2")
-const WET_COLOR: Color = Color("#b9b99c")
-const WATER_COLOR: Color = Color(0.62, 0.8, 0.9, 0.82)
+## TS render/Terrain.ts uDirt / uMud, render/Water.ts uShallow/uDeep mix.
+const PATH_COLOR: Color = Color("#cdb88f")
+const WET_COLOR: Color = Color("#a39a78")
+const WATER_COLOR: Color = Color("#5fa9b0", 0.88)
+## three.js (r155+) light intensity I gives albedo * I / PI; Godot energy 1 gives full albedo.
+const THREE_TO_GODOT: float = 1.0 / PI
 const UPLOADS_PER_FRAME: int = 2
 
 ## 0 low, 1 medium, 2 high
@@ -42,6 +45,7 @@ func setup(gen: WorldGen, theme: Dictionary, p_quality: int) -> void:
 	_material = MeshKit.material()
 	_ground_mat = StandardMaterial3D.new()
 	_ground_mat.vertex_color_use_as_albedo = true
+	_ground_mat.vertex_color_is_srgb = true
 	_ground_mat.roughness = 1.0
 	_ground_mat.metallic_specular = 0.1
 	_ground_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -138,7 +142,8 @@ func _chunk_arrays(k: Vector2i, terrain: Terrain) -> Array:
 	norms.resize(n * n)
 	var base: Color = Color(str(_ground["base"]))
 	var alt: Color = Color(str(_ground["alt"]))
-	var detail: Color = Color(str(_ground["detail"]))
+	# TS groundTexture: base -> alt (large noise) -> dark (fine noise, 0.6); "detail" is the light grass-blade tone.
+	var dark: Color = Color(str(_ground["dark"]))
 	var heights: PackedFloat32Array = PackedFloat32Array()
 	heights.resize(n * n)
 	for j: int in n:
@@ -149,7 +154,7 @@ func _chunk_arrays(k: Vector2i, terrain: Terrain) -> Array:
 			var h: float = terrain.out_h - terrain.deck_dip(x, z)
 			var nv: float = ValueNoise.noise2(x * 0.08, z * 0.08, 91)
 			var c: Color = base.lerp(alt, ValueNoise.smoothstep_js(0.35, 0.75, nv))
-			c = c.lerp(detail, 0.35 * ValueNoise.smoothstep_js(0.6, 0.9, ValueNoise.noise2(x * 0.31, z * 0.31, 17)))
+			c = c.lerp(dark, 0.6 * ValueNoise.smoothstep_js(0.55, 0.9, ValueNoise.noise2(x * 0.31, z * 0.31, 17)))
 			c = c.lerp(WET_COLOR, terrain.out_wet * 0.8)
 			c = c.lerp(PATH_COLOR, terrain.out_path)
 			verts[j * n + i] = Vector3(x, h, z)
@@ -193,23 +198,29 @@ func _build_environment(theme: Dictionary) -> void:
 	env.background_color = Color(str(theme["background"]))
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	var hemi: Dictionary = theme["hemi"]
-	env.ambient_light_color = Color(str(hemi["sky"])).lerp(Color(str(hemi["ground"])), 0.35)
-	env.ambient_light_energy = 0.75
-	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	# Hemisphere light approximated by ambient: mostly sky (the visible ground faces up).
+	env.ambient_light_color = Color(str(hemi["sky"])).lerp(Color(str(hemi["ground"])), 0.15)
+	env.ambient_light_energy = float(hemi["intensity"]) * THREE_TO_GODOT
+	# TS: ACESFilmic, exposure from the theme (three scales by 1/0.6, Godot by 1.8; white high = no normalisation).
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_white = 16.0
+	env.tonemap_exposure = float(theme.get("exposure", 1.0)) * (1.0 / 0.6) / 1.8
 	var fog: Dictionary = theme["fog"]
 	env.fog_enabled = quality > 0
 	env.fog_mode = Environment.FOG_MODE_DEPTH
 	env.fog_light_color = Color(str(fog["color"]))
 	env.fog_depth_begin = IsoCamera.DISTANCE + float(fog["near"])
-	env.fog_depth_end = IsoCamera.DISTANCE + float(fog["far"]) * 1.4
-	env.fog_depth_curve = 1.2
+	env.fog_depth_end = IsoCamera.DISTANCE + float(fog["far"])
+	env.fog_depth_curve = 1.0
+	env.fog_density = 1.0
+	env.fog_sky_affect = 0.0
 	var we: WorldEnvironment = WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 	var sun_def: Dictionary = theme["sun"]
 	var sun: DirectionalLight3D = DirectionalLight3D.new()
 	sun.light_color = Color(str(sun_def["color"]))
-	sun.light_energy = float(sun_def["intensity"]) * 0.45
+	sun.light_energy = float(sun_def["intensity"]) * THREE_TO_GODOT
 	var d: Array = sun_def["dir"]
 	sun.look_at_from_position(Vector3(float(d[0]), float(d[1]), float(d[2])), Vector3.ZERO, Vector3.UP)
 	sun.shadow_enabled = false
