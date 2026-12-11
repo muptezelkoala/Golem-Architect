@@ -39,7 +39,7 @@ Tarayıcı/kütüphane yoksa test "atlandı" der. SwiftShader bazen bağlam vere
 
 ## Ortam kurulumu (Termux sıfırlanınca)
 - Tek komut: `bash tools/setup-env.sh` (tekrar çalıştırmak güvenli), sonra `source ~/.local/golem-env.sh`. Hepsi `~/.local` altında:
-  Node 24 (`node24/`), JDK 17 Temurin (`jdk17/`), Godot 4.7.2 linux.arm64 (`godot/godot`, `bin/godot`) + Android export şablonları
+  Node 24 (`node24/`), jq, JDK 17 Temurin (`jdk17/`), Godot 4.7.2 linux.arm64 (`godot/godot`, `bin/godot`) + Android export şablonları
   (`share/godot/export_templates/4.7.2.stable/`), Android SDK (`android-sdk/`: cmdline-tools, platform-tools, build-tools 35.0.1, android-35).
 - Google'ın adb/aapt ikilileri x86_64: adb arm64 Ubuntu paketinden `apt-get download` + `dpkg-deb -x` ile `debroot/`'a açılır, `bin/adb` sarmalayıcı
   (`LD_LIBRARY_PATH`), `android-sdk/platform-tools/adb` ona bağlanır. box64 gerekmez. unzip yoksa aynı yolla açılır.

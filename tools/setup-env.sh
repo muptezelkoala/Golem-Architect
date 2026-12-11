@@ -30,6 +30,18 @@ if ! command -v unzip >/dev/null && [ ! -x "$DEBROOT/usr/bin/unzip" ]; then
   log "unzip (deb)"; deb_extract unzip
 fi
 UNZIP="$(command -v unzip || echo "$DEBROOT/usr/bin/unzip")"
+# jq (JSON log summaries, CLAUDE.md)
+if ! command -v jq >/dev/null && [ ! -x "$DEBROOT/usr/bin/jq" ]; then
+  log "jq (deb)"; deb_extract jq libjq1 libonig5
+fi
+if [ -x "$DEBROOT/usr/bin/jq" ]; then
+  cat > "$L/bin/jq" <<EOF
+#!/usr/bin/env bash
+export LD_LIBRARY_PATH="$DEBROOT/usr/lib/aarch64-linux-gnu\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}"
+exec "$DEBROOT/usr/bin/jq" "\$@"
+EOF
+  chmod +x "$L/bin/jq"
+fi
 
 # --- Node 24 ---
 if [ ! -x "$L/node24/bin/node" ]; then

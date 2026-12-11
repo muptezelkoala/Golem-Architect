@@ -1,0 +1,50 @@
+; Golem Architect (Godot taşıması, R19). Ayrıntı: docs/PORT_SPEC.md, docs/CODEMAP.md (Godot bölümü).
+
+config_version=5
+
+[application]
+
+config/name="Golem Architect"
+config/description="Isometric open-world hack & slash (Godot port)"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7", "Mobile")
+config/icon="res://icon.svg"
+
+[autoload]
+
+Data="*res://autoload/data.gd"
+Loc="*res://autoload/loc.gd"
+Save="*res://autoload/save.gd"
+Sim="*res://autoload/sim.gd"
+
+[debug]
+
+gdscript/warnings/untyped_declaration=2
+gdscript/warnings/unsafe_call_argument=1
+gdscript/warnings/exclude_addons=true
+
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1200
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=4
+window/vsync/vsync_mode=1
+
+[input_devices]
+
+pointing/emulate_mouse_from_touch=false
+
+[internationalization]
+
+locale/translations=PackedStringArray("res://data/loc/strings.en.translation", "res://data/loc/strings.tr.translation")
+locale/fallback="en"
+
+[rendering]
+
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+textures/vram_compression/import_etc2_astc=true
+anti_aliasing/quality/msaa_3d=1
+environment/defaults/default_clear_color=Color(0.86, 0.92, 0.95, 1)

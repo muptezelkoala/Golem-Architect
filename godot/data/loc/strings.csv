@@ -1,0 +1,23 @@
+keys,en,tr
+app.title,Golem Architect,Golem Architect
+ui.dodge,Dodge,Atıl
+ui.loading,Building the world…,Dünya kuruluyor…
+village.start,Ashford,Ashford
+npc.elder,Elder Orin,Elder Orin
+npc.smith,Blacksmith Garrick,Blacksmith Garrick
+npc.gatherer,Gatherer Elara,Gatherer Elara
+npc.trader,Merchant Nolan,Merchant Nolan
+npc.master,Trainer Kaelen,Trainer Kaelen
+camp.west,West Camp,Batı Kampı
+camp.east,East Camp,Doğu Kampı
+camp.southwest,Southwest Camp,Güneybatı Kampı
+enemy.minion,Skeleton Soldier,İskelet Er
+enemy.rogue,Skeleton Rogue,İskelet Haydut
+enemy.warrior,Skeleton Warrior,İskelet Savaşçı
+enemy.mage,Skeleton Mage,İskelet Büyücü
+enemy.raiders,Raiders,Yağmacılar
+golem.name,Stone Golem,Taş Golem
+node.log,Log,Kütük
+node.rock,Rock,Kaya
+node.iron,Iron Vein,Demir Damarı
+debug.stats,%d fps · %d enemies · %d chunks · tick %.2f ms,%d fps · %d düşman · %d parça · tick %.2f ms

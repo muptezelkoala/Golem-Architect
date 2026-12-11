@@ -1,0 +1,8 @@
+{
+  "_doc": "Dünya akışı (R1, Aşama 11): kamplar ve üyeleri yalnız golemin görüş mesafesi + marj içindeyse simüle edilir ve çizilir. viewDistance: düşmanların çizildiği en uzak mesafe (render/views.ts ENEMY_CULL ile aynı tutulmalı). Giriş: kamp merkezi golemden viewDistance + margin içindeyse kamp aktifleşir (canlı üyeler ev konumunda tam canla oluşur). Çıkış: viewDistance + margin + hysteresis dışında (ya da üst sınır yüzünden seçilmezse) ve hiçbir üyesi golemin viewDistance'ı içinde değilse kamp uyur: yaratık nesneleri kaldırılır, yuva başına soyut durum kalır (ev konumu, canlı/ölü, yeniden doğma sayacı; sayaçlar uykuda da her tick ilerler). maxActive: eşzamanlı aktif kamp yaratığı üst sınırı; bir kampın payı yuva sayısıdır (yeniden doğmalar sınırı aşmaz), golemin en yakın kampları önce. Değerler performansa göre ayarlanacak.",
+  "viewDistance": 26,
+  "margin": 10,
+  "hysteresis": 8,
+  "maxActive": 32,
+  "synthetic": { "membersPerCamp": 10, "minRadius": 18, "maxRadius": 110 }
+}

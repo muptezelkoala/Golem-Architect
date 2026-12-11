@@ -1,0 +1,727 @@
+{
+  "meadow": {
+    "background": "#d6e6ec",
+    "sky": {
+      "top": "#8fb8dc",
+      "horizon": "#e6eff0",
+      "bottom": "#a9bf98"
+    },
+    "fog": {
+      "color": "#dfe9e8",
+      "near": 12,
+      "far": 44
+    },
+    "hemi": {
+      "sky": "#e4eef6",
+      "ground": "#8f9a76",
+      "intensity": 1.4
+    },
+    "sun": {
+      "color": "#fff0dc",
+      "intensity": 2.5,
+      "dir": [
+        10,
+        20,
+        6
+      ]
+    },
+    "exposure": 1.08,
+    "clouds": 0.18,
+    "ground": {
+      "style": "meadow",
+      "base": "#a9bf92",
+      "alt": "#b9cca3",
+      "detail": "#cbdab5",
+      "dark": "#93ab80"
+    },
+    "border": "none",
+    "decorKeep": { "_doc": "Aşama 20: dekor oranı (1 = hepsi). tree: id'si _tree_ içeren ağaçlar (%25 az = 0.75), ground: diğer zemin dekoru (çalı, ot, çiçek, mantar; %50 az = 0.5). Üretimden sonra eşit aralıklı seyreltilir (rng akışı değişmez); gövde çarpıştırıcıları kalan ağaçlarla gelir; düğüm/kamp/yol/açıklık kuralları aynı.", "tree": 0.75, "ground": 0.5 },
+    "decor": [
+      {
+        "id": "k_tree_pineRoundA",
+        "count": 70,
+        "zone": "outside",
+        "scale": [
+          3.74,
+          5.44
+        ],
+        "cluster": {
+          "size": [
+            4,
+            9
+          ],
+          "radius": 7
+        }
+      },
+      {
+        "id": "k_tree_pineTallA_detailed",
+        "count": 50,
+        "zone": "outside",
+        "scale": [
+          3.74,
+          5.1
+        ],
+        "cluster": {
+          "size": [
+            3,
+            7
+          ],
+          "radius": 6
+        }
+      },
+      {
+        "id": "k_tree_oak",
+        "count": 50,
+        "zone": "outside",
+        "scale": [
+          3.4,
+          4.76
+        ],
+        "cluster": {
+          "size": [
+            3,
+            6
+          ],
+          "radius": 6
+        }
+      },
+      {
+        "id": "k_tree_pineRoundC",
+        "count": 50,
+        "zone": "edge",
+        "scale": [
+          3.4,
+          4.93
+        ],
+        "shadow": 1.8,
+        "cluster": {
+          "size": [
+            3,
+            7
+          ],
+          "radius": 5
+        }
+      },
+      {
+        "id": "k_tree_oak",
+        "count": 40,
+        "zone": "edge",
+        "scale": [
+          3.23,
+          4.59
+        ],
+        "shadow": 2.0,
+        "cluster": {
+          "size": [
+            3,
+            6
+          ],
+          "radius": 5
+        }
+      },
+      {
+        "id": "k_tree_pineDefaultA",
+        "count": 30,
+        "zone": "edge",
+        "scale": [
+          3.4,
+          4.76
+        ],
+        "shadow": 1.6,
+        "cluster": {
+          "size": [
+            2,
+            5
+          ],
+          "radius": 4
+        }
+      },
+      {
+        "id": "k_tree_oak",
+        "count": 26,
+        "zone": "outer",
+        "scale": [
+          2.89,
+          4.42
+        ],
+        "shadow": 2.0,
+        "cluster": {
+          "size": [
+            3,
+            6
+          ],
+          "radius": 5
+        }
+      },
+      {
+        "id": "k_tree_simple",
+        "count": 16,
+        "zone": "mid",
+        "scale": [
+          2.89,
+          4.25
+        ],
+        "shadow": 1.8,
+        "cluster": {
+          "size": [
+            2,
+            4
+          ],
+          "radius": 4
+        }
+      },
+      {
+        "id": "k_tree_pineRoundA",
+        "count": 20,
+        "zone": "outer",
+        "scale": [
+          2.89,
+          4.42
+        ],
+        "shadow": 1.8,
+        "cluster": {
+          "size": [
+            3,
+            6
+          ],
+          "radius": 5
+        }
+      },
+      {
+        "id": "k_tree_pineSmallA",
+        "count": 14,
+        "zone": "any",
+        "scale": [
+          2.72,
+          4.08
+        ],
+        "shadow": 1.2,
+        "cluster": {
+          "size": [
+            1,
+            3
+          ],
+          "radius": 3
+        }
+      },
+      {
+        "id": "k_tree_small",
+        "count": 12,
+        "zone": "any",
+        "scale": [
+          2.72,
+          4.08
+        ],
+        "shadow": 1.2
+      },
+      {
+        "id": "k_plant_bushLarge",
+        "count": 30,
+        "zone": "any",
+        "scale": [
+          2.72,
+          4.42
+        ],
+        "shadow": 0.9,
+        "cluster": {
+          "size": [
+            2,
+            4
+          ],
+          "radius": 2.6
+        }
+      },
+      {
+        "id": "k_plant_bush",
+        "count": 38,
+        "zone": "any",
+        "scale": [
+          2.72,
+          4.42
+        ],
+        "shadow": 0.8,
+        "cluster": {
+          "size": [
+            2,
+            5
+          ],
+          "radius": 3
+        }
+      },
+      {
+        "id": "k_mushroom_redGroup",
+        "count": 2,
+        "zone": "outer",
+        "scale": [
+          3.06,
+          4.42
+        ],
+        "cluster": {
+          "size": [
+            1,
+            3
+          ],
+          "radius": 2
+        }
+      },
+      {
+        "id": "k_mushroom_tanGroup",
+        "count": 2,
+        "zone": "any",
+        "scale": [
+          3.06,
+          4.42
+        ],
+        "cluster": {
+          "size": [
+            1,
+            3
+          ],
+          "radius": 2
+        }
+      },
+      {
+        "id": "k_mushroom_redTall",
+        "count": 2,
+        "zone": "outer",
+        "scale": [
+          3.06,
+          4.08
+        ]
+      },
+      {
+        "id": "k_flower_redB",
+        "count": 11,
+        "zone": "any",
+        "scale": [
+          3.06,
+          4.42
+        ],
+        "cluster": {
+          "size": [
+            6,
+            12
+          ],
+          "radius": 2.4
+        },
+        "inClearings": true
+      },
+      {
+        "id": "k_flower_purpleC",
+        "count": 11,
+        "zone": "any",
+        "scale": [
+          3.06,
+          4.42
+        ],
+        "cluster": {
+          "size": [
+            6,
+            12
+          ],
+          "radius": 2.4
+        },
+        "inClearings": true
+      },
+      {
+        "id": "k_flower_yellowC",
+        "count": 10,
+        "zone": "any",
+        "scale": [
+          3.06,
+          4.42
+        ],
+        "cluster": {
+          "size": [
+            5,
+            10
+          ],
+          "radius": 2.2
+        },
+        "inClearings": true
+      },
+      {
+        "id": "k_flower_redA",
+        "count": 7,
+        "zone": "any",
+        "scale": [
+          3.06,
+          4.42
+        ],
+        "cluster": {
+          "size": [
+            4,
+            8
+          ],
+          "radius": 2
+        },
+        "inClearings": true
+      },
+      {
+        "id": "k_flower_purpleA",
+        "count": 7,
+        "zone": "any",
+        "scale": [
+          3.06,
+          4.42
+        ],
+        "cluster": {
+          "size": [
+            4,
+            8
+          ],
+          "radius": 2
+        },
+        "inClearings": true
+      },
+      {
+        "id": "k_grass",
+        "count": 72,
+        "zone": "any",
+        "scale": [
+          3.06,
+          5.1
+        ],
+        "cluster": {
+          "size": [
+            3,
+            6
+          ],
+          "radius": 2.6
+        },
+        "inClearings": true
+      },
+      {
+        "id": "k_grass_large",
+        "count": 39,
+        "zone": "any",
+        "scale": [
+          3.06,
+          4.76
+        ],
+        "cluster": {
+          "size": [
+            2,
+            5
+          ],
+          "radius": 2.6
+        }
+      },
+      {
+        "id": "k_grass_leafs",
+        "count": 26,
+        "zone": "any",
+        "scale": [
+          3.06,
+          4.76
+        ],
+        "cluster": {
+          "size": [
+            2,
+            4
+          ],
+          "radius": 2.2
+        }
+      }
+    ],
+    "placements": [
+      {
+        "id": "k_house_stone",
+        "x": 7.56,
+        "z": -19.02,
+        "rot": 77.9,
+        "scale": 2.9,
+        "shadow": 4.2
+      },
+      {
+        "id": "k_house_wood",
+        "x": 18.96,
+        "z": -27.46,
+        "rot": -10.6,
+        "scale": 3.0,
+        "shadow": 4.0
+      },
+      {
+        "id": "k_house_long",
+        "x": 26.95,
+        "z": -13.9,
+        "rot": -101.3,
+        "scale": 2.9,
+        "shadow": 5.0
+      },
+      {
+        "id": "k_house_porch",
+        "x": 15.01,
+        "z": -7.05,
+        "rot": 168.7,
+        "scale": 3.0,
+        "shadow": 4.2
+      },
+      {
+        "id": "k_well",
+        "x": 17.0,
+        "z": -17.0,
+        "rot": 15,
+        "scale": 2.4,
+        "shadow": 1.4
+      },
+      {
+        "id": "k_stall_green",
+        "x": 18.0,
+        "z": -21.8,
+        "rot": 40,
+        "scale": 2.6,
+        "shadow": 1.3
+      },
+      {
+        "id": "k_stall_red",
+        "x": 21.2,
+        "z": -20.8,
+        "rot": -35,
+        "scale": 2.6,
+        "shadow": 1.3
+      },
+      {
+        "id": "k_stall_bench",
+        "x": 19.4,
+        "z": -23.4,
+        "rot": 40,
+        "scale": 2.4
+      },
+      {
+        "id": "k_cart",
+        "x": 10.5,
+        "z": -12.5,
+        "rot": 120,
+        "scale": 2.4,
+        "shadow": 1.4
+      },
+      {
+        "id": "k_lantern",
+        "x": 19.6,
+        "z": -14.6,
+        "rot": 0,
+        "scale": 2.3,
+        "glow": {
+          "color": "#ffc46a",
+          "size": 1.1,
+          "y": 1.42
+        }
+      },
+      {
+        "id": "k_lantern",
+        "x": 14.0,
+        "z": -15.0,
+        "rot": 0,
+        "scale": 2.3,
+        "glow": {
+          "color": "#ffc46a",
+          "size": 1.1,
+          "y": 1.42
+        }
+      },
+      {
+        "id": "k_lantern",
+        "x": 20.4,
+        "z": -18.4,
+        "rot": 0,
+        "scale": 2.3,
+        "glow": {
+          "color": "#ffc46a",
+          "size": 1.1,
+          "y": 1.42
+        }
+      },
+      {
+        "id": "k_fence",
+        "x": 27.5,
+        "z": -22.5,
+        "rot": 0,
+        "scale": 2.6
+      },
+      {
+        "id": "k_fence",
+        "x": 27.5,
+        "z": -19.9,
+        "rot": 0,
+        "scale": 2.6
+      },
+      {
+        "id": "k_fence_gate",
+        "x": 27.5,
+        "z": -17.3,
+        "rot": 0,
+        "scale": 2.6
+      },
+      {
+        "id": "k_fence",
+        "x": 27.5,
+        "z": -14.7,
+        "rot": 0,
+        "scale": 2.6
+      },
+      {
+        "id": "k_fence_broken",
+        "x": 27.5,
+        "z": -12.1,
+        "rot": 0,
+        "scale": 2.6
+      },
+      {
+        "id": "k_fence",
+        "x": 28.8,
+        "z": -23.8,
+        "rot": 90,
+        "scale": 2.6
+      },
+      {
+        "id": "k_fence",
+        "x": 31.4,
+        "z": -23.8,
+        "rot": 90,
+        "scale": 2.6
+      },
+      {
+        "id": "k_fence",
+        "x": 34.0,
+        "z": -23.8,
+        "rot": 90,
+        "scale": 2.6
+      },
+      {
+        "id": "k_path_stoneCircle",
+        "x": 11.5,
+        "z": -10.7,
+        "rot": 0,
+        "scale": 2.6
+      },
+      {
+        "id": "k_path_stone",
+        "x": 10.97,
+        "z": -9.74,
+        "rot": 53,
+        "scale": 2.6
+      },
+      {
+        "id": "k_path_stone",
+        "x": 10.36,
+        "z": -8.87,
+        "rot": 106,
+        "scale": 2.6
+      },
+      {
+        "id": "k_path_stoneCircle",
+        "x": 9.62,
+        "z": -8.07,
+        "rot": 159,
+        "scale": 2.6
+      },
+      {
+        "id": "k_path_stone",
+        "x": 8.7,
+        "z": -7.31,
+        "rot": 212,
+        "scale": 2.6
+      },
+      {
+        "id": "k_path_stone",
+        "x": 7.59,
+        "z": -6.58,
+        "rot": 265,
+        "scale": 2.6
+      },
+      {
+        "id": "k_path_stoneCircle",
+        "x": 6.31,
+        "z": -5.83,
+        "rot": 318,
+        "scale": 2.6
+      },
+      {
+        "id": "k_path_stone",
+        "x": 4.9,
+        "z": -5.05,
+        "rot": 11,
+        "scale": 2.6
+      },
+      {
+        "id": "k_path_stone",
+        "x": 3.43,
+        "z": -4.21,
+        "rot": 64,
+        "scale": 2.6
+      },
+      {
+        "id": "k_path_stoneCircle",
+        "x": 1.97,
+        "z": -3.29,
+        "rot": 117,
+        "scale": 2.6
+      },
+      {
+        "id": "k_path_stone",
+        "x": 0.59,
+        "z": -2.29,
+        "rot": 170,
+        "scale": 2.6
+      },
+      {
+        "id": "k_path_stone",
+        "x": -0.64,
+        "z": -1.19,
+        "rot": 223,
+        "scale": 2.6
+      },
+      {
+        "id": "k_path_stoneCircle",
+        "x": -1.7,
+        "z": -0.02,
+        "rot": 276,
+        "scale": 2.6
+      },
+      {
+        "id": "k_path_stone",
+        "x": -2.56,
+        "z": 1.2,
+        "rot": 329,
+        "scale": 2.6
+      },
+      {
+        "id": "k_path_stone",
+        "x": -3.26,
+        "z": 2.46,
+        "rot": 22,
+        "scale": 2.6
+      },
+      {
+        "id": "k_path_stoneCircle",
+        "x": -3.84,
+        "z": 3.73,
+        "rot": 75,
+        "scale": 2.6
+      }
+    ],
+    "clearings": [
+      {
+        "x": 17.0,
+        "z": -17.0,
+        "r": 15
+      },
+      {
+        "x": 0,
+        "z": 0,
+        "r": 6
+      },
+      {
+        "x": 3.0,
+        "z": -3.0,
+        "r": 3.5
+      },
+      {
+        "x": 8.0,
+        "z": -8.0,
+        "r": 3.5
+      }
+    ]
+  }
+}

@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Godot checks (Aşama 22). Short summary on screen, full output in logs/godot-*.log.
+#   tools/godot-check                 data sync check + import + GUT tests (headless)
+#   tools/godot-check --export        + debug APK (godot/build/golem-architect-godot.apk), timed
+#   tools/godot-check --install       + export + adb install + launch
+#   tools/godot-check --bench [SEC]   + export + install + in-game bench (SEC per phase, default 30) -> docs/perf/data/
+set -uo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+[ -f "$HOME/.local/golem-env.sh" ] && source "$HOME/.local/golem-env.sh"
+export GODOT_SILENCE_ROOT_WARNING=1
+GODOT="${GODOT:-godot}"
+PKG=com.golemarchitect.godot
+APK="$ROOT/godot/build/golem-architect-godot.apk"
+mkdir -p "$ROOT/logs"
+MODE="${1:-}"; SEC="${2:-30}"
+fail() { echo "FAIL $*"; exit 1; }
+
+"$ROOT/tools/sync-data" --check > "$ROOT/logs/godot-sync.log" 2>&1 || fail "data stale (tools/sync-data): $(head -3 "$ROOT/logs/godot-sync.log" | tr '\n' ' ')"
+
+t0=$(date +%s)
+timeout 600 "$GODOT" --headless --path "$ROOT/godot" --import > "$ROOT/logs/godot-import.log" 2>&1 || fail "import (logs/godot-import.log)"
+if grep -q "SCRIPT ERROR\|Parse Error" "$ROOT/logs/godot-import.log"; then grep -A1 "SCRIPT ERROR\|Parse Error" "$ROOT/logs/godot-import.log" | head -20; fail "script errors at import"; fi
+
+timeout 900 "$GODOT" --headless --path "$ROOT/godot" -s addons/gut/gut_cmdln.gd -gdir=res://tests -ginclude_subdirs -gexit -glog=1 > "$ROOT/logs/godot-test.log" 2>&1
+rc=$?
+summary=$(grep -E "^(Tests|Passing Tests|Failing Tests|Asserts)" "$ROOT/logs/godot-test.log" | tr -s ' ' | tr '\n' ' ')
+if [ $rc -ne 0 ] || grep -q "SCRIPT ERROR\|Parse Error" "$ROOT/logs/godot-test.log"; then
+  grep -E "\[Failed\]|SCRIPT ERROR|Parse Error" -A2 "$ROOT/logs/godot-test.log" | head -20
+  fail "tests rc=$rc: $summary"
+fi
+echo "OK godot tests: $summary($(( $(date +%s) - t0 )) s)"
+grep -o "GOLDEN world: .*" "$ROOT/logs/godot-test.log" | head -1
+[ -z "$MODE" ] && exit 0
+
+s=$(date +%s.%N)
+mkdir -p "$ROOT/godot/build"
+timeout 600 "$GODOT" --headless --path "$ROOT/godot" --export-debug "Android Debug" "$APK" > "$ROOT/logs/godot-export.log" 2>&1 || fail "export (logs/godot-export.log)"
+grep -q "DONE" "$ROOT/logs/godot-export.log" || fail "export did not finish (logs/godot-export.log)"
+echo "OK export $(awk "BEGIN{printf \"%.1f\", $(date +%s.%N)-$s}") s, $(du -h "$APK" | cut -f1)"
+[ "$MODE" = "--export" ] && exit 0
+
+adb get-state > /dev/null 2>&1 || fail "adb: no device (adb devices; adb connect IP:PORT)"
+out=$(adb install -r "$APK" 2>&1)
+if echo "$out" | grep -q "INSTALL_FAILED_UPDATE_INCOMPATIBLE\|signatures do not match"; then
+  echo "signature differs: uninstalling the old $PKG"; adb uninstall "$PKG" > /dev/null; out=$(adb install -r "$APK" 2>&1)
+fi
+echo "$out" | grep -q Success || fail "install: $(echo "$out" | tail -1)"
+adb shell am force-stop "$PKG"
+echo "OK install + launch, loop $(awk "BEGIN{printf \"%.1f\", $(date +%s.%N)-$s}") s (export -> running)"
+if [ "$MODE" = "--bench" ]; then
+  adb shell run-as "$PKG" sh -c "mkdir -p files && echo --bench --sec $SEC > files/bench_request" || fail "run-as (debug APK?)"
+fi
+adb logcat -c
+adb shell am start -n "$PKG/com.godot.game.GodotAppLauncher" > /dev/null
+[ "$MODE" = "--bench" ] || exit 0
+wait=$(( SEC * 2 + 40 ))
+for _ in $(seq 1 $wait); do
+  line=$(adb logcat -d -s godot:I | grep -o "GOLEM_BENCH .*" | head -1)
+  [ -n "$line" ] && break
+  sleep 1
+done
+[ -n "$line" ] || fail "bench: no result in ${wait} s (adb logcat -s godot)"
+json="${line#GOLEM_BENCH }"
+mkdir -p "$ROOT/docs/perf/data"
+out="$ROOT/docs/perf/data/godot-bench-$(date +%Y-%m-%d-%H%M).json"
+echo "$json" > "$out"
+echo "OK bench -> ${out#$ROOT/}"
+echo "$json" | jq -c '{on: .vsync_on | {fps, low1, hitches}, off: .vsync_off | {fps, cpu_process_ms, cpu_render_ms, gpu_ms, sim_tick_ms, draw_calls, primitives}, mem: {static: .mem_static_mb, video: .video_mem_mb}}' 2>/dev/null || echo "$json" | head -c 600

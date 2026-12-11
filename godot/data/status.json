@@ -1,0 +1,7 @@
+{
+  "_doc": "Durum sistemi (Aşama 13, sim/systems/status.ts). Süreler saniye (sim'de tick'e çevrilir). airborne: havaya kalkan düşman; arcHeight = yayın tepe yüksekliği (u, yalnız görsel `lift`), landDown = inişte yerde kalma süresi. knockdown: yerde (hareket/saldırı yok, yerdeki düşmana S1 kesin kritik). blind: hedef alamaz, wanderMult hızında dolaşır, yön her turnSec'de değişir; kurulu yakın saldırı iskalar, menzilli ateş etmez. launch: S3'ün havadaki düşmanı fırlatma süresi (mesafe skills.json'da); blockedFrac: bir tick'te beklenen yolun bu oranından azı alınırsa engel sayılır ve fırlatma durur.",
+  "airborne": { "arcHeight": 1.6, "landDown": 0.6 },
+  "knockdown": {},
+  "blind": { "wanderMult": 0.35, "turnSec": 1 },
+  "launch": { "sec": 0.45, "arcHeight": 0.9, "blockedFrac": 0.5 }
+}

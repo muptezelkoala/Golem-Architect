@@ -1,0 +1,8 @@
+{
+  "_doc": "Açılış anlatısı (R11, Aşama 16). Yeni oyunda bir kez gösterilir (kayıtta introSeen), Ayarlar'dan yeniden izlenir. pages: sırayla gösterilen sayfalar {title, text}. Ses/sinematik yok. Metinler yer tutucu: asıl metni kullanıcı verecek.",
+  "pages": [
+    { "title": "Koruyucu", "text": "Bir zamanlar taş golem, küçük bir dağ köyünün koruyucusuydu. Köylüler onu yonttu, adını verdi, her bahar ona çiçek taktı." },
+    { "title": "Kayıp", "text": "Bir gece yağmacılar geldi. Golem savaştı ama köyünü ve dostlarını kurtaramadı. Geriye yalnız kül ve sessizlik kaldı." },
+    { "title": "Yol", "text": "O günden beri golem ıssız diyarlarda yürüyor. Gördüğü her köye yardım ediyor, yağmacılardan koruyor. Bir köy daha, ufukta duman tütüyor…" }
+  ]
+}

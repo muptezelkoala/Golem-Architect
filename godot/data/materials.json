@@ -1,0 +1,11 @@
+{
+  "_doc": "Materyaller (craft girdisi). Düşmanların köylerden yağmaladığı eşyalar; ölünce düşer (loot.json), köyde uzuv üretiminde harcanır (recipes.json). id: kodda ve kayıtta kullanılan anahtar (değiştirme), name: ekranda görünen ad, color: yerdeki taşın ve yazının rengi, stack: golemin bu materyalden en çok taşıyabileceği miktar. pickupScale (5h): yerdeki taşın x/y/z oranı (aynı model, instance ölçeği: ek draw call yok) — renkle birlikte türü ayırt ettirir (tahta yatık, taş tıknaz, demir uzun ince, deri yassı, kemik ince, kumaş yayvan). Taş/Demir renkleri birbirinden ayrışsın diye 5h'de ayarlandı (taş sıcak gri, demir çelik mavisi).",
+  "items": [
+    { "id": "wood", "name": "Tahta", "color": "#c9a06a", "pickupScale": [1.3, 0.7, 0.75] },
+    { "id": "stone", "name": "Taş", "color": "#b9b1a3", "pickupScale": [1.2, 0.85, 1.2] },
+    { "id": "iron", "name": "Demir Hurdası", "color": "#6ea6dc", "pickupScale": [0.75, 1.6, 0.75] },
+    { "id": "leather", "name": "Deri", "color": "#c97b55", "pickupScale": [1.35, 0.5, 1.1] },
+    { "id": "bone", "name": "Kemik", "color": "#f1e7cc", "pickupScale": [0.6, 1.35, 0.6] },
+    { "id": "cloth", "name": "Kumaş", "color": "#a99be0", "pickupScale": [1.2, 0.6, 1.2] }
+  ]
+}

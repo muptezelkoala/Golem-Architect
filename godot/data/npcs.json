@@ -1,0 +1,22 @@
+{
+  "_doc": "Köy NPC'leri (R4/R13, Aşama 16; 5e'de villages.json npcs). roles: rol başına etiket (yakında DOM rol etiketi), harita ikonu (glyph + renk). npcs: id (kayıt/görev anahtarı, değiştirme), role, name, village, x/z köy merkezine göre durduğu nokta, rot (derece, 0 = +z), dialog (dialogs.json id), range (Konuş menzili), radius (golemin geçemediği daire), görünüm: aynı prosedürel insansı (tek InstancedMesh, ek draw yok), color (gömlek) + scale. unlock: açılış koşulu {state: köy durumu (invaded < cleared < repairing < repaired), stage?: repairing içinde tamamlanan onarım aşaması}; sonraki durumlarda açık kalır. Açılınca from noktasından (house: villages.json buildings indeksi = o evin kapısı; ya da outside = invaded iken beklediği yer) path ara noktalarından geçip x/z'ye yürür (evlerden geçmez, test). open: diyalogdaki 'open' eylemi ve etkileşim: craft (Atölye/Üret), trade (Ticaret), master (Yetenek Geliştir). Aşama 17: roles[].prompt = etkileşim düğmesinin yazısı (yoksa 'Konuş'); direct: true ise düğme diyaloğu atlayıp NPC'nin open penceresini açar (Demirci → Üret).",
+  "roles": {
+    "elder": { "label": "Muhtar", "glyph": "★", "color": "#f2c94c" },
+    "smith": { "label": "Demirci", "glyph": "⚒", "color": "#b8c4d6", "prompt": "Üret", "direct": true },
+    "gatherer": { "label": "Toplayıcı", "glyph": "✿", "color": "#9fd88a" },
+    "trader": { "label": "Tüccar", "glyph": "¤", "color": "#f0b45e", "prompt": "Ticaret", "direct": true },
+    "master": { "label": "Usta", "glyph": "✦", "color": "#b9a6f2", "prompt": "Yetenek Geliştir", "direct": true }
+  },
+  "npcs": [
+    { "id": "elder", "role": "elder", "name": "Köy Muhtarı", "village": "start", "x": -1.5, "z": -2.5, "rot": 40, "dialog": "elder", "range": 3, "radius": 0.45, "color": "#c9a46a", "scale": 1.08,
+      "unlock": { "state": "invaded" }, "outside": { "x": -2.7, "z": -18.5, "rot": 180 }, "path": [[-4, 9], [-1.5, 4]] },
+    { "id": "smith", "role": "smith", "name": "Demirci Ferhat", "village": "start", "x": 6.6, "z": -1.6, "rot": 200, "dialog": "smith", "range": 3, "radius": 0.45, "color": "#9aa3b5", "scale": 1.12,
+      "unlock": { "state": "cleared" }, "from": { "house": 4 }, "path": [], "open": "craft" },
+    { "id": "gatherer", "role": "gatherer", "name": "Toplayıcı Elif", "village": "start", "x": -3.5, "z": 4.5, "rot": 150, "dialog": "gatherer", "range": 3, "radius": 0.45, "color": "#8fc78a", "scale": 0.95,
+      "unlock": { "state": "repairing", "stage": 1 }, "from": { "house": 0 }, "path": [[-4.6, 1.2]] },
+    { "id": "trader", "role": "trader", "name": "Tüccar Nuri", "village": "start", "x": -0.5, "z": 1.5, "rot": 150, "dialog": "trader", "range": 3, "radius": 0.45, "color": "#e3a857", "scale": 1.0,
+      "unlock": { "state": "repairing", "stage": 2 }, "from": { "house": 3 }, "path": [[2, 8], [1.6, 5.4]], "open": "trade" },
+    { "id": "master", "role": "master", "name": "Usta Kerem", "village": "start", "x": -4.5, "z": -6.5, "rot": 60, "dialog": "master", "range": 3, "radius": 0.45, "color": "#9f8fe0", "scale": 1.05,
+      "unlock": { "state": "repaired" }, "from": { "house": 2 }, "path": [[-6.2, -6]], "open": "master" }
+  ]
+}

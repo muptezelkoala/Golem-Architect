@@ -1,0 +1,8 @@
+{
+  "_doc": "Ekonomi (R4, Aşama 16; ilk tahmin). goldCap: golemin taşıyabileceği en çok Altın (fazlası kaybolur). buyMult: Tüccar'ın satış fiyatı = ceil(satış fiyatı × buyMult) (golemin alış fiyatı). sell: golemin Tüccar'a sattığı materyalin adet fiyatı (Altın). stock: Tüccar'ın materyal başına en çok stoğu (golem yalnız bunu satın alabilir); restockSec: stok her bu kadar oyun saniyesinde tam dolar (kayda girmez, yeni oyunda/yüklemede dolu). Altın düşüşü loot.json gold'da; görev ödülü quests.json rewards.gold; rank maliyeti skills.json ranks[].cost.",
+  "goldCap": 99999,
+  "buyMult": 2.5,
+  "restockSec": 300,
+  "sell": { "wood": 1, "stone": 1, "bone": 2, "leather": 3, "cloth": 4, "iron": 6 },
+  "stock": { "wood": 30, "stone": 30, "bone": 15, "leather": 12, "cloth": 10, "iron": 8 }
+}

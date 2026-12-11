@@ -1,0 +1,387 @@
+class_name Terrain
+extends RefCounted
+## Pure terrain model, port of src/world/terrain.ts (same numbers: polylines in float32 like the TS Float32Array).
+## One source of truth for ground height: sim (entity y), layout (decor y) and render (meshes, water, bridge).
+
+const SPACING: float = 1.5
+const CELL: float = 16.0
+const REACH: float = 14.0
+const BANK_BLEND: float = 9.0
+
+
+## Sampled centre line of a road or river.
+class Polyline:
+	extends RefCounted
+	var id: String = ""
+	var half_w: float = 0.0
+	var xs: PackedFloat32Array = PackedFloat32Array()
+	var zs: PackedFloat32Array = PackedFloat32Array()
+	var s: PackedFloat32Array = PackedFloat32Array()
+	var length: float = 0.0
+	var def: Dictionary = {}
+
+
+class Bridge:
+	extends RefCounted
+	var x: float = 0.0
+	var z: float = 0.0
+	var dx: float = 0.0
+	var dz: float = 0.0
+	var half_len: float = 0.0
+	var half_wid: float = 0.0
+	var deck_y: float = 0.0
+	var road_id: String = ""
+
+
+## Result of a segment-index query.
+class Nearest:
+	extends RefCounted
+	var poly: int = -1
+	var d: float = INF
+	var s: float = 0.0
+
+
+## Spatial index over the segments of several polylines.
+class SegmentIndex:
+	extends RefCounted
+	var lines: Array[Polyline] = []
+	var cells: Dictionary = {}
+	var seg_poly: PackedInt32Array = PackedInt32Array()
+	var seg_i: PackedInt32Array = PackedInt32Array()
+
+	func _init(p_lines: Array[Polyline]) -> void:
+		lines = p_lines
+		for poly: int in lines.size():
+			var pl: Polyline = lines[poly]
+			for i: int in pl.xs.size() - 1:
+				var id: int = seg_poly.size()
+				seg_poly.append(poly)
+				seg_i.append(i)
+				var x0: float = minf(pl.xs[i], pl.xs[i + 1]) - REACH
+				var x1: float = maxf(pl.xs[i], pl.xs[i + 1]) + REACH
+				var z0: float = minf(pl.zs[i], pl.zs[i + 1]) - REACH
+				var z1: float = maxf(pl.zs[i], pl.zs[i + 1]) + REACH
+				for cx: int in range(floori(x0 / CELL), floori(x1 / CELL) + 1):
+					for cz: int in range(floori(z0 / CELL), floori(z1 / CELL) + 1):
+						var k: int = cx * 4096 + cz
+						if not cells.has(k):
+							cells[k] = PackedInt32Array()
+						var l: PackedInt32Array = cells[k]
+						l.append(id)
+						cells[k] = l
+
+	func nearest(x: float, z: float, out: Nearest) -> Nearest:
+		out.poly = -1
+		out.d = INF
+		out.s = 0.0
+		var key: int = floori(x / CELL) * 4096 + floori(z / CELL)
+		if not cells.has(key):
+			return out
+		var list: PackedInt32Array = cells[key]
+		var best: float = INF
+		for id: int in list:
+			var poly: int = seg_poly[id]
+			var i: int = seg_i[id]
+			var pl: Polyline = lines[poly]
+			var ax: float = pl.xs[i]
+			var az: float = pl.zs[i]
+			var bx: float = pl.xs[i + 1] - ax
+			var bz: float = pl.zs[i + 1] - az
+			var l2: float = bx * bx + bz * bz
+			var t: float = ((x - ax) * bx + (z - az) * bz) / l2 if l2 > 0.0 else 0.0
+			t = 0.0 if t < 0.0 else (1.0 if t > 1.0 else t)
+			var px: float = ax + bx * t - x
+			var pz: float = az + bz * t - z
+			var d2: float = px * px + pz * pz
+			if d2 < best:
+				best = d2
+				out.poly = poly
+				out.s = pl.s[i] + (pl.s[i + 1] - pl.s[i]) * t
+		out.d = sqrt(best)
+		return out
+
+
+var def: Dictionary = {}
+var roads: Array[Polyline] = []
+var rivers: Array[Polyline] = []
+var bridges: Array[Bridge] = []
+var _road_idx: SegmentIndex
+var _river_idx: SegmentIndex
+var _nr: Nearest = Nearest.new()
+var _nv: Nearest = Nearest.new()
+var _hills_amp: PackedFloat64Array = PackedFloat64Array()
+var _hills_k: PackedFloat64Array = PackedFloat64Array()
+var _seed: int = 0
+## Sample output (overwritten by sample()).
+var out_h: float = 0.0
+var out_path: float = 0.0
+var out_wet: float = 0.0
+
+
+func _init(p_def: Dictionary) -> void:
+	def = p_def
+	_seed = int(def.get("seed", 0))
+	for h: Dictionary in def.get("hills", []):
+		_hills_amp.append(float(h["amp"]))
+		_hills_k.append(1.0 / float(h["wavelength"]))
+	for r: Dictionary in def.get("roads", []):
+		roads.append(_make_polyline(r))
+	for r: Dictionary in def.get("rivers", []):
+		rivers.append(_make_polyline(r))
+	_road_idx = SegmentIndex.new(roads)
+	_river_idx = SegmentIndex.new(rivers)
+	for b: Dictionary in def.get("bridges", []):
+		_find_bridge(str(b["road"]), str(b["river"]))
+
+
+static func pond_radius(p: Dictionary, a: float) -> float:
+	var s: float = float(p.get("seed", 1))
+	return float(p["radius"]) * (1.0 + 0.14 * sin(3.0 * a + s) + 0.08 * sin(5.0 * a + s * 2.3) + 0.05 * sin(7.0 * a + s * 0.7))
+
+
+static func pond_level(p: Dictionary) -> float:
+	return float(p.get("level", -0.2))
+
+
+static func _catmull(points: Array) -> Array[PackedFloat64Array]:
+	var xs: PackedFloat64Array = PackedFloat64Array()
+	var zs: PackedFloat64Array = PackedFloat64Array()
+	var n_pts: int = points.size()
+	for i: int in n_pts - 1:
+		var p0: Array = points[clampi(i - 1, 0, n_pts - 1)]
+		var p1: Array = points[clampi(i, 0, n_pts - 1)]
+		var p2: Array = points[clampi(i + 1, 0, n_pts - 1)]
+		var p3: Array = points[clampi(i + 2, 0, n_pts - 1)]
+		var ddx: float = float(p2[0]) - float(p1[0])
+		var ddz: float = float(p2[1]) - float(p1[1])
+		var chord: float = sqrt(ddx * ddx + ddz * ddz)
+		var n: int = maxi(2, ceili(chord / SPACING))
+		for k: int in n:
+			var t: float = float(k) / float(n)
+			var t2: float = t * t
+			var t3: float = t2 * t
+			xs.append(_cr(float(p0[0]), float(p1[0]), float(p2[0]), float(p3[0]), t, t2, t3))
+			zs.append(_cr(float(p0[1]), float(p1[1]), float(p2[1]), float(p3[1]), t, t2, t3))
+	var last: Array = points[n_pts - 1]
+	xs.append(float(last[0]))
+	zs.append(float(last[1]))
+	return [xs, zs]
+
+
+static func _cr(a: float, b: float, c: float, d: float, t: float, t2: float, t3: float) -> float:
+	return 0.5 * (2.0 * b + (-a + c) * t + (2.0 * a - 5.0 * b + 4.0 * c - d) * t2 + (-a + 3.0 * b - 3.0 * c + d) * t3)
+
+
+static func _make_polyline(d: Dictionary) -> Polyline:
+	var c: Array[PackedFloat64Array] = _catmull(d["points"])
+	var xs: PackedFloat64Array = c[0]
+	var zs: PackedFloat64Array = c[1]
+	var pl: Polyline = Polyline.new()
+	pl.s.resize(xs.size())
+	pl.s[0] = 0.0
+	for i: int in range(1, xs.size()):
+		var dx: float = xs[i] - xs[i - 1]
+		var dz: float = zs[i] - zs[i - 1]
+		pl.s[i] = pl.s[i - 1] + sqrt(dx * dx + dz * dz)
+	pl.id = str(d["id"])
+	pl.half_w = float(d["width"]) / 2.0
+	pl.xs = PackedFloat32Array(Array(xs))
+	pl.zs = PackedFloat32Array(Array(zs))
+	pl.length = pl.s[pl.s.size() - 1]
+	pl.def = d
+	return pl
+
+
+func river_level(river: Polyline, s: float) -> float:
+	var ls: float = float(river.def["levelStart"])
+	var le: float = float(river.def["levelEnd"])
+	return ls + (le - ls) * (s / river.length)
+
+
+func _find_bridge(road_id: String, river_id: String) -> void:
+	var road: Polyline = null
+	var river: Polyline = null
+	for r: Polyline in roads:
+		if r.id == road_id:
+			road = r
+			break
+	for r: Polyline in rivers:
+		if r.id == river_id:
+			river = r
+			break
+	if road == null or river == null:
+		return
+	for i: int in road.xs.size() - 1:
+		for j: int in river.xs.size() - 1:
+			var ax: float = road.xs[i]
+			var az: float = road.zs[i]
+			var bx: float = road.xs[i + 1] - ax
+			var bz: float = road.zs[i + 1] - az
+			var cx: float = river.xs[j]
+			var cz: float = river.zs[j]
+			var dx: float = river.xs[j + 1] - cx
+			var dz: float = river.zs[j + 1] - cz
+			var den: float = bx * dz - bz * dx
+			if absf(den) < 1e-9:
+				continue
+			var t: float = ((cx - ax) * dz - (cz - az) * dx) / den
+			var u: float = ((cx - ax) * bz - (cz - az) * bx) / den
+			if t < 0.0 or t >= 1.0 or u < 0.0 or u >= 1.0:
+				continue
+			var l: float = sqrt(bx * bx + bz * bz)
+			var s: float = river.s[j] + (river.s[j + 1] - river.s[j]) * u
+			var b: Bridge = Bridge.new()
+			b.x = ax + bx * t
+			b.z = az + bz * t
+			b.dx = bx / l
+			b.dz = bz / l
+			b.half_len = river.half_w * 1.25 + 1.8
+			b.half_wid = road.half_w + 0.15
+			b.deck_y = river_level(river, s) + 0.34
+			b.road_id = road_id
+			bridges.append(b)
+			return
+
+
+func _hill(x: float, z: float) -> float:
+	var h: float = 0.0
+	for i: int in _hills_amp.size():
+		var k: float = _hills_k[i]
+		h += _hills_amp[i] * (ValueNoise.noise2(x * k + float(i) * 17.3, z * k - float(i) * 9.1, _seed + i) * 2.0 - 1.0)
+	return h
+
+
+## Height + surface type at a point: writes out_h, out_path, out_wet.
+func sample(x: float, z: float) -> void:
+	var calm: float = 1.0
+	for f: Dictionary in def["flats"]:
+		var fx: float = x - float(f["x"])
+		var fz: float = z - float(f["z"])
+		var d: float = sqrt(fx * fx + fz * fz)
+		var fr: float = float(f["r"])
+		calm *= 1.0 - 0.9 * (1.0 - ValueNoise.smoothstep_js(fr * 0.35, fr * 1.6, d))
+	var ponds: Array = def["ponds"]
+	var pond_t: PackedFloat64Array = PackedFloat64Array()
+	for p: Dictionary in ponds:
+		var dx: float = x - float(p["x"])
+		var dz: float = z - float(p["z"])
+		var d: float = sqrt(dx * dx + dz * dz)
+		var t: float = d / pond_radius(p, atan2(dz, dx))
+		pond_t.append(t)
+		calm *= 1.0 - 0.97 * (1.0 - ValueNoise.smoothstep_js(1.2, 2.7, t))
+	var nr: Nearest = _road_idx.nearest(x, z, _nr)
+	var road: Polyline = roads[nr.poly] if nr.poly >= 0 else null
+	if road != null:
+		calm *= 1.0 - 0.5 * (1.0 - ValueNoise.smoothstep_js(road.half_w, road.half_w + 5.0, nr.d))
+	var h: float = _hill(x, z) * calm
+	var path: float = 0.0
+	var wet: float = 0.0
+
+	var nv: Nearest = _river_idx.nearest(x, z, _nv)
+	var river_d: float = INF
+	var river_half: float = 0.0
+	if nv.poly >= 0:
+		var river: Polyline = rivers[nv.poly]
+		var w: float = river.half_w
+		river_d = nv.d
+		river_half = w
+		var wl: float = river_level(river, nv.s)
+		var rb: float = 1.0 - ValueNoise.smoothstep_js(w * 1.2, w * 1.2 + BANK_BLEND, nv.d)
+		h += (wl + 0.18 - h) * rb
+		h -= 0.62 * (1.0 - ValueNoise.smoothstep_js(w * 0.5, w * 1.25, nv.d))
+		wet = 1.0 - ValueNoise.smoothstep_js(w * 1.0, w * 2.0, nv.d)
+
+	for i: int in ponds.size():
+		var t: float = pond_t[i]
+		h -= 0.95 * (1.0 - ValueNoise.smoothstep_js(0.5, 1.12, t))
+		wet = maxf(wet, 1.0 - ValueNoise.smoothstep_js(0.95, 1.5, t))
+
+	if road != null:
+		path = 1.0 - ValueNoise.smoothstep_js(road.half_w * 0.72, road.half_w * 1.2, nr.d)
+		if river_d < INF:
+			path *= ValueNoise.smoothstep_js(river_half * 1.3, river_half * 1.9, river_d)
+
+	for b: Bridge in bridges:
+		var rx: float = x - b.x
+		var rz: float = z - b.z
+		var u: float = absf(rx * b.dx + rz * b.dz)
+		var v: float = absf(-rx * b.dz + rz * b.dx)
+		if u > b.half_len + 1.6 or v > b.half_wid + 0.5:
+			continue
+		var k: float = (1.0 - ValueNoise.smoothstep_js(b.half_len, b.half_len + 1.6, u)) * (1.0 - ValueNoise.smoothstep_js(b.half_wid, b.half_wid + 0.5, v))
+		if k > 0.0:
+			h += (b.deck_y - h) * k
+
+	out_h = h
+	out_path = path
+	out_wet = wet
+
+
+func height_at(x: float, z: float) -> float:
+	sample(x, z)
+	return out_h
+
+
+## Render only: how far the ground mesh is sunk under a bridge deck.
+func deck_dip(x: float, z: float) -> float:
+	var dip: float = 0.0
+	for b: Bridge in bridges:
+		var rx: float = x - b.x
+		var rz: float = z - b.z
+		var u: float = absf(rx * b.dx + rz * b.dz)
+		var v: float = absf(-rx * b.dz + rz * b.dx)
+		if u > b.half_len + 1.6 or v > b.half_wid + 0.5:
+			continue
+		var k: float = (1.0 - ValueNoise.smoothstep_js(b.half_len - 0.4, b.half_len + 1.0, u)) * (1.0 - ValueNoise.smoothstep_js(b.half_wid - 0.2, b.half_wid + 0.5, v))
+		dip = maxf(dip, k)
+	return dip * 0.55
+
+
+## Distance to the nearest road centre line, INF when none in reach; road_half_w() is that road's half width.
+var _rd_half: float = 0.0
+
+
+func road_d(x: float, z: float) -> float:
+	var nr: Nearest = _road_idx.nearest(x, z, _nr)
+	if nr.poly < 0:
+		_rd_half = 0.0
+		return INF
+	_rd_half = roads[nr.poly].half_w
+	return nr.d
+
+
+## Half width of the road found by the last road_d() call.
+func road_half_w() -> float:
+	return _rd_half
+
+
+## Water surface height at a point, or -INF on dry land.
+func water_surface_at(x: float, z: float) -> float:
+	for p: Dictionary in def["ponds"]:
+		var dx: float = x - float(p["x"])
+		var dz: float = z - float(p["z"])
+		if sqrt(dx * dx + dz * dz) < pond_radius(p, atan2(dz, dx)) * 1.02:
+			return pond_level(p)
+	var nv: Nearest = _river_idx.nearest(x, z, _nv)
+	if nv.poly >= 0 and nv.d < rivers[nv.poly].half_w * 1.0:
+		return river_level(rivers[nv.poly], nv.s) - 0.04
+	return -INF
+
+
+## True where the water is deeper than `depth` (river and pond are not walkable).
+func is_water(x: float, z: float, depth: float = 0.05) -> bool:
+	var w: float = water_surface_at(x, z)
+	if w == -INF:
+		return false
+	return w - height_at(x, z) > depth
+
+
+## Near open water (keeps scatter off it).
+func near_water(x: float, z: float, margin: float) -> bool:
+	for p: Dictionary in def["ponds"]:
+		var dx: float = x - float(p["x"])
+		var dz: float = z - float(p["z"])
+		if sqrt(dx * dx + dz * dz) < pond_radius(p, atan2(dz, dx)) * 1.12 + margin:
+			return true
+	var nv: Nearest = _river_idx.nearest(x, z, _nv)
+	return nv.poly >= 0 and nv.d < rivers[nv.poly].half_w * 1.15 + margin
