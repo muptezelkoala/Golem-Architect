@@ -13,7 +13,7 @@ var _shadows: bool = false
 func _ready() -> void:
 	super._ready()
 	var cfg: Dictionary = SkeletonKit.config()
-	_scale = float(cfg.get("scale", 0.82))
+	_scale = SkeletonKit.model_scale()
 	_walk = float(cfg.get("walkSpeed", 1.6))
 	_shadows = bool(cfg.get("shadows", false)) and ArtDirector.shadows_on(ArtDirector.quality)
 

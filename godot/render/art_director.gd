@@ -20,6 +20,9 @@ static var golem_mat: ShaderMaterial
 static var _groups: Dictionary = {}
 static var theme: Dictionary = {}
 static var theme_id: String = ""
+## Perf diagnosis flags (launch arg --art-diag a,b): noshadow, split1, shadow2k, detail0|detail1|detail2, nofog,
+## noadjust. Debug only; the defaults come from quality.
+static var diag: PackedStringArray = PackedStringArray()
 
 static var quality: int = 1
 var env: Environment
@@ -107,15 +110,26 @@ func setup(p_quality: int, id: String) -> void:
 	env.fog_mode = Environment.FOG_MODE_DEPTH
 	env.fog_depth_curve = 1.0
 	env.fog_sky_affect = 0.0
-	env.adjustment_enabled = true
+	env.adjustment_enabled = not "noadjust" in diag
 	var we: WorldEnvironment = WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 	sun = DirectionalLight3D.new()
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	var q: Dictionary = quality_settings()
+	var one: bool = int(q["shadowSplits"]) <= 1 or "split1" in diag
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if one else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	RenderingServer.directional_shadow_atlas_set_size(2048 if "shadow2k" in diag else int(q["shadowSize"]), true)
 	sun.shadow_bias = 0.12
 	sun.shadow_normal_bias = 2.0
 	add_child(sun)
+	var vp: Viewport = get_viewport()
+	if vp != null:
+		var ms: int = int(q["msaa"])
+		vp.msaa_3d = Viewport.MSAA_DISABLED if ms == 0 or "nomsaa" in diag else (Viewport.MSAA_2X if ms == 2 else Viewport.MSAA_4X)
+		vp.scaling_3d_scale = float(q["scale"])
+		for sc: String in ["scale85", "scale75", "scale67"]:
+			if sc in diag:
+				vp.scaling_3d_scale = float(sc.substr(5)) / 100.0
 	apply(id)
 
 
@@ -137,6 +151,11 @@ func apply(id: String) -> void:
 	terrain_mat.set_shader_parameter("saturation", float(t["saturation"]))
 	terrain_mat.set_shader_parameter("brightness", float(t["brightness"]))
 	terrain_mat.set_shader_parameter("normal_depth", float(t["normal"]) if quality > 0 else 0.0)
+	var detail: int = int(quality_settings()["terrainDetail"])
+	for k: int in 3:
+		if ("detail%d" % k) in diag:
+			detail = k
+	terrain_mat.set_shader_parameter("detail", detail)
 	terrain_mat.set_shader_parameter("macro", float(t["macro"]))
 	for group: String in _groups:
 		for m: ShaderMaterial in _groups[group]:
@@ -169,7 +188,7 @@ func _apply_environment() -> void:
 	env.adjustment_contrast = float(gr["contrast"])
 	env.adjustment_saturation = float(gr["saturation"])
 	var fog: Dictionary = theme["fog"]
-	env.fog_enabled = quality > 0
+	env.fog_enabled = quality > 0 and not "nofog" in diag
 	env.fog_light_color = Color(str(fog["color"]))
 	env.fog_depth_begin = IsoCamera.DISTANCE + float(fog["near"])
 	env.fog_depth_end = IsoCamera.DISTANCE + float(fog["far"])
@@ -178,9 +197,14 @@ func _apply_environment() -> void:
 	sun.light_color = Color(str(s["color"]))
 	sun.light_energy = float(s["energy"])
 	sun.rotation_degrees = Vector3(-float(s["elevation"]), float(s["azimuth"]), 0.0)
-	sun.shadow_enabled = bool(s["shadow"]) and quality > 0
+	sun.shadow_enabled = bool(s["shadow"]) and quality > 0 and not "noshadow" in diag
 	sun.shadow_opacity = float(s["shadowOpacity"])
 	sun.directional_shadow_max_distance = float(s["shadowDistance"])
+
+
+## Render settings for the current quality (data/art/view.json quality).
+static func quality_settings() -> Dictionary:
+	return Data.json("art/view")["quality"][["low", "medium", "high"][clampi(quality, 0, 2)]]
 
 
 ## Whether models should cast shadows (theme sun shadow + quality).

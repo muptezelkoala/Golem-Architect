@@ -262,6 +262,8 @@ func _build_bridges() -> void:
 
 ## Instances -> one MultiMeshInstance3D per (block, kind).
 func _build_decor(list: Array[Layout.Inst], tag: String) -> void:
+	if "nodecor" in ArtDirector.diag:
+		return
 	var groups: Dictionary = {}
 	for it: Layout.Inst in list:
 		var key: String = "%d,%d,%s" % [floori(it.x / BLOCK), floori(it.z / BLOCK), ArtAssets.kind_for(DecorMeshes.kind_of(it.model), it.x, it.z)]

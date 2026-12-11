@@ -35,6 +35,9 @@ func _ready() -> void:
 	if vi >= 0 and vi + 1 < args.size():
 		Sim.world.village_state = args[vi + 1]
 		Sim.village_repaired = args[vi + 1] == "repaired"
+	var adi: int = args.find("--art-diag")
+	if adi >= 0 and adi + 1 < args.size():
+		ArtDirector.diag = args[adi + 1].split(",")
 	art = ArtDirector.new()
 	add_child(art)
 	var ti: int = args.find("--theme")
@@ -44,6 +47,7 @@ func _ready() -> void:
 	world_view.setup(Sim.gen, Data.json("themes")[Sim.gen.world_def["theme"]], quality)
 	golem_view = GolemView.new()
 	add_child(golem_view)
+	SkeletonKit.own = "--skeleton" in args and args.find("own") == args.find("--skeleton") + 1
 	var evi: int = args.find("--enemy-view")
 	enemy_view = EnemyView.create(args[evi + 1] if evi >= 0 and evi + 1 < args.size() else EnemyView.default_kind())
 	add_child(enemy_view)
@@ -98,6 +102,10 @@ func _ready() -> void:
 		var sp: Node = (load("res://debug/smoke_probe.gd") as GDScript).new()
 		sp.set("main", self)
 		add_child(sp)
+	if "--compare-skeleton" in args and OS.is_debug_build():
+		var cs: Node = (load("res://debug/compare_skeleton.gd") as GDScript).new()
+		cs.set("main", self)
+		add_child(cs)
 	if bench:
 		var b: Node = (load("res://bench/bench.gd") as GDScript).new()
 		b.set("main", self)

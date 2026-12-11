@@ -1,13 +1,13 @@
 class_name GolemView
 extends Node3D
-## Golem: simple part model (stone body, head, arms, legs) from MeshKit, one MeshInstance per part
+## Golem: part model (stone body, head, arms, legs), one MeshInstance per part; parts are rock chunks from
+## assets/models/golem/golem_parts.scn (tools/art/make_golem.gd, Aşama 23.5)
 ## (swing animation). Position/facing interpolated between the last two sim ticks (alpha).
 
-const STONE: Color = Color("#c9c2b4")
-const STONE_DARK: Color = Color("#b3aa9a")
-const EYE: Color = Color("#7fb2e6")
+const PARTS: String = "res://assets/models/golem/golem_parts.scn"
 
 var _mat: ShaderMaterial
+var _meshes: Dictionary = {}
 var _body: MeshInstance3D
 var _arm_l: Node3D
 var _arm_r: Node3D
@@ -22,17 +22,21 @@ var _flash_on: bool = false
 func _ready() -> void:
 	ArtDirector.ensure_materials()
 	_mat = ArtDirector.golem_mat
-	_body = _part(MeshKit.new().box(Vector3(1.0, 0.9, 0.7), MeshKit.at(0, 0, 0), STONE).ball(0.08, MeshKit.at(-0.18, 0.15, 0.36), EYE).ball(0.08, MeshKit.at(0.18, 0.15, 0.36), EYE), Vector3(0, 1.25, 0), self)
-	_part(MeshKit.new().box(Vector3(0.55, 0.4, 0.5), MeshKit.at(0, 0, 0), STONE_DARK), Vector3(0, 0.62, 0), _body)
-	_arm_l = _limb(Vector3(-0.68, 1.55, 0), 0.32, 0.95)
-	_arm_r = _limb(Vector3(0.68, 1.55, 0), 0.32, 0.95)
-	_leg_l = _limb(Vector3(-0.28, 0.8, 0), 0.34, 0.8)
-	_leg_r = _limb(Vector3(0.28, 0.8, 0), 0.34, 0.8)
+	var parts: Node = (load(PARTS) as PackedScene).instantiate()
+	for c: Node in parts.get_children():
+		_meshes[c.name] = (c as MeshInstance3D).mesh
+	parts.free()
+	_body = _part(_meshes["body"], Vector3(0, 1.25, 0), self)
+	_part(_meshes["head"], Vector3(0, 0.62, 0), _body)
+	_arm_l = _limb(Vector3(-0.68, 1.55, 0), _meshes["arm"])
+	_arm_r = _limb(Vector3(0.68, 1.55, 0), _meshes["arm"])
+	_leg_l = _limb(Vector3(-0.28, 0.8, 0), _meshes["leg"])
+	_leg_r = _limb(Vector3(0.28, 0.8, 0), _meshes["leg"])
 
 
-func _part(k: MeshKit, pos: Vector3, parent: Node3D) -> MeshInstance3D:
+func _part(m: Mesh, pos: Vector3, parent: Node3D) -> MeshInstance3D:
 	var mi: MeshInstance3D = MeshInstance3D.new()
-	mi.mesh = k.commit()
+	mi.mesh = m
 	mi.material_override = _mat
 	mi.position = pos
 	parent.add_child(mi)
@@ -40,11 +44,11 @@ func _part(k: MeshKit, pos: Vector3, parent: Node3D) -> MeshInstance3D:
 
 
 ## A limb hangs from its pivot (top).
-func _limb(pivot: Vector3, w: float, h: float) -> Node3D:
+func _limb(pivot: Vector3, m: Mesh) -> Node3D:
 	var p: Node3D = Node3D.new()
 	p.position = pivot
 	add_child(p)
-	_part(MeshKit.new().box(Vector3(w, h, w), MeshKit.at(0, -h * 0.5, 0), STONE_DARK), Vector3.ZERO, p)
+	_part(m, Vector3.ZERO, p)
 	return p
 
 

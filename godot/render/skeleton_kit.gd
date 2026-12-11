@@ -8,6 +8,8 @@ extends RefCounted
 const WEAPON_BONE: String = "handslot.r"
 
 static var _cache: Dictionary = {}
+## Use the procedural model (tools/art/make_skeleton.gd, data/art/view.json ownModel) for every type: --skeleton own.
+static var own: bool = false
 
 
 static func config() -> Dictionary:
@@ -16,10 +18,22 @@ static func config() -> Dictionary:
 
 ## Template root (not in the tree): Node3D > Rig > Skeleton3D > Body (merged MeshInstance3D) + AnimationPlayer.
 static func template(type: String) -> Node3D:
-	if _cache.has(type):
-		return _cache[type]
 	var def: Dictionary = config()["types"][type]
-	var root: Node3D = (load(str(def["model"])) as PackedScene).instantiate()
+	if own:
+		return build("own", str(config()["ownModel"]), "")
+	return build(type, str(def["model"]), str(def.get("weapon", "")))
+
+
+## Model scale (KayKit vs procedural model).
+static func model_scale() -> float:
+	return float(config()["ownScale"] if own else config()["scale"])
+
+
+## Merged template for a model + optional weapon, cached by key.
+static func build(key: String, model: String, weapon: String) -> Node3D:
+	if _cache.has(key):
+		return _cache[key]
+	var root: Node3D = (load(model) as PackedScene).instantiate()
 	var skel: Skeleton3D = find_skeleton(root)
 	var parts: Array[MeshInstance3D] = []
 	for c: Node in skel.get_children():
@@ -61,8 +75,8 @@ static func template(type: String) -> Node3D:
 			idx.append(base + k)
 		skel.remove_child(mi)
 		mi.free()
-	if def.has("weapon"):
-		var wroot: Node = (load(str(def["weapon"])) as PackedScene).instantiate()
+	if weapon != "":
+		var wroot: Node = (load(weapon) as PackedScene).instantiate()
 		var wmi: MeshInstance3D = _find_mesh(wroot)
 		var wa: Array = wmi.mesh.surface_get_arrays(0)
 		var hb: int = skel.find_bone(WEAPON_BONE)
@@ -100,7 +114,7 @@ static func template(type: String) -> Node3D:
 	body.skin = skin
 	skel.add_child(body)
 	body.skeleton = NodePath("..")
-	_cache[type] = root
+	_cache[key] = root
 	return root
 
 
@@ -153,7 +167,11 @@ static func _find_mesh(n: Node) -> MeshInstance3D:
 
 ## Model albedo texture (shared KayKit atlas).
 static func albedo(type: String) -> Texture2D:
-	var body: MeshInstance3D = find_skeleton(template(type)).get_node("Body")
+	return albedo_of(template(type))
+
+
+static func albedo_of(root: Node3D) -> Texture2D:
+	var body: MeshInstance3D = find_skeleton(root).get_node("Body")
 	var m: Material = body.mesh.surface_get_material(0)
 	return (m as BaseMaterial3D).albedo_texture if m is BaseMaterial3D else null
 
@@ -196,8 +214,9 @@ static var _vat: Dictionary = {}
 ## straight from the Animation tracks over the rest pose (no scene tree needed, deterministic).
 ## Returns {tex, mesh, clips: key -> [first row, frames, fps]}.
 static func vat(type: String) -> Dictionary:
-	if _vat.has(type):
-		return _vat[type]
+	var vkey: String = "own" if own else type
+	if _vat.has(vkey):
+		return _vat[vkey]
 	var root: Node3D = template(type)
 	var skel: Skeleton3D = find_skeleton(root)
 	var body: MeshInstance3D = skel.get_node("Body")
@@ -291,5 +310,5 @@ static func vat(type: String) -> Dictionary:
 	var mesh: ArrayMesh = ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, fmt)
 	var out: Dictionary = {"tex": ImageTexture.create_from_image(img), "mesh": mesh, "clips": clips, "rows": rows}
-	_vat[type] = out
+	_vat[vkey] = out
 	return out

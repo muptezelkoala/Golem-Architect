@@ -1,0 +1,134 @@
+extends SceneTree
+## Procedural golem parts (Aşama 23.5), reproducible (own hash noise, no randomness):
+##   godot --headless --path godot -s "$PWD/tools/art/make_golem.gd"
+## -> godot/assets/models/golem/golem_parts.scn: MeshInstance3D "body", "head", "arm", "leg" (same part structure
+## and pivots as GolemView: body centred, head on top, limbs hang from their pivot along -y). Every part is a few
+## faceted rock chunks (displaced cube-spheres, flat normals) with stone vertex tones; the photogrammetry rock
+## texture (assets/textures/golem/rock_albedo.jpg, Poly Haven rock_boulder_dry, CC0) and the pale blue energy
+## lines come from render/shaders/golem.gdshader (object-space triplanar), so no UVs are needed. Eyes: two blue
+## stones on the body front.
+
+const OUT: String = "res://assets/models/golem/golem_parts.scn"
+const STONE: Color = Color("#c9c2b4")
+const STONE_DARK: Color = Color("#b3aa9a")
+const EYE: Color = Color("#7fb2e6")
+
+var _tris: int = 0
+
+
+func _init() -> void:
+	var root: Node3D = Node3D.new()
+	root.name = "golem_parts"
+	# body: torso block (1.0 x 0.9 x 0.7) + shoulder boulders + belly stone + eyes.
+	var body: SurfaceTool = _begin()
+	_chunk(body, Vector3(0, 0, 0), Vector3(1.0, 0.9, 0.7), 4, 1, STONE, 0.13)
+	_chunk(body, Vector3(-0.45, 0.3, 0.0), Vector3(0.5, 0.42, 0.55), 3, 2, STONE_DARK, 0.16)
+	_chunk(body, Vector3(0.45, 0.3, 0.0), Vector3(0.5, 0.42, 0.55), 3, 3, STONE_DARK, 0.16)
+	_chunk(body, Vector3(0, -0.38, 0.06), Vector3(0.7, 0.32, 0.55), 3, 4, STONE_DARK, 0.15)
+	_chunk(body, Vector3(-0.18, 0.15, 0.34), Vector3(0.15, 0.13, 0.08), 2, 5, EYE, 0.05)
+	_chunk(body, Vector3(0.18, 0.15, 0.34), Vector3(0.15, 0.13, 0.08), 2, 6, EYE, 0.05)
+	_add(root, "body", body)
+	# head: rough stone on top (0.55 x 0.4 x 0.5).
+	var head: SurfaceTool = _begin()
+	_chunk(head, Vector3(0, 0, 0), Vector3(0.58, 0.42, 0.52), 3, 7, STONE_DARK, 0.15)
+	_add(root, "head", head)
+	# arm (w 0.32, h 0.95): upper stone + heavy fist; pivot at the top.
+	var arm: SurfaceTool = _begin()
+	_chunk(arm, Vector3(0, -0.25, 0), Vector3(0.34, 0.55, 0.34), 3, 8, STONE_DARK, 0.14)
+	_chunk(arm, Vector3(0, -0.72, 0.02), Vector3(0.42, 0.45, 0.42), 3, 9, STONE, 0.17)
+	_add(root, "arm", arm)
+	# leg (w 0.34, h 0.8): thigh stone + foot block.
+	var leg: SurfaceTool = _begin()
+	_chunk(leg, Vector3(0, -0.28, 0), Vector3(0.36, 0.56, 0.36), 3, 10, STONE_DARK, 0.14)
+	_chunk(leg, Vector3(0, -0.66, 0.05), Vector3(0.42, 0.3, 0.5), 3, 11, STONE, 0.12)
+	_add(root, "leg", leg)
+	var ps: PackedScene = PackedScene.new()
+	ps.pack(root)
+	var err: int = ResourceSaver.save(ps, OUT, ResourceSaver.FLAG_COMPRESS)
+	print("make_golem: %s err=%d triangles=%d" % [OUT, err, _tris])
+	root.free()
+	quit()
+
+
+func _begin() -> SurfaceTool:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	return st
+
+
+func _add(root: Node3D, name: String, st: SurfaceTool) -> void:
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.name = name
+	mi.mesh = st.commit()
+	root.add_child(mi)
+	mi.owner = root
+
+
+static func _h(x: int, y: int, z: int, s: int) -> float:
+	var n: int = (x * 73856093 ^ y * 19349663 ^ z * 83492791 ^ s * 2654435761) & 0x7fffffff
+	n = ((n ^ (n >> 13)) * 1274126177) & 0x7fffffff
+	return float(n & 0xffff) / 65535.0
+
+
+static func _noise(p: Vector3, s: int) -> float:
+	var i: Vector3i = Vector3i(floori(p.x), floori(p.y), floori(p.z))
+	var f: Vector3 = p - Vector3(i)
+	f = f * f * (Vector3.ONE * 3.0 - f * 2.0)
+	var v: float = 0.0
+	for c: int in 8:
+		var o: Vector3i = Vector3i(c & 1, (c >> 1) & 1, (c >> 2) & 1)
+		var w: float = (f.x if o.x == 1 else 1.0 - f.x) * (f.y if o.y == 1 else 1.0 - f.y) * (f.z if o.z == 1 else 1.0 - f.z)
+		v += w * _h(i.x + o.x, i.y + o.y, i.z + o.z, s)
+	return v
+
+
+## Rock chunk: cube grid (n x n per face) rounded toward an ellipsoid, displaced by noise, faceted (flat normals).
+func _chunk(st: SurfaceTool, c: Vector3, size: Vector3, n: int, sd: int, col: Color, rough: float) -> void:
+	var half: Vector3 = size * 0.5
+	var pt: Callable = func(q: Vector3) -> Vector3:
+		var sph: Vector3 = q.normalized() * 1.0
+		var r: Vector3 = q.lerp(sph * 1.15, 0.45)
+		var d: float = (_noise(q * 2.3 + Vector3(sd, 0, 0), sd) - 0.5) * 2.0
+		var d2: float = (_noise(q * 5.1, sd + 50) - 0.5)
+		r *= 1.0 + rough * d + rough * 0.4 * d2
+		return c + r * half
+	for ax: int in 3:
+		for sgn: float in [-1.0, 1.0]:
+			var nrm: Vector3 = Vector3.ZERO
+			nrm[ax] = sgn
+			var a1: Vector3 = Vector3.ZERO
+			a1[(ax + 1) % 3] = 1.0
+			var a2: Vector3 = Vector3.ZERO
+			a2[(ax + 2) % 3] = 1.0
+			for i: int in n:
+				for j: int in n:
+					var u0: float = -1.0 + 2.0 * float(i) / float(n)
+					var u1: float = -1.0 + 2.0 * float(i + 1) / float(n)
+					var v0: float = -1.0 + 2.0 * float(j) / float(n)
+					var v1: float = -1.0 + 2.0 * float(j + 1) / float(n)
+					var p00: Vector3 = pt.call(nrm + a1 * u0 + a2 * v0)
+					var p10: Vector3 = pt.call(nrm + a1 * u1 + a2 * v0)
+					var p11: Vector3 = pt.call(nrm + a1 * u1 + a2 * v1)
+					var p01: Vector3 = pt.call(nrm + a1 * u0 + a2 * v1)
+					_face(st, p00, p10, p11, c, col, sd)
+					_face(st, p00, p11, p01, c, col, sd)
+
+
+## Flat-shaded triangle wound clockwise seen from outside (Godot front face); tone varies per facet.
+func _face(st: SurfaceTool, a: Vector3, b: Vector3, d: Vector3, c: Vector3, col: Color, sd: int) -> void:
+	var fn: Vector3 = (b - a).cross(d - a).normalized()
+	var mid: Vector3 = (a + b + d) / 3.0
+	var out: bool = fn.dot(mid - c) > 0.0
+	if out:
+		fn = -fn
+		var t: Vector3 = b
+		b = d
+		d = t
+	# fn now points inward for CW order; the vertex normal is the outward facet normal.
+	var k: float = 0.92 + 0.12 * _noise(mid * 7.0, sd + 99)
+	var vc: Color = Color(col.r * k, col.g * k, col.b * k)
+	for p: Vector3 in [a, b, d]:
+		st.set_normal(-fn)
+		st.set_color(vc)
+		st.add_vertex(p)
+	_tris += 1

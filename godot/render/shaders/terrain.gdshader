@@ -21,6 +21,7 @@ uniform vec3 earth_band = vec3(0.6, 0.4, 0.7);   // amount, lo, hi (on mask a)
 uniform float saturation = 0.8;
 uniform float brightness = 1.0;
 uniform float normal_depth = 1.0;
+uniform int detail = 2;
 uniform float macro = 0.25; // large-scale brightness variation (anti tiling)
 
 varying vec3 v_wpos;
@@ -43,23 +44,44 @@ float w_sharp(float w, vec3 col) {
 }
 
 void fragment() {
+	// Layers with ~zero weight are skipped (regions are large, so the branches are coherent). detail: 2 = second
+	// anti-tiling sample + normal maps, 1 = normal maps, 0 = albedo only (Low quality).
 	vec2 uv = v_wpos.xz * uv_scale;
 	vec2 uv2 = v_wpos.xz * uv_scale * 0.31 + vec2(0.37, 0.71);
-	vec3 sand = tex2(sand_tex, uv, uv2) * sand_tint;
-	vec3 earth = tex2(earth_tex, uv * 0.8, uv2) * earth_tint;
-	vec3 gravel = texture(gravel_tex, uv * 1.4).rgb * gravel_tint;
-	vec3 grass = tex2(grass_tex, uv * 1.1, uv2) * grass_tint;
-	float wg = w_sharp(smoothstep(grass_band.y, grass_band.z, v_mask.b) * grass_band.x, grass);
-	float we = w_sharp(clamp(smoothstep(earth_band.y, earth_band.z, v_mask.a) * earth_band.x + v_mask.g, 0.0, 1.0), earth);
-	float wp = w_sharp(v_mask.r, gravel);
-	vec3 c = mix(mix(mix(sand, grass, wg), earth, we), gravel, wp);
-	vec3 n = mix(mix(mix(texture(sand_nrm, uv).rgb, texture(grass_nrm, uv * 1.1).rgb, wg), texture(earth_nrm, uv * 0.8).rgb, we), texture(gravel_nrm, uv * 1.4).rgb, wp);
+	float wg0 = smoothstep(grass_band.y, grass_band.z, v_mask.b) * grass_band.x;
+	float we0 = clamp(smoothstep(earth_band.y, earth_band.z, v_mask.a) * earth_band.x + v_mask.g, 0.0, 1.0);
+	bool two = detail >= 2;
+	vec3 sand = (two ? tex2(sand_tex, uv, uv2) : texture(sand_tex, uv).rgb) * sand_tint;
+	vec3 c = sand;
+	vec3 n = vec3(0.5, 0.5, 1.0);
+	bool nm = detail >= 1;
+	if (nm) { n = texture(sand_nrm, uv).rgb; }
+	if (wg0 > 0.002) {
+		vec3 grass = (two ? tex2(grass_tex, uv * 1.1, uv2) : texture(grass_tex, uv * 1.1).rgb) * grass_tint;
+		float wg = w_sharp(wg0, grass);
+		c = mix(c, grass, wg);
+		if (nm) { n = mix(n, texture(grass_nrm, uv * 1.1).rgb, wg); }
+	}
+	if (we0 > 0.002) {
+		vec3 earth = (two ? tex2(earth_tex, uv * 0.8, uv2) : texture(earth_tex, uv * 0.8).rgb) * earth_tint;
+		float we = w_sharp(we0, earth);
+		c = mix(c, earth, we);
+		if (nm) { n = mix(n, texture(earth_nrm, uv * 0.8).rgb, we); }
+	}
+	if (v_mask.r > 0.002) {
+		vec3 gravel = texture(gravel_tex, uv * 1.4).rgb * gravel_tint;
+		float wp = w_sharp(v_mask.r, gravel);
+		c = mix(c, gravel, wp);
+		if (nm) { n = mix(n, texture(gravel_nrm, uv * 1.4).rgb, wp); }
+	}
 	float m = texture(earth_tex, v_wpos.xz * 0.011).r;
 	c *= 1.0 + (m - 0.45) * macro;
 	float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
 	ALBEDO = mix(vec3(l), c, saturation) * brightness;
-	NORMAL_MAP = n;
-	NORMAL_MAP_DEPTH = normal_depth;
+	if (nm) {
+		NORMAL_MAP = n;
+		NORMAL_MAP_DEPTH = normal_depth;
+	}
 	ROUGHNESS = 0.96;
 	SPECULAR = 0.15;
 }

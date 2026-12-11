@@ -22,3 +22,9 @@ dokular `sharp` ile 1024 (albedo) / 512 (normal) px JPG. Godot içe aktarımı V
 
 Animasyonlar (iskelet paketi, adlar korunur): Idle, Walking_D_Skeletons, 1H/2H_Melee_Attack_Chop, Spellcast_Shoot, Hit_A, Death_A, Lie_Idle, Jump_Idle, Spawn_Ground_Skeletons.
 Poly Haven lisansı: https://polyhaven.com/license (CC0). KayKit lisansı: paket içindeki LICENSE.txt (CC0).
+
+## Projenin kendi üretimi (Aşama 23.5)
+| Varlık | Üretim | Lisans |
+|---|---|---|
+| Prosedürel iskelet `assets/models/skeletons/bone_skeleton.scn` + `bone_skeleton_albedo.png` (2056 üçgen, 19 kemik, 10 klip, kirli kemik dokusu) | `tools/art/make_skeleton.gd` (Godot headless, rastgelelik yok) | proje (üçüncü taraf varlık yok) |
+| Golem parçaları `assets/models/golem/golem_parts.scn` (kaya parçaları, 1152 üçgen) | `tools/art/make_golem.gd`; doku: yukarıdaki rock_boulder_dry (CC0) | proje + CC0 doku |

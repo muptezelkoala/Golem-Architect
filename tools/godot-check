@@ -60,7 +60,10 @@ for N in ${NS//,/ }; do
   adb shell am force-stop "$PKG"
   adb shell "run-as $PKG sh -c 'mkdir -p files && echo --bench --sec $SEC --enemies $N ${BENCH_EXTRA:-} > files/bench_request'" || fail "run-as (debug APK?)"
   adb logcat -c
-  adb shell am start -n "$PKG/com.godot.game.GodotAppLauncher" > /dev/null
+  adb shell am start -W -n "$PKG/com.godot.game.GodotAppLauncher" > /dev/null
+  # Full screen like the game on the tablet (Samsung opens apps as pop-up windows otherwise); Aşama 23.5.
+  tid=$(adb shell am stack list 2>/dev/null | grep "$PKG" | grep -o "taskId=[0-9]*" | head -1 | cut -d= -f2)
+  [ -n "$tid" ] && adb shell am task resize "$tid" 0 0 $(adb shell wm size | grep -o "[0-9]*x[0-9]*" | tail -1 | awk -Fx "{print (\$1>\$2?\$1:\$2), (\$1>\$2?\$2:\$1)}") > /dev/null 2>&1
   wait=$(( SEC * 2 + 60 )); line=""
   for _ in $(seq 1 $wait); do
     line=$(adb logcat -d -s godot:I | grep -o "GOLEM_BENCH .*" | head -1)
