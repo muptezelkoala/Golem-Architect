@@ -4,10 +4,10 @@ extends SceneTree
 ##   godot --headless --path godot -s "$PWD/tools/art/make_models.gd"
 ## -> godot/assets/gen/models/<model>_v<N>.scn (MeshInstance3D children; decor models have one child "mesh",
 ##    bridge: "deck" / "rail" / "post", villager: "body" / "head" / "arm" / "leg") + models_stats.json (triangles).
-## Vertex colors are sRGB; vertex alpha < 1 marks fire (model shader warm emission) or, on loot, the rarity glow.
+## Vertex colors are sRGB; vertex alpha < 1 marks fire (model shader warm emission).
 ## Families: house (house, house_ruin), bridge, trees (tree_pine, tree_dead, tree_charred, tree_gnarled, tree_heath,
 ## tree_shrub, tree_tuft, tree_stump), rocks (rock_boulder, rock_slab, rock_shard, ruin_column, ruin_arch,
-## ruin_block), props (fence, gate, well, torch), villager, loot (loot_limb).
+## ruin_block), props (fence, gate, well, torch), villager. (Ground loot model removed in Aşama 23.7: loot is not shown on the ground.)
 ## Budgets: buildings ≤ 3000 triangles, characters ≤ 5000, decor as low as the read allows (instanced).
 
 const OUT: String = "res://assets/gen/models/"
@@ -42,7 +42,6 @@ func _init() -> void:
 		_one("well", vi, _well(vi))
 		_one("torch", vi, _torch(vi))
 		_parts("villager", vi, _villager(vi))
-		_one("loot_limb", vi, _loot(vi))
 	var f: FileAccess = FileAccess.open(OUT + "models_stats.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(_stats, "  ", true) + "\n")
 	f.close()
@@ -773,48 +772,3 @@ func _villager(vi: int) -> Dictionary:
 	leg.boxs(Vector3(0, -0.83, 0.04), Vector3(0.1, 0.08, 0.22))
 	return {"body": body, "head": head, "arm": arm, "leg": leg}
 
-
-# --- loot: dropped limb -------------------------------------------------------------------------------------
-# A golem limb lying on the ground (pickup); vertex alpha 0 = rarity glow ring / veins (loot shader emission,
-# instance custom color = rarity). V1 stone limb with rune band, V2 bone and iron limb, V3 crystal-veined limb.
-
-func _loot(vi: int) -> RefCounted:
-	var k: RefCounted = _k()
-	var sd: int = 1100 + vi
-	var stone: String = ["#7a756c", "#d0c6ac", "#5a5860"][vi]
-	# Upper and fore segments lying along x, fist / foot at the end.
-	if vi == 1:
-		k.color = _c(stone)
-		k.sweep([Vector3(-0.55, 0.12, 0), Vector3(0.0, 0.1, 0.02), Vector3(0.45, 0.12, 0)], [0.07, 0.05, 0.07], 6, false, true)
-		k.ball(Vector3(-0.58, 0.14, 0), Vector3(0.1, 0.1, 0.1), 6, 4)
-		k.color = _c("#4a4a50")
-		k.sweep([Vector3(-0.2, 0.11, 0), Vector3(0.1, 0.11, 0)], [0.09, 0.09], 6, false, true)
-	else:
-		k.color = _c(stone)
-		k.rock(Vector3(-0.3, 0.16, 0), Vector3(0.55, 0.3, 0.3), 2, sd, 0.16, 0.4)
-		k.color = _c(stone, 0.9)
-		k.rock(Vector3(0.18, 0.15, 0.02), Vector3(0.45, 0.27, 0.27), 2, sd + 1, 0.16, 0.4)
-	k.color = _c(stone, 0.95)
-	k.rock(Vector3(0.55, 0.18, 0.0), Vector3(0.32, 0.34, 0.36), 2, sd + 2, 0.18, 0.35)
-	# Glow parts (alpha 0): rune band (V1), joint core (V2), crystal shards (V3).
-	k.color = _c("#ffffff", 1.0, 0.0)
-	if vi == 0:
-		k.sweep([Vector3(-0.08, 0.16, 0), Vector3(-0.02, 0.16, 0)], [0.17, 0.17], 8, false, false)
-	elif vi == 1:
-		k.ball(Vector3(-0.05, 0.12, 0), Vector3(0.05, 0.05, 0.05), 5, 4)
-	else:
-		for i: int in 3:
-			var a: float = TAU * _h(i, sd + 5)
-			k.cone(Vector3(-0.3 + 0.3 * float(i), 0.25, 0), Vector3(-0.3 + 0.3 * float(i) + cos(a) * 0.1, 0.48, sin(a) * 0.1), 0.05, 0.005, 4)
-	# Ground halo ring (flat, alpha 0).
-	var ringk: RefCounted = _k()
-	ringk.color = _c("#ffffff", 1.0, 0.0)
-	var pts: Array = []
-	var rr: Array = []
-	for i: int in 16:
-		var a2: float = TAU * float(i) / 16.0
-		pts.append(Vector3(cos(a2) * 0.85, 0.02, sin(a2) * 0.5))
-		rr.append(0.025)
-	ringk.sweep(pts, rr, 3, true)
-	k.merge(ringk)
-	return k

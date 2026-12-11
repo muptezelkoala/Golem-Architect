@@ -251,6 +251,7 @@ func _fill(w: SimWorld, g: SimEntity) -> void:
 
 func test_full_inventory_drops_instead_of_losing() -> void:
 	var w: SimWorld = SimFixture.bare_world(11)
+	w.loot_mode = "ground"
 	var g: SimEntity = SimFixture.golem(w, 0.0, 0.0)
 	_fill(w, g)
 	assert_eq(Loot.slots_used(g.inventory, g.materials), 100)
@@ -294,6 +295,7 @@ func test_ground_cap_keeps_items_nobody_can_take() -> void:
 
 func test_drop_table_rolls_from_data() -> void:
 	var w: SimWorld = SimFixture.bare_world(13)
+	w.loot_mode = "ground"
 	var g: SimEntity = SimFixture.golem(w, 30.0, 30.0)
 	var kinds: Dictionary = {}
 	for i: int in 200:

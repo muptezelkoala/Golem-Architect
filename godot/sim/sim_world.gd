@@ -2,7 +2,7 @@ class_name SimWorld
 extends RefCounted
 ## Authoritative game state (port of src/sim/World.ts). No Node / rendering. Advance only through step(commands).
 ## Step order (TS World.step): commands -> camps -> status -> AI -> attack -> projectiles -> movement ->
-## separation -> collision -> ground -> pickups -> nodes -> well -> cleanup -> tick++.
+## separation -> collision -> ground -> pickups -> pending loot -> nodes -> well -> cleanup -> tick++.
 ## [village, escort, quests, codex: Aşama 25.] Systems: combat.gd, status_sys.gd, enemy_ai.gd, loot.gd,
 ## progress_sys.gd. Constants: data/port/sim.json via SimData.
 
@@ -78,6 +78,10 @@ var camp_keep_hp: bool = true
 var events: Array[Dictionary] = []
 var zones: Array[Zone] = []
 var pickups: Array[Loot.Pickup] = []
+## Loot delivery (data/port/sim.json lootMode): "direct" (inventory + pending queue) | "ground" (stacks to walk over).
+var loot_mode: String = "direct"
+var pending_max: int = 50
+var pending_every: int = 6
 ## Gathering nodes (static placement) and their regrow tick (0 = ready).
 var nodes: Array[Dictionary] = []
 var node_regrow_at: PackedInt32Array = PackedInt32Array()
@@ -123,6 +127,9 @@ func set_data(p_data: SimData) -> void:
 	var port: Dictionary = data.k["port"]
 	camp_keep_hp = bool(port["campKeepHp"])
 	village_state = str(port["villageState"])
+	loot_mode = str(port.get("lootMode", "direct"))
+	pending_max = int(port.get("pendingLootMax", 50))
+	pending_every = maxi(1, int(port.get("pendingTransferTicks", 6)))
 
 
 static func seconds_to_ticks(s: float) -> int:
@@ -409,6 +416,7 @@ func step(commands: Array[Dictionary]) -> void:
 	_ground_system()
 	t = _p("ground", t)
 	Loot.pickup_system(self)
+	Loot.pending_system(self)
 	ProgressSys.node_system(self)
 	ProgressSys.well_system(self)
 	_cleanup()

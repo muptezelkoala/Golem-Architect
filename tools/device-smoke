@@ -59,7 +59,10 @@ walked=$(smoke | tail -1)
 # 2. Attack x6 + Ground Slam.
 for _ in 1 2 3 4 5 6; do adb shell input tap $((ax + aw / 2)) $((ay + ah / 2)); sleep 0.25; done
 adb shell input tap $((sx + sw2 / 2)) $((sy + sh2 / 2))
-sleep 1.5
+sleep 1.0
+# 3. Keep attacking until something dies (Aşama 23.7: loot goes straight into the inventory + toast).
+for _ in $(seq 1 16); do adb shell input tap $((ax + aw / 2)) $((ay + ah / 2)); sleep 0.25; done
+sleep 1.0
 last=$(smoke | tail -1); echo "$walked" >> "$LOG"; echo "$last" >> "$LOG"
 moved=$(echo "$first $walked" | jq -s '((.[1].x-.[0].x)*(.[1].x-.[0].x)+(.[1].z-.[0].z)*(.[1].z-.[0].z))|sqrt|.*100|round/100')
 hp_drop=$(echo "$walked $last" | jq -s '(.[0].enemy_hp - .[1].enemy_hp)|.*10|round/10')
@@ -67,6 +70,7 @@ echo "screen ${sw}x${sh}  window origin $ox,$oy  win $(echo "$first" | jq -c '{w
 echo "joystick [$jx,$jy,$jw,$jh]  attack [$ax,$ay,$aw,$ah]  slam [$sx,$sy,$sw2,$sh2]  dodge [$dx,$dy,$dw,$dh]  visible $vis"
 echo "golem ($x0,$z0) -> moved $moved u, camp $(echo "$walked" | jq '.camp_d|.*10|round/10') u away, active enemies $(echo "$walked" | jq .active)"
 echo "attacks $(echo "$last" | jq .attacks), skills $(echo "$last" | jq .skills), damage events $(echo "$last" | jq .dmg) (on enemies $(echo "$last" | jq .dmg_enemy)), enemy HP -$hp_drop, golem hp $(echo "$last" | jq .hp)"
+echo "loot: kills $(echo "$last" | jq .kills), toasts $(echo "$last" | jq .toasts) (last \"$(echo "$last" | jq -r .toast)\"), items $(echo "$first" | jq .items) -> $(echo "$last" | jq .items), pending $(echo "$last" | jq .pending), on ground $(echo "$last" | jq .ground); logcat: $(adb logcat -d -s godot:I | grep -c 'GOLEM_LOOT') GOLEM_LOOT lines"
 ok=1
 [ "$vis" = true ] || { echo "FAIL controls not visible"; ok=0; }
 for r in "$jx $jy $jw $jh" "$dx $dy $dw $dh" "$ax $ay $aw $ah" "$sx $sy $sw2 $sh2"; do on $r || { echo "FAIL control rect not on screen: $r"; ok=0; }; done
@@ -75,5 +79,9 @@ awk -v m="$moved" 'BEGIN{exit !(m>1)}' || { echo "FAIL golem moved $moved u (<= 
 [ "$(echo "$last" | jq .skills)" -ge 1 ] || { echo "FAIL skill press not registered"; ok=0; }
 [ "$(echo "$last" | jq .dmg_enemy)" -ge 1 ] || { echo "FAIL no damage event on an enemy"; ok=0; }
 awk -v d="$hp_drop" 'BEGIN{exit !(d>0)}' || { echo "FAIL enemy HP did not drop ($hp_drop)"; ok=0; }
+[ "$(echo "$last" | jq .kills)" -ge 1 ] || { echo "FAIL no kill (loot not checked)"; ok=0; }
+[ "$(echo "$last" | jq .toasts)" -ge 1 ] || { echo "FAIL no loot toast after a kill"; ok=0; }
+[ "$(echo "$last" | jq .items)" -gt "$(echo "$first" | jq .items)" ] || { echo "FAIL inventory did not grow"; ok=0; }
+[ "$(echo "$last" | jq .ground)" -eq 0 ] || { echo "FAIL loot on the ground (lootMode direct)"; ok=0; }
 adb shell am force-stop "$PKG"
-[ $ok = 1 ] && echo "OK device-smoke: moved $moved u, $(echo "$last" | jq .dmg_enemy) hits on enemies, enemy HP -$hp_drop" || exit 1
+[ $ok = 1 ] && echo "OK device-smoke: moved $moved u, $(echo "$last" | jq .dmg_enemy) hits on enemies, enemy HP -$hp_drop, $(echo "$last" | jq .kills) kills, loot toasts $(echo "$last" | jq .toasts), items +$(( $(echo "$last" | jq .items) - $(echo "$first" | jq .items) ))" || exit 1

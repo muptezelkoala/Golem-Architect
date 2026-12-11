@@ -88,6 +88,10 @@
     "villageState": "invaded",
     "_village": "Aşama 25'e dek köy durum bayrağı: doğma köprü (repaired değilse) / kuyu yanı; kuyu iyileşmesi healFrom durumundan.",
     "groundGrid": true,
-    "_groundGrid": "Varlık yüksekliği (y, yalnız çizim; sim mantığı okumaz) 1 u ızgarada önbellekli köşe yüksekliklerinden çift doğrusal: zemin ağıyla aynı çözünürlük. TS her adımda tam örnek alır (64 düşmanda ~7 ms/adım). Golden x/z etkilenmez."
+    "_groundGrid": "Varlık yüksekliği (y, yalnız çizim; sim mantığı okumaz) 1 u ızgarada önbellekli köşe yüksekliklerinden çift doğrusal: zemin ağıyla aynı çözünürlük. TS her adımda tam örnek alır (64 düşmanda ~7 ms/adım). Golden x/z etkilenmez.",
+    "lootMode": "direct",
+    "pendingLootMax": 50,
+    "pendingTransferTicks": 6,
+    "_lootMode": "Aşama 23.7 (kullanıcı kararı: loot yerde görünmez). direct: düşman ölünce düşüş zarları ve 'drop' olayı aynen (aynı lootRng sırası, aynı id, aynı x/z: golden aynı), yığın yere konmaz, öldüren golemin envanterine eklenir ('lootGain'). Sığmayan 'bekleyen loot' kuyruğuna girer (golem.pending_loot, FIFO, aynı tür birleşir, en çok pendingLootMax kayıt; kuyruk da doluysa 'lootLost'), her pendingTransferTicks tick'te yer açılınca aktarılır ('lootGain' from=pending). Toplama/ödül taşması da kuyruğa (ground modunda yere). ground: Aşama 23 davranışı (yerde yığın, üzerinden geçip toplama)."
   }
 }

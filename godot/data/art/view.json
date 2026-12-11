@@ -61,24 +61,14 @@
     "warrior": "#ffb347",
     "mage": "#c78bff"
   },
-  "loot": {
-    "_doc": "Yerdeki ganimet: üretilmiş uzuv modeli + nadirlik parıltısı. rarity: malzeme -> nadirlik (geçici, ganimet yeniden tasarımı Aşama 23.7). glow: nadirlik -> renk.",
+  "lootToast": {
+    "_doc": "Loot bildirimi (Aşama 23.7, ui/loot_toast.gd): ikon yok, metin '+2 Bone'; uzuvda ad nadirlik renginde (rarity). Yerde loot modeli yok (kullanıcı kararı).",
+    "fontSize": 22,
     "rarity": {
-      "wood": "common",
-      "stone": "common",
-      "bone": "common",
-      "leather": "uncommon",
-      "cloth": "uncommon",
-      "iron": "rare",
-      "gold": "legendary"
-    },
-    "glow": {
-      "common": "#a8b0b8",
-      "uncommon": "#5fd36a",
+      "common": "#d8d4cc",
       "rare": "#4aa3ff",
       "epic": "#b65cff",
       "legendary": "#ffae3a"
-    },
-    "glowStrength": 3
+    }
   }
 }

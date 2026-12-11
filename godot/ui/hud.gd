@@ -1,7 +1,7 @@
 class_name Hud
 extends Control
 ## Top-left HUD: level badge, HP bar with the XP bar directly under it (same size, orange fill, white text),
-## inventory place counter ("Slots N/100"). Death fade + line. Drawn in one Control (_draw); fed a HudState
+## inventory place counter ("Slots N/100"), pending loot ("Pending: N", Aşama 23.7). Death fade + line. Drawn in one Control (_draw); fed a HudState
 ## snapshot by main.gd (no sim access). All text through tr().
 
 class HudState:
@@ -14,6 +14,9 @@ class HudState:
 	var slots_used: int = 0
 	var slots_max: int = 100
 	var gold: int = 0
+	## Pending loot items (lootMode direct, Aşama 23.7); shown only when > 0.
+	var pending: int = 0
+	var pending_full: bool = false
 	## 0..1 black death fade.
 	var fade: float = 0.0
 
@@ -73,6 +76,12 @@ func xp_rect() -> Rect2:
 	return Rect2(r.position + Vector2(0, r.size.y), r.size)
 
 
+## Baseline of the "Pending: N" line (under the slots / gold line); the loot toast starts below it.
+func pending_pos() -> Vector2:
+	var u: float = _unit()
+	return Vector2(hp_rect().position.x, xp_rect().end.y + u * 3.5)
+
+
 func _unit() -> float:
 	return clampf(size.y / 100.0, 8.0, 16.0)
 
@@ -110,6 +119,10 @@ func _draw() -> void:
 	# Inventory places + gold under the bars.
 	var info: String = tr("hud.slots") % [state.slots_used, state.slots_max] + "   " + tr("hud.gold") % state.gold
 	draw_string(_font, Vector2(hp.position.x, xr.end.y + u * 1.6), info, HORIZONTAL_ALIGNMENT_LEFT, -1, int(u * 1.6), Color("#36404a"))
+	if state.pending > 0:
+		var pc: Color = Color("#e0504a") if state.pending_full else Color("#d8a040")
+		draw_string_outline(_font, pending_pos(), tr("hud.pending") % state.pending, HORIZONTAL_ALIGNMENT_LEFT, -1, int(u * 1.5), 4, Color(0, 0, 0, 0.5))
+		draw_string(_font, pending_pos(), tr("hud.pending") % state.pending, HORIZONTAL_ALIGNMENT_LEFT, -1, int(u * 1.5), pc)
 	if state.fade > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, state.fade))
 		if state.fade > 0.6:

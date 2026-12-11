@@ -7,10 +7,15 @@ var main: Node
 var _acc: float = 0.0
 var _t: float = 0.0
 var _camp: SimWorld.CampState
+var _kills: int = 0
 
 
 ## Start 20 u south of the West Camp on dry land (debug smoke only): the script then walks in with the joystick.
 func _ready() -> void:
+	Sim.ticked.connect(func(evs: Array[Dictionary]) -> void:
+		for ev: Dictionary in evs:
+			if ev["type"] == "death" and int(ev.get("by", 0)) == Sim.player_id:
+				_kills += 1)
 	for c: SimWorld.CampState in Sim.world.camps:
 		if c.id == "west":
 			_camp = c
@@ -54,6 +59,8 @@ func _process(delta: float) -> void:
 		"dmg": main.get("damage_events"), "dmg_enemy": main.get("damage_to_enemies"),
 		"enemy_hp": _enemy_hp(), "active": Sim.world.active_enemy_count(),
 		"hp": p.hp, "level": p.level, "xp": p.xp,
+		"kills": _kills, "toasts": (main.get("toast") as LootToast).shown, "toast": (main.get("toast") as LootToast).last_text,
+		"items": _items(p), "pending": p.pending_loot.size(), "ground": Sim.world.pickups.size(),
 		"safe": [DisplayServer.get_display_safe_area().position.x, DisplayServer.get_display_safe_area().position.y, DisplayServer.get_display_safe_area().size.x, DisplayServer.get_display_safe_area().size.y],
 		"hud": _rect(xf, (main.get("hud") as Hud).hp_rect(), win),
 	}
@@ -64,6 +71,14 @@ func _process(delta: float) -> void:
 		info["camp_d"] = SimMath.hypot(p.x - _camp.x, p.z - _camp.z)
 		info["camp_dir"] = [(cs - gs).normalized().x, (cs - gs).normalized().y]
 	print("GOLEM_SMOKE ", JSON.stringify(info))
+
+
+## Materials + gold + limbs held (loot reaches the inventory directly, lootMode direct).
+func _items(p: SimEntity) -> int:
+	var n: int = p.gold + p.inventory.size()
+	for k: String in p.materials:
+		n += int(p.materials[k])
+	return n
 
 
 ## Sum of living enemy HP (drops when the golem hits something).

@@ -144,8 +144,8 @@ static func deal_damage(w: SimWorld, src: SimEntity, target: SimEntity, raw: flo
 			w.events.append({"type": "playerDied", "id": target.id})
 		elif target.kind == "enemy" and src.team != target.team:
 			ProgressSys.grant_kill_xp(w, target)
-			Loot.roll_drop(w, target)
-			Loot.drop_gold(w, target)
+			Loot.roll_drop(w, target, src)
+			Loot.drop_gold(w, target, src)
 
 
 static func in_arc(w: SimWorld, src: SimEntity, target: SimEntity, rng_: float, arc_deg: float) -> bool:

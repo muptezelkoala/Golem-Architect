@@ -106,6 +106,9 @@ var inventory: Array[String] = []
 ## material id -> amount (insertion order like a JS object).
 var materials: Dictionary = {}
 var gold: int = 0
+## Pending loot (port lootMode direct, Aşama 23.7): what did not fit, FIFO [{"id": String, "n": int}], moved in when a
+## place frees up (Loot.pending_system). Saved with the golem (sim/save_model.gd).
+var pending_loot: Array[Dictionary] = []
 ## Gather under way: node index (-1 = none).
 var gather_node: int = -1
 var gather_ticks: int = 0

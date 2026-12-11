@@ -13,6 +13,7 @@ var camera: IsoCamera
 var controls: TouchControls
 var hud: Hud
 var numbers: DamageNumbers
+var toast: LootToast
 var debug_label: Label
 var quality: int = 1
 var bench_args: PackedStringArray = PackedStringArray()
@@ -82,6 +83,8 @@ func _ready() -> void:
 	numbers.setup(camera, Sim.player_id)
 	hud = Hud.new()
 	ui.add_child(hud)
+	toast = LootToast.new()
+	ui.add_child(toast)
 	controls = TouchControls.new()
 	ui.add_child(controls)
 	controls.dodge_pressed.connect(Sim.dodge)
@@ -161,6 +164,7 @@ func _on_ticked(events: Array[Dictionary]) -> void:
 	golem_view.on_events(events, Sim.player_id)
 	world_view.on_events(events)
 	numbers.on_events(events, Sim.world)
+	toast.on_events(events, Sim.player_id)
 
 
 func _process(delta: float) -> void:
@@ -212,6 +216,11 @@ func _ui(delta: float) -> void:
 	_hstate.slots_used = Loot.slots_used(p.inventory, p.materials)
 	_hstate.slots_max = int(Sim.data.loot["inventorySlots"])
 	_hstate.gold = p.gold
+	var pend: int = 0
+	for q: Dictionary in p.pending_loot:
+		pend += int(q["n"])
+	_hstate.pending = pend
+	_hstate.pending_full = p.pending_loot.size() >= w.pending_max
 	_hstate.fade = 0.0
 	if _death_t >= 0.0:
 		_death_t += delta
@@ -229,3 +238,5 @@ func _ui(delta: float) -> void:
 			if _hstate.fade <= 0.0:
 				_death_t = -1.0
 	hud.set_state(_hstate)
+	toast.place(hud.pending_pos() + Vector2(0, hud.xp_rect().size.y * 0.6), hud.xp_rect().size.y * 1.15)
+	toast.tick(delta)

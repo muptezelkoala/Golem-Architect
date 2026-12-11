@@ -48,3 +48,8 @@ material.bone,Bone,Kemik
 material.cloth,Cloth,Kumaş
 material.gold,Gold,Altın
 debug.theme,Theme: %s,Tema: %s
+hud.pending,Pending: %d,Bekleyen: %d
+loot.pending_line,+%d %s (pending),+%d %s (bekliyor)
+loot.lost_line,%d %s lost (queue full),%d %s kayboldu (kuyruk dolu)
+debug.lighting,Light: %s,Işık: %s
+loot.gain_line,+%d %s,+%d %s

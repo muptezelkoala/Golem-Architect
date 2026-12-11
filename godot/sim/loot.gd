@@ -4,6 +4,9 @@ extends RefCounted
 ## economy.ts dropGold). Drop rolls use w.loot_rng (its own stream). Inventory: inventorySlots places shared by
 ## unequipped limbs (1 each) and material TYPES (1 each), stacks unlimited.
 ## Port rule (data/port/sim.json dropWhenFull): a full inventory never deletes an item; it stays on the ground.
+## Aşama 23.7 lootMode "direct" (default): kill drops go straight to the killer's inventory, what does not fit waits
+## in the golem's pending queue (pending_system moves it in when a place frees up). Same rolls, ids and "drop" events
+## as on the ground (combat golden unchanged). "ground": the Aşama 23 stacks.
 
 const GOLD_ID: String = "gold"
 
@@ -86,14 +89,101 @@ static func _collect(w: SimWorld, e: SimEntity, id: String, n: int) -> int:
 ## goes on the ground at the golem and can be picked up later (TS: lost, PORT_SPEC §8).
 static func give_or_drop(w: SimWorld, e: SimEntity, id: String, n: int, at_x: float, at_z: float) -> int:
 	var got: int = _collect(w, e, id, n)
-	if got < n and bool(w.data.k["port"]["dropWhenFull"]):
+	if got < n and w.loot_mode == "direct":
+		queue_pending(w, e, id, n - got)
+	elif got < n and bool(w.data.k["port"]["dropWhenFull"]):
 		spawn_pickup(w, id, n - got, at_x, at_z, "")
 	return got
 
 
+static func is_direct(w: SimWorld) -> bool:
+	return w.loot_mode == "direct"
+
+
+## Direct mode: the killer (a player) or else the nearest living golem; null = nobody (falls back to the ground).
+static func _receiver(w: SimWorld, enemy: SimEntity, by: SimEntity) -> SimEntity:
+	if by != null and by.kind == "player" and w.is_alive(by):
+		return by
+	var best: SimEntity = null
+	var best_d: float = INF
+	for e: SimEntity in w.entities.values():
+		if e.kind != "player" or not w.is_alive(e):
+			continue
+		var d: float = (e.x - enemy.x) * (e.x - enemy.x) + (e.z - enemy.z) * (e.z - enemy.z)
+		if d < best_d:
+			best_d = d
+			best = e
+	return best
+
+
+## One kill drop. Ground mode: a stack. Direct mode: the same id + "drop" event (golden), then into the inventory.
+static func _drop(w: SimWorld, material: String, count: int, x: float, z: float, enemy: SimEntity, by: SimEntity) -> void:
+	var to: SimEntity = _receiver(w, enemy, by) if is_direct(w) else null
+	if to == null:
+		spawn_pickup(w, material, count, x, z, enemy.def_id)
+		return
+	if (not w.data.materials.has(material) and material != GOLD_ID and not w.data.limbs_by_id.has(material)) or count <= 0:
+		return
+	var lim: float = w.walk_half - 0.5
+	var id: int = w.alloc_id()
+	w.events.append({"type": "drop", "id": id, "material": material, "count": count, "x": SimMath.quantize(clampf(x, -lim, lim)), "z": SimMath.quantize(clampf(z, -lim, lim))})
+	deliver(w, to, material, count)
+
+
+## Into the inventory; the rest to the pending queue (gold over the cap is not queued: TS caps it too).
+static func deliver(w: SimWorld, e: SimEntity, id: String, n: int) -> int:
+	var got: int = _collect(w, e, id, n)
+	if got > 0:
+		w.events.append({"type": "lootGain", "id": e.id, "material": id, "count": got, "from": "drop"})
+	if got < n and id != GOLD_ID:
+		queue_pending(w, e, id, n - got)
+	return got
+
+
+## Pending queue: same material merges into its entry; a limb takes one entry each. Over pendingLootMax: lost
+## (event lootLost; the HUD shows the queue as full long before).
+static func queue_pending(w: SimWorld, e: SimEntity, id: String, n: int) -> void:
+	var limb: bool = w.data.limbs_by_id.has(id)
+	if not limb:
+		for p: Dictionary in e.pending_loot:
+			if p["id"] == id:
+				p["n"] = int(p["n"]) + n
+				w.events.append({"type": "lootPending", "id": e.id, "material": id, "count": n, "pending": e.pending_loot.size()})
+				return
+	var left: int = n
+	while left > 0:
+		if e.pending_loot.size() >= w.pending_max:
+			w.events.append({"type": "lootLost", "id": e.id, "material": id, "count": left})
+			return
+		var take: int = 1 if limb else left
+		e.pending_loot.append({"id": id, "n": take})
+		left -= take
+	w.events.append({"type": "lootPending", "id": e.id, "material": id, "count": n, "pending": e.pending_loot.size()})
+
+
+## Every pendingTransferTicks: move queued loot in, oldest first, as far as places allow.
+static func pending_system(w: SimWorld) -> void:
+	if w.tick % w.pending_every != 0:
+		return
+	for e: SimEntity in w.entities.values():
+		if e.kind != "player" or e.pending_loot.is_empty() or not w.is_alive(e):
+			continue
+		var i: int = 0
+		while i < e.pending_loot.size():
+			var p: Dictionary = e.pending_loot[i]
+			var got: int = _collect(w, e, p["id"], int(p["n"]))
+			if got > 0:
+				w.events.append({"type": "lootGain", "id": e.id, "material": p["id"], "count": got, "from": "pending"})
+			if got >= int(p["n"]):
+				e.pending_loot.remove_at(i)
+				continue
+			p["n"] = int(p["n"]) - got
+			i += 1
+
+
 # --- drops ---
 
-static func roll_drop(w: SimWorld, enemy: SimEntity) -> void:
+static func roll_drop(w: SimWorld, enemy: SimEntity, by: SimEntity = null) -> void:
 	var table: Array = (w.data.loot["drops"] as Dictionary).get(enemy.def_id, [])
 	if table.is_empty():
 		return
@@ -108,7 +198,7 @@ static func roll_drop(w: SimWorld, enemy: SimEntity) -> void:
 		var count: int = lo + int(floor(rng.next() * float(hi - lo + 1)))
 		var ox: float = (rng.next() - 0.5) * s
 		var oz: float = (rng.next() - 0.5) * s
-		spawn_pickup(w, d["material"], count, enemy.x + ox, enemy.z + oz, enemy.def_id)
+		_drop(w, d["material"], count, enemy.x + ox, enemy.z + oz, enemy, by)
 
 
 ## economy.ts hash (gold amount / scatter of a kill: no RNG draw).
@@ -129,7 +219,7 @@ static func gold_for(w: SimWorld, enemy_def: String, entity_id: int, tick: int) 
 	return lo + gold_hash(entity_id, tick) % (maxi(0, hi - lo) + 1)
 
 
-static func drop_gold(w: SimWorld, enemy: SimEntity) -> void:
+static func drop_gold(w: SimWorld, enemy: SimEntity, by: SimEntity = null) -> void:
 	var n: int = gold_for(w, enemy.def_id, enemy.id, w.tick)
 	if n <= 0:
 		return
@@ -137,7 +227,7 @@ static func drop_gold(w: SimWorld, enemy: SimEntity) -> void:
 	var h: int = gold_hash(enemy.id * 7 + 3, w.tick)
 	var ox: float = (float(h & 0xffff) / 65535.0 - 0.5) * s
 	var oz: float = (float(h >> 16) / 65535.0 - 0.5) * s
-	spawn_pickup(w, GOLD_ID, n, enemy.x + ox, enemy.z + oz, enemy.def_id)
+	_drop(w, GOLD_ID, n, enemy.x + ox, enemy.z + oz, enemy, by)
 
 
 ## Put a stack on the ground (at most maxOnGround: over the cap the oldest goes to the nearest golem with room).

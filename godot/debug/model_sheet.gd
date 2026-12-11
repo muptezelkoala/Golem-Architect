@@ -2,7 +2,7 @@ class_name ModelSheet
 extends Node3D
 ## Model selection sheet (Aşama 23.6, debug): one family, rows V1 / V2 / V3, columns = angles (ön, yan, arka, 3/4)
 ## and, for characters, walk / attack frames; dark neutral background, studio light. Launch: --model-sheet <family>
-## (golem, skeleton, villager, house, bridge, trees, trees2, rocks, ruins, props, loot). Output via screenshot
+## (golem, skeleton, villager, house, bridge, trees, trees2, rocks, ruins, props). Output via screenshot
 ## (tools/art/device-shot). Models load straight from assets/gen/models (variant per row), never from choices.json.
 
 const GEN: String = "res://assets/gen/models/"
@@ -63,11 +63,6 @@ func _columns() -> Array:
 			cols = four.call("well")
 			cols.append(["kapı", [["gate", -30.0, ""]]])
 			cols.append(["çit + meşale", [["fence", -30.0, ""], ["torch", -30.0, ""]]])
-		"loot":
-			for a: String in ["ön", "yan", "arka", "3/4"]:
-				cols.append([a, [["loot_limb", ANG[a], "glow:#a8b0b8"]]])
-			cols.append(["nadir", [["loot_limb", -40.0, "glow:#4aa3ff"]]])
-			cols.append(["efsanevi", [["loot_limb", -40.0, "glow:#ffae3a"]]])
 	return cols
 
 
@@ -225,30 +220,7 @@ func _make(item: String, variant: String, pose: String) -> Node3D:
 		_:
 			var parts2: Dictionary = _parts(GEN + "%s_%s.scn" % [item, variant.to_lower()])
 			var mesh: Mesh = parts2["mesh"]
-			if pose.begins_with("glow:"):
-				var mm: MultiMesh = MultiMesh.new()
-				mm.transform_format = MultiMesh.TRANSFORM_3D
-				mm.use_colors = true
-				mm.use_custom_data = true
-				mm.mesh = mesh
-				mm.instance_count = 1
-				mm.set_instance_transform(0, Transform3D())
-				mm.set_instance_color(0, Color(1, 1, 1))
-				var gc: Color = Color(pose.substr(5))
-				gc.a = 3.0
-				mm.set_instance_custom_data(0, gc)
-				var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
-				mmi.multimesh = mm
-				var lm: ShaderMaterial = ShaderMaterial.new()
-				lm.shader = load("res://render/shaders/loot.gdshader")
-				mmi.material_override = lm
-				root.add_child(mmi)
-				var ref: MeshInstance3D = MeshInstance3D.new()
-				ref.mesh = mesh
-				ref.visible = false
-				root.add_child(ref)
-			else:
-				_mi(root, mesh, Transform3D())
+			_mi(root, mesh, Transform3D())
 	# Centre decor models on their footprint (base stays on y = 0).
 	if item not in ["golem", "skeleton", "villager"]:
 		var a: AABB = _aabb(root, Transform3D())
