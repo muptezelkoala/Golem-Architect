@@ -17,10 +17,14 @@ var _knob: Vector2 = Vector2.ZERO
 var _dodge_center: Vector2 = Vector2.ZERO
 var _dodge_r: float = 70.0
 var _dodge_label: Label
+## Event counters (device smoke test).
+var touch_events: int = 0
+var drag_events: int = 0
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	# Parent is a CanvasLayer (not a Control): anchors do not resolve there and size stays 0 (Stage 22 bug:
+	# controls drawn off screen, touches never claimed). Size from the viewport rect instead.
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_dodge_label = Label.new()
 	_dodge_label.text = tr("ui.dodge")
@@ -28,7 +32,14 @@ func _ready() -> void:
 	_dodge_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_dodge_label.add_theme_color_override("font_color", Color("#4a5560"))
 	add_child(_dodge_label)
-	resized.connect(_layout)
+	get_viewport().size_changed.connect(_fit)
+	_fit()
+
+
+func _fit() -> void:
+	var r: Rect2 = get_viewport().get_visible_rect()
+	position = r.position
+	size = r.size
 	_layout()
 
 
@@ -48,6 +59,7 @@ func _layout() -> void:
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
+		touch_events += 1
 		var t: InputEventScreenTouch = event
 		var p: Vector2 = _local(t.position)
 		if t.pressed:
@@ -68,6 +80,7 @@ func _input(event: InputEvent) -> void:
 				_dodge_finger = -1
 				queue_redraw()
 	elif event is InputEventScreenDrag:
+		drag_events += 1
 		var d: InputEventScreenDrag = event
 		if d.index == _finger:
 			_drag(_local(d.position))
@@ -88,9 +101,19 @@ func _drag(p: Vector2) -> void:
 
 
 func _draw() -> void:
-	draw_circle(_base, _radius, Color(1, 1, 1, 0.22))
-	draw_arc(_base, _radius, 0.0, TAU, 48, Color(1, 1, 1, 0.55), 3.0, true)
-	draw_circle(_base + _knob, _radius * 0.42, Color(1, 1, 1, 0.6))
+	# Light fill + dark outline: readable on the pale pastel ground.
+	var line: Color = Color(0.18, 0.24, 0.3, 0.55)
+	draw_circle(_base, _radius, Color(1, 1, 1, 0.3))
+	draw_arc(_base, _radius, 0.0, TAU, 48, line, 4.0, true)
+	draw_circle(_base + _knob, _radius * 0.42, Color(1, 1, 1, 0.8))
+	draw_arc(_base + _knob, _radius * 0.42, 0.0, TAU, 32, line, 3.0, true)
 	var pressed: bool = _dodge_finger >= 0
-	draw_circle(_dodge_center, _dodge_r, Color(1, 1, 1, 0.75 if pressed else 0.5))
-	draw_arc(_dodge_center, _dodge_r, 0.0, TAU, 40, Color(1, 1, 1, 0.8), 3.0, true)
+	draw_circle(_dodge_center, _dodge_r, Color(1, 1, 1, 0.85 if pressed else 0.6))
+	draw_arc(_dodge_center, _dodge_r, 0.0, TAU, 40, line, 4.0, true)
+
+func joystick_rect() -> Rect2:
+	return Rect2(_base - Vector2(_radius, _radius), Vector2(_radius, _radius) * 2.0)
+
+
+func dodge_rect() -> Rect2:
+	return Rect2(_dodge_center - Vector2(_dodge_r, _dodge_r), Vector2(_dodge_r, _dodge_r) * 2.0)
