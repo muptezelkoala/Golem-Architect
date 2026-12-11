@@ -192,7 +192,7 @@ func apply(id: String) -> void:
 	golem_mat.set_shader_parameter("art_brightness", 1.0)
 	golem_mat.set_shader_parameter("art_tint", Color(str(g["tint"])))
 	golem_mat.set_shader_parameter("energy_color", Color(str(g["energy"])))
-	golem_mat.set_shader_parameter("energy_strength", float(g["energyStrength"]))
+	golem_mat.set_shader_parameter("energy_strength", float(g["energyStrength"]) if bool(g.get("energyOn", false)) else 0.0)
 	if env != null:
 		_apply_environment()
 	theme_changed.emit(theme_id)

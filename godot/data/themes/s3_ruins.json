@@ -1,5 +1,5 @@
 {
-  "_doc": "Dünya stili (Aşama 23.6, yalnız render; docs/ART_DIRECTION.md). Değerler corruption = 1 (Bone Lord işgali); freed = corruption 0 (kurtarılmış), ara değerler doğrusal karışım (--corruption). Renkler sRGB hex. terrain.layers: taban / toprak / yol / bitki doku katmanları (assets/gen/tex, tools/art/make_textures.gd); tonlar çarpan; grassBand/earthBand [miktar, alt, üst]; pathScale = 1 / yol döşemesi (m); ember: bitki katmanı alfa maskesinde kor parıltısı. decor: dekor türü -> [[model...], uydurma (wide/tall/keep)], modeller assets/gen/models/<model>_<varyant>.scn. sun: yükseklik/azimut derece (ay ışığı da sun). golem.light: golemle gelen mavi nokta ışık. enemy.eyes ayrı: data/art/view.json.",
+  "_doc": "Dünya stili (Aşama 23.6, yalnız render; docs/ART_DIRECTION.md). Değerler corruption = 1 (Bone Lord işgali); freed = corruption 0 (kurtarılmış), ara değerler doğrusal karışım (--corruption). Renkler sRGB hex. terrain.layers: taban / toprak / yol / bitki doku katmanları (assets/gen/tex, tools/art/make_textures.gd); tonlar çarpan; grassBand/earthBand [miktar, alt, üst]; pathScale = 1 / yol döşemesi (m); ember: bitki katmanı alfa maskesinde kor parıltısı. decor: dekor türü -> [[model...], uydurma (wide/tall/keep)], modeller assets/gen/models/<model>_<varyant>.scn. sun: yükseklik/azimut derece (ay ışığı da sun). golem.energyOn: golemin mavi enerji çizgileri/kristal emisyonu (Aşama 23.7: varsayılan kapalı, golem ışık kaynağı değil; nokta ışığı kaldırıldı). enemy.eyes ayrı: data/art/view.json.",
   "id": "s3_ruins",
   "name": "S3 · Gotik harabeler ve bozkır",
   "terrain": {
@@ -76,11 +76,7 @@
     "tint": "#b8bcc4",
     "energy": "#6ec0ff",
     "energyStrength": 2.2,
-    "light": {
-      "color": "#5aa8ff",
-      "energy": 0.9,
-      "range": 6.5
-    }
+    "energyOn": false
   },
   "enemy": {
     "saturation": 0.3,

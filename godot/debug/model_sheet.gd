@@ -192,7 +192,6 @@ func _make(item: String, variant: String, pose: String) -> Node3D:
 			var g: GolemView = GolemView.new()
 			root.add_child(g)
 			g.pose(PI * 0.5 if pose == "walk" else 0.0, 0.35 if pose == "attack" else -1.0)
-			g._light.visible = false
 		"skeleton":
 			var t: Node3D = SkeletonKit.template("minion").duplicate() as Node3D
 			root.add_child(t)

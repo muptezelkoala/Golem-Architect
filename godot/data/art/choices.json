@@ -1,5 +1,5 @@
 {
-  "_doc": "Kullanıcı seçimleri (Aşama 23.6 seçim sayfası docs/art/stage-23.6/README.md; kilitleme Aşama 23.7). choice boşken provisional kullanılır (geçici, kullanıcı seçimi değil). Debug: --style s2, --variant golem=V2,trees=V3.",
+  "_doc": "Kullanıcı seçimleri (seçim sayfaları docs/art/stage-23.6/ ve stage-23.7/README.md). Aşama 23.7: stil s3_ruins kilitli (kullanıcı kararı; S1/S2 yalnız debug: tema düğmesi, --style). Aileler: choice boşken provisional (V1, geçici). Debug: --variant golem=V2,trees=V3.",
   "provisional": "V1",
   "provisionalStyle": "s1_forest",
   "style": {
@@ -8,7 +8,7 @@
       "s2_ash",
       "s3_ruins"
     ],
-    "choice": ""
+    "choice": "s3_ruins"
   },
   "families": {
     "golem": {
@@ -76,15 +76,6 @@
     },
     "villager": {
       "label": "Köylü (insan, idle + yürüme)",
-      "options": [
-        "V1",
-        "V2",
-        "V3"
-      ],
-      "choice": ""
-    },
-    "loot": {
-      "label": "Yere düşen uzuv (nadirlik parıltısı)",
       "options": [
         "V1",
         "V2",

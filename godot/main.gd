@@ -65,7 +65,6 @@ func _ready() -> void:
 	art.theme_changed.connect(func(_id: String) -> void: world_view.rebuild_art())
 	golem_view = GolemView.new()
 	add_child(golem_view)
-	art.theme_changed.connect(func(_id: String) -> void: golem_view.refresh_light())
 	var evi: int = args.find("--enemy-view")
 	enemy_view = EnemyView.create(args[evi + 1] if evi >= 0 and evi + 1 < args.size() else EnemyView.default_kind())
 	add_child(enemy_view)

@@ -2,13 +2,13 @@ class_name GolemView
 extends Node3D
 ## Golem: part model (stone body, head, arms, legs), one MeshInstance per part; parts are rock chunks from
 ## assets/gen/models/golem_<variant>.scn (tools/art/make_golem.gd; variant from data/art/choices.json)
-## (swing animation). Position/facing interpolated between the last two sim ticks (alpha).
+## (swing animation). No light of its own (Aşama 23.7: the scene lights the golem; energy lines off by default,
+## theme golem.energyOn). Position/facing interpolated between the last two sim ticks (alpha).
 
 const PARTS: String = "res://assets/gen/models/golem_%s.scn"
 
 var _mat: ShaderMaterial
 var _meshes: Dictionary = {}
-var _light: OmniLight3D
 var _body: MeshInstance3D
 var _arm_l: Node3D
 var _arm_r: Node3D
@@ -33,25 +33,7 @@ func _ready() -> void:
 	_arm_r = _limb(Vector3(0.68, 1.55, 0), _meshes["arm"])
 	_leg_l = _limb(Vector3(-0.28, 0.8, 0), _meshes["leg"])
 	_leg_r = _limb(Vector3(0.28, 0.8, 0), _meshes["leg"])
-	# Signature light: the golem's blue energy lights its surroundings (ART_DIRECTION; theme golem.light).
-	_light = OmniLight3D.new()
-	_light.position = Vector3(0, 2.9, 0.6)
-	_light.shadow_enabled = false
-	_light.omni_attenuation = 1.4
-	add_child(_light)
-	refresh_light()
 
-
-func refresh_light() -> void:
-	if _light == null or ArtDirector.theme.is_empty():
-		return
-	var l: Dictionary = (ArtDirector.theme["golem"] as Dictionary).get("light", {})
-	_light.visible = not l.is_empty()
-	if l.is_empty():
-		return
-	_light.light_color = Color(str(l["color"]))
-	_light.light_energy = float(l["energy"])
-	_light.omni_range = float(l["range"])
 
 
 func _part(m: Mesh, pos: Vector3, parent: Node3D) -> MeshInstance3D:
