@@ -48,6 +48,8 @@ var _focus: Vector3 = Vector3.ZERO
 var _ambient: Dictionary = {}
 var _zone_acc: float = 0.0
 var enabled: bool = true
+## End time of every ring slot (add ring first): alive() for the bench, no per-frame cost.
+var _ends: PackedFloat32Array = PackedFloat32Array()
 
 
 func setup(terrain: Terrain, quality: int) -> void:
@@ -65,6 +67,7 @@ func setup(terrain: Terrain, quality: int) -> void:
 	_alpha = _make("vfx_alpha", _alpha_mat, int(caps[1]))
 	_cap[0] = int(caps[0])
 	_cap[1] = int(caps[1])
+	_ends.resize(_cap[0] + _cap[1])
 
 
 func _make(n: String, mat: Material, cap: int) -> MultiMeshInstance3D:
@@ -123,7 +126,17 @@ func emit(add: bool, cell: int, mode: int, p: Vector3, vel: Vector3, col: Color,
 	mm.set_instance_transform(i, Transform3D(Basis(vel, g, Vector3(size0, size1, float(mode))), p))
 	mm.set_instance_color(i, col)
 	mm.set_instance_custom_data(i, Color(time, life, float(cell), rot))
+	_ends[i + b * _cap[0]] = time + life
 	emitted += 1
+
+
+## Live particles now (bench; O(capacity)).
+func alive() -> int:
+	var n: int = 0
+	for t: float in _ends:
+		if t > time:
+			n += 1
+	return n
 
 
 func _rgb(hex: String, a: float) -> Color:

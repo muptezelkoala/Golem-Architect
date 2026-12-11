@@ -4,6 +4,7 @@ extends Node
 ## die (HP refilled; bench only). Dead enemies are replaced on the ring so N stays active. Sim profiled per system:
 ## sim ms per tick and AI ms per tick separately.
 ## Phase 1: vsync ON  -> FPS, 1% low, hitches. Phase 2: vsync OFF -> CPU ms (process + render) and GPU ms separately.
+## Aşama 23.7: lighting set (--lighting L1|L2|L3), average point lights, live particles (avg / max), memory per phase.
 ## Result: user://bench.json + one log line "GOLEM_BENCH {json}" (adb logcat), then quit.
 ## Start: adb shell run-as com.golemarchitect.godot sh -c "echo --bench --sec 30 > files/bench_request", then launch (tools/godot-check --bench).
 
@@ -32,6 +33,9 @@ var _prims: float = 0.0
 var _ticks: float = 0.0
 var _sim_frame: float = 0.0
 var _views: float = 0.0
+var _lights: float = 0.0
+var _parts: float = 0.0
+var _parts_max: int = 0
 var _n: int = 0
 var _result: Dictionary = {}
 var _angle: float = 0.0
@@ -123,6 +127,14 @@ func _process(delta: float) -> void:
 	_ticks += Sim.tick_ms
 	_sim_frame += Sim.process_ms
 	_views += float(main.get("frame_ms"))
+	var sl: SceneLights = main.get("lights")
+	if sl != null:
+		_lights += float(sl.light_count)
+	var vx: VfxView = main.get("vfx")
+	if vx != null:
+		var a: int = vx.alive()
+		_parts += float(a)
+		_parts_max = maxi(_parts_max, a)
 	_n += 1
 	if _t >= seconds:
 		_result["vsync_on" if _phase == 1 else "vsync_off"] = _summary()
@@ -160,6 +172,9 @@ func _next_phase() -> void:
 	_ticks = 0.0
 	_sim_frame = 0.0
 	_views = 0.0
+	_lights = 0.0
+	_parts = 0.0
+	_parts_max = 0
 	_n = 0
 	Sim.world.prof.clear()
 	_tick0 = Sim.world.tick
@@ -219,6 +234,11 @@ func _summary() -> Dictionary:
 		"sim_ms_per_frame": snappedf(sim_ms * ticks / maxf(1.0, float(_n)), 0.001),
 		"ai_ms_per_frame": snappedf(ai_ms * ticks / maxf(1.0, float(_n)), 0.001),
 		"active_enemies": _alive_enemies(),
+		"lights_avg": snappedf(_lights / n, 0.1),
+		"particles_avg": int(_parts / n),
+		"particles_max": _parts_max,
+		"mem_static_mb": snappedf(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, 0.1),
+		"video_mem_mb": snappedf(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, 0.1),
 		"pacing": {
 			"threaded": Sim.threaded,
 			"sync_tick_frames": _f_tick.size(),
@@ -249,6 +269,7 @@ func _finish() -> void:
 	var ev: Object = main.get("enemy_view")
 	_result["enemy_view"] = "vat" if ev is VatEnemyView else ("skinned" if ev is SkinnedEnemyView else "placeholder")
 	_result["theme"] = ArtDirector.theme_id
+	_result["lighting"] = ArtDirector.lighting_id
 	_result["think_ticks"] = int(Sim.world.data.k["ai"]["thinkTicks"])
 	_result["seconds_per_phase"] = seconds
 	_result["quality"] = ["low", "medium", "high"][int(main.get("quality"))]
