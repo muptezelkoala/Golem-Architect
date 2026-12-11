@@ -51,7 +51,10 @@ Kullanıcı istekleri, kimlikleriyle olduğu gibi. Durum: **yapıldı** / **kıs
 | 23–25 | Godot'a taşıma (23 AI/savaş/skill/loot, 24 UI, 25 kayıt/ses); İngilizce metin + dil dosyası (CSV, `tr()`) baştan; envanter doluyken görev ödülü kaybolma hatası düzeltilir |
 | 23.5 | Sanat yönü denemesi (CC0 varlık, tema A/B/C, VAT düşman, kendi iskelet): **yapıldı**, 23.6 ile değişti |
 | 23.6 | Karanlık fantezi sanat yönü (seçenekli): `docs/ART_DIRECTION.md`, hazır varlıkların kaldırılması (hepsi `tools/art/` üretimi), yol dokusu düzeltmesi, 3 dünya stili (S1–S3) + corruption, 9 model ailesi × 3 varyant, seçim sayfası `docs/art/stage-23.6/`, kare dengesi (sim arka plan iş parçacığında): **yapıldı**, kullanıcı seçimi bekliyor |
-| 23.7 | Kullanıcı seçimlerinin kilitlenmesi (`data/art/choices.json`), Bone Legion üreteci (çeşitli iskelet türleri/rütbeler), loot yeniden tasarımı; sonra 24, 25, 26 |
+| 23.7 | S3 kilidi, golem ışık kaynağı değil, loot yerde görünmez (doğrudan envanter + bekleyen kuyruk), S3 ışık kurguları L1–L3 + GPU VFX, modüler iskelet üreteci (4 tür × V1–V3 + 5 gelecek tür model sayfası), sim iş parçacığı denetimi + stres testi: **yapıldı**, seçim `docs/art/stage-23.7/README.md` bekliyor |
+| 23.8 | Kullanıcı seçimlerinin kilitlenmesi (ışık, golem, düşman görünümleri, VFX, gelecek türler; `data/art/choices.json`) + loot tasarımının sonraki adımı (nadirlik/bildirim/kuyruk ayrıntısı, GDD açık karar) |
+| 24 | UI pencereleri (Godot) |
+| 25 | Köy / NPC / görev / kayıt (Godot) |
 | 26 | Eşitlik: `docs/golden/` ile TS ↔ Godot karşılaştırma. Veri sahipliği `godot/data`'ya geçer (o zamana dek `src/data` tek kaynak, `tools/sync-data`) |
 | 27 | Çoklu harita / bölge altyapısı + hızlı yolculuk (R10, R16, R27) |
 | 28 | İttifak sistemi: kurtarılan köyler, seviyeler, kaynak üretimi (R26) |

@@ -258,45 +258,48 @@ Autoload: Data, Loc, Save, Sim (project.godot). sim/ saf mantık (RefCounted, No
 |---|---|---|---|
 | data.gd | 10 | json | Data autoload: read-only game content from res://data/*.json (copied from src/data by tools/sync-data). |
 | loc.gd | 18 | set_lang, lang | Loc autoload: language (R23). |
-| save.gd | 11 | slot_path | Save autoload (Aşama 25 fills it in): format version and slot paths only for now. |
-| sim.gd | 207 | has_world, start_new, player, enqueue, set_move_dir, dodge +6 | Sim autoload: owns the world (WorldGen + SimWorld) and the fixed 30 Hz clock. |
+| save.gd | 42 | slot_path, save_golem, load_golem | Save autoload (Aşama 25 fills it in): format version and slot paths; Aşama 23.7: the golem's progress (level,… |
+| sim.gd | 244 | has_world, busy, readable, settle, start_new, player +9 | Sim autoload: owns the world (WorldGen + SimWorld) and the fixed 30 Hz clock. |
 
 ## godot/bench/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-| bench.gd | 266 | – | In-game bench (Aşama 22; fight mode Aşama 23): real world + golem + N AI enemies (default 32, --enemies N). |
+| bench.gd | 287 | – | In-game bench (Aşama 22; fight mode Aşama 23): real world + golem + N AI enemies (default 32, --enemies N). |
 
 ## godot/debug/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-| model_sheet.gd | 276 | ModelSheet | Model selection sheet (Aşama 23.6, debug): one family, rows V1 / V2 / V3, columns = angles (ön, yan, arka, 3/… |
-| shot_probe.gd | 70 | road_point | Screenshot setup (Aşama 23.5 art test; debug builds, `--shot bridge/village/camp` in user://bench_request): p… |
-| smoke_probe.gd | 83 | – | Device smoke probe (debug builds, `--smoke` in user://bench_request): every 0.5 s prints one `GOLEM_SMOKE {js… |
+| model_sheet.gd | 281 | ModelSheet | Model selection sheet (Aşama 23.6, debug): one family, rows V1 / V2 / V3, columns = angles (ön, yan, arka, 3/… |
+| shot_probe.gd | 124 | road_point | Screenshot setup (Aşama 23.5 art test; debug builds, `--shot bridge/village/camp` in user://bench_request): p… |
+| smoke_probe.gd | 98 | – | Device smoke probe (debug builds, `--smoke` in user://bench_request): every 0.5 s prints one `GOLEM_SMOKE {js… |
+| thread_stress.gd | 175 | – | Sim thread stress test (Aşama 23.7, tools/sim-thread-stress): the same seed and the same bot inputs, run once… |
 
 ## godot/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-| main.gd | 233 | launch_args | Main scene: builds the world (Sim), the views, HUD and touch controls. |
+| main.gd | 278 | launch_args | Main scene: builds the world (Sim), the views, HUD and touch controls. |
 
 ## godot/render/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
 | art_assets.gd | 104 | ArtAssets, family_of, variant, path, kind_for, is_asset +3 | Decor kind -> generated model (Aşama 23.6; render only, colliders and layout unchanged). |
-| art_director.gd | 235 | ArtDirector, ensure_materials, register, index_of, resolve, setup +7 | Art theme (Aşama 23.5, render only): owns the shared materials (terrain, models, water, golem, enemies), the… |
-| combat_fx.gd | 198 | CombatFxView, setup, on_events, sync | Simple combat effects + ground loot (render only; reads sim events and SimWorld state, never writes them). |
+| art_director.gd | 298 | ArtDirector, ensure_materials, register, index_of, resolve, setup +13 | Art theme (Aşama 23.5, render only): owns the shared materials (terrain, models, water, golem, enemies), the… |
+| combat_fx.gd | 171 | CombatFxView, setup, on_events, sync | Simple combat effects + ground loot (lootMode ground only) (render only; reads sim events and SimWorld state,… |
 | decor_meshes.gd | 156 | DecorMeshes, kind_of, tint_of, mesh | Model id (Kenney names kept as asset ids in the data) -> render "kind" -> procedural flat-color mesh. |
-| enemy_view.gd | 299 | EnemyView, create, default_kind, set_camera, on_events, sync | Enemy render interface (Aşama 23; swap point for Aşama 23.5 skeletal / VAT animation). |
+| enemy_view.gd | 304 | EnemyView, create, default_kind, set_camera, on_events, sync | Enemy render interface (Aşama 23; swap point for Aşama 23.5 skeletal / VAT animation). |
 | fx_timer.gd | 30 | FxTimer, trigger, update, active | Render-side effect countdown (hit flash, pulses). |
-| golem_view.gd | 123 | GolemView, refresh_light, on_events, sync, pose | Golem: part model (stone body, head, arms, legs), one MeshInstance per part; parts are rock chunks from asset… |
+| golem_view.gd | 105 | GolemView, on_events, sync, pose | Golem: part model (stone body, head, arms, legs), one MeshInstance per part; parts are rock chunks from asset… |
 | iso_camera.gd | 39 | IsoCamera, follow | Orthographic isometric camera locked onto a target (port of src/render/IsoCamera.ts): yaw 45°, pitch atan(1/√… |
 | mesh_kit.gd | 100 | MeshKit, box, cyl, ball, roof, is_empty +6 | Builds one ArrayMesh (single surface, vertex colors) from transformed primitives: one draw call per mesh. |
-| skeleton_kit.gd | 314 | SkeletonKit, config, template, model_scale, build, find_skeleton +9 | Animated skeleton template per enemy type (Aşama 23.5/23.6; render only). |
+| scene_lights.gd | 235 | SceneLights, setup, refresh, on_events, sync | Scene lights for the lighting sets (Aşama 23.7; render only). |
+| skeleton_kit.gd | 383 | SkeletonKit, config, template, look_path, template_look, looks +17 | Animated skeleton template per enemy type (Aşama 23.5/23.6; render only). |
 | skinned_enemy_view.gd | 85 | SkinnedEnemyView | Enemies as skinned meshes (Aşama 23.5): per enemy a pooled copy of the SkeletonKit template (Skeleton3D + one… |
-| vat_enemy_view.gd | 80 | VatEnemyView | Enemies as baked-animation MultiMeshes (Aşama 23.5): one MultiMeshInstance3D per type ("enemies_<type>"), the… |
+| vat_enemy_view.gd | 86 | VatEnemyView | Enemies as baked-animation MultiMeshes (Aşama 23.5): one MultiMeshInstance3D per look ("enemies_<type>_v<N>",… |
+| vfx.gd | 270 | VfxView, setup, set_ambient, set_sources, emit, alive +4 | Effect particles (Aşama 23.7; render only, reads sim events / world state, never writes them). |
 | villager_view.gd | 65 | VillagerView, meshes, pose | Villager rig (Aşama 23.6; render only): parts from assets/gen/models/villager_<variant>.scn (tools/art/make_m… |
 | world_view.gd | 482 | WorldView, setup, rebuild_art, update_focus, inst_transform, inst_color +4 | Renders the static world from WorldGen (read only): streamed terrain chunks (built on a worker thread, upload… |
 
@@ -312,14 +315,15 @@ Autoload: Data, Loc, Save, Sim (project.godot). sim/ saf mantık (RefCounted, No
 | golem_stats.gd | 26 | GolemStats, compute | computeStats (src/sim/data.ts): limbs.json base + equipped limbs + levels.json perLevel, then caps. |
 | i32.gd | 37 | I32, imul, to_i32, f_to_u32, js_round | 32-bit integer helpers matching JavaScript semantics (Math.imul, /0, >>>0). |
 | layout.gd | 426 | Layout, zones_for, ring_area, keep_index, is_tree_id, generate +1 | World layout generation, port of src/world/layout.ts (generateLayout + villageInstances), same rng draw order. |
-| loot.gd | 223 | Loot, slots_used, has_free_slot, can_take_material, add_material, add_limb +8 | Drops, ground stacks, gold and the inventory place rule (ports of src/sim/systems/loot.ts, src/sim/inventory.… |
+| loot.gd | 313 | Loot, slots_used, has_free_slot, can_take_material, add_material, add_limb +12 | Drops, ground stacks, gold and the inventory place rule (ports of src/sim/systems/loot.ts, src/sim/inventory.… |
 | nodes_place.gd | 101 | NodePlacement, r2, site_problem, place | Gathering node placement, port of placeNodes() in src/sim/nodes.ts (seeded, groups + extra, ids n0..). |
 | progress_sys.gd | 173 | ProgressSys, grant_kill_xp, add_xp, node_type, gather_ticks, regrow_ticks +7 | XP / levels (src/sim/systems/xp.ts), gathering nodes (src/sim/nodes.ts: gather + regrow, yields from w.node_r… |
 | rng.gd | 29 | Rng, next_u32, next, range_f | Seeded PRNG (mulberry32), bit-exact with src/sim/rng.ts. |
+| save_model.gd | 46 | SaveModel, golem_to_dict, apply_golem | Golem progress as plain JSON data (Aşama 23.7: the part of the Aşama 25 save that exists today): level, XP, H… |
 | sim_data.gd | 136 | SimData, from_loader, balanced_enemies, sec_ticks, xp_to_next, xp_for_kill +5 | Read-only game tables for the sim (src/sim/data.ts): enemies with levels.json enemyBalance, skills, status, l… |
-| sim_entity.gd | 153 | SimEntity, is_airborne, is_down, is_blind, is_disabled | One simulated body (src/sim/entity.ts): golem, enemy or projectile. |
+| sim_entity.gd | 156 | SimEntity, is_airborne, is_down, is_blind, is_disabled | One simulated body (src/sim/entity.ts): golem, enemy or projectile. |
 | sim_math.gd | 41 | SimMath, quantize, angle_delta, hyp, hypot | src/sim/math.ts helpers (float64; never Vector2/Vector3 in the sim: those are float32). |
-| sim_world.gd | 962 | SimWorld, set_data, seconds_to_ticks, setup, alloc_id, apply_golem_stats +26 | Authoritative game state (port of src/sim/World.ts). |
+| sim_world.gd | 970 | SimWorld, set_data, seconds_to_ticks, setup, alloc_id, apply_golem_stats +26 | Authoritative game state (port of src/sim/World.ts). |
 | static_grid.gd | 184 | StaticGrid, count, hits, contact, push | Static collision for the simulation, port of src/sim/collision.ts StaticGrid (uniform grid over circles/boxes… |
 | status_sys.gd | 181 | StatusSys, set_airborne, launch, knock_down, blind, blind_heading +2 | Statuses + skill zones (port of src/sim/systems/status.ts; parameters data/status.json). |
 | terrain.gd | 437 | Terrain, pond_radius, pond_level, river_level, sample, height_at +7 | Pure terrain model, port of src/world/terrain.ts (same numbers: polylines in float32 like the TS Float32Array… |
@@ -334,11 +338,12 @@ Autoload: Data, Loc, Save, Sim (project.godot). sim/ saf mantık (RefCounted, No
 | sim_fixture.gd | 45 | SimFixture, data, gen, world, bare_world, golem +1 | Shared test setup: SimData from res://data (cached), the starting-map WorldGen (cached), worlds and golems. |
 | test_activation.gd | 130 | before_all, test_radii_from_data, test_enter_and_exit_with_hysteresis, test_max_active_cap, test_dormant_timer_runs, test_water_is_not_walkable | Camp activation (R1, activation.json): enter at viewDistance + margin (36 u), exit beyond + hysteresis (44 u)… |
 | test_combat_golden.gd | 326 | before_all, after_all, test_golden_present, test_duels, test_skills, test_chances +3 | Combat golden (docs/golden/combat.json from tools/dev/combat-golden.ts): the same fixed-seed scenarios run in… |
-| test_combat_rules.gd | 420 | test_damage_formula_matches_ts, test_kill_gives_xp_and_level_curve, test_ai_notice_chase_attack_leash_return, test_ai_think_rate_flag, test_skill_unlocks_cooldowns_and_ranks, test_slam_airborne_then_down_then_up +9 | Aşama 23 rules: damage formula, AI states + leash, skills / statuses / cooldowns / unlocks, XP curve, loot an… |
+| test_combat_rules.gd | 422 | test_damage_formula_matches_ts, test_kill_gives_xp_and_level_curve, test_ai_notice_chase_attack_leash_return, test_ai_think_rate_flag, test_skill_unlocks_cooldowns_and_ranks, test_slam_airborne_then_down_then_up +9 | Aşama 23 rules: damage formula, AI states + leash, skills / statuses / cooldowns / unlocks, XP curve, loot an… |
 | test_data_sync.gd | 26 | test_data_in_sync, test_every_table_parses | godot/data/*.json must equal src/data/*.json (TS data is the single source until Aşama 26; tools/sync-data). |
-| test_enemy_view.gd | 64 | test_corpse_cap_and_counts, test_animated_views_same_contract, test_vat_bake_rest_frames | EnemyView (render interface): reads the sim only; at most render.json corpse.maxDrawn corpses drawn, newest f… |
+| test_enemy_view.gd | 95 | test_corpse_cap_and_counts, test_animated_views_same_contract, test_vat_bake_rest_frames, test_looks_mixed_per_type | EnemyView (render interface): reads the sim only; at most render.json corpse.maxDrawn corpses drawn, newest f… |
 | test_fixed_step.gd | 46 | test_accumulates_to_ticks, test_alpha_range, test_hitch_is_capped, test_fx_timer_resets_when_paused, test_sim_world_tick_counts | Fixed 30 Hz clock: accumulator, max steps (no spiral of death), interpolation alpha; FxTimer pause reset. |
 | test_loc.gd | 60 | test_every_key_translated, test_default_english_and_switch, test_approved_names, test_no_hardcoded_text_in_ui | Language (R23): English default, every key has en + tr; approved English names (PORT_SPEC §7). |
+| test_loot_direct.gd | 154 | test_default_mode_is_direct, test_kill_adds_to_inventory_nothing_on_ground, test_same_drop_events_as_ground_mode, test_full_inventory_queues_then_transfers, test_pending_cap_and_limbs, test_gather_overflow_goes_to_pending_in_direct_mode +1 | Aşama 23.7 loot change (data/port/sim.json lootMode "direct"): kill drops go straight into the killer's inven… |
 | test_rng.gd | 47 | test_golden_present, test_sequences_bit_exact, test_next_is_unit_interval, test_hash_and_noise, test_imul_matches_js | mulberry32 + integer hash noise must be bit-exact with TS (docs/golden/rng.json, tools/dev/world-golden.ts). |
 | test_touch_controls.gd | 108 | before_each, after_each, test_fills_viewport_and_rects_on_screen, test_multitouch_stick_and_dodge, test_joystick_attack_and_skill_together, test_hud_caption_inset_only_in_window_mode | Touch controls (Stage 22.1 bug: under a CanvasLayer the anchors never resolved, size stayed 0, so the joystic… |
 | test_world_golden.gd | 190 | test_world_golden | World generation equals the TS one (docs/golden/world.json from tools/dev/world-golden.ts), tolerance 1e-4. |
@@ -348,6 +353,7 @@ Autoload: Data, Loc, Save, Sim (project.godot). sim/ saf mantık (RefCounted, No
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
 | damage_numbers.gd | 96 | DamageNumbers, setup, on_events, sync | Floating damage / heal / XP numbers: a fixed pool of Labels (no allocation in play), projected from the world… |
-| hud.gd | 126 | Hud, set_state, top_inset, is_windowed, hp_rect, xp_rect | Top-left HUD: level badge, HP bar with the XP bar directly under it (same size, orange fill, white text), inv… |
+| hud.gd | 141 | Hud, set_state, top_inset, is_windowed, hp_rect, xp_rect +1 | Top-left HUD: level badge, HP bar with the XP bar directly under it (same size, orange fill, white text), inv… |
+| loot_toast.gd | 112 | LootToast, place, on_events, tick | Loot notification (Aşama 23.7, lootMode direct): small, short-lived text lines, no icon: "+2 Bone"; a limb sh… |
 | stick_math.gd | 28 | StickMath, to_world | Stick (screen space, y up) -> world MoveDir for the isometric camera (port of TouchInput.update): same on-scr… |
 | touch_controls.gd | 222 | TouchControls, set_state, joystick_rect, button_rect, dodge_rect, attack_rect +1 | Touch-only controls (rule 5): fixed virtual joystick (bottom left); bottom right: attack (big), dodge beside… |

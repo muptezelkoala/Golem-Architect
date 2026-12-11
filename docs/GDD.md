@@ -13,16 +13,16 @@ Golem Architect, izometrik bakış açılı, açık dünyada geçen, RPG öğele
 
 ## Görsel tarz ve atmosfer
 - Karanlık fantezi dünyası (Aşama 23.6'dan itibaren; ayrıntı `docs/ART_DIRECTION.md`). Düşük ortam ışığı, sis, sınırlı doygunluk; sıcak vurgu yalnız ateş/meşale/pencere.
-- Golemin mavi enerji çizgileri sahnenin ana ışığı ve imzası. Düşman göz parıltısı rütbe rengi, rim light, loot/etkileşim parıltısı ile okunabilirlik.
+- Işık sahneden gelir (Aşama 23.7: ay/güneş + meşale, kamp ateşi, pencere, yetenek flaşı; S3 ışık kurguları L1–L3). Golem ışık kaynağı değil; mavi enerji çizgileri parametre (varsayılan kapalı). Okunabilirlik: düşman göz parıltısı rütbe rengi, kenar ışığı.
 - corruption (0..1): işgal altındaki bölge karanlık/sisli/soğuk, kurtarılan bölge açık/sıcak (oynanış bağı Aşama 28).
-- Üç stil seçeneği (Lanetli orman / Kül toprakları / Gotik harabeler ve bozkır); model aileleri üçer varyant; seçim kullanıcıda (`godot/data/art/choices.json`).
+- Stil S3 Gotik harabeler ve bozkır (Aşama 23.7'de kilitlendi; S1/S2 yalnız debug); model aileleri üçer varyant; seçim kullanıcıda (`godot/data/art/choices.json`).
 - Varlıklar: hazır model/doku yok; hepsi `tools/art/` betikleriyle seed'li üretilir (Phosphor ikonları hariç). Ses ileride.
 - Golem görünümü ve nadirlik efektleri (rünler, parlayan çatlaklar) korunur.
 - (Eski TS sürümü aydınlık pastel low-poly idi; artık geçerli değil.)
 
 ## Kötü karakter: Bone Lord ve Bone Legion (adlar yer tutucu)
 - Bone Lord krallıkları ele geçiriyor, köyleri yağmalıyor; işgal altındaki bölgeler karanlık ve sisli (corruption 1).
-- Altında komutanlar (bölge patronları) ve ordu: Bone Legion (iskelet asker türleri; rütbe göz parıltısı rengiyle okunur). Türler Aşama 23.7'de üreteçle.
+- Altında komutanlar (bölge patronları) ve ordu: Bone Legion (iskelet asker türleri; rütbe göz parıltısı rengiyle okunur). Türler modüler üreteçle (Aşama 23.7: Soldier / Rogue / Brute / Acolyte × 3 görünüm, kampta karışık; gelecek: Risen, Bone Archer, Shieldbearer, Legion Captain, Bone Hound).
 
 ## Kamera ve kontroller
 - Kamera izometrik açıda ve karaktere kilitli (golem her zaman ekranın tam ortasında). Görünür alan: yükseklik 13 birim, ama genişlik 21–25 birim aralığında tutulur: çok uzun ekranlarda (20:9) biraz yakınlaşır, 4:3 gibi kısa/kareye yakın ekranlarda uzaklaşır (üst-alt ve yan kesilmez).
@@ -117,6 +117,7 @@ Golem Architect, izometrik bakış açılı, açık dünyada geçen, RPG öğele
 - Uzuv kaynakları: **yalnızca craft** (2026-12-08 kararı). Yaratıklar uzuv düşürmez; köyleri yağmalamışlardır ve yağmaladıkları eşyaları (materyaller: tahta, taş, demir hurdası, deri, kemik, kumaş; `src/data/materials.json`) düşürürler. Oyuncu bu materyallerle köylerde uzuv üretir (`src/data/recipes.json`: uzuv → maliyet, köy gereksinimi alanı). İleride görev ödülleri ve boss'lar da materyal/tarif verebilir.
 - Envanter ekranı: uzva dokununca detay kartı ve takılı uzuvla karşılaştırma. "Tak", "Sat", "Parçala" seçenekleri.
 - 6b (güncel): `loot.json` düşman türü başına bağımsız materyal zarları (şans, min..max yığın), ayrı seed'li `world.lootRng`. Yerde en çok 24 yığın (aşılırsa en eskisi en yakın golemde, yer yoksa kaybolur), toplama yarıçapı 1,3. Materyal envanteri tür başına sayaç, tür başına yığın sınırı (`stack`); sınır doluysa sığmayan kısım yerde kalır, bir kez "X dolu". Craft deterministik: maliyet düşer, uzuv uzuv envanterine (24) girer, mevcut Tak akışıyla takılır. Craft yeri (2026-12-08 kararı, 5d): uzuvlar **köylerdeki craft istasyonunda** üretilir (oyun içinde istasyona yaklaş → "Atölye" istemi → aynı `CraftPanel`); uzuv takma ana menüdeki golem ekranında kalır. Ana menüdeki Atölye sekmesi yalnız geliştirmede `?devcraft=1` ile açılır.
+- **Loot (Aşama 23.7, kesin):** düşman ganimeti **yerde görünmez**; düşüş doğrudan öldürenin envanterine gider (aynı zarlar, `lootRng` değişmez), kısa bildirim ("+2 Bone", nadir uzuv nadirlik renginde, aynı tür birleşir). Envanter doluysa bekleyen kuyruk (en çok 50, `godot/data/port/sim.json pendingLootMax`; HUD "Bekleyen: N"), yer açılınca kendiliğinden aktarılır; kuyruk kayda girer. Toplama düğümleri değişmedi. `lootMode` ground = eski yerde yığın (golden/test). **Ayrıntı açık karar** (nadirlik sunumu, bildirim, kuyruk sınırı ve taşma; Aşama 23.8).
 
 ## Kurtarma seferi (uzun oynanış, R25–R29)
 Golem bir kurtarma seferindedir: yağmalanan köyleri kurtarır, kurtarılanlar ittifak ağını kurar, ağ bir bölgeyi güvene alır, bölgeler krallığı oluşturur.

@@ -9,8 +9,11 @@ kilitlenir (Aşama 23.7). O zamana dek her aile geçici olarak V1, stil geçici 
 - **Sis/pus:** derinlik sisi her stilde açık; rengi ve yoğunluğu stile göre.
 - **Sınırlı doygunluk:** renk ayarı doygunluğu 0,45–0,7; saf renk yalnız vurgu için.
 - **Sıcak vurgu yalnız ateşte:** meşale, pencere, kor, ateş. Başka hiçbir yüzey sıcak parlak değildir.
-- **Golem imzası:** golemin **mavi enerji çizgileri** sahnenin ana ışığıdır (emisyon + golemle gelen mavi nokta ışık).
-  Mavi yalnız golemde ve onun etkilerinde kullanılır.
+- **Işık sahneden gelir (Aşama 23.7):** golem ışık kaynağı değildir (mavi nokta ışık ve enerji parçacıkları kaldırıldı).
+  Aydınlatma: gölgeli en çok 1 ışık (ay/güneş) + gölgesiz, mesafeyle sönen, sınırlı nokta ışık havuzu (meşale, kamp ateşi,
+  pencere, yetenek flaşı; `render/scene_lights.gd`) + additive zemin parıltısı (sahte ışık); LightmapGI yok. S3 kurguları
+  `data/themes/s3_ruins.json lighting` (L1 ay + meşale, L2 sisli alacakaranlık + sahte huzme kartı, L3 karanlık gece).
+  Golemin enerji çizgileri/kristal emisyonu parametre (`golem.energyOn`, varsayılan kapalı); mavi yalnız golemde ve onun etkilerinde.
 - **Okunabilirlik (karanlıkta bile):**
   - düşman göz parıltısı rütbe rengi (asker soluk yeşil, haydut kehribar, savaşçı kırmızı, büyücü mor; `data/art/view.json` eyes);
   - karakterlerde rim light (kenar ışığı);
@@ -44,3 +47,9 @@ importer_defaults). Dokular kodla atanır: Godot'un 3B algılaması çalışmaz,
 ## Bone Legion (adlar yer tutucu)
 Bone Lord'un ordusu: komutanlar (her bölgede bir) ve iskelet askerleri. Asker türleri ve rütbeler Aşama 23.7'de üreteçle
 (`tools/art/make_skeleton.gd` parametreleri: zırh, kemik yaşı, silah) çeşitlenir.
+Aşama 23.7: tek iskelet + tek animasyon seti; görünüm = kemik yaşı/rengi, kumaş, miğfer, zırh, omuzluk, pelerin/cüppe/paçavra,
+silah, kalkan/hançer/yay, sırt eşyası, eğik duruş, boy (`data/art/enemies.json`). Soldier paslı zırh + kalkan + kılıç, Rogue
+kapüşon + iki hançer + eğik, Brute iri + ağır zırh + iki elli silah, Acolyte cüppe + asa; kampta seed'li karışık, görünüm başına
+VAT MultiMesh. Gelecek türler (yalnız model sayfası): Risen, Bone Archer, Shieldbearer, Legion Captain, Bone Hound (dört ayaklı
+ayrı iskelet). Efektler (VFX): GPU'da hareket eden havuzlu parçacıklar (`render/vfx.gd`, `data/art/vfx.json`); sıcak renk
+yalnız ateş/kıvılcımda, toz ve kemik tozu soğuk gri.
