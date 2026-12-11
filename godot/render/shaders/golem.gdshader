@@ -1,0 +1,41 @@
+shader_type spatial;
+// Golem stone (Aşama 23.5): photogrammetry rock texture, triplanar in object space (moves with the parts), pale
+// blue energy lines along noise contours (pulse), hit flash.
+#include "res://render/shaders/art_common.gdshaderinc"
+
+uniform sampler2D rock_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform float tex_scale = 0.9;
+uniform float tex_gain = 1.35;
+uniform vec3 energy_color : source_color = vec3(0.55, 0.75, 0.92);
+uniform float energy_strength = 1.2;
+uniform float line_scale = 2.6;
+uniform float line_width = 0.05;
+uniform float flash = 0.0;
+
+varying vec3 v_lpos;
+varying vec3 v_lnormal;
+varying vec3 v_wpos;
+varying vec3 v_wnormal;
+
+void vertex() {
+	v_lpos = VERTEX;
+	v_lnormal = NORMAL;
+	v_wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_wnormal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+
+void fragment() {
+	vec3 b = pow(abs(v_lnormal), vec3(4.0));
+	b /= (b.x + b.y + b.z);
+	vec3 p = v_lpos * tex_scale + vec3(0.17, 0.31, 0.53) * COLOR.a * 7.0;
+	vec3 c = texture(rock_tex, p.zy).rgb * b.x + texture(rock_tex, p.xz).rgb * b.y + texture(rock_tex, p.xy).rgb * b.z;
+	// Part tone only nudges the stone (vertex colors are light greys); texture brightened to the terrain level.
+	c = c * tex_gain * mix(vec3(1.0), art_srgb_to_linear(COLOR.rgb) / 0.58, 0.35);
+	ALBEDO = art_grade(c, v_wpos, v_wnormal);
+	ROUGHNESS = 0.9;
+	float k = art_noise(v_lpos * line_scale + vec3(3.1)) * 0.65 + art_noise(v_lpos * line_scale * 2.3) * 0.35;
+	float line = 1.0 - smoothstep(0.0, line_width, abs(fract(k * 4.0) - 0.5));
+	float pulse = 0.7 + 0.3 * sin(TIME * 2.2 + k * 6.0);
+	EMISSION = energy_color * line * pulse * energy_strength + vec3(flash * 0.6);
+	ALBEDO = mix(ALBEDO, vec3(1.0), flash * 0.5);
+}

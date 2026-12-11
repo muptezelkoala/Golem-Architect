@@ -16,6 +16,7 @@ dokular `sharp` ile 1024 (albedo) / 512 (normal) px JPG. Godot içe aktarımı V
 | Kaya C `rock_c.glb` (716) | namaqualand_boulder_05 | Poly Haven | CC0 | https://polyhaven.com/a/namaqualand_boulder_05 |
 | Kaya D `rock_d.glb` (592) | rock_07 | Poly Haven | CC0 | https://polyhaven.com/a/rock_07 |
 | Kuru seyrek ağaç `assets/models/flora/tree_dry.glb` (1641) | quiver_tree_02 | Poly Haven | CC0 | https://polyhaven.com/a/quiver_tree_02 |
+| Kuru çalı/dal (çalıların yerine) `assets/models/flora/shrub_dry.glb` (890) | dead_quiver_branch_01 | Poly Haven | CC0 | https://polyhaven.com/a/dead_quiver_branch_01 |
 | Ev `assets/models/buildings/house.gltf` | building_home_A_yellow (Medieval Hexagon Pack 1.0) | Kay Lousberg (KayKit) | CC0 | https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0 |
 | İskeletler `assets/models/skeletons/skeleton_{minion,rogue,warrior,mage}.glb` + silahlar (blade, axe, staff) | Character Pack: Skeletons 1.0 | Kay Lousberg (KayKit) | CC0 | https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0 |
 

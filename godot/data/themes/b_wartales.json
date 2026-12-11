@@ -1,0 +1,75 @@
+{
+  "_doc": "Sanat teması B (alanlar a_kenshi.json _doc'ta).",
+  "id": "b_wartales",
+  "name": "B · Wartales soluk",
+  "terrain": {
+    "uvScale": 0.16,
+    "sand": "#c4bfac",
+    "earth": "#aea58f",
+    "gravel": "#bcbcb6",
+    "grass": "#a9b388",
+    "grassBand": [
+      0.8,
+      0.32,
+      0.66
+    ],
+    "earthBand": [
+      0.55,
+      0.45,
+      0.72
+    ],
+    "saturation": 0.48,
+    "brightness": 1.1,
+    "normal": 1,
+    "macro": 0.3
+  },
+  "models": {
+    "saturation": 0.42,
+    "tint": "#d3d8cd",
+    "brightness": 0.82,
+    "grime": 0.6,
+    "dust": "#8e957f",
+    "dustAmount": 0.18
+  },
+  "water": {
+    "color": "#5b6b6b",
+    "alpha": 0.88
+  },
+  "sun": {
+    "elevation": 27,
+    "azimuth": 215,
+    "color": "#f0e6d4",
+    "energy": 2.7,
+    "shadow": true,
+    "shadowDistance": 60,
+    "shadowOpacity": 0.7
+  },
+  "ambient": {
+    "color": "#8f9b9e",
+    "energy": 1.2
+  },
+  "fog": {
+    "color": "#b4bcb8",
+    "near": 2,
+    "far": 56,
+    "density": 0.92
+  },
+  "background": "#b4bcb8",
+  "grade": {
+    "exposure": 0.96,
+    "brightness": 1,
+    "contrast": 1.06,
+    "saturation": 0.64
+  },
+  "golem": {
+    "tint": "#d2d4cf",
+    "energy": "#a6c8e6",
+    "energyStrength": 1.25
+  },
+  "enemy": {
+    "saturation": 0.3,
+    "tint": "#d2d4c8",
+    "grime": 0.55,
+    "dustAmount": 0.12
+  }
+}

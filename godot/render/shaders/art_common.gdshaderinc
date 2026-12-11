@@ -1,0 +1,36 @@
+// Shared art helpers (Aşama 23.5): grading of model colors toward the theme (desaturate, tint, grime, dust).
+uniform float art_saturation = 0.55;
+uniform vec3 art_tint : source_color = vec3(1.0);
+uniform float art_brightness = 1.0;
+uniform float art_grime = 0.35;
+uniform vec3 art_dust : source_color = vec3(0.75, 0.68, 0.55);
+uniform float art_dust_amount = 0.25;
+
+float art_hash(vec3 p) {
+	p = fract(p * 0.3183099 + 0.1);
+	p *= 17.0;
+	return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+
+float art_noise(vec3 x) {
+	vec3 i = floor(x);
+	vec3 f = fract(x);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(art_hash(i), art_hash(i + vec3(1, 0, 0)), f.x), mix(art_hash(i + vec3(0, 1, 0)), art_hash(i + vec3(1, 1, 0)), f.x), f.y),
+		mix(mix(art_hash(i + vec3(0, 0, 1)), art_hash(i + vec3(1, 0, 1)), f.x), mix(art_hash(i + vec3(0, 1, 1)), art_hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+
+vec3 art_srgb_to_linear(vec3 c) {
+	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
+}
+
+// c: linear albedo; wpos / wnormal: world space.
+vec3 art_grade(vec3 c, vec3 wpos, vec3 wnormal) {
+	float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+	c = mix(vec3(l), c, art_saturation) * art_tint;
+	float n = art_noise(wpos * 1.7) * 0.6 + art_noise(wpos * 5.3) * 0.4;
+	c *= mix(1.0, 0.55 + 0.45 * n, art_grime);
+	float up = smoothstep(0.35, 0.95, wnormal.y);
+	c = mix(c, art_dust, clamp(up * art_dust_amount * (0.6 + 0.8 * n), 0.0, 1.0));
+	return c * art_brightness;
+}

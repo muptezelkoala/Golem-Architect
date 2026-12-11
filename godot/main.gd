@@ -4,6 +4,7 @@ extends Node3D
 ## Command line / user://bench_request: --bench (in-game bench), --smoke (device smoke probe),
 ## --bench --sec S --enemies N (fight bench), --village repaired|cleared (port flag until Aşama 25).
 
+var art: ArtDirector
 var world_view: WorldView
 var golem_view: GolemView
 var enemy_view: EnemyView
@@ -34,6 +35,10 @@ func _ready() -> void:
 	if vi >= 0 and vi + 1 < args.size():
 		Sim.world.village_state = args[vi + 1]
 		Sim.village_repaired = args[vi + 1] == "repaired"
+	art = ArtDirector.new()
+	add_child(art)
+	var ti: int = args.find("--theme")
+	art.setup(quality, args[ti + 1] if ti >= 0 and ti + 1 < args.size() else ArtDirector.THEMES[0])
 	world_view = WorldView.new()
 	add_child(world_view)
 	world_view.setup(Sim.gen, Data.json("themes")[Sim.gen.world_def["theme"]], quality)
@@ -72,6 +77,19 @@ func _ready() -> void:
 		debug_label.add_theme_color_override("font_color", Color("#4a5560"))
 		debug_label.add_theme_font_size_override("font_size", 16)
 		ui.add_child(debug_label)
+		# Debug: art theme switch (Aşama 23.5), top right.
+		var tb: Button = Button.new()
+		tb.text = tr("debug.theme") % ArtDirector.theme_id
+		tb.add_theme_font_size_override("font_size", 22)
+		tb.focus_mode = Control.FOCUS_NONE
+		tb.anchor_left = 1.0
+		tb.anchor_right = 1.0
+		tb.position = Vector2(get_viewport().get_visible_rect().size.x - 260.0, hud.top_inset() + 8.0)
+		tb.size = Vector2(240, 56)
+		tb.pressed.connect(func() -> void:
+			art.next_theme()
+			tb.text = tr("debug.theme") % ArtDirector.theme_id)
+		ui.add_child(tb)
 	var p: SimEntity = Sim.player()
 	world_view.update_focus(p.x, p.z, true)
 	_sync()

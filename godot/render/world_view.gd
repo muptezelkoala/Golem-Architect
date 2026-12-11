@@ -22,8 +22,8 @@ var decor_range: float = 80.0
 
 var _gen: WorldGen
 var _ground: Dictionary = {}
-var _material: StandardMaterial3D
-var _ground_mat: StandardMaterial3D
+var _material: Material
+var _ground_mat: Material
 var _chunks: Dictionary = {}
 var _pending: Array[Vector2i] = []
 var _ready_q: Array[Array] = []
@@ -44,15 +44,11 @@ func setup(gen: WorldGen, theme: Dictionary, p_quality: int) -> void:
 	_ground = theme["ground"]
 	load_radius = 1 if quality == 0 else 2
 	decor_range = [60.0, 80.0, 100.0][quality]
-	_material = MeshKit.material()
-	_ground_mat = StandardMaterial3D.new()
-	_ground_mat.vertex_color_use_as_albedo = true
-	_ground_mat.vertex_color_is_srgb = true
-	_ground_mat.roughness = 1.0
-	_ground_mat.metallic_specular = 0.1
-	_ground_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	# Aşama 23.5: materials, light and environment come from the art theme (ArtDirector, created by main.gd).
+	ArtDirector.ensure_materials()
+	_material = ArtDirector.model_mat
+	_ground_mat = ArtDirector.terrain_mat
 	_worker_terrain = Terrain.new(gen.terrain.def)
-	_build_environment(theme)
 	_build_water()
 	_build_bridges()
 	_build_decor(gen.layout.instances, "decor")
@@ -142,10 +138,6 @@ func _chunk_arrays(k: Vector2i, terrain: Terrain) -> Array:
 	verts.resize(n * n)
 	cols.resize(n * n)
 	norms.resize(n * n)
-	var base: Color = Color(str(_ground["base"]))
-	var alt: Color = Color(str(_ground["alt"]))
-	# TS groundTexture: base -> alt (large noise) -> dark (fine noise, 0.6); "detail" is the light grass-blade tone.
-	var dark: Color = Color(str(_ground["dark"]))
 	var heights: PackedFloat32Array = PackedFloat32Array()
 	heights.resize(n * n)
 	for j: int in n:
@@ -154,11 +146,10 @@ func _chunk_arrays(k: Vector2i, terrain: Terrain) -> Array:
 			var z: float = float(k.y) * CHUNK + float(j) * step
 			terrain.sample(x, z)
 			var h: float = terrain.out_h - terrain.deck_dip(x, z)
-			var nv: float = ValueNoise.noise2(x * 0.08, z * 0.08, 91)
-			var c: Color = base.lerp(alt, ValueNoise.smoothstep_js(0.35, 0.75, nv))
-			c = c.lerp(dark, 0.6 * ValueNoise.smoothstep_js(0.55, 0.9, ValueNoise.noise2(x * 0.31, z * 0.31, 17)))
-			c = c.lerp(WET_COLOR, terrain.out_wet * 0.8)
-			c = c.lerp(PATH_COLOR, terrain.out_path)
+			# Art theme masks (terrain.gdshader): r path, g wet, b / a large noise fields (grass / earth patches).
+			var nv: float = ValueNoise.noise2(x * 0.06, z * 0.06, 91)
+			var nv2: float = ValueNoise.noise2(x * 0.045 + 13.0, z * 0.045 - 7.0, 17)
+			var c: Color = Color(terrain.out_path, terrain.out_wet, nv, nv2)
 			verts[j * n + i] = Vector3(x, h, z)
 			cols[j * n + i] = c
 			heights[j * n + i] = h
@@ -194,41 +185,6 @@ func _make_chunk_node(_k: Vector2i, arrays: Array) -> Node3D:
 	return mi
 
 
-func _build_environment(theme: Dictionary) -> void:
-	var env: Environment = Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(str(theme["background"]))
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	var hemi: Dictionary = theme["hemi"]
-	# Hemisphere light approximated by ambient: mostly sky (the visible ground faces up).
-	env.ambient_light_color = Color(str(hemi["sky"])).lerp(Color(str(hemi["ground"])), 0.15)
-	env.ambient_light_energy = float(hemi["intensity"]) * THREE_TO_GODOT
-	# TS: ACESFilmic, exposure from the theme (three scales by 1/0.6, Godot by 1.8; white high = no normalisation).
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_white = 16.0
-	env.tonemap_exposure = float(theme.get("exposure", 1.0)) * (1.0 / 0.6) / 1.8
-	var fog: Dictionary = theme["fog"]
-	env.fog_enabled = quality > 0
-	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_light_color = Color(str(fog["color"]))
-	env.fog_depth_begin = IsoCamera.DISTANCE + float(fog["near"])
-	env.fog_depth_end = IsoCamera.DISTANCE + float(fog["far"])
-	env.fog_depth_curve = 1.0
-	env.fog_density = 1.0
-	env.fog_sky_affect = 0.0
-	var we: WorldEnvironment = WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
-	var sun_def: Dictionary = theme["sun"]
-	var sun: DirectionalLight3D = DirectionalLight3D.new()
-	sun.light_color = Color(str(sun_def["color"]))
-	sun.light_energy = float(sun_def["intensity"]) * THREE_TO_GODOT
-	var d: Array = sun_def["dir"]
-	sun.look_at_from_position(Vector3(float(d[0]), float(d[1]), float(d[2])), Vector3.ZERO, Vector3.UP)
-	sun.shadow_enabled = false
-	add_child(sun)
-
-
 func _build_water() -> void:
 	var t: Terrain = _gen.terrain
 	var st: SurfaceTool = SurfaceTool.new()
@@ -255,8 +211,10 @@ func _build_water() -> void:
 			for v: Vector3 in [Vector3(cx, lvl, cz), Vector3(cx + cos(a1) * r1, lvl, cz + sin(a1) * r1), Vector3(cx + cos(a0) * r0, lvl, cz + sin(a0) * r0)]:
 				st.set_normal(Vector3.UP)
 				st.add_vertex(v)
-	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.albedo_color = WATER_COLOR
+	var mat: StandardMaterial3D = ArtDirector.water_mat
+	if mat == null:
+		mat = StandardMaterial3D.new()
+		mat.albedo_color = WATER_COLOR
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.roughness = 0.3
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -306,7 +264,7 @@ func _build_bridges() -> void:
 func _build_decor(list: Array[Layout.Inst], tag: String) -> void:
 	var groups: Dictionary = {}
 	for it: Layout.Inst in list:
-		var key: String = "%d,%d,%s" % [floori(it.x / BLOCK), floori(it.z / BLOCK), DecorMeshes.kind_of(it.model)]
+		var key: String = "%d,%d,%s" % [floori(it.x / BLOCK), floori(it.z / BLOCK), ArtAssets.kind_for(DecorMeshes.kind_of(it.model), it.x, it.z)]
 		if not groups.has(key):
 			groups[key] = [] as Array[Layout.Inst]
 		var arr: Array[Layout.Inst] = groups[key]
@@ -314,20 +272,22 @@ func _build_decor(list: Array[Layout.Inst], tag: String) -> void:
 	for key: String in groups:
 		var arr: Array[Layout.Inst] = groups[key]
 		var kind: String = key.get_slice(",", 2)
+		var asset: bool = ArtAssets.is_asset(kind)
 		var mm: MultiMesh = MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
-		mm.mesh = DecorMeshes.mesh(kind)
+		mm.mesh = ArtAssets.mesh(kind)
 		mm.instance_count = arr.size()
 		for i: int in arr.size():
 			var it: Layout.Inst = arr[i]
 			mm.set_instance_transform(i, inst_transform(it))
-			mm.set_instance_color(i, inst_color(it))
+			mm.set_instance_color(i, Color(it.bright, it.bright, it.bright) if asset else inst_color(it))
 		var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
-		mmi.name = "%s_%s" % [tag, key.replace(",", "_")]
+		mmi.name = "%s_%s" % [tag, key.replace(",", "_").replace(":", "_").replace("|", "_")]
 		mmi.multimesh = mm
-		mmi.material_override = _material
-		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mmi.material_override = ArtAssets.material(kind)
+		var shadow: bool = ArtDirector.shadows_on(quality) and (asset or kind == "house_ruin" or kind == "stall" or kind == "fence")
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mmi.visibility_range_end = decor_range
 		mmi.visibility_range_end_margin = 6.0
 		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
@@ -365,6 +325,8 @@ func _build_nodes() -> void:
 	var groups: Dictionary = {}
 	for i: int in list.size():
 		var kind: String = DecorMeshes.kind_of(list[i].model)
+		if kind == "stone_large":
+			kind = ArtAssets.kind_for(kind, 0.0, 0.0)
 		if not groups.has(kind):
 			groups[kind] = [] as Array[int]
 		var arr: Array[int] = groups[kind]
@@ -374,7 +336,7 @@ func _build_nodes() -> void:
 		var mm: MultiMesh = MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
-		mm.mesh = DecorMeshes.mesh(kind)
+		mm.mesh = ArtAssets.mesh(kind)
 		mm.instance_count = ids.size()
 		for j: int in ids.size():
 			var it: Layout.Inst = list[ids[j]]
@@ -382,9 +344,10 @@ func _build_nodes() -> void:
 			_node_inst[ids[j]] = [mm, j, inst_transform(it)]
 			mm.set_instance_color(j, Color(str(types[_gen.nodes[ids[j]]["type"]]["tint"])))
 		var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
-		mmi.name = "nodes_" + kind
+		mmi.name = "nodes_" + kind.replace(":", "_").replace("|", "_")
 		mmi.multimesh = mm
-		mmi.material_override = _material
+		mmi.material_override = ArtAssets.material(kind)
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ArtDirector.shadows_on(quality) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mmi.visibility_range_end = decor_range
 		add_child(mmi)
 

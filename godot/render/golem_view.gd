@@ -7,7 +7,7 @@ const STONE: Color = Color("#c9c2b4")
 const STONE_DARK: Color = Color("#b3aa9a")
 const EYE: Color = Color("#7fb2e6")
 
-var _mat: StandardMaterial3D
+var _mat: ShaderMaterial
 var _body: MeshInstance3D
 var _arm_l: Node3D
 var _arm_r: Node3D
@@ -16,10 +16,12 @@ var _leg_r: Node3D
 var _phase: float = 0.0
 ## Hit flash (unused until combat, Aşama 23): reset on dt = 0 frames (FxTimer).
 var flash: FxTimer = FxTimer.new(0.18)
+var _flash_on: bool = false
 
 
 func _ready() -> void:
-	_mat = MeshKit.material()
+	ArtDirector.ensure_materials()
+	_mat = ArtDirector.golem_mat
 	_body = _part(MeshKit.new().box(Vector3(1.0, 0.9, 0.7), MeshKit.at(0, 0, 0), STONE).ball(0.08, MeshKit.at(-0.18, 0.15, 0.36), EYE).ball(0.08, MeshKit.at(0.18, 0.15, 0.36), EYE), Vector3(0, 1.25, 0), self)
 	_part(MeshKit.new().box(Vector3(0.55, 0.4, 0.5), MeshKit.at(0, 0, 0), STONE_DARK), Vector3(0, 0.62, 0), _body)
 	_arm_l = _limb(Vector3(-0.68, 1.55, 0), 0.32, 0.95)
@@ -78,7 +80,6 @@ func sync(e: SimEntity, alpha: float, dt: float) -> void:
 	rotation.x = -PI * 0.5 * minf(1.0, float(e.dead_ticks) / 12.0) if e.dead_ticks > 0 else 0.0
 	var f: float = flash.update(dt)
 	# Touch the material only when the flash state changes (setting it every frame dirties the material).
-	if _mat.emission_enabled != (f > 0.0):
-		_mat.emission_enabled = f > 0.0
-	if f > 0.0:
-		_mat.emission = Color(1.0, 0.85, 0.85) * f
+	if f > 0.0 or _flash_on:
+		_mat.set_shader_parameter("flash", f)
+		_flash_on = f > 0.0

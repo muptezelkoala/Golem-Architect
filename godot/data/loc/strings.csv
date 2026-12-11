@@ -47,3 +47,4 @@ material.leather,Leather,Deri
 material.bone,Bone,Kemik
 material.cloth,Cloth,Kumaş
 material.gold,Gold,Altın
+debug.theme,Theme: %s,Tema: %s

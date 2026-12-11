@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Tablet screenshot of the Godot debug APK, full screen (Aşama 23.5 art test).
+# Usage: tools/art/device-shot OUT.png "ARGS" [WAIT_SEC]
+#   ARGS go to user://bench_request (e.g. "--theme b --shot bridge"); the app is started, the task is resized to
+#   the whole screen (am task resize; in Samsung pop-up mode that is ignored, then the window's maximize button in
+#   the caption bar is tapped), and after WAIT_SEC (default 9) the screen is captured.
+set -uo pipefail
+OUT="$1"; ARGS="${2:-}"; WAIT="${3:-9}"
+PKG=com.golemarchitect.godot
+[ -f "$HOME/.local/golem-env.sh" ] && source "$HOME/.local/golem-env.sh"
+adb shell am force-stop "$PKG"
+adb shell "run-as $PKG sh -c 'mkdir -p files && echo $ARGS > files/bench_request'"
+adb shell am start -W -n "$PKG/com.godot.game.GodotAppLauncher" > /dev/null
+sleep 3
+read -r sw sh <<< "$(adb shell wm size | grep -o "[0-9]*x[0-9]*" | tail -1 | tr x " ")"
+[ "$sw" -lt "$sh" ] && { t=$sw; sw=$sh; sh=$t; }
+tid=$(adb shell am stack list 2>/dev/null | grep "$PKG" | grep -o "taskId=[0-9]*" | head -1 | cut -d= -f2)
+[ -n "$tid" ] && adb shell am task resize "$tid" 0 0 "$sw" "$sh" > /dev/null 2>&1
+bounds() { adb shell dumpsys window windows 2>/dev/null | grep -A40 "Window{.*$PKG" | grep -o 'mAppBounds=Rect([^)]*)' | head -1 | grep -o '[0-9]*' | tr '\n' ' '; }
+read -r l t r b <<< "$(bounds)"
+if [ -n "${r:-}" ] && [ $((r - l)) -lt "$sw" ]; then
+  # Pop-up window: maximize button sits in the caption bar, right of centre (third icon from the right).
+  w=$((r - l)); adb shell input tap $((l + w * 875 / 1000)) $((t + 40))
+  sleep 2; read -r l t r b <<< "$(bounds)"
+fi
+sleep "$WAIT"
+adb exec-out screencap -p > "$OUT"
+echo "shot $OUT window ${l:-?},${t:-?}-${r:-?},${b:-?} screen ${sw}x${sh}"
