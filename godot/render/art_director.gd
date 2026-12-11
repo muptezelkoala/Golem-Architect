@@ -10,7 +10,7 @@ const THEMES: PackedStringArray = ["a_kenshi", "b_wartales", "c_mix"]
 const TERRAIN_SHADER: Shader = preload("res://render/shaders/terrain.gdshader")
 const MODEL_SHADER: Shader = preload("res://render/shaders/model.gdshader")
 const GOLEM_SHADER: Shader = preload("res://render/shaders/golem.gdshader")
-const TEX: String = "res://assets/textures/"
+const TEX: String = "res://assets/gen/tex/"
 
 static var terrain_mat: ShaderMaterial
 static var model_mat: ShaderMaterial
@@ -35,9 +35,6 @@ static func ensure_materials() -> void:
 		return
 	terrain_mat = ShaderMaterial.new()
 	terrain_mat.shader = TERRAIN_SHADER
-	for n: String in ["sand", "earth", "gravel", "grass"]:
-		terrain_mat.set_shader_parameter(n + "_tex", load(TEX + "terrain/%s_albedo.jpg" % n))
-		terrain_mat.set_shader_parameter(n + "_nrm", load(TEX + "terrain/%s_normal.jpg" % n))
 	model_mat = ShaderMaterial.new()
 	model_mat.shader = MODEL_SHADER
 	register(model_mat, "models")
@@ -48,24 +45,7 @@ static func ensure_materials() -> void:
 	water_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	golem_mat = ShaderMaterial.new()
 	golem_mat.shader = GOLEM_SHADER
-	golem_mat.set_shader_parameter("rock_tex", load(TEX + "golem/rock_albedo.jpg"))
-
-
-## A model material for a textured asset (albedo / normal taken from the imported material).
-static func asset_material(src: Material) -> ShaderMaterial:
-	ensure_materials()
-	var m: ShaderMaterial = ShaderMaterial.new()
-	m.shader = MODEL_SHADER
-	m.set_shader_parameter("vertex_color_srgb", false)
-	if src is BaseMaterial3D:
-		var b: BaseMaterial3D = src
-		if b.albedo_texture != null:
-			m.set_shader_parameter("albedo_tex", b.albedo_texture)
-		if b.normal_enabled and b.normal_texture != null:
-			m.set_shader_parameter("normal_tex", b.normal_texture)
-			m.set_shader_parameter("use_normal", true)
-	register(m, "models")
-	return m
+	golem_mat.set_shader_parameter("rock_tex", load(TEX + "rock_albedo.png"))
 
 
 static func register(m: ShaderMaterial, group: String) -> void:
@@ -141,6 +121,12 @@ func apply(id: String) -> void:
 	theme_id = resolve(id)
 	theme = Data.json("themes/" + theme_id)
 	var t: Dictionary = theme["terrain"]
+	# Layer slots base / earth / path / veg (shader names sand / earth / gravel / grass), generated textures.
+	var layers: Array = t["layers"]
+	for i: int in 4:
+		var slot: String = ["sand", "earth", "gravel", "grass"][i]
+		terrain_mat.set_shader_parameter(slot + "_tex", load(TEX + str(layers[i]) + "_albedo.png"))
+		terrain_mat.set_shader_parameter(slot + "_nrm", load(TEX + str(layers[i]) + "_normal.png"))
 	for n: String in ["sand", "earth", "gravel", "grass"]:
 		terrain_mat.set_shader_parameter(n + "_tint", Color(str(t[n])))
 	var gb: Array = t["grassBand"]

@@ -21,7 +21,13 @@
     "saturation": 0.5,
     "brightness": 1.12,
     "normal": 1,
-    "macro": 0.3
+    "macro": 0.3,
+    "layers": [
+      "s3_base",
+      "s3_earth",
+      "s3_path",
+      "s3_veg"
+    ]
   },
   "models": {
     "saturation": 0.38,

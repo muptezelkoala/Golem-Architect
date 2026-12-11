@@ -1,46 +1,56 @@
 class_name ArtAssets
 extends RefCounted
-## Decor kind -> CC0 model (Aşama 23.5 art test; render only, colliders unchanged). The model is scaled to the
-## footprint / height of the procedural mesh it replaces (DecorMeshes), base on y = 0, and drawn with an
-## ArtDirector asset material (theme grading). Kinds not listed keep the procedural mesh.
+## Decor kind -> generated model (Aşama 23.6; render only, colliders and layout unchanged). The world style (theme
+## "decor": kind -> [[model, ...], fit]) picks the models; the model family's variant comes from data/art/choices.json
+## (V1 until the user chooses). Files: res://assets/gen/models/<model>_<variant>.scn (tools/art/make_*.gd), first
+## MeshInstance3D, vertex colors (sRGB). The model is scaled to the footprint ("wide") or height ("tall") of the
+## procedural mesh it replaces (DecorMeshes), or kept ("keep"); base on y = 0. Unmapped kinds keep the procedural mesh.
 
-const MODELS: Dictionary = {
-	"rock_a": "res://assets/models/rocks/rock_a.glb",
-	"rock_b": "res://assets/models/rocks/rock_b.glb",
-	"rock_c": "res://assets/models/rocks/rock_c.glb",
-	"rock_d": "res://assets/models/rocks/rock_d.glb",
-	"tree_dry": "res://assets/models/flora/tree_dry.glb",
-	"shrub_dry": "res://assets/models/flora/shrub_dry.glb",
-	"house": "res://assets/models/buildings/house.gltf",
-}
-## Procedural kind -> asset variants (picked per instance by position hash). fit: "wide" (footprint) or "tall".
-const KINDS: Dictionary = {
-	"stone_large": [["rock_a", "rock_b", "rock_c"], "wide"],
-	"stone_small": [["rock_d", "rock_c"], "wide"],
-	"stone_flat": [["rock_a"], "wide"],
-	"tree": [["tree_dry"], "tall"],
-	"tree_small": [["tree_dry"], "tall"],
-	"pine": [["tree_dry"], "tall"],
-	"pine_tall": [["tree_dry"], "tall"],
-	"pine_round": [["tree_dry"], "tall"],
-	"pine_small": [["tree_dry"], "tall"],
-	"bush": [["shrub_dry"], "wide"],
-	"house": [["house"], "wide"],
-	"house_ruin": [["house"], "wide"],
-}
+const GEN: String = "res://assets/gen/models/"
+## Model name prefix -> family (choices.json key).
+const FAMILY: Dictionary = {"tree_": "trees", "rock_": "rocks", "ruin_": "rocks", "house": "house", "fence": "props", "gate": "props", "well": "props", "torch": "props", "golem": "golem", "skeleton": "skeleton", "villager": "villager", "loot": "loot", "bridge": "bridge"}
 
 static var enabled: bool = true
+## Launch override (--variant fam=V2,fam2=V3), debug.
+static var overrides: Dictionary = {}
 static var _meshes: Dictionary = {}
-static var _mats: Dictionary = {}
 
 
-## Render kind for one instance: an asset key ("asset:rock_b|stone_large") or the procedural kind itself.
+static func family_of(model: String) -> String:
+	for p: String in FAMILY:
+		if model.begins_with(p):
+			return FAMILY[p]
+	return ""
+
+
+## Variant of a family: launch override > choices.json choice > provisional default (V1).
+static func variant(family: String) -> String:
+	if overrides.has(family):
+		return overrides[family]
+	var ch: Dictionary = Data.json("art/choices")
+	var fams: Dictionary = ch.get("families", {})
+	var f: Dictionary = fams.get(family, {})
+	var pick: String = str(f.get("choice", ""))
+	return pick if pick != "" else str(ch.get("provisional", "V1"))
+
+
+static func path(model: String) -> String:
+	return GEN + "%s_%s.scn" % [model, variant(family_of(model)).to_lower()]
+
+
+## Render kind for one instance: "asset:<model>|<kind>|<fit>" or the procedural kind itself.
 static func kind_for(kind: String, x: float, z: float) -> String:
-	if not enabled or not KINDS.has(kind):
+	if not enabled or ArtDirector.theme.is_empty():
 		return kind
-	var vs: Array = KINDS[kind][0]
+	var decor: Dictionary = ArtDirector.theme.get("decor", {})
+	if not decor.has(kind):
+		return kind
+	var vs: Array = decor[kind][0]
 	var h: int = absi(int(floor(x * 7.31)) * 73856093 ^ int(floor(z * 5.17)) * 19349663)
-	return "asset:%s|%s" % [vs[h % vs.size()], kind]
+	var model: String = vs[h % vs.size()]
+	if not ResourceLoader.exists(path(model)):
+		return kind
+	return "asset:%s|%s|%s" % [model, kind, str(decor[kind][1])]
 
 
 static func is_asset(render_kind: String) -> bool:
@@ -50,37 +60,37 @@ static func is_asset(render_kind: String) -> bool:
 static func mesh(render_kind: String) -> Mesh:
 	if not is_asset(render_kind):
 		return DecorMeshes.mesh(render_kind)
-	if _meshes.has(render_kind):
-		return _meshes[render_kind]
-	var name: String = render_kind.substr(6).get_slice("|", 0)
-	var kind: String = render_kind.get_slice("|", 1)
-	var root: Node = (load(MODELS[name]) as PackedScene).instantiate()
+	var parts: PackedStringArray = render_kind.substr(6).split("|")
+	var key: String = render_kind + "@" + path(parts[0])
+	if _meshes.has(key):
+		return _meshes[key]
+	var root: Node = (load(path(parts[0])) as PackedScene).instantiate()
 	var src: MeshInstance3D = _find(root)
 	var m: Mesh = src.mesh
 	var node_xf: Transform3D = src.transform
 	var a: AABB = node_xf * m.get_aabb()
-	var ref: AABB = DecorMeshes.mesh(kind).get_aabb()
-	var s: float
-	if KINDS[kind][1] == "tall":
+	var ref: AABB = DecorMeshes.mesh(parts[1]).get_aabb()
+	var s: float = 1.0
+	if parts[2] == "tall":
 		s = ref.size.y / maxf(0.001, a.size.y)
-	else:
+	elif parts[2] == "wide":
 		s = maxf(ref.size.x, ref.size.z) / maxf(0.001, maxf(a.size.x, a.size.z))
 	var xf: Transform3D = Transform3D(Basis().scaled(Vector3.ONE * s), Vector3(-(a.position.x + a.size.x * 0.5) * s, -a.position.y * s - 0.03 * ref.size.y, -(a.position.z + a.size.z * 0.5) * s))
 	var st: SurfaceTool = SurfaceTool.new()
 	st.append_from(m, 0, xf * node_xf)
 	var out: ArrayMesh = st.commit()
-	_meshes[render_kind] = out
-	_mats[render_kind] = ArtDirector.asset_material(m.surface_get_material(0))
+	_meshes[key] = out
 	root.free()
 	return out
 
 
-static func material(render_kind: String) -> Material:
-	if not is_asset(render_kind):
-		ArtDirector.ensure_materials()
-		return ArtDirector.model_mat
-	mesh(render_kind)
-	return _mats[render_kind]
+static func material(_render_kind: String) -> Material:
+	ArtDirector.ensure_materials()
+	return ArtDirector.model_mat
+
+
+static func clear_cache() -> void:
+	_meshes.clear()
 
 
 static func _find(n: Node) -> MeshInstance3D:

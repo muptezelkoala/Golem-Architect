@@ -1,0 +1,96 @@
+{
+  "_doc": "Kullanıcı seçimleri (Aşama 23.6 seçim sayfası docs/art/stage-23.6/README.md; kilitleme Aşama 23.7). choice boşken provisional kullanılır (geçici, kullanıcı seçimi değil). Debug: --style s2, --variant golem=V2,trees=V3.",
+  "provisional": "V1",
+  "provisionalStyle": "s1_forest",
+  "style": {
+    "options": [
+      "s1_forest",
+      "s2_ash",
+      "s3_ruins"
+    ],
+    "choice": ""
+  },
+  "families": {
+    "golem": {
+      "label": "Golem (parça yapısı aynı)",
+      "options": [
+        "V1",
+        "V2",
+        "V3"
+      ],
+      "choice": ""
+    },
+    "skeleton": {
+      "label": "Temel iskelet asker (10 klip)",
+      "options": [
+        "V1",
+        "V2",
+        "V3"
+      ],
+      "choice": ""
+    },
+    "house": {
+      "label": "Köy evi (sağlam + harap)",
+      "options": [
+        "V1",
+        "V2",
+        "V3"
+      ],
+      "choice": ""
+    },
+    "bridge": {
+      "label": "Köprü",
+      "options": [
+        "V1",
+        "V2",
+        "V3"
+      ],
+      "choice": ""
+    },
+    "trees": {
+      "label": "Ağaç seti (stile göre türler)",
+      "options": [
+        "V1",
+        "V2",
+        "V3"
+      ],
+      "choice": ""
+    },
+    "rocks": {
+      "label": "Kaya seti (+ S3 harabe parçaları)",
+      "options": [
+        "V1",
+        "V2",
+        "V3"
+      ],
+      "choice": ""
+    },
+    "props": {
+      "label": "Çit / kapı / kuyu / meşale",
+      "options": [
+        "V1",
+        "V2",
+        "V3"
+      ],
+      "choice": ""
+    },
+    "villager": {
+      "label": "Köylü (insan, idle + yürüme)",
+      "options": [
+        "V1",
+        "V2",
+        "V3"
+      ],
+      "choice": ""
+    },
+    "loot": {
+      "label": "Yere düşen uzuv (nadirlik parıltısı)",
+      "options": [
+        "V1",
+        "V2",
+        "V3"
+      ],
+      "choice": ""
+    }
+  }
+}

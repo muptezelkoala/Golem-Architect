@@ -1,32 +1,21 @@
 {
-  "_doc": "Aşama 23.5 düşman çizimi (yalnız render). enemyView: varsayılan uygulama (placeholder | skinned | vat; --enemy-view ile değişir). types: tür -> model, silah, saldırı klibi, vuruş anı (klip oranı). clips: ortak klip adları. scale: KayKit model ölçeği. ownModel/ownScale: kendi prosedürel modelimiz (tools/art/make_skeleton.gd), skeleton: varsayılan model (own | kaykit; --skeleton ile değişir). vatFps: VAT örnekleme hızı (kare/sn). shadows: düşman gölgesi (tema gölgesi açıkken). quality: kalite başına render ayarı (msaa 0/2/4, scale = 3B çözünürlük oranı, terrainDetail 0 albedo / 1 +normal / 2 +ikinci örnek, shadowSplits 1/2, shadowSize). Ölçüm: docs/perf/godot-s23.5.md.",
+  "_doc": "Düşman çizimi (yalnız render). enemyView: placeholder | skinned | vat (--enemy-view). types: tür -> saldırı klibi, vuruş anı (klip oranı). Model: assets/gen/models/skeleton_<varyant>.scn (tools/art/make_skeleton.gd, varyant data/art/choices.json). clips: ortak klip adları. scale: model ölçeği. vatFps: VAT örnekleme hızı. shadows: düşman gölgesi. quality: kalite başına render ayarı (msaa 0/2/4, scale = 3B çözünürlük oranı, terrainDetail 0 albedo / 1 +normal / 2 +ikinci örnek, shadowSplits, shadowSize).",
   "enemyView": "vat",
-  "skeleton": "own",
-  "scale": 0.82,
-  "ownModel": "res://assets/models/skeletons/bone_skeleton.scn",
-  "ownScale": 0.9,
+  "scale": 0.9,
   "types": {
     "minion": {
-      "model": "res://assets/models/skeletons/skeleton_minion.glb",
-      "weapon": "res://assets/models/skeletons/weapon_blade.gltf",
       "attack": "1H_Melee_Attack_Chop",
       "strike": 0.45
     },
     "rogue": {
-      "model": "res://assets/models/skeletons/skeleton_rogue.glb",
-      "weapon": "res://assets/models/skeletons/weapon_blade.gltf",
       "attack": "1H_Melee_Attack_Chop",
       "strike": 0.45
     },
     "warrior": {
-      "model": "res://assets/models/skeletons/skeleton_warrior.glb",
-      "weapon": "res://assets/models/skeletons/weapon_axe.gltf",
       "attack": "2H_Melee_Attack_Chop",
       "strike": 0.4
     },
     "mage": {
-      "model": "res://assets/models/skeletons/skeleton_mage.glb",
-      "weapon": "res://assets/models/skeletons/weapon_staff.gltf",
       "attack": "Spellcast_Shoot",
       "strike": 0.5
     }

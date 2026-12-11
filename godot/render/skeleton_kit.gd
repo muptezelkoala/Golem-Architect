@@ -1,6 +1,6 @@
 class_name SkeletonKit
 extends RefCounted
-## Animated skeleton template per enemy type (Aşama 23.5; render only). Loads the CC0 KayKit model, merges its
+## Animated skeleton template per enemy type (Aşama 23.5/23.6; render only). Loads the generated skeleton (tools/art), merges its
 ## skinned parts (arms, body, cloak, head, …) and the weapon into ONE skinned surface (one draw call per enemy
 ## instead of 9–10): bone indices are remapped onto one Skin; the weapon is bound rigidly to "handslot.r".
 ## The template keeps the model's AnimationPlayer; views duplicate it (skinned) or bake it (VAT, tools/art).
@@ -8,8 +8,6 @@ extends RefCounted
 const WEAPON_BONE: String = "handslot.r"
 
 static var _cache: Dictionary = {}
-## Use the procedural model (tools/art/make_skeleton.gd, data/art/view.json ownModel) for every type: --skeleton own.
-static var own: bool = false
 
 
 static func config() -> Dictionary:
@@ -18,15 +16,14 @@ static func config() -> Dictionary:
 
 ## Template root (not in the tree): Node3D > Rig > Skeleton3D > Body (merged MeshInstance3D) + AnimationPlayer.
 static func template(type: String) -> Node3D:
-	var def: Dictionary = config()["types"][type]
-	if own:
-		return build("own", str(config()["ownModel"]), "")
-	return build(type, str(def["model"]), str(def.get("weapon", "")))
+	# Every type uses the generated skeleton soldier (variant from choices.json); types differ in clips and eyes.
+	var p: String = ArtAssets.path("skeleton")
+	return build(p, p, "")
 
 
-## Model scale (KayKit vs procedural model).
+## Model scale (data/art/view.json scale).
 static func model_scale() -> float:
-	return float(config()["ownScale"] if own else config()["scale"])
+	return float(config()["scale"])
 
 
 ## Merged template for a model + optional weapon, cached by key.
@@ -165,7 +162,7 @@ static func _find_mesh(n: Node) -> MeshInstance3D:
 	return null
 
 
-## Model albedo texture (shared KayKit atlas).
+## Model albedo texture (generated atlas).
 static func albedo(type: String) -> Texture2D:
 	return albedo_of(template(type))
 
@@ -214,7 +211,7 @@ static var _vat: Dictionary = {}
 ## straight from the Animation tracks over the rest pose (no scene tree needed, deterministic).
 ## Returns {tex, mesh, clips: key -> [first row, frames, fps]}.
 static func vat(type: String) -> Dictionary:
-	var vkey: String = "own" if own else type
+	var vkey: String = ArtAssets.path("skeleton")
 	if _vat.has(vkey):
 		return _vat[vkey]
 	var root: Node3D = template(type)
