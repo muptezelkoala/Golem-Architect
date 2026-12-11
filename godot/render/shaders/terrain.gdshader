@@ -28,6 +28,9 @@ uniform float path_breakup = 0.6;
 uniform vec3 ember_color : source_color = vec3(1.0, 0.42, 0.12);
 uniform float ember_strength = 0.0; // S2 embers: veg layer alpha mask, slow flicker
 uniform float macro = 0.25; // large-scale brightness variation (anti tiling)
+// Drifting cloud shadows (Aşama 23.8, DayNight): world-space value noise moved by cloud_offset.
+global uniform vec2 cloud_offset;
+global uniform float cloud_shadow;
 
 varying vec3 v_wpos;
 varying vec4 v_mask;
@@ -39,6 +42,19 @@ void vertex() {
 	v_road = UV.x;
 	TANGENT = vec3(1.0, 0.0, 0.0);
 	BINORMAL = vec3(0.0, 0.0, 1.0);
+}
+
+float cl_hash(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
+}
+
+float cl_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(cl_hash(i), cl_hash(i + vec2(1.0, 0.0)), f.x), mix(cl_hash(i + vec2(0.0, 1.0)), cl_hash(i + vec2(1.0)), f.x), f.y);
 }
 
 vec3 tex2(sampler2D t, vec2 a, vec2 b) {
@@ -111,6 +127,11 @@ void fragment() {
 		if (nm) { n = mix(n, mix(texture(gravel_nrm, puv).rgb, texture(gravel_nrm, puv2).rgb, mk), wp * (1.0 - mid * 0.6)); }
 	}
 	c *= 1.0 + (m - 0.45) * macro;
+	if (cloud_shadow > 0.0) {
+		vec2 cp = v_wpos.xz * 0.025 + cloud_offset * 40.0;
+		float cn = cl_noise(cp) * 0.65 + cl_noise(cp * 2.1 + 5.3) * 0.35;
+		c *= 1.0 - cloud_shadow * smoothstep(0.45, 0.72, cn);
+	}
 	float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
 	ALBEDO = mix(vec3(l), c, saturation) * brightness;
 	if (nm) {

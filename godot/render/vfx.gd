@@ -46,6 +46,8 @@ var _sources: Array[Dictionary] = []
 var _acc: Dictionary = {}
 var _focus: Vector3 = Vector3.ZERO
 var _ambient: Dictionary = {}
+## Rate multiplier per ambient layer (DayNight: shafts only at low sun, motes / fog by time of day).
+var ambient_scale: Dictionary = {}
 var _zone_acc: float = 0.0
 var enabled: bool = true
 ## End time of every ring slot (add ring first): alive() for the bench, no per-frame cost.
@@ -97,7 +99,7 @@ func _make(n: String, mat: Material, cap: int) -> MultiMeshInstance3D:
 	return mmi
 
 
-## Light-dependent look of the lit particles and ambient effects (lighting set, ArtDirector.lighting()).
+## Light-dependent look of the lit particles and ambient effects (theme, ArtDirector.lighting()).
 func set_ambient(l: Dictionary) -> void:
 	_ambient = l.get("ambientFx", {})
 	_alpha_mat.set_shader_parameter("light_tint", Color(str(l.get("particleTint", "#ffffff"))))
@@ -243,12 +245,12 @@ func sync(world: SimWorld, dt: float, focus: Vector3) -> void:
 	_ambient_fx(dt)
 
 
-## Ground fog panels, dust motes and (L2) light shafts around the focus (rates from the lighting set).
+## Ground fog panels, dust motes and low-sun light shafts around the focus (theme ambientFx × ambient_scale).
 func _ambient_fx(dt: float) -> void:
 	for kind: String in _ambient:
 		var a: Dictionary = _ambient[kind]
 		var key: String = "amb_" + kind
-		var acc: float = float(_acc.get(key, 0.0)) + float(a["rate"]) * dt
+		var acc: float = float(_acc.get(key, 0.0)) + float(a["rate"]) * float(ambient_scale.get(kind, 1.0)) * dt
 		while acc >= 1.0:
 			acc -= 1.0
 			var ang: float = _h(1) * TAU

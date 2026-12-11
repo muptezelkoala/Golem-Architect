@@ -12,6 +12,7 @@ var enemy_view: EnemyView
 var fx_view: CombatFxView
 var vfx: VfxView
 var lights: SceneLights
+var day_night: DayNight
 var camera: IsoCamera
 var controls: TouchControls
 var hud: Hud
@@ -55,6 +56,12 @@ func _ready() -> void:
 	if ci >= 0 and ci + 1 < args.size():
 		ArtDirector.corruption = clampf(args[ci + 1].to_float(), 0.0, 1.0)
 	art.setup(quality)
+	var tdi: int = args.find("--time")
+	if tdi >= 0 and tdi + 1 < args.size():
+		DayNight.hour = fposmod(args[tdi + 1].to_float(), 24.0)
+	var tsi: int = args.find("--time-scale")
+	if tsi >= 0 and tsi + 1 < args.size():
+		DayNight.time_scale = maxf(0.0, args[tsi + 1].to_float())
 	world_view = WorldView.new()
 	add_child(world_view)
 	world_view.setup(Sim.gen, Data.json("themes")[Sim.gen.world_def["theme"]], quality)
@@ -78,6 +85,10 @@ func _ready() -> void:
 	add_child(camera)
 	camera.current = true
 	enemy_view.set_camera(camera)
+	day_night = DayNight.new()
+	add_child(day_night)
+	day_night.setup(art, lights, vfx, camera, self)
+	art.theme_changed.connect(func(_id: String) -> void: day_night.apply_now(true))
 	var ui: CanvasLayer = CanvasLayer.new()
 	add_child(ui)
 	numbers = DamageNumbers.new()
@@ -104,6 +115,11 @@ func _ready() -> void:
 		debug_label.add_theme_color_override("font_color", Color("#aab4c0"))
 		debug_label.add_theme_font_size_override("font_size", 16)
 		ui.add_child(debug_label)
+		# Debug: time of day slider + speed (Aşama 23.8), top right.
+		var dbg: Control = Control.new()
+		dbg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ui.add_child(dbg)
+		day_night.debug_ui(dbg, Vector2(get_viewport().get_visible_rect().size.x - 330.0, hud.top_inset() + 8.0))
 	var p: SimEntity = Sim.player()
 	world_view.update_focus(p.x, p.z, true)
 	_sync()

@@ -269,6 +269,7 @@ func _finish() -> void:
 	var ev: Object = main.get("enemy_view")
 	_result["enemy_view"] = "vat" if ev is VatEnemyView else ("skinned" if ev is SkinnedEnemyView else "placeholder")
 	_result["theme"] = ArtDirector.theme_id
+	_result["time_of_day"] = snappedf(DayNight.hour, 0.01)
 	_result["think_ticks"] = int(Sim.world.data.k["ai"]["thinkTicks"])
 	_result["seconds_per_phase"] = seconds
 	_result["quality"] = ["low", "medium", "high"][int(main.get("quality"))]

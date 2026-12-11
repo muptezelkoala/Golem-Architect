@@ -16,6 +16,14 @@ uniform vec3 rim_color : source_color = vec3(0.54, 0.64, 0.78);
 uniform float eye_boost = 1.0;
 varying vec4 v_tint;
 
+// Surface (Aşama 23.8): metal and rusty armour are smoother / metallic (moon and sun glints), bone and cloth matte.
+void enemy_surface(vec2 uv, out float rough, out float metal) {
+	float m = step(0.83, uv.x) * step(uv.x, 0.87);
+	float r = step(0.91, uv.x);
+	rough = mix(mix(0.88, 0.42, m), 0.7, r);
+	metal = m * 0.55 + r * 0.2;
+}
+
 void enemy_fragment(vec2 uv, out vec3 albedo, out vec3 emission) {
 	vec3 c = texture(albedo_tex, uv).rgb * min(v_tint.rgb, vec3(1.0));
 	albedo = art_grade(c, v_wpos, v_wnormal);

@@ -31,6 +31,6 @@ void fragment() {
 	EMISSION += rim_color * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * rim_glow;
 	RIM = 0.45;
 	RIM_TINT = 0.3;
-	ROUGHNESS = 0.9;
-	SPECULAR = 0.2;
+	enemy_surface(UV, ROUGHNESS, METALLIC);
+	SPECULAR = 0.4;
 }

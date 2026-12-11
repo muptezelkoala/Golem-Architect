@@ -1,0 +1,325 @@
+{
+ "_doc": "Gece-gündüz döngüsü (Aşama 23.8; yalnız görsel, oynanış etkisi yok; render/day_night.gd). daySec: tam gün (gerçek sn; 24 dk = 1440: 10 dk gündüz 07–17, 2 dk alacakaranlık 17–19, 10 dk gece 19–05, 2 dk şafak 05–07; 1 oyun saati = 60 sn). startHour: yeni oyun (alacakaranlık başı). Saat kayda girer (Save.save_golem timeOfDay). sun / moon: tek DirectionalLight; gündüz güneş yayı (06–18), gece ay yayı; geçişte enerji söner (switchFade saat). keys: saat -> değer (doğrusal ara değer, 24 = 0): light (renk, enerji), ambient, fog (renk, near, far, density), sky (üst, ufuk, bulut rengi), exposure (ton eşleme pozlaması, ACES), glow (bloom yoğunluğu), fire (kamp/köy ateşi ışık çarpanı), shafts (alçak güneş huzme kartları oranı), motes (toz zerresi oranı), rim (golem/düşman kenar ışığı), stars, clouds (gökyüzü bulut örtüsü), cloudShadow (arazide kayan bulut gölgesi), shadow (gölge opaklığı), flare (güneşe bakarken lens kartı). Okunabilirlik: en karanlık saatte ortam + rim tabanı (readabilityFloor) altına inilmez.",
+ "daySec": 1440,
+ "startHour": 17,
+ "sun": {
+  "rise": 6,
+  "set": 18,
+  "maxElevation": 55,
+  "minElevation": 12,
+  "azimuthFrom": 95,
+  "azimuthTo": 265,
+  "angular": 0.6
+ },
+ "moon": {
+  "maxElevation": 34,
+  "minElevation": 18,
+  "azimuthFrom": 120,
+  "azimuthTo": 250,
+  "angular": 1.6
+ },
+ "switchFade": 0.45,
+ "readabilityFloor": {
+  "ambient": 1.6,
+  "rim": 0.3
+ },
+ "keys": [
+  {
+   "h": 0,
+   "light": [
+    "#9cb2d6",
+    1.7
+   ],
+   "ambient": [
+    "#4a5672",
+    2.6
+   ],
+   "fog": [
+    "#2c3444",
+    6,
+    58,
+    0.72
+   ],
+   "sky": [
+    "#070b14",
+    "#1a2232",
+    "#3a4252"
+   ],
+   "exposure": 1.45,
+   "glow": 0.75,
+   "fire": 1,
+   "shafts": 0,
+   "motes": 1,
+   "rim": 0.42,
+   "stars": 1,
+   "clouds": 0.35,
+   "cloudShadow": 0,
+   "shadow": 0.6,
+   "flare": 0
+  },
+  {
+   "h": 4.6,
+   "light": [
+    "#9cb2d6",
+    1.7
+   ],
+   "ambient": [
+    "#4c5874",
+    2.6
+   ],
+   "fog": [
+    "#2e3646",
+    6,
+    58,
+    0.72
+   ],
+   "sky": [
+    "#0a0e18",
+    "#202838",
+    "#3a4252"
+   ],
+   "exposure": 1.45,
+   "glow": 0.75,
+   "fire": 1,
+   "shafts": 0,
+   "motes": 1,
+   "rim": 0.42,
+   "stars": 0.9,
+   "clouds": 0.35,
+   "cloudShadow": 0,
+   "shadow": 0.6,
+   "flare": 0
+  },
+  {
+   "h": 6,
+   "light": [
+    "#ff9e66",
+    2.3
+   ],
+   "ambient": [
+    "#6a6878",
+    2.7
+   ],
+   "fog": [
+    "#7a6a6a",
+    4,
+    60,
+    0.7
+   ],
+   "sky": [
+    "#2e3a58",
+    "#d08a60",
+    "#c09070"
+   ],
+   "exposure": 1.45,
+   "glow": 0.7,
+   "fire": 0.8,
+   "shafts": 1,
+   "motes": 1.2,
+   "rim": 0.32,
+   "stars": 0.1,
+   "clouds": 0.45,
+   "cloudShadow": 0.05,
+   "shadow": 0.6,
+   "flare": 1
+  },
+  {
+   "h": 7.5,
+   "light": [
+    "#ffd8b0",
+    2.6
+   ],
+   "ambient": [
+    "#666a78",
+    1.9
+   ],
+   "fog": [
+    "#6a6e76",
+    8,
+    72,
+    0.55
+   ],
+   "sky": [
+    "#40587a",
+    "#a8aab0",
+    "#c8c4bc"
+   ],
+   "exposure": 1.18,
+   "glow": 0.55,
+   "fire": 0.5,
+   "shafts": 0.6,
+   "motes": 0.8,
+   "rim": 0.18,
+   "stars": 0,
+   "clouds": 0.5,
+   "cloudShadow": 0.14,
+   "shadow": 0.75,
+   "flare": 0.6
+  },
+  {
+   "h": 12,
+   "light": [
+    "#f2eadc",
+    3
+   ],
+   "ambient": [
+    "#6e7482",
+    1.8
+   ],
+   "fog": [
+    "#737980",
+    10,
+    82,
+    0.5
+   ],
+   "sky": [
+    "#4a6486",
+    "#a4acb6",
+    "#d0ccc4"
+   ],
+   "exposure": 1.12,
+   "glow": 0.5,
+   "fire": 0.35,
+   "shafts": 0,
+   "motes": 0.6,
+   "rim": 0.15,
+   "stars": 0,
+   "clouds": 0.55,
+   "cloudShadow": 0.18,
+   "shadow": 0.75,
+   "flare": 0.2
+  },
+  {
+   "h": 16.3,
+   "light": [
+    "#ffd0a0",
+    2.6
+   ],
+   "ambient": [
+    "#686872",
+    1.9
+   ],
+   "fog": [
+    "#6e6a6c",
+    8,
+    72,
+    0.55
+   ],
+   "sky": [
+    "#465a7a",
+    "#b8a898",
+    "#c8bcac"
+   ],
+   "exposure": 1.18,
+   "glow": 0.55,
+   "fire": 0.5,
+   "shafts": 0.6,
+   "motes": 0.8,
+   "rim": 0.18,
+   "stars": 0,
+   "clouds": 0.5,
+   "cloudShadow": 0.14,
+   "shadow": 0.75,
+   "flare": 0.6
+  },
+  {
+   "h": 17.5,
+   "light": [
+    "#ff9050",
+    2.3
+   ],
+   "ambient": [
+    "#6a5e6a",
+    2.7
+   ],
+   "fog": [
+    "#7a5e58",
+    4,
+    62,
+    0.68
+   ],
+   "sky": [
+    "#2a2e48",
+    "#d0744c",
+    "#a06048"
+   ],
+   "exposure": 1.45,
+   "glow": 0.7,
+   "fire": 0.85,
+   "shafts": 1,
+   "motes": 1.2,
+   "rim": 0.3,
+   "stars": 0.15,
+   "clouds": 0.45,
+   "cloudShadow": 0.05,
+   "shadow": 0.6,
+   "flare": 1
+  },
+  {
+   "h": 18.7,
+   "light": [
+    "#8a9ac0",
+    1.7
+   ],
+   "ambient": [
+    "#444c64",
+    2.6
+   ],
+   "fog": [
+    "#323a4a",
+    5,
+    58,
+    0.72
+   ],
+   "sky": [
+    "#0e1220",
+    "#3a3446",
+    "#3a3a48"
+   ],
+   "exposure": 1.45,
+   "glow": 0.75,
+   "fire": 1,
+   "shafts": 0.1,
+   "motes": 1,
+   "rim": 0.4,
+   "stars": 0.7,
+   "clouds": 0.4,
+   "cloudShadow": 0,
+   "shadow": 0.6,
+   "flare": 0
+  },
+  {
+   "h": 19.5,
+   "light": [
+    "#9cb2d6",
+    1.7
+   ],
+   "ambient": [
+    "#4a5672",
+    2.6
+   ],
+   "fog": [
+    "#2c3444",
+    6,
+    58,
+    0.72
+   ],
+   "sky": [
+    "#070b14",
+    "#1a2232",
+    "#3a4252"
+   ],
+   "exposure": 1.45,
+   "glow": 0.75,
+   "fire": 1,
+   "shafts": 0,
+   "motes": 1,
+   "rim": 0.42,
+   "stars": 1,
+   "clouds": 0.35,
+   "cloudShadow": 0,
+   "shadow": 0.6,
+   "flare": 0
+  }
+ ]
+}

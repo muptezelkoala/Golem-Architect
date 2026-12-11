@@ -51,3 +51,5 @@ hud.pending,Pending: %d,Bekleyen: %d
 loot.pending_line,+%d %s (pending),+%d %s (bekliyor)
 loot.lost_line,%d %s lost (queue full),%d %s kayboldu (kuyruk dolu)
 loot.gain_line,+%d %s,+%d %s
+debug.time,Time %s,Saat %s
+debug.speed,Speed %s,Hız %s
