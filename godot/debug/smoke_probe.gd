@@ -90,8 +90,8 @@ func _process(delta: float) -> void:
 	for i: int in gu.bar().size():
 		tabs[str(gu.tabs[i][0])] = _rect(gxf, gu.bar()[i], win)
 	tabs["pause"] = _rect(gxf, gu.pause_button(), win)
-	info["tabs"] = tabs
-	info["btn"] = buttons(gu, vp, win)
+	# Window data on its own line (logcat cuts lines past ~4 KB).
+	print("GOLEM_UI ", JSON.stringify({"win": gu.current, "tabs": tabs, "btn": buttons(gu, vp, win)}))
 	if _camp != null:
 		var cam: Camera3D = get_viewport().get_camera_3d()
 		var gs: Vector2 = xf * cam.unproject_position(Vector3(p.x, p.y, p.z)) + Vector2(win)
@@ -99,6 +99,8 @@ func _process(delta: float) -> void:
 		info["camp_d"] = SimMath.hypot(p.x - _camp.x, p.z - _camp.z)
 		info["camp_dir"] = [(cs - gs).normalized().x, (cs - gs).normalized().y]
 	print("GOLEM_SMOKE ", JSON.stringify(info))
+	if _t > 2.0 and "--auto-save" in (main.call("launch_args") as PackedStringArray) and Save.latest() == "":
+		Save.write("slot1")
 
 
 var _macc: float = 0.0
@@ -113,6 +115,9 @@ func _menu_line(delta: float) -> void:
 	var vp: Viewport = get_viewport()
 	var win: Vector2i = DisplayServer.window_get_position()
 	print("GOLEM_MENU ", JSON.stringify({"latest": Save.latest(), "btn": buttons(m, vp, win)}))
+	# Headless check of the Continue path (no taps there).
+	if "--auto-continue" in (main.call("launch_args") as PackedStringArray) and Save.latest() != "":
+		(m.find_child("Continue", true, false) as Button).pressed.emit()
 
 
 ## Visible buttons under a node: key (row parent "Slot_x/" + name) -> screen rect.
@@ -120,7 +125,9 @@ func buttons(root: Node, vp: Viewport, win: Vector2i) -> Dictionary:
 	var out: Dictionary = {}
 	for n: Node in root.find_children("*", "Button", true, false):
 		var b: Button = n
-		if not b.is_visible_in_tree() or b.disabled:
+		if not b.is_visible_in_tree() or b.disabled or str(b.name).begins_with("Tab_") or str(b.name).begins_with("Mat_"):
+			continue
+		if str(b.name).begins_with("Limb_") and out.has("limb"):
 			continue
 		var key: String = str(b.name)
 		var par: Node = b.get_parent()
@@ -129,7 +136,10 @@ func buttons(root: Node, vp: Viewport, win: Vector2i) -> Dictionary:
 				key = str(par.name) + "/" + key
 				break
 			par = par.get_parent()
+		if key.begins_with("Limb_"):
+			out["limb"] = true
 		out[key] = _rect(vp.get_final_transform() * b.get_global_transform_with_canvas(), Rect2(Vector2.ZERO, b.size), win)
+	out.erase("limb")
 	return out
 
 

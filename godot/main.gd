@@ -30,6 +30,8 @@ var menu: MainMenu
 ## Normal play (not a bench / smoke / screenshot run): menu, settings quality, automatic saves.
 var plain: bool = false
 var _in_village: bool = false
+## Debug: window to open once the loading pre-warm is done (--open bag|map|...).
+var _open_at_start: String = ""
 var quality: int = 1
 var bench_args: PackedStringArray = PackedStringArray()
 ## Wall time of main._process (input + view sync), ms.
@@ -55,8 +57,11 @@ func _ready() -> void:
 		return
 	plain = not (bench or "--smoke" in args or "--shot" in args or "--walkthrough" in args or "--no-menu" in args)
 	if "--smoke" in args:
-		# The smoke test never touches the player's own slots.
+		# The smoke test never touches the player's own slots; a fresh smoke run starts with no smoke slots.
 		Save.dir = "user://smoke_saves/"
+		if not "--menu" in args and not Save.menu_done:
+			for s: String in Save.slots():
+				Save.delete(s)
 	if not Save.menu_done and (plain or "--menu" in args):
 		Sim.clear()
 		var ml: CanvasLayer = CanvasLayer.new()
@@ -146,6 +151,9 @@ func _ready() -> void:
 	controls.gather_pressed.connect(_on_gather)
 	game_ui = GameUi.new()
 	game_ui.controls = controls
+	for ch: Node in get_children():
+		if ch is Node3D:
+			game_ui.world_nodes.append(ch)
 	game_ui.hide_nodes = [hud, toast, numbers] as Array[CanvasItem]
 	ui.add_child(game_ui)
 	for d: Dictionary in Sim.data.skills:
@@ -167,6 +175,9 @@ func _ready() -> void:
 		ui.add_child(dbg)
 		game_ui.hide_nodes.append(dbg)
 		day_night.debug_ui(dbg, Vector2(game_ui.pause_button().position.x - 340.0, hud.top_inset() + 8.0))
+	var oi: int = args.find("--open")
+	if oi >= 0 and oi + 1 < args.size() and OS.is_debug_build():
+		_open_at_start = args[oi + 1]
 	var p: SimEntity = Sim.player()
 	_in_village = _inside_village(p)
 	world_view.update_focus(p.x, p.z, true)
@@ -210,11 +221,15 @@ func _ready() -> void:
 
 ## Command line + (debug APK) user://bench_request: one line of args, written with
 ## adb shell run-as com.golemarchitect.godot sh -c "echo --bench > files/bench_request" (the launcher drops intent extras).
+## The request file is read once per process (Aşama 24: kept for the scene reloads of Load / Continue).
 static func launch_args() -> PackedStringArray:
+	if Engine.has_meta("golem_args"):
+		return Engine.get_meta("golem_args")
 	var args: PackedStringArray = OS.get_cmdline_args() + OS.get_cmdline_user_args()
 	if FileAccess.file_exists("user://bench_request"):
 		args.append_array(FileAccess.get_file_as_string("user://bench_request").strip_edges().split(" ", false))
 		DirAccess.remove_absolute("user://bench_request")
+	Engine.set_meta("golem_args", args)
 	return args
 
 
@@ -259,6 +274,9 @@ func _process(delta: float) -> void:
 	_sync()
 	_ui(delta)
 	_auto_save()
+	if _open_at_start != "" and (prewarm == null or not is_instance_valid(prewarm) or not prewarm.active()):
+		game_ui.open(_open_at_start)
+		_open_at_start = ""
 	frame_ms = float(Time.get_ticks_usec() - t0) / 1000.0
 	if debug_label != null and Engine.get_frames_drawn() % 15 == 0:
 		debug_label.text = tr("debug.stats") % [Engine.get_frames_per_second(), enemy_view.visible_count, world_view.chunk_count(), Sim.tick_ms]

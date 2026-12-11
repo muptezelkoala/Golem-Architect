@@ -5,6 +5,9 @@
 #   (Aşama 23.8) then hold Attack 3 s (>= 3 hits) and hold Dodge (>= 2 dashes: repeat after the cooldown)
 #   1. hold the joystick toward the camp (motionevent DOWN / MOVE / UP, 2.5 s)
 #   2. tap Attack 6 times and Ground Slam once
+#   (Aşama 24) 5. tap the Bag tab (sim paused, HUD + controls hidden), unequip the head limb, equip it back, close;
+#   6. Pause -> Save -> slot 1 (smoke runs use their own save folder), restart the app into the main menu
+#      (--smoke --menu), tap Continue: the golem's progress signature must match the saved one.
 # and check: controls visible, size > 0 and on screen; golem moved > 1 u; at least one damage event on an enemy
 # and the living enemies' HP went down; the attack / skill presses reached the sim.
 # Usage: tools/device-smoke [--no-install]   (needs an adb device; export first: tools/godot-check --export)
@@ -100,5 +103,48 @@ awk -v d="$hp_drop" 'BEGIN{exit !(d>0)}' || { echo "FAIL enemy HP did not drop (
 [ "$(echo "$last" | jq .ground)" -eq 0 ] || { echo "FAIL loot on the ground (lootMode direct)"; ok=0; }
 [ "$held_hits" -ge 3 ] || { echo "FAIL held attack: $held_hits hits (< 3)"; ok=0; }
 [ "$held_dash" -ge 2 ] || { echo "FAIL held dodge: $held_dash dashes (< 2)"; ok=0; }
+# 5. Windows (Aşama 24).
+tapr() { read -r x y w h <<< "$1"; [ -n "${w:-}" ] || return 1; adb shell input tap $((x + w / 2 + ox)) $((y + h / 2 + oy)); }
+rj() { echo "$2" | jq -r "$1 | if . == null then \"\" else map(floor|tostring) | join(\" \") end"; }
+ui() { adb logcat -d -s godot:I | grep -o 'GOLEM_UI .*' | sed 's/^GOLEM_UI //' | tail -1; }
+# Smoke line + UI line of the same moment merged into one object.
+cur() { echo "$(smoke | tail -1) $(ui)" | jq -sc '.[0] + .[1]'; }
+s0=$(cur)
+tapr "$(rj .tabs.bag "$s0")"; sleep 1.2; s1=$(cur)
+bag_win=$(echo "$s1" | jq -r .win); bag_paused=$(echo "$s1" | jq .paused); bag_hud=$(echo "$s1" | jq .hud_vis); bag_ctl=$(echo "$s1" | jq .visible)
+head0=$(echo "$s1" | jq -r .head); inv0=$(echo "$s1" | jq .inv)
+tapr "$(rj '.btn["Slot_head"]' "$s1")"; sleep 1.0; s2=$(cur)
+tapr "$(rj .btn.Action "$s2")"; sleep 1.0; s3=$(cur)
+head1=$(echo "$s3" | jq -r .head); inv1=$(echo "$s3" | jq .inv)
+lk=$(echo "$s3" | jq -r '.btn | keys[] | select(startswith("Limb_"))' | head -1)
+tapr "$(rj ".btn[\"$lk\"]" "$s3")"; sleep 1.0; s4=$(cur)
+tapr "$(rj .btn.Action "$s4")"; sleep 1.0; s5=$(cur)
+head2=$(echo "$s5" | jq -r .head); inv2=$(echo "$s5" | jq .inv)
+tapr "$(rj .btn.Close "$s5")"; sleep 1.0; s6=$(cur)
+closed_win=$(echo "$s6" | jq -r .win); closed_paused=$(echo "$s6" | jq .paused); closed_hud=$(echo "$s6" | jq .hud_vis)
+echo "windows: bag open win=$bag_win paused=$bag_paused hud=$bag_hud controls=$bag_ctl; head $head0 -> unequip '$head1' (inv $inv0 -> $inv1) -> equip $head2 (inv $inv2); close win='$closed_win' paused=$closed_paused hud=$closed_hud"
+# 6. Save -> restart -> Continue.
+tapr "$(rj .tabs.pause "$s6")"; sleep 1.0; p1=$(cur)
+tapr "$(rj .btn.save "$p1")"; sleep 1.0; p2=$(cur)
+tapr "$(rj '.btn["Slot_slot1/Save"]' "$p2")"; sleep 1.0; p3=$(cur)
+yes=$(rj .btn.Yes "$p3"); [ -n "$yes" ] && { tapr "$yes"; sleep 1.0; p3=$(cur); }
+saved_sig=$(echo "$p3" | jq -r .sig)
+echo "save window: $(echo "$p2" | jq -c '.win, (.btn | keys)') -> $(echo "$p3" | jq -c '.win, (.btn | keys)')" >> "$LOG"
 adb shell am force-stop "$PKG"
-[ $ok = 1 ] && echo "OK device-smoke: moved $moved u, $(echo "$last" | jq .dmg_enemy) hits on enemies, enemy HP -$hp_drop, $(echo "$last" | jq .kills) kills, loot toasts $(echo "$last" | jq .toasts), items +$(( $(echo "$last" | jq .items) - $(echo "$first" | jq .items) )), hold: $held_hits hits / $held_dash dashes" || exit 1
+adb shell "run-as $PKG sh -c 'echo --smoke --menu > files/bench_request'"
+adb logcat -c
+adb shell am start -W --windowingMode 1 -n "$PKG/com.godot.game.GodotAppLauncher" > /dev/null
+menu=""; for _ in $(seq 1 30); do menu=$(adb logcat -d -s godot:I | grep -o 'GOLEM_MENU .*' | sed 's/^GOLEM_MENU //' | tail -1); [ -n "$menu" ] && break; sleep 0.5; done
+menu_latest=$(echo "$menu" | jq -r .latest 2>/dev/null)
+tapr "$(rj .btn.Continue "$menu")"
+cont=""; for _ in $(seq 1 40); do cont=$(smoke | tail -1); [ -n "$cont" ] && [ "$(echo "$cont" | jq -r .loaded)" != "" ] && break; sleep 0.5; done
+cont_sig=$(echo "$cont" | jq -r .sig 2>/dev/null); cont_slot=$(echo "$cont" | jq -r .loaded 2>/dev/null)
+echo "save: slot1 sig '$saved_sig'; menu latest '$menu_latest'; Continue -> loaded '$cont_slot' sig '$cont_sig'"
+[ "$bag_win" = bag ] || { echo "FAIL Bag tab did not open"; ok=0; }
+[ "$bag_paused" = true ] && [ "$bag_hud" = false ] && [ "$bag_ctl" = false ] || { echo "FAIL window open: sim not paused or HUD / controls visible"; ok=0; }
+[ "$head1" = "" ] && [ "$inv1" -eq $((inv0 + 1)) ] || { echo "FAIL unequip (head '$head1', inv $inv0 -> $inv1)"; ok=0; }
+[ "$head2" = "$head0" ] && [ "$inv2" -eq "$inv0" ] || { echo "FAIL equip back (head '$head2', inv $inv2)"; ok=0; }
+[ "$closed_win" = "" ] && [ "$closed_paused" = false ] && [ "$closed_hud" = true ] || { echo "FAIL close: window / pause / HUD not restored"; ok=0; }
+[ -n "$saved_sig" ] && [ "$menu_latest" = slot1 ] && [ "$cont_slot" = slot1 ] && [ "$cont_sig" = "$saved_sig" ] || { echo "FAIL save -> restart -> Continue"; ok=0; }
+adb shell am force-stop "$PKG"
+[ $ok = 1 ] && echo "OK device-smoke: moved $moved u, $(echo "$last" | jq .dmg_enemy) hits on enemies, enemy HP -$hp_drop, $(echo "$last" | jq .kills) kills, loot toasts $(echo "$last" | jq .toasts), items +$(( $(echo "$last" | jq .items) - $(echo "$first" | jq .items) )), hold: $held_hits hits / $held_dash dashes; windows: Bag open + unequip/equip + close; save -> restart -> Continue same progress" || exit 1

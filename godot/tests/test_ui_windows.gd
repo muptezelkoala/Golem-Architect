@@ -5,6 +5,7 @@ extends GutTest
 var gu: GameUi
 var hud: Control
 var ctl: TouchControls
+var world: Node3D
 
 
 func before_each() -> void:
@@ -16,6 +17,9 @@ func before_each() -> void:
 	add_child_autofree(ctl)
 	add_child_autofree(hud)
 	gu.controls = ctl
+	world = Node3D.new()
+	add_child_autofree(world)
+	gu.world_nodes = [world] as Array[Node3D]
 	gu.hide_nodes = [hud] as Array[CanvasItem]
 	add_child_autofree(gu)
 
@@ -31,14 +35,14 @@ func test_open_pauses_and_hides() -> void:
 	assert_true(Sim.paused, "sim paused")
 	assert_false(hud.visible, "HUD hidden")
 	assert_false(ctl.visible, "controls hidden")
-	assert_true(get_viewport().disable_3d, "3D world not drawn")
+	assert_false(world.visible, "3D world not drawn")
 	gu.open("map")
 	assert_true(Sim.paused, "still paused when switching tabs")
 	gu.close()
 	assert_false(Sim.paused)
 	assert_true(hud.visible)
 	assert_true(ctl.visible)
-	assert_false(get_viewport().disable_3d)
+	assert_true(world.visible)
 
 
 func test_every_window_builds() -> void:

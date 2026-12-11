@@ -12,6 +12,9 @@ var menu_mode: bool = false
 var controls: TouchControls
 ## HUD nodes hidden while a window is open.
 var hide_nodes: Array[CanvasItem] = []
+## 3D nodes hidden while a window is open (hiding their Node3D parent also hid the UI layer, and the root
+## viewport's disable_3d blanked the whole screen on the Mobile renderer).
+var world_nodes: Array[Node3D] = []
 var current: String = ""
 var k: float = 1.0
 var touch: float = 48.0
@@ -165,6 +168,7 @@ func hit_test(p: Vector2) -> String:
 
 ## Open (or switch to) a window: pause the sim, hide the HUD and the 3D world.
 func open(id: String) -> void:
+	visible = true
 	if not menu_mode:
 		if current == "":
 			Sim.settle()
@@ -174,7 +178,8 @@ func open(id: String) -> void:
 				controls.visible = false
 			for n: CanvasItem in hide_nodes:
 				n.visible = false
-			get_viewport().disable_3d = true
+			for n3: Node3D in world_nodes:
+				n3.visible = false
 	current = id
 	_build()
 	queue_redraw()
@@ -193,7 +198,8 @@ func close() -> void:
 			controls.visible = true
 		for n: CanvasItem in hide_nodes:
 			n.visible = true
-		get_viewport().disable_3d = false
+		for n3: Node3D in world_nodes:
+			n3.visible = true
 	queue_redraw()
 	window_changed.emit("")
 
@@ -347,5 +353,4 @@ static func restart(tree: SceneTree, slot: String, to_menu: bool) -> void:
 	Sim.paused = false
 	Save.pending_slot = slot
 	Save.menu_done = not to_menu
-	tree.root.disable_3d = false
 	tree.reload_current_scene.call_deferred()
