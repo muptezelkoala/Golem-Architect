@@ -2,7 +2,8 @@ class_name ModelSheet
 extends Node3D
 ## Model selection sheet (Aşama 23.6, debug): one family, rows V1 / V2 / V3, columns = angles (ön, yan, arka, 3/4)
 ## and, for characters, walk / attack frames; dark neutral background, studio light. Launch: --model-sheet <family>
-## (golem, skeleton, villager, house, bridge, trees, trees2, rocks, ruins, props). Output via screenshot
+## (golem, villager, house, bridge, trees, trees2, rocks, ruins, props; Aşama 23.7: enemy_minion, enemy_rogue,
+## enemy_warrior, enemy_mage = 3 looks each, future = Risen / Bone Archer / Shieldbearer / Legion Captain / Bone Hound). Output via screenshot
 ## (tools/art/device-shot). Models load straight from assets/gen/models (variant per row), never from choices.json.
 
 const GEN: String = "res://assets/gen/models/"
@@ -13,13 +14,14 @@ var family: String
 var _cam: Camera3D
 var _labels: Array = []
 var _cols: int = 1
+var _nrows: int = 3
 
 
 func _init(p_family: String) -> void:
 	family = p_family
 
 
-## Columns per family: [header, [[item, yaw, pose], ...]]; item = model name, "golem", "skeleton", "villager",
+## Columns per family: [header, [[item, yaw, pose], ...]]; item = model name, "golem", "enemy", "villager",
 ## "bridge"; pose = "" | "walk" | "attack" | "idle" | "glow:<hex>".
 func _columns() -> Array:
 	var four: Callable = func(item: String) -> Array:
@@ -29,10 +31,14 @@ func _columns() -> Array:
 		return out
 	var cols: Array = []
 	match family:
-		"golem", "skeleton":
+		"golem":
 			cols = four.call(family)
 			cols.append(["yürüme", [[family, -40.0, "walk"]]])
 			cols.append(["saldırı", [[family, -40.0, "attack"]]])
+		"enemy_minion", "enemy_rogue", "enemy_warrior", "enemy_mage", "future":
+			cols = four.call("enemy")
+			cols.append(["yürüme", [["enemy", -40.0, "walk"]]])
+			cols.append(["saldırı", [["enemy", -40.0, "attack"]]])
 		"villager":
 			cols = four.call("villager")
 			cols.append(["yürüme", [["villager", -40.0, "walk"]]])
@@ -101,18 +107,22 @@ func _ready() -> void:
 	_cols = n
 	_cam.keep_aspect = Camera3D.KEEP_HEIGHT
 	_fit_camera()
-	_cam.position = _cam.basis * Vector3(0, 0.08 * CELL, 50.0)
+	_cam.position = _cam.basis * Vector3(0, 0.3 * CELL, 50.0)
 	add_child(_cam)
 	_cam.current = true
 	var right: Vector3 = _cam.basis.x
 	var up: Vector3 = _cam.basis.y
 	var cl: CanvasLayer = CanvasLayer.new()
 	add_child(cl)
-	for row: int in 3:
-		var variant: String = "V%d" % (row + 1)
+	var rows: Array = _rows()
+	_nrows = rows.size()
+	_fit_camera()
+	for row: int in rows.size():
+		var variant: String = str(rows[row][1])
+		var ry: float = float(rows.size() - 1) * 0.5 - float(row)
 		for col: int in n:
 			var items: Array = cols[col][1]
-			var center: Vector3 = right * (float(col) - float(n - 1) * 0.5) * CELL + up * (1.0 - float(row)) * CELL
+			var center: Vector3 = right * (float(col) - float(n - 1) * 0.5) * CELL + up * ry * CELL
 			for ii: int in items.size():
 				var it: Array = items[ii]
 				var off: float = (float(ii) - float(items.size() - 1) * 0.5) * CELL * 0.46
@@ -121,10 +131,27 @@ func _ready() -> void:
 				node.scale = Vector3.ONE * fit
 				node.rotation.y = deg_to_rad(float(it[1]))
 				node.position = center + right * off - up * CELL * 0.4
-		_label(cl, "%s-%s" % [family, variant], right * (-float(n) * 0.5 * CELL) + up * ((1.0 - float(row)) * CELL + CELL * 0.38), 22, 0.0)
+		_label(cl, str(rows[row][0]), right * (-float(n) * 0.5 * CELL) + up * (ry * CELL + CELL * 0.38), 22, 0.0)
 	for col: int in n:
-		_label(cl, str(cols[col][0]), right * (float(col) - float(n - 1) * 0.5) * CELL + up * (1.5 * CELL + 0.05 * CELL), 20, 0.5)
-	_label(cl, "Golem Architect · model sheet · %s · V1 / V2 / V3 (seçim: data/art/choices.json)" % family, Vector3.ZERO, 18, -1.0)
+		_label(cl, str(cols[col][0]), right * (float(col) - float(n - 1) * 0.5) * CELL + up * ((float(rows.size() - 1) * 0.5 + 0.5) * CELL + 0.05 * CELL), 20, 0.5)
+	_label(cl, "Golem Architect · model sheet · %s · %s (seçim: data/art/choices.json)" % [family, " / ".join(rows.map(func(r: Array) -> String: return str(r[0])))], Vector3.ZERO, 18, -1.0)
+
+
+## Rows: [label, variant]; V1–V3 per family; enemy families: code enemy-<name>-V<N>; future: one row per type.
+func _rows() -> Array:
+	var out: Array = []
+	if family == "future":
+		var fut: Dictionary = Data.json("art/enemies")["future"]
+		for k: String in fut:
+			out.append(["future-" + str(fut[k]["name"]).to_lower().replace(" ", "-"), str(fut[k]["look"])])
+		return out
+	for v: int in 3:
+		var label: String = "%s-V%d" % [family, v + 1]
+		if family.begins_with("enemy_"):
+			var nm: String = str(Data.json("art/enemies")["types"][family.substr(6)]["name"]).to_lower()
+			label = "enemy-%s-V%d" % [nm, v + 1]
+		out.append([label, "V%d" % (v + 1)])
+	return out
 
 
 func _label(cl: CanvasLayer, text: String, world: Vector3, size: int, center: float) -> void:
@@ -140,7 +167,7 @@ func _label(cl: CanvasLayer, text: String, world: Vector3, size: int, center: fl
 func _fit_camera() -> void:
 	var vs: Vector2 = get_viewport().get_visible_rect().size
 	var aspect: float = vs.x / maxf(1.0, vs.y)
-	_cam.size = maxf(3.3 * CELL, float(_cols) * CELL * 1.02 / aspect)
+	_cam.size = maxf((float(_nrows) + 0.8) * CELL, float(_cols) * CELL * 1.02 / aspect)
 
 
 func _process(_dt: float) -> void:
@@ -159,8 +186,8 @@ func _extent(item: String, node: Node3D) -> float:
 	match item:
 		"golem":
 			return 2.7
-		"skeleton":
-			return 1.95
+		"enemy":
+			return 2.15
 		"villager":
 			return 1.8
 	var a: AABB = _aabb(node, Transform3D())
@@ -187,16 +214,23 @@ func _make(item: String, variant: String, pose: String) -> Node3D:
 			var g: GolemView = GolemView.new()
 			root.add_child(g)
 			g.pose(PI * 0.5 if pose == "walk" else 0.0, 0.35 if pose == "attack" else -1.0)
-		"skeleton":
-			var t: Node3D = SkeletonKit.template("minion").duplicate() as Node3D
+		"enemy":
+			# Look: enemy_<type> family row V<N> -> "<type>_v<n>"; future rows carry the look id.
+			var look: String = (family.substr(6) + "_" + variant.to_lower()) if family.begins_with("enemy_") else variant
+			var t: Node3D = SkeletonKit.template_look(look).duplicate() as Node3D
+			# The hound is drawn 1.5x (small next to a man; the sheet is for its shape).
+			t.scale = Vector3.ONE * SkeletonKit.look_scale(look) * (1.5 if look.begins_with("hound") else 1.0)
 			root.add_child(t)
 			var body: MeshInstance3D = SkeletonKit.find_skeleton(t).get_node("Body")
-			body.material_override = SkeletonKit.material("minion", "res://render/shaders/enemy_skin.gdshader")
+			body.material_override = SkeletonKit.material_look(look, "res://render/shaders/enemy_skin.gdshader")
 			var p: AnimationPlayer = SkeletonKit.find_player(t)
+			var ctype: String = SkeletonKit.look_type(look)
+			if not (SkeletonKit.config()["types"] as Dictionary).has(ctype):
+				ctype = "minion"
 			var key: String = "attack" if pose == "attack" else ("walk" if pose == "walk" else "idle")
-			var clip: String = SkeletonKit.clip_name("minion", key)
+			var clip: String = SkeletonKit.clip_name(ctype, key)
 			p.play(clip)
-			p.seek(SkeletonKit.length("minion", key) * (SkeletonKit.strike("minion") if pose == "attack" else 0.25), true)
+			p.seek(p.get_animation(clip).length * (SkeletonKit.strike(ctype) if pose == "attack" else 0.25), true)
 			p.pause()
 		"villager":
 			var ms: Dictionary = VillagerView.meshes()
@@ -222,7 +256,7 @@ func _make(item: String, variant: String, pose: String) -> Node3D:
 			var mesh: Mesh = parts2["mesh"]
 			_mi(root, mesh, Transform3D())
 	# Centre decor models on their footprint (base stays on y = 0).
-	if item not in ["golem", "skeleton", "villager"]:
+	if item not in ["golem", "enemy", "villager"]:
 		var a: AABB = _aabb(root, Transform3D())
 		for c: Node in root.get_children():
 			(c as Node3D).position -= Vector3(a.position.x + a.size.x * 0.5, a.position.y, a.position.z + a.size.z * 0.5)

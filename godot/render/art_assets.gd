@@ -8,7 +8,7 @@ extends RefCounted
 
 const GEN: String = "res://assets/gen/models/"
 ## Model name prefix -> family (choices.json key).
-const FAMILY: Dictionary = {"tree_": "trees", "rock_": "rocks", "ruin_": "rocks", "house": "house", "fence": "props", "gate": "props", "well": "props", "torch": "props", "campfire": "props", "golem": "golem", "skeleton": "skeleton", "villager": "villager", "bridge": "bridge"}
+const FAMILY: Dictionary = {"tree_": "trees", "rock_": "rocks", "ruin_": "rocks", "house": "house", "fence": "props", "gate": "props", "well": "props", "torch": "props", "campfire": "props", "golem": "golem", "villager": "villager", "bridge": "bridge"}
 
 static var enabled: bool = true
 ## Launch override (--variant fam=V2,fam2=V3), debug.

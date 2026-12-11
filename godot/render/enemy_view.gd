@@ -154,14 +154,14 @@ func sync(world: SimWorld, alpha: float, dt: float = 0.0) -> void:
 			if float(e.dead_ticks) <= vis_ticks:
 				corpses.append(e)
 			continue
-		need[e.def_id] = int(need.get(e.def_id, 0)) + 1
+		need[_key(e)] = int(need.get(_key(e), 0)) + 1
 		if e.hp < e.max_hp:
 			hurt += 1
 	corpses.sort_custom(func(a: SimEntity, b: SimEntity) -> bool: return a.dead_ticks < b.dead_ticks)
 	if corpses.size() > max_c:
 		corpses.resize(max_c)
 	for e: SimEntity in corpses:
-		need[e.def_id] = int(need.get(e.def_id, 0)) + 1
+		need[_key(e)] = int(need.get(_key(e), 0)) + 1
 	_prepare(need)
 	_ensure(_bars.multimesh, hurt * 2)
 	_ensure(_proj.multimesh, projs)
@@ -204,6 +204,11 @@ func sync(world: SimWorld, alpha: float, dt: float = 0.0) -> void:
 
 
 ## Grow per-type buffers for need[type] enemies (living + drawn corpses).
+## Draw-batch key of an enemy (type; the VAT view: look, Aşama 23.7).
+func _key(e: SimEntity) -> String:
+	return e.def_id
+
+
 func _prepare(need: Dictionary) -> void:
 	for type: String in need:
 		_ensure(_mmi(type).multimesh, int(need[type]))

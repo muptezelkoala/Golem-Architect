@@ -1,5 +1,5 @@
 {
-  "_doc": "Kullanıcı seçimleri (seçim sayfaları docs/art/stage-23.6/ ve stage-23.7/README.md). Aşama 23.7: stil s3_ruins kilitli (kullanıcı kararı; S1/S2 yalnız debug: tema düğmesi, --style). Aileler: choice boşken provisional (V1, geçici). Debug: --variant golem=V2,trees=V3.",
+  "_doc": "Kullanıcı seçimleri (seçim sayfaları docs/art/stage-23.6/ ve stage-23.7/README.md). Aşama 23.7: stil s3_ruins kilitli (kullanıcı kararı; S1/S2 yalnız debug: tema düğmesi, --style). Aileler: choice boşken provisional (V1, geçici). Debug: --variant golem=V2,trees=V3. Düşman aileleri enemy_<tür>: boş = görünümler kampta karışık (data/art/enemies.json).",
   "provisional": "V1",
   "provisionalStyle": "s1_forest",
   "style": {
@@ -30,8 +30,35 @@
       ],
       "choice": ""
     },
-    "skeleton": {
-      "label": "Temel iskelet asker (10 klip)",
+    "enemy_minion": {
+      "label": "Düşman Soldier (sim minion; boş = V1–V3 karışık, seed'li)",
+      "options": [
+        "V1",
+        "V2",
+        "V3"
+      ],
+      "choice": ""
+    },
+    "enemy_rogue": {
+      "label": "Düşman Rogue (sim rogue; boş = V1–V3 karışık, seed'li)",
+      "options": [
+        "V1",
+        "V2",
+        "V3"
+      ],
+      "choice": ""
+    },
+    "enemy_warrior": {
+      "label": "Düşman Brute (sim warrior; boş = V1–V3 karışık, seed'li)",
+      "options": [
+        "V1",
+        "V2",
+        "V3"
+      ],
+      "choice": ""
+    },
+    "enemy_mage": {
+      "label": "Düşman Acolyte (sim mage; boş = V1–V3 karışık, seed'li)",
       "options": [
         "V1",
         "V2",

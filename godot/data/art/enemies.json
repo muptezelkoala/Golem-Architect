@@ -1,0 +1,89 @@
+{
+  "_doc": "Düşman görsel çeşitliliği (Aşama 23.7, yalnız render; oynanış değerleri enemies.json'da, DEĞİŞMEZ). types: sim türü -> görünüm adı (yer tutucu) ve görünümler (model assets/gen/models/enemy_<tür>_v<N>.scn, tools/art/make_skeleton.gd SPECS; scale = boy çarpanı, view.json scale ile çarpılır). Kampta karışık dağılım: data/art/choices.json enemy_<tür> choice boşsa tüm görünümler, varlık id'sinin hash'iyle (seed'li, aynı dünya aynı dağılım); choice 'V2' ya da 'V1,V3' ise yalnız onlar. future: gelecek türler, yalnız model sayfası (oyuna eklenmez; hound ayrı dört ayaklı iskelet).",
+  "types": {
+    "minion": {
+      "name": "Soldier",
+      "looks": {
+        "V1": {
+          "scale": 1
+        },
+        "V2": {
+          "scale": 1.02
+        },
+        "V3": {
+          "scale": 0.97
+        }
+      }
+    },
+    "rogue": {
+      "name": "Rogue",
+      "looks": {
+        "V1": {
+          "scale": 0.95
+        },
+        "V2": {
+          "scale": 0.93
+        },
+        "V3": {
+          "scale": 0.96
+        }
+      }
+    },
+    "warrior": {
+      "name": "Brute",
+      "looks": {
+        "V1": {
+          "scale": 1.16
+        },
+        "V2": {
+          "scale": 1.2
+        },
+        "V3": {
+          "scale": 1.14
+        }
+      }
+    },
+    "mage": {
+      "name": "Acolyte",
+      "looks": {
+        "V1": {
+          "scale": 1
+        },
+        "V2": {
+          "scale": 1.03
+        },
+        "V3": {
+          "scale": 0.98
+        }
+      }
+    }
+  },
+  "future": {
+    "risen": {
+      "name": "Risen",
+      "look": "risen_v1",
+      "scale": 0.97
+    },
+    "archer": {
+      "name": "Bone Archer",
+      "look": "archer_v1",
+      "scale": 1
+    },
+    "shieldbearer": {
+      "name": "Shieldbearer",
+      "look": "shieldbearer_v1",
+      "scale": 1.05
+    },
+    "captain": {
+      "name": "Legion Captain",
+      "look": "captain_v1",
+      "scale": 1.1
+    },
+    "hound": {
+      "name": "Bone Hound",
+      "look": "hound_v1",
+      "scale": 1,
+      "rig": "quadruped"
+    }
+  }
+}

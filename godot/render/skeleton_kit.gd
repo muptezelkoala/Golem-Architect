@@ -15,10 +15,67 @@ static func config() -> Dictionary:
 
 
 ## Template root (not in the tree): Node3D > Rig > Skeleton3D > Body (merged MeshInstance3D) + AnimationPlayer.
+## A type's first allowed look (skinned view, tests).
 static func template(type: String) -> Node3D:
-	# Every type uses the generated skeleton soldier (variant from choices.json); types differ in clips and eyes.
-	var p: String = ArtAssets.path("skeleton")
+	return template_look(looks(type)[0])
+
+
+## Aşama 23.7 looks: "<type>_v<N>" (or a future look id) -> assets/gen/models/enemy_<look>.scn (tools/art/make_skeleton.gd).
+static func look_path(look: String) -> String:
+	return "res://assets/gen/models/enemy_%s.scn" % look
+
+
+static func template_look(look: String) -> Node3D:
+	var p: String = look_path(look)
 	return build(p, p, "")
+
+
+static var _looks: Dictionary = {}
+
+
+## Allowed looks of a sim type: data/art/choices.json enemy_<type> ("" = every look in data/art/enemies.json,
+## "V2" or "V1,V3" = those only).
+static func looks(type: String) -> PackedStringArray:
+	if _looks.has(type):
+		return _looks[type]
+	var all: Dictionary = (Data.json("art/enemies")["types"] as Dictionary).get(type, {}).get("looks", {"V1": {}})
+	var pick: String = str((Data.json("art/choices")["families"] as Dictionary).get("enemy_" + type, {}).get("choice", ""))
+	var out: PackedStringArray = PackedStringArray()
+	for v: String in all:
+		if pick == "" or v in pick.split(","):
+			out.append("%s_%s" % [type, v.to_lower()])
+	if out.is_empty():
+		out.append(type + "_v1")
+	_looks[type] = out
+	return out
+
+
+## Look of one enemy: hash of its entity id over the allowed looks (seeded: the same world gives the same mix).
+static func look_of(type: String, id: int) -> String:
+	var l: PackedStringArray = looks(type)
+	if l.size() == 1:
+		return l[0]
+	var h: int = ((id * 2654435761) & 0xffffffff) >> 7
+	return l[h % l.size()]
+
+
+## Sim type of a look ("warrior_v2" -> "warrior").
+static func look_type(look: String) -> String:
+	var i: int = look.rfind("_v")
+	return look.substr(0, i) if i > 0 else look
+
+
+## Size of a look (data/art/enemies.json scale; multiplied with model_scale()).
+static func look_scale(look: String) -> float:
+	var cfg: Dictionary = Data.json("art/enemies")
+	var t: Dictionary = (cfg["types"] as Dictionary).get(look_type(look), {})
+	var v: String = look.substr(look.rfind("_v") + 1).to_upper()
+	if t.has("looks"):
+		return float((t["looks"] as Dictionary).get(v, {}).get("scale", 1.0))
+	for k: String in cfg.get("future", {}):
+		if str(cfg["future"][k]["look"]) == look:
+			return float(cfg["future"][k].get("scale", 1.0))
+	return 1.0
 
 
 ## Model scale (data/art/view.json scale).
@@ -195,10 +252,16 @@ static func strike(type: String) -> float:
 
 ## Enemy material (theme group "enemy"): shader enemy_skin or enemy_vat with the model atlas.
 static func material(type: String, shader_path: String) -> ShaderMaterial:
+	return material_look(looks(type)[0], shader_path)
+
+
+## Material of one look: its atlas, the eye glow of its type (rank colour).
+static func material_look(look: String, shader_path: String) -> ShaderMaterial:
+	var type: String = look_type(look)
 	ArtDirector.ensure_materials()
 	var m: ShaderMaterial = ShaderMaterial.new()
 	m.shader = load(shader_path)
-	m.set_shader_parameter("albedo_tex", albedo(type))
+	m.set_shader_parameter("albedo_tex", albedo_of(template_look(look)))
 	var eyes: Dictionary = config().get("eyes", {})
 	m.set_shader_parameter("eye_color", Color(str(eyes.get(type, "#7fd0ff"))))
 	ArtDirector.register(m, "enemy")
@@ -213,10 +276,16 @@ static var _vat: Dictionary = {}
 ## straight from the Animation tracks over the rest pose (no scene tree needed, deterministic).
 ## Returns {tex, mesh, clips: key -> [first row, frames, fps]}.
 static func vat(type: String) -> Dictionary:
-	var vkey: String = ArtAssets.path("skeleton")
+	return vat_look(looks(type)[0])
+
+
+## VAT bake of one look (same rig and clips for every look of a type; the mesh differs).
+static func vat_look(look: String) -> Dictionary:
+	var type: String = look_type(look)
+	var vkey: String = look_path(look)
 	if _vat.has(vkey):
 		return _vat[vkey]
-	var root: Node3D = template(type)
+	var root: Node3D = template_look(look)
 	var skel: Skeleton3D = find_skeleton(root)
 	var body: MeshInstance3D = skel.get_node("Body")
 	var skin: Skin = body.skin

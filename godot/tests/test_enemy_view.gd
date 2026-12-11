@@ -61,3 +61,34 @@ func test_vat_bake_rest_frames() -> void:
 	var img: Image = tex.get_image()
 	var c: Color = img.get_pixel(0, 0)
 	assert_true(is_finite(c.r) and absf(c.r) <= 1.5)
+
+
+## Aşama 23.7: 2-3 looks per sim type, mixed by entity id (seeded), one VAT MultiMesh per look.
+func test_looks_mixed_per_type() -> void:
+	for type: String in ["minion", "rogue", "warrior", "mage"]:
+		var l: PackedStringArray = SkeletonKit.looks(type)
+		assert_between(l.size(), 2, 3, type)
+		var seen: Dictionary = {}
+		for id: int in range(1, 60):
+			var look: String = SkeletonKit.look_of(type, id)
+			assert_eq(look, SkeletonKit.look_of(type, id), "deterministic")
+			assert_true(ResourceLoader.exists(SkeletonKit.look_path(look)), look)
+			seen[look] = true
+		assert_eq(seen.size(), l.size(), type + ": every look used")
+	assert_gt(SkeletonKit.look_scale("warrior_v2"), 1.0, "brute is bigger")
+	var w: SimWorld = SimFixture.bare_world(23)
+	SimFixture.golem(w, 0.0, 0.0)
+	var view: EnemyView = EnemyView.create("vat")
+	add_child_autofree(view)
+	for i: int in 24:
+		var e: SimEntity = w.spawn_enemy("minion", float(i % 6), 5.0 + float(i / 6))
+		e.spawn_ticks = 0
+	view.sync(w, 1.0, 0.016)
+	var drawn: int = 0
+	var batches: int = 0
+	for c: Node in view.get_children():
+		if c.name.begins_with("enemies_minion_v"):
+			drawn += (c as MultiMeshInstance3D).multimesh.visible_instance_count
+			batches += 1
+	assert_eq(drawn, 24)
+	assert_eq(batches, SkeletonKit.looks("minion").size(), "one MultiMesh per look")

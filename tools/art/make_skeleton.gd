@@ -1,27 +1,53 @@
 extends SceneTree
-## Procedural skeleton soldier (Aşama 23.5, variants Aşama 23.6), reproducible (no randomness, own hash):
-##   godot --headless --path godot -s "$PWD/tools/art/make_skeleton.gd"
-## -> godot/assets/gen/models/skeleton_v{1,2,3}.scn (texture embedded, mipmapped).
-## V1 rusty soldier (bare bones, sword), V2 armoured (helmet, pauldrons, breastplate, shield, axe),
-## V3 ancient (dark aged bone, tattered hood and cape, long spear). Eye balls use the U_EYE atlas column:
-## the enemy shaders glow them in the type's rank color (data/art/view.json eyes, enemy_common eye_u).
-## Realistic proportions: 1.80 m, head ~1/7.5 of the height, shoulders 0.38 m. Rigid pieces (a skeleton is bones):
-## skull + jaw, vertebrae, 5 rib rings + sternum, clavicles, pelvis, humerus, radius + ulna, femur, tibia + fibula,
-## hands, feet, rusty sword in the right hand; every vertex weighted 1.0 to one bone. Dirty bone texture (256 px
-## atlas: bone | eye sockets | rust). Clips with KayKit names (drop-in for SkeletonKit / data/art/view.json):
-## Idle, Walking_D_Skeletons, 1H_Melee_Attack_Chop, 2H_Melee_Attack_Chop, Spellcast_Shoot, Hit_A, Death_A,
-## Lie_Idle, Jump_Idle, Spawn_Ground_Skeletons. Model faces +Z; right side is -X.
+## Modular procedural skeleton warriors (Aşama 23.5 base, 23.6 variants, Aşama 23.7 modular), reproducible (no
+## randomness, own hash):  godot --headless --path godot -s "$PWD/tools/art/make_skeleton.gd"
+## -> godot/assets/gen/models/enemy_<look>.scn (texture embedded, mipmapped). ONE humanoid rig and ONE clip set for
+## every look; a look (SPECS) only changes: bone age / colour, cloth colour, helmet, chest armour, pauldrons, cloak
+## / robe / rags, weapon (right hand), off-hand (shield, dagger, bow), back item (quiver, banner) and posture (lean).
+## Height is per look in data/art/enemies.json (instance scale). Sim types (oynanış değerleri aynı):
+##   minion = Soldier (rusty armour + shield + sword), rogue = Rogue (hood + two daggers, leaning), warrior = Brute
+##   (big, heavy armour, two-handed weapon), mage = Acolyte (robe + staff); future looks (model sheet only): Risen,
+##   Bone Archer, Shieldbearer, Legion Captain, Bone Hound (own four-legged rig + idle / walk / bite clips).
+## Eye balls use the U_EYE atlas column: the enemy shaders glow them in the type's rank colour (enemy_common eye_u).
+## Realistic proportions: 1.80 m, head ~1/7.5 of the height. Rigid pieces, every vertex weighted 1.0 to one bone.
+## Clips with KayKit names (drop-in for SkeletonKit / data/art/view.json): Idle, Walking_D_Skeletons,
+## 1H_Melee_Attack_Chop, 2H_Melee_Attack_Chop, Spellcast_Shoot, Hit_A, Death_A, Lie_Idle, Jump_Idle,
+## Spawn_Ground_Skeletons. Model faces +Z; right side is -X.
 
-const OUT: String = "res://assets/gen/models/skeleton_v%d.scn"
+const OUT: String = "res://assets/gen/models/enemy_%s.scn"
 const TEX: int = 256
-# Atlas columns (u): bone, socket (dark), eye (glow, shader eye_u 0.755..0.805), metal (armour), rust / cloth.
+# Atlas columns (u): bone, socket (dark), eye (glow, shader eye_u 0.755..0.805), metal (armour), cloth / leather.
 const U_BONE: Vector2 = Vector2(0.0, 0.64)
 const U_SOCKET: Vector2 = Vector2(0.68, 0.73)
 const U_EYE: Vector2 = Vector2(0.765, 0.795)
 const U_METAL: Vector2 = Vector2(0.83, 0.87)
 const U_RUST: Vector2 = Vector2(0.91, 0.99)
 
-var _vi: int = 0
+## Looks: id, age (0 fresh pale, 1 yellowed, 2 dark ancient), cloth, helmet, chest, pauldrons, cloak, weapon,
+## offhand, back, lean (radians, forward).
+const SPECS: Array = [
+	{"id": "minion_v1", "age": 0, "cloth": "#6b5040", "helmet": "cap", "chest": "plate", "pauldrons": "", "cloak": "", "weapon": "sword", "offhand": "round", "back": "", "lean": 0.0},
+	{"id": "minion_v2", "age": 1, "cloth": "#5a4a3c", "helmet": "bascinet", "chest": "plate", "pauldrons": "round", "cloak": "", "weapon": "sword", "offhand": "kite", "back": "", "lean": 0.0},
+	{"id": "minion_v3", "age": 2, "cloth": "#4a4038", "helmet": "", "chest": "rags", "pauldrons": "", "cloak": "", "weapon": "sword_broken", "offhand": "broken", "back": "", "lean": 0.05},
+	{"id": "rogue_v1", "age": 1, "cloth": "#4f5e4a", "helmet": "hood", "chest": "belt", "pauldrons": "", "cloak": "cape_short", "weapon": "dagger", "offhand": "dagger", "back": "", "lean": 0.25},
+	{"id": "rogue_v2", "age": 0, "cloth": "#6e4a38", "helmet": "cowl", "chest": "belt", "pauldrons": "", "cloak": "", "weapon": "dagger", "offhand": "dagger", "back": "", "lean": 0.3},
+	{"id": "rogue_v3", "age": 2, "cloth": "#4a4e5c", "helmet": "hood", "chest": "", "pauldrons": "", "cloak": "cape", "weapon": "kris", "offhand": "dagger", "back": "", "lean": 0.22},
+	{"id": "warrior_v1", "age": 1, "cloth": "#4a3a30", "helmet": "bascinet", "chest": "heavy", "pauldrons": "round", "cloak": "", "weapon": "greataxe", "offhand": "", "back": "", "lean": 0.08},
+	{"id": "warrior_v2", "age": 2, "cloth": "#3a3028", "helmet": "horned", "chest": "heavy", "pauldrons": "spiked", "cloak": "", "weapon": "maul", "offhand": "", "back": "", "lean": 0.12},
+	{"id": "warrior_v3", "age": 0, "cloth": "#5a2a24", "helmet": "great", "chest": "heavy", "pauldrons": "round", "cloak": "cape_short", "weapon": "greatsword", "offhand": "", "back": "", "lean": 0.05},
+	{"id": "mage_v1", "age": 1, "cloth": "#4e3a5c", "helmet": "hood", "chest": "robe", "pauldrons": "", "cloak": "", "weapon": "staff_skull", "offhand": "", "back": "", "lean": 0.06},
+	{"id": "mage_v2", "age": 2, "cloth": "#3c4258", "helmet": "circlet", "chest": "robe", "pauldrons": "", "cloak": "cape", "weapon": "staff_crook", "offhand": "", "back": "", "lean": 0.1},
+	{"id": "mage_v3", "age": 0, "cloth": "#5e4436", "helmet": "cowl", "chest": "robe", "pauldrons": "", "cloak": "", "weapon": "staff_crystal", "offhand": "", "back": "", "lean": 0.04},
+	{"id": "risen_v1", "age": 2, "cloth": "#4a4038", "helmet": "", "chest": "rags", "pauldrons": "", "cloak": "", "weapon": "", "offhand": "", "back": "", "lean": 0.18},
+	{"id": "archer_v1", "age": 1, "cloth": "#3a3a2c", "helmet": "hood", "chest": "belt", "pauldrons": "", "cloak": "", "weapon": "", "offhand": "bow", "back": "quiver", "lean": 0.05},
+	{"id": "shieldbearer_v1", "age": 1, "cloth": "#4e4034", "helmet": "bascinet", "chest": "plate", "pauldrons": "round", "cloak": "", "weapon": "spear", "offhand": "tower", "back": "", "lean": 0.0},
+	{"id": "captain_v1", "age": 0, "cloth": "#5a1e1e", "helmet": "crested", "chest": "heavy", "pauldrons": "round", "cloak": "cape", "weapon": "sword", "offhand": "", "back": "banner", "lean": 0.0},
+	{"id": "hound_v1", "age": 2, "cloth": "#3a3028", "rig": "quad"},
+]
+
+var _spec: Dictionary = {}
+var _bones: Array = []
+var _tris: Dictionary = {}
 
 # name, parent, local rest offset
 const BONES: Array = [
@@ -46,6 +72,31 @@ const BONES: Array = [
 	["foot.r", "shin.r", Vector3(0, -0.44, 0)],
 ]
 
+
+# Bone Hound (four-legged, model sheet only): name, parent, local rest offset. Body along +Z.
+const HOUND_BONES: Array = [
+	["root", "", Vector3(0, 0, 0)],
+	["hips", "root", Vector3(0, 0.62, -0.32)],
+	["spine", "hips", Vector3(0, 0.03, 0.26)],
+	["chest", "spine", Vector3(0, 0.02, 0.28)],
+	["neck", "chest", Vector3(0, 0.1, 0.14)],
+	["head", "neck", Vector3(0, 0.1, 0.12)],
+	["thigh.bl", "hips", Vector3(0.1, -0.03, 0.0)],
+	["shin.bl", "thigh.bl", Vector3(0, -0.28, 0.06)],
+	["foot.bl", "shin.bl", Vector3(0, -0.3, -0.06)],
+	["thigh.br", "hips", Vector3(-0.1, -0.03, 0.0)],
+	["shin.br", "thigh.br", Vector3(0, -0.28, 0.06)],
+	["foot.br", "shin.br", Vector3(0, -0.3, -0.06)],
+	["upper.fl", "chest", Vector3(0.11, -0.06, 0.04)],
+	["lower.fl", "upper.fl", Vector3(0, -0.28, -0.02)],
+	["paw.fl", "lower.fl", Vector3(0, -0.28, 0.02)],
+	["upper.fr", "chest", Vector3(-0.11, -0.06, 0.04)],
+	["lower.fr", "upper.fr", Vector3(0, -0.28, -0.02)],
+	["paw.fr", "lower.fr", Vector3(0, -0.28, 0.02)],
+	["tail1", "hips", Vector3(0, 0.03, -0.1)],
+	["tail2", "tail1", Vector3(0, 0.0, -0.24)],
+]
+
 var _bi: Dictionary = {}
 var _glob: Dictionary = {}
 var _v: PackedVector3Array = PackedVector3Array()
@@ -57,26 +108,37 @@ var _i: PackedInt32Array = PackedInt32Array()
 
 
 func _init() -> void:
-	for vi: int in 3:
-		_vi = vi
+	var only: String = ""
+	for a: String in OS.get_cmdline_user_args():
+		only = a
+	for spec: Dictionary in SPECS:
+		if only != "" and not str(spec["id"]).begins_with(only):
+			continue
+		_spec = spec
+		_bones = HOUND_BONES if spec.get("rig", "") == "quad" else BONES
 		_v = PackedVector3Array()
 		_n = PackedVector3Array()
 		_uv = PackedVector2Array()
 		_b = PackedInt32Array()
 		_w = PackedFloat32Array()
 		_i = PackedInt32Array()
+		_bi.clear()
+		_glob.clear()
 		_make()
 	quit()
 
 
 func _make() -> void:
-	for k: int in BONES.size():
-		var d: Array = BONES[k]
+	for k: int in _bones.size():
+		var d: Array = _bones[k]
 		_bi[d[0]] = k
 		_glob[d[0]] = (_glob[d[1]] if d[1] != "" else Vector3.ZERO) + (d[2] as Vector3)
-	_build_mesh()
+	if _spec.get("rig", "") == "quad":
+		_build_hound()
+	else:
+		_build_mesh()
 	var root: Node3D = Node3D.new()
-	root.name = "skeleton_v%d" % (_vi + 1)
+	root.name = "enemy_" + str(_spec["id"])
 	var rig: Node3D = Node3D.new()
 	rig.name = "Rig"
 	root.add_child(rig)
@@ -84,8 +146,8 @@ func _make() -> void:
 	skel.name = "Skeleton3D"
 	rig.add_child(skel)
 	var skin: Skin = Skin.new()
-	for k: int in BONES.size():
-		var d: Array = BONES[k]
+	for k: int in _bones.size():
+		var d: Array = _bones[k]
 		skel.add_bone(d[0])
 		if d[1] != "":
 			skel.set_bone_parent(k, _bi[d[1]])
@@ -118,16 +180,31 @@ func _make() -> void:
 	player.name = "AnimationPlayer"
 	root.add_child(player)
 	var lib: AnimationLibrary = AnimationLibrary.new()
-	for c: Array in _clips():
+	for c: Array in (_hound_clips() if _spec.get("rig", "") == "quad" else _clips()):
 		lib.add_animation(c[0], _anim(c[1], c[2], c[3]))
 	player.add_animation_library("", lib)
 	for n: Node in [rig, skel, mi, player]:
 		n.owner = root
 	var ps: PackedScene = PackedScene.new()
 	ps.pack(root)
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT.get_base_dir()))
-	var err: int = ResourceSaver.save(ps, OUT % (_vi + 1), ResourceSaver.FLAG_COMPRESS)
-	print("make_skeleton: %s err=%d triangles=%d vertices=%d bones=%d clips=%d" % [OUT % (_vi + 1), err, _i.size() / 3, _v.size(), BONES.size(), lib.get_animation_list().size()])
+	var path: String = OUT % str(_spec["id"])
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir()))
+	var err: int = ResourceSaver.save(ps, path, ResourceSaver.FLAG_COMPRESS)
+	print("make_skeleton: %s err=%d triangles=%d vertices=%d bones=%d clips=%d" % [path, err, _i.size() / 3, _v.size(), _bones.size(), lib.get_animation_list().size()])
+	_tris[_spec["id"]] = _i.size() / 3
+	var f: FileAccess = FileAccess.open("res://assets/gen/models/enemies_stats.json", FileAccess.READ)
+	var all: Dictionary = (JSON.parse_string(f.get_as_text()) as Dictionary) if f != null else {}
+	if f != null:
+		f.close()
+	all[_spec["id"]] = _i.size() / 3
+	var keys: Array = all.keys()
+	keys.sort()
+	var sorted: Dictionary = {}
+	for k2: String in keys:
+		sorted[k2] = all[k2]
+	f = FileAccess.open("res://assets/gen/models/enemies_stats.json", FileAccess.WRITE)
+	f.store_string(JSON.stringify(sorted, "  ", false) + "\n")
+	f.close()
 	root.free()
 
 
@@ -284,50 +361,232 @@ func _build_mesh() -> void:
 		_box(an + Vector3(0, -0.03, 0.06), Basis(Vector3(0.07, 0, 0), Vector3(0, 0.04, 0), Vector3(0, 0, 0.19)), "foot." + side, U_BONE)
 		_ball(an + Vector3(0, -0.02, -0.03), Vector3(0.03, 0.03, 0.035), 5, 3, "foot." + side, U_BONE)
 	_gear()
+	_lean()
 
 
-## Variant gear: weapon in the right hand, armour (V2), hood and cape (V3).
+## Look gear from the spec: helmet, chest, pauldrons, cloak, weapon (right hand), off-hand, back item; then posture.
 func _gear() -> void:
-	var g: Vector3 = _p("hand.r", Vector3(0, -0.085, 0.03))
-	var d: Vector3 = Vector3(0, -0.3, 1.0).normalized()
-	var side_ax: Vector3 = Vector3(1, 0, 0)
-	var flat: Vector3 = d.cross(side_ax).normalized()
-	if _vi == 0:
-		# Rusty sword: forward, slightly down at rest.
-		_box(g + d * 0.45, Basis(side_ax * 0.012, flat * 0.048, d * 0.68), "hand.r", U_RUST)
-		_box(g + d * 0.1, Basis(side_ax * 0.025, flat * 0.16, d * 0.025), "hand.r", U_RUST)
-		_box(g + d * 0.02, Basis(side_ax * 0.022, flat * 0.022, d * 0.14), "hand.r", U_SOCKET)
-		_ball(g - d * 0.06, Vector3.ONE * 0.02, 5, 3, "hand.r", U_RUST)
+	_helmet(str(_spec.get("helmet", "")))
+	_chest(str(_spec.get("chest", "")))
+	_pauldrons(str(_spec.get("pauldrons", "")))
+	_cloak(str(_spec.get("cloak", "")))
+	_weapon(str(_spec.get("weapon", "")))
+	_offhand(str(_spec.get("offhand", "")))
+	_back(str(_spec.get("back", "")))
+
+
+## Forward lean (rogue crouch etc.): upper-body vertices rotate about the spine joint (bones keep their rest; the
+## clips animate on top). Legs and hips stay.
+func _lean() -> void:
+	var a: float = float(_spec.get("lean", 0.0))
+	if a == 0.0:
 		return
-	if _vi == 1:
-		# Bearded axe: haft + blade.
-		_box(g + d * 0.25, Basis(side_ax * 0.022, flat * 0.022, d * 0.75), "hand.r", U_SOCKET)
-		_box(g + d * 0.55 + flat * 0.07, Basis(side_ax * 0.012, flat * 0.16, d * 0.13), "hand.r", U_METAL)
-		_box(g + d * 0.5 + flat * 0.14, Basis(side_ax * 0.01, flat * 0.05, d * 0.22), "hand.r", U_METAL)
-		# Helmet (open-face bascinet) + nasal.
-		var hc: Vector3 = _p("head", Vector3(0, 0.11, 0.01))
-		_ball(hc + Vector3(0, 0.035, -0.008), Vector3(0.1, 0.095, 0.115), 10, 5, "head", U_METAL)
-		_box(hc + Vector3(0, 0.0, 0.112), Basis(Vector3(0.018, 0, 0), Vector3(0, 0.08, 0), Vector3(0, 0, 0.01)), "head", U_METAL)
-		# Breastplate, belt, pauldrons.
-		_ball(_p("chest", Vector3(0, 0.08, 0.03)), Vector3(0.16, 0.17, 0.11), 8, 5, "chest", U_METAL)
-		_box(_p("hips", Vector3(0, 0.03, 0)), Basis(Vector3(0.27, 0, 0), Vector3(0, 0.05, 0), Vector3(0, 0, 0.18)), "hips", U_RUST)
-		for side: String in ["l", "r"]:
-			_ball(_p("upperarm." + side, Vector3(0, 0.01, 0)), Vector3(0.075, 0.05, 0.08), 7, 4, "upperarm." + side, U_METAL)
-		# Round shield on the left forearm.
-		var sc: Vector3 = _p("forearm.l", Vector3(0.05, -0.13, 0.0))
-		_sweep([sc + Vector3(-0.01, 0, 0), sc + Vector3(0.025, 0, 0)], [0.2, 0.17], 12, "forearm.l", false, U_RUST)
-		_ball(sc + Vector3(0.03, 0, 0), Vector3(0.025, 0.05, 0.05), 5, 3, "forearm.l", U_METAL)
+	var upper: Array = ["chest", "neck", "head", "upperarm.l", "forearm.l", "hand.l", "upperarm.r", "forearm.r", "hand.r", "handslot.r"]
+	var ids: Dictionary = {}
+	for n: String in upper:
+		ids[_bi[n]] = true
+	var piv: Vector3 = _glob["spine"]
+	var rot: Basis = Basis(Vector3.RIGHT, a)
+	for i: int in _v.size():
+		if ids.has(_b[i * 4]):
+			_v[i] = piv + rot * (_v[i] - piv)
+			_n[i] = rot * _n[i]
+
+
+func _helmet(kind: String) -> void:
+	var hc: Vector3 = _p("head", Vector3(0, 0.11, 0.01))
+	match kind:
+		"cap":
+			_ball(hc + Vector3(0, 0.045, -0.01), Vector3(0.098, 0.075, 0.112), 10, 4, "head", U_METAL)
+		"bascinet", "horned", "crested":
+			_ball(hc + Vector3(0, 0.035, -0.008), Vector3(0.1, 0.095, 0.115), 10, 5, "head", U_METAL)
+			_box(hc + Vector3(0, 0.0, 0.112), Basis(Vector3(0.018, 0, 0), Vector3(0, 0.08, 0), Vector3(0, 0, 0.01)), "head", U_METAL)
+			if kind == "horned":
+				for s: float in [-1.0, 1.0]:
+					_sweep([hc + Vector3(0.09 * s, 0.06, 0.0), hc + Vector3(0.17 * s, 0.1, 0.02), hc + Vector3(0.2 * s, 0.2, 0.05)], [0.028, 0.02, 0.004], 5, "head", false, U_BONE)
+			if kind == "crested":
+				_box(hc + Vector3(0, 0.14, -0.01), Basis(Vector3(0.02, 0, 0), Vector3(0, 0.07, 0), Vector3(0, 0, 0.24)), "head", U_RUST)
+		"great":
+			# Closed bucket helm with a glowing eye slit (readability: the eyes still show).
+			_sweep([hc + Vector3(0, -0.085, 0), hc + Vector3(0, 0.08, 0), hc + Vector3(0, 0.12, 0)], [0.118, 0.12, 0.09], 10, "head", false, U_METAL)
+			_box(hc + Vector3(0, 0.005, 0.117), Basis(Vector3(0.12, 0, 0), Vector3(0, 0.014, 0), Vector3(0, 0, 0.01)), "head", U_EYE)
+			_box(hc + Vector3(0, -0.04, 0.117), Basis(Vector3(0.012, 0, 0), Vector3(0, 0.07, 0), Vector3(0, 0, 0.012)), "head", U_METAL)
+		"hood", "cowl":
+			var h2: Vector3 = _p("head", Vector3(0, 0.12, -0.005))
+			_sweep([h2 + Vector3(0, -0.07, -0.04), h2 + Vector3(0, 0.05, -0.03), h2 + Vector3(0, 0.13, -0.07)], [0.135, 0.125, 0.03], 9, "head", false, U_RUST)
+			# Hood brim over the face (shadowed opening).
+			_sweep([h2 + Vector3(-0.12, -0.02, 0.07), h2 + Vector3(0, 0.07, 0.11), h2 + Vector3(0.12, -0.02, 0.07)], [0.02, 0.025, 0.02], 5, "head", false, U_RUST)
+			if kind == "cowl":
+				_box(hc + Vector3(0, -0.06, 0.08), Basis(Vector3(0.17, 0, 0), Vector3(0, 0.08, 0), Vector3(0, 0, 0.05)), "head", U_RUST)
+		"circlet":
+			var ring: Array = []
+			var radii: Array = []
+			for j: int in 10:
+				var a: float = TAU * float(j) / 10.0
+				ring.append(hc + Vector3(cos(a) * 0.093, 0.045 + (0.02 if j == 2 else 0.0), sin(a) * 0.1))
+				radii.append(0.008)
+			_sweep(ring, radii, 4, "head", true, U_METAL)
+
+
+func _chest(kind: String) -> void:
+	match kind:
+		"plate", "heavy":
+			var big: float = 1.18 if kind == "heavy" else 1.0
+			_ball(_p("chest", Vector3(0, 0.08, 0.03)), Vector3(0.16, 0.17, 0.11) * big, 8, 5, "chest", U_METAL)
+			_box(_p("hips", Vector3(0, 0.03, 0)), Basis(Vector3(0.27 * big, 0, 0), Vector3(0, 0.05, 0), Vector3(0, 0, 0.18 * big)), "hips", U_RUST)
+			if kind == "heavy":
+				# Fauld (plate skirt) and greaves.
+				_sweep([_p("hips", Vector3(0, 0.02, 0)), _p("hips", Vector3(0, -0.16, 0))], [0.17, 0.2], 8, "hips", false, U_METAL)
+				for side: String in ["l", "r"]:
+					var kn: Vector3 = _p("shin." + side, Vector3.ZERO)
+					_box(kn + Vector3(0, -0.17, 0.03), Basis(Vector3(0.075, 0, 0), Vector3(0, 0.26, 0), Vector3(0, 0, 0.07)), "shin." + side, U_METAL)
+					_box(_p("forearm." + side, Vector3(0, -0.13, 0)), Basis(Vector3(0.06, 0, 0), Vector3(0, 0.18, 0), Vector3(0, 0, 0.06)), "forearm." + side, U_METAL)
+		"belt":
+			_box(_p("hips", Vector3(0, 0.03, 0)), Basis(Vector3(0.26, 0, 0), Vector3(0, 0.045, 0), Vector3(0, 0, 0.17)), "hips", U_RUST)
+			_box(_p("chest", Vector3(0.0, 0.05, 0.0)), Basis(Vector3(0.03, 0, 0), Vector3(0, 0.42, 0), Vector3(0, 0, 0.2)).rotated(Vector3.BACK, 0.7), "chest", U_RUST)
+		"rags":
+			for k: int in 6:
+				var a: float = TAU * float(k) / 6.0 + 0.3
+				var ln: float = 0.22 + 0.14 * _h(k, 5, 77)
+				var c: Vector3 = _p("hips", Vector3(cos(a) * 0.13, -ln * 0.5 + 0.03, sin(a) * 0.09))
+				_box(c, Basis(Vector3(-sin(a) * 0.08, 0, cos(a) * 0.08), Vector3(0, ln, 0), Vector3(cos(a) * 0.008, 0, sin(a) * 0.008)), "hips", U_RUST)
+			_box(_p("chest", Vector3(0.03, 0.02, 0.0)), Basis(Vector3(0.025, 0, 0), Vector3(0, 0.36, 0), Vector3(0, 0, 0.19)).rotated(Vector3.BACK, -0.6), "chest", U_RUST)
+		"robe":
+			# Long robe: cone from the chest to the ankles (hips bone; legs swing inside), open collar.
+			var path: Array = []
+			var radii: Array = []
+			for j: int in 6:
+				var t: float = float(j) / 5.0
+				path.append(Vector3(0, lerpf(1.42, 0.1, t), lerpf(0.0, -0.02, t)))
+				radii.append(lerpf(0.15, 0.31, pow(t, 0.8)))
+			_sweep(path, radii, 10, "hips", false, U_RUST)
+			_sweep([_p("chest", Vector3(0, 0.2, -0.02)), _p("chest", Vector3(0, 0.25, -0.02))], [0.16, 0.13], 10, "chest", false, U_RUST)
+			for side: String in ["l", "r"]:
+				var sh: Vector3 = _p("upperarm." + side, Vector3.ZERO)
+				_sweep([sh + Vector3(0, 0.02, 0), sh + Vector3(0, -0.28, 0), _p("forearm." + side, Vector3(0, -0.2, 0))], [0.07, 0.075, 0.1], 7, "upperarm." + side, false, U_RUST)
+
+
+func _pauldrons(kind: String) -> void:
+	if kind == "":
 		return
-	# V3: long spear + tattered hood and cape.
-	_box(g + d * 0.35 - d * 0.35, Basis(side_ax * 0.016, flat * 0.016, d * 1.6), "hand.r", U_SOCKET)
-	_box(g + d * 0.5 + d * 0.2, Basis(side_ax * 0.008, flat * 0.05, d * 0.22), "hand.r", U_RUST)
-	var h2: Vector3 = _p("head", Vector3(0, 0.12, -0.005))
-	_sweep([h2 + Vector3(0, -0.06, -0.04), h2 + Vector3(0, 0.05, -0.03), h2 + Vector3(0, 0.12, -0.06)], [0.13, 0.12, 0.03], 9, "head", false, U_RUST)
+	for side: String in ["l", "r"]:
+		var sx: float = 1.0 if side == "l" else -1.0
+		_ball(_p("upperarm." + side, Vector3(0, 0.01, 0)), Vector3(0.075, 0.05, 0.08), 7, 4, "upperarm." + side, U_METAL)
+		if kind == "spiked":
+			for k: int in 2:
+				var o: Vector3 = _p("upperarm." + side, Vector3(0.03 * sx, 0.05, (float(k) - 0.5) * 0.06))
+				_sweep([o, o + Vector3(0.05 * sx, 0.1, 0)], [0.018, 0.002], 4, "upperarm." + side, false, U_METAL)
+
+
+func _cloak(kind: String) -> void:
+	if kind == "":
+		return
 	var nk: Vector3 = _p("chest", Vector3(0, 0.15, -0.09))
 	for k: int in 5:
 		var x: float = (float(k) - 2.0) * 0.07
-		var ln: float = 0.55 + 0.25 * _h(k, 3, 91)
+		var ln: float = (0.55 if kind == "cape" else 0.32) + 0.25 * _h(k, 3, 91)
 		_box(nk + Vector3(x, -ln * 0.5, -0.02 - 0.01 * absf(x) * 10.0), Basis(Vector3(0.075, 0, 0), Vector3(0, ln, 0), Vector3(0, 0, 0.008)), "chest", U_RUST)
+
+
+## Right-hand weapon; g = grip, d = blade direction (forward, slightly down at rest).
+func _weapon(kind: String) -> void:
+	var g: Vector3 = _p("hand.r", Vector3(0, -0.085, 0.03))
+	var d: Vector3 = Vector3(0, -0.3, 1.0).normalized()
+	var sa: Vector3 = Vector3(1, 0, 0)
+	var flat: Vector3 = d.cross(sa).normalized()
+	var up: Vector3 = Vector3(0, 1, 0.18).normalized()
+	match kind:
+		"sword", "sword_broken":
+			var bl: float = 0.68 if kind == "sword" else 0.38
+			_box(g + d * (0.11 + bl * 0.5), Basis(sa * 0.012, flat * 0.048, d * bl), "hand.r", U_RUST)
+			_box(g + d * 0.1, Basis(sa * 0.025, flat * 0.16, d * 0.025), "hand.r", U_RUST)
+			_box(g + d * 0.02, Basis(sa * 0.022, flat * 0.022, d * 0.14), "hand.r", U_SOCKET)
+			_ball(g - d * 0.06, Vector3.ONE * 0.02, 5, 3, "hand.r", U_RUST)
+		"dagger", "kris":
+			_blade_short(g, d, sa, flat, "hand.r", kind == "kris")
+		"greataxe":
+			_box(g + d * 0.3, Basis(sa * 0.026, flat * 0.026, d * 1.05), "hand.r", U_SOCKET)
+			for s: float in [-1.0, 1.0]:
+				_box(g + d * 0.72 + flat * 0.12 * s, Basis(sa * 0.014, flat * 0.2, d * 0.24), "hand.r", U_METAL)
+		"maul":
+			_box(g + d * 0.3, Basis(sa * 0.028, flat * 0.028, d * 1.0), "hand.r", U_SOCKET)
+			_box(g + d * 0.78, Basis(sa * 0.16, flat * 0.16, d * 0.26), "hand.r", U_METAL)
+		"greatsword":
+			_box(g + d * 0.68, Basis(sa * 0.014, flat * 0.07, d * 1.05), "hand.r", U_METAL)
+			_box(g + d * 0.13, Basis(sa * 0.03, flat * 0.26, d * 0.03), "hand.r", U_METAL)
+			_box(g + d * 0.0, Basis(sa * 0.024, flat * 0.024, d * 0.24), "hand.r", U_SOCKET)
+		"spear":
+			_box(g, Basis(sa * 0.016, flat * 0.016, d * 1.6), "hand.r", U_SOCKET)
+			_box(g + d * 0.9, Basis(sa * 0.008, flat * 0.05, d * 0.22), "hand.r", U_RUST)
+		"staff_skull", "staff_crook", "staff_crystal":
+			# Upright staff (rests on the ground in front of the caster).
+			_sweep([g - up * 0.62, g + up * 0.75], [0.02, 0.018], 6, "hand.r", false, U_SOCKET)
+			var top: Vector3 = g + up * 0.78
+			if kind == "staff_skull":
+				_ball(top + Vector3(0, 0.06, 0), Vector3(0.06, 0.065, 0.07), 7, 5, "hand.r", U_BONE)
+				for s2: float in [-1.0, 1.0]:
+					_ball(top + Vector3(0.022 * s2, 0.07, 0.055), Vector3(0.011, 0.01, 0.008), 4, 3, "hand.r", U_EYE)
+			elif kind == "staff_crook":
+				_sweep([top, top + Vector3(0, 0.14, 0.02), top + Vector3(0, 0.2, 0.1), top + Vector3(0, 0.14, 0.17)], [0.018, 0.016, 0.014, 0.01], 5, "hand.r", false, U_SOCKET)
+			else:
+				for k: int in 3:
+					var a: float = TAU * float(k) / 3.0
+					_sweep([top, top + Vector3(cos(a) * 0.05, 0.1, sin(a) * 0.05)], [0.01, 0.006], 4, "hand.r", false, U_SOCKET)
+				_ball(top + Vector3(0, 0.12, 0), Vector3(0.035, 0.07, 0.035), 6, 4, "hand.r", U_EYE)
+
+
+func _blade_short(g: Vector3, d: Vector3, sa: Vector3, flat: Vector3, bone: String, curved: bool) -> void:
+	if curved:
+		_sweep([g + d * 0.08, g + d * 0.2 + flat * 0.02, g + d * 0.32 - flat * 0.02, g + d * 0.42 + flat * 0.01], [0.022, 0.02, 0.016, 0.003], 4, bone, false, U_METAL)
+	else:
+		_box(g + d * 0.24, Basis(sa * 0.01, flat * 0.04, d * 0.3), bone, U_METAL)
+	_box(g + d * 0.07, Basis(sa * 0.022, flat * 0.09, d * 0.02), bone, U_RUST)
+	_box(g - d * 0.01, Basis(sa * 0.02, flat * 0.02, d * 0.1), bone, U_SOCKET)
+
+
+func _offhand(kind: String) -> void:
+	var gl: Vector3 = _p("hand.l", Vector3(0, -0.085, 0.03))
+	var d: Vector3 = Vector3(0, -0.3, 1.0).normalized()
+	var sa: Vector3 = Vector3(1, 0, 0)
+	var flat: Vector3 = d.cross(sa).normalized()
+	var sc: Vector3 = _p("forearm.l", Vector3(0.05, -0.13, 0.0))
+	match kind:
+		"round":
+			_sweep([sc + Vector3(-0.01, 0, 0), sc + Vector3(0.025, 0, 0)], [0.2, 0.17], 12, "forearm.l", false, U_RUST)
+			_ball(sc + Vector3(0.03, 0, 0), Vector3(0.025, 0.05, 0.05), 5, 3, "forearm.l", U_METAL)
+		"kite":
+			_box(sc + Vector3(0.015, -0.03, 0), Basis(Vector3(0.03, 0, 0), Vector3(0, 0.5, 0), Vector3(0, 0, 0.32)), "forearm.l", U_METAL)
+			_box(sc + Vector3(0.033, -0.03, 0), Basis(Vector3(0.006, 0, 0), Vector3(0, 0.42, 0), Vector3(0, 0, 0.05)), "forearm.l", U_RUST)
+		"broken":
+			# Half a round shield (a broken plank board).
+			_box(sc + Vector3(0.01, 0.05, 0.0), Basis(Vector3(0.03, 0, 0), Vector3(0, 0.2, 0), Vector3(0, 0, 0.3)).rotated(Vector3.RIGHT, 0.25), "forearm.l", U_RUST)
+		"tower":
+			_box(sc + Vector3(0.04, -0.12, 0.02), Basis(Vector3(0.05, 0, 0), Vector3(0, 0.95, 0), Vector3(0, 0, 0.5)), "forearm.l", U_METAL)
+			_box(sc + Vector3(0.068, -0.12, 0.02), Basis(Vector3(0.008, 0, 0), Vector3(0, 0.8, 0), Vector3(0, 0, 0.08)), "forearm.l", U_RUST)
+			_box(sc + Vector3(0.068, 0.0, 0.02), Basis(Vector3(0.008, 0, 0), Vector3(0, 0.08, 0), Vector3(0, 0, 0.4)), "forearm.l", U_RUST)
+		"dagger":
+			_blade_short(gl, d, sa, flat, "hand.l", false)
+		"bow":
+			var c: Vector3 = gl + Vector3(0.02, 0.0, 0.04)
+			_sweep([c + Vector3(0, -0.62, -0.06), c + Vector3(0, -0.3, 0.06), c, c + Vector3(0, 0.3, 0.06), c + Vector3(0, 0.62, -0.06)], [0.012, 0.016, 0.02, 0.016, 0.012], 5, "hand.l", false, U_SOCKET)
+			_box(c + Vector3(0, 0, -0.06), Basis(Vector3(0.003, 0, 0), Vector3(0, 1.22, 0), Vector3(0, 0, 0.003)), "hand.l", U_BONE)
+
+
+func _back(kind: String) -> void:
+	var b: Vector3 = _p("chest", Vector3(0.05, 0.08, -0.14))
+	match kind:
+		"quiver":
+			_sweep([b + Vector3(-0.08, -0.25, 0), b + Vector3(0.08, 0.2, 0)], [0.055, 0.06], 8, "chest", false, U_RUST)
+			for k: int in 5:
+				var o: Vector3 = b + Vector3(0.08 + (float(k) - 2.0) * 0.012, 0.2, (float(k % 2) - 0.5) * 0.03)
+				_box(o + Vector3(0.025, 0.1, 0), Basis(Vector3(0.006, 0, 0), Vector3(0, 0.22, 0), Vector3(0, 0, 0.006)).rotated(Vector3.BACK, -0.32), "chest", U_SOCKET)
+				_box(o + Vector3(0.06, 0.2, 0), Basis(Vector3(0.004, 0, 0), Vector3(0, 0.05, 0), Vector3(0, 0, 0.035)).rotated(Vector3.BACK, -0.32), "chest", U_BONE)
+		"banner":
+			var p0: Vector3 = _p("chest", Vector3(-0.06, -0.1, -0.16))
+			_sweep([p0, p0 + Vector3(0, 1.0, 0)], [0.016, 0.014], 5, "chest", false, U_SOCKET)
+			_box(p0 + Vector3(0, 0.95, 0), Basis(Vector3(0.36, 0, 0), Vector3(0, 0.014, 0), Vector3(0, 0, 0.014)), "chest", U_SOCKET)
+			_box(p0 + Vector3(0, 0.74, -0.005), Basis(Vector3(0.34, 0, 0), Vector3(0, 0.42, 0), Vector3(0, 0, 0.006)), "chest", U_RUST)
+			_box(p0 + Vector3(0, 0.74, -0.01), Basis(Vector3(0.1, 0, 0), Vector3(0, 0.12, 0), Vector3(0, 0, 0.006)), "chest", U_BONE)
 
 
 # --- texture ----------------------------------------------------------------------------------------------
@@ -356,12 +615,13 @@ static func _fbm(x: float, y: float, s: int) -> float:
 
 func _texture() -> Image:
 	var img: Image = Image.create_empty(TEX, TEX, false, Image.FORMAT_RGB8)
-	var bone_a: Color = [Color("#ddd2b8"), Color("#d6cdb6"), Color("#a89a80")][_vi]
-	var bone_b: Color = [Color("#b9a988"), Color("#b3a68a"), Color("#7e7058")][_vi]
-	var grime: Color = [Color("#6f6250"), Color("#5e5448"), Color("#3e352c")][_vi]
-	# V3 rust column = tattered cloth (dark wool).
-	var rust_a: Color = [Color("#7b6656"), Color("#6b5a4c"), Color("#3a3430")][_vi]
-	var rust_b: Color = [Color("#5a4a3e"), Color("#4e4036"), Color("#26221f")][_vi]
+	# Bone age: 0 fresh pale, 1 yellowed, 2 dark ancient. Cloth / leather column from the look.
+	var age: int = clampi(int(_spec.get("age", 0)), 0, 2)
+	var bone_a: Color = [Color("#ddd2b8"), Color("#d0c2a0"), Color("#a89a80")][age]
+	var bone_b: Color = [Color("#b9a988"), Color("#a69472"), Color("#7e7058")][age]
+	var grime: Color = [Color("#6f6250"), Color("#5e5448"), Color("#3e352c")][age]
+	var rust_a: Color = Color(str(_spec.get("cloth", "#6b5a4c")))
+	var rust_b: Color = rust_a.darkened(0.35)
 	for y: int in TEX:
 		for x: int in TEX:
 			var u: float = float(x) / float(TEX)
@@ -392,6 +652,89 @@ func _texture() -> Image:
 					c = c.lerp(grime, 0.6)
 			img.set_pixel(x, y, c)
 	return img
+
+
+# --- Bone Hound (model sheet only) ---------------------------------------------------------------------------
+
+func _build_hound() -> void:
+	var hc: Vector3 = _p("head", Vector3(0, 0.02, 0.06))
+	# Long skull + snout + jaw, sockets, eye glow.
+	_ball(hc, Vector3(0.075, 0.07, 0.11), 10, 6, "head", U_BONE)
+	_ball(hc + Vector3(0, -0.02, 0.13), Vector3(0.045, 0.04, 0.09), 8, 5, "head", U_BONE)
+	_box(hc + Vector3(0, -0.065, 0.12), Basis(Vector3(0.07, 0, 0), Vector3(0, 0.02, 0), Vector3(0, 0, 0.18)), "head", U_BONE)
+	for s: float in [-1.0, 1.0]:
+		_ball(hc + Vector3(0.04 * s, 0.02, 0.07), Vector3(0.022, 0.02, 0.018), 6, 4, "head", U_SOCKET)
+		_ball(hc + Vector3(0.04 * s, 0.02, 0.078), Vector3(0.011, 0.01, 0.008), 5, 3, "head", U_EYE)
+		_sweep([hc + Vector3(0.05 * s, 0.05, -0.04), hc + Vector3(0.07 * s, 0.12, -0.08)], [0.018, 0.003], 4, "head", false, U_BONE)
+	for k: int in 6:
+		var x: float = (float(k) - 2.5) * 0.014
+		_sweep([hc + Vector3(x, -0.045, 0.2), hc + Vector3(x, -0.075, 0.2)], [0.005, 0.002], 3, "head", false, U_BONE)
+	# Spine: hips -> chest -> neck vertebrae.
+	var spine_pts: Array = [_p("tail1", Vector3.ZERO), _p("hips", Vector3.ZERO), _p("spine", Vector3.ZERO), _p("chest", Vector3.ZERO), _p("neck", Vector3.ZERO), _p("head", Vector3.ZERO)]
+	var spine_bones: Array = ["hips", "hips", "spine", "chest", "neck", "neck"]
+	for j: int in spine_pts.size() - 1:
+		var a: Vector3 = spine_pts[j]
+		var b: Vector3 = spine_pts[j + 1]
+		for k: int in 3:
+			var p: Vector3 = a.lerp(b, (float(k) + 0.5) / 3.0)
+			_box(p + Vector3(0, 0.01, 0), Basis(Vector3(0.04, 0, 0), Vector3(0, 0.05, 0), Vector3(0, 0, 0.04)), spine_bones[j], U_BONE)
+			_box(p + Vector3(0, 0.045, 0), Basis(Vector3(0.01, 0, 0), Vector3(0, 0.04, 0), Vector3(0, 0, 0.02)), spine_bones[j], U_BONE)
+	# Rib cage: vertical rings along the chest.
+	for k: int in 6:
+		var z: float = -0.05 - float(k) * 0.05
+		var c: Vector3 = _p("chest", Vector3(0, -0.07, z))
+		var path: Array = []
+		var radii: Array = []
+		var rx: float = 0.09 + 0.02 * sin(PI * float(k) / 5.0)
+		for j: int in 10:
+			var a: float = TAU * float(j) / 10.0
+			path.append(c + Vector3(cos(a) * rx, sin(a) * 0.1, 0))
+			radii.append(0.008)
+		_sweep(path, radii, 4, "chest" if k < 3 else "spine", true, U_BONE)
+	# Pelvis.
+	_ball(_p("hips", Vector3(0, -0.01, 0)), Vector3(0.1, 0.05, 0.08), 7, 4, "hips", U_BONE)
+	# Legs: back (thigh / shin / foot) and front (upper / lower / paw).
+	for side: String in ["l", "r"]:
+		for pr: Array in [["thigh.b", "shin.b", "foot.b"], ["upper.f", "lower.f", "paw.f"]]:
+			var b0: String = pr[0] + side
+			var b1: String = pr[1] + side
+			var b2: String = pr[2] + side
+			_long_bone(_p(b0, Vector3.ZERO), _p(b1, Vector3.ZERO), 0.017, b0, 1.7)
+			_long_bone(_p(b1, Vector3.ZERO), _p(b2, Vector3.ZERO), 0.014, b1, 1.7)
+			_box(_p(b2, Vector3(0, -0.02, 0.04)), Basis(Vector3(0.05, 0, 0), Vector3(0, 0.03, 0), Vector3(0, 0, 0.1)), b2, U_BONE)
+			for t: int in 3:
+				_sweep([_p(b2, Vector3((float(t) - 1.0) * 0.016, -0.025, 0.09)), _p(b2, Vector3((float(t) - 1.0) * 0.02, -0.035, 0.12))], [0.006, 0.002], 3, b2, false, U_SOCKET)
+	# Tail.
+	_sweep([_p("tail1", Vector3.ZERO), _p("tail2", Vector3.ZERO), _p("tail2", Vector3(0, -0.06, -0.18))], [0.02, 0.012, 0.004], 5, "tail2", false, U_BONE)
+	# Rag collar (cloth column).
+	_sweep([_p("neck", Vector3(0, -0.02, -0.02)), _p("neck", Vector3(0, 0.02, 0.03))], [0.08, 0.075], 8, "neck", false, U_RUST)
+
+
+func _hound_clips() -> Array:
+	var idle: Dictionary = {
+		"chest": [[0.0, Vector3(0.0, 0, 0)], [1.0, Vector3(0.03, 0, 0)], [2.0, Vector3(0.0, 0, 0)]],
+		"head": [[0.0, Vector3(0.1, 0.1, 0)], [1.0, Vector3(0.18, -0.12, 0)], [2.0, Vector3(0.1, 0.1, 0)]],
+		"tail1": [[0.0, Vector3(0.3, 0.2, 0)], [1.0, Vector3(0.3, -0.2, 0)], [2.0, Vector3(0.3, 0.2, 0)]],
+		"@hips": [[0.0, Vector3(0, 0, 0)], [1.0, Vector3(0, -0.01, 0)], [2.0, Vector3(0, 0, 0)]],
+	}
+	var walk: Dictionary = {
+		"thigh.bl": _cyc([0.45, 0.0, -0.4, 0.0]), "thigh.br": _cyc([-0.4, 0.0, 0.45, 0.0]),
+		"shin.bl": _cyc([-0.2, -0.6, -0.3, -0.1]), "shin.br": _cyc([-0.3, -0.1, -0.2, -0.6]),
+		"upper.fl": _cyc([-0.4, 0.0, 0.45, 0.0]), "upper.fr": _cyc([0.45, 0.0, -0.4, 0.0]),
+		"lower.fl": _cyc([0.1, 0.5, 0.2, 0.05]), "lower.fr": _cyc([0.2, 0.05, 0.1, 0.5]),
+		"head": [[0.0, Vector3(0.12, 0, 0)], [0.5, Vector3(0.04, 0, 0)], [1.0, Vector3(0.12, 0, 0)]],
+		"tail1": [[0.0, Vector3(0.2, 0.25, 0)], [0.5, Vector3(0.2, -0.25, 0)], [1.0, Vector3(0.2, 0.25, 0)]],
+		"@hips": [[0.0, Vector3(0, 0, 0)], [0.25, Vector3(0, 0.02, 0)], [0.5, Vector3(0, 0, 0)], [0.75, Vector3(0, 0.02, 0)], [1.0, Vector3(0, 0, 0)]],
+	}
+	var bite: Dictionary = {
+		"chest": [[0.0, Vector3(0, 0, 0)], [0.3, Vector3(-0.15, 0, 0)], [0.45, Vector3(0.2, 0, 0)], [1.0, Vector3(0, 0, 0)]],
+		"neck": [[0.0, Vector3(0, 0, 0)], [0.3, Vector3(-0.35, 0, 0)], [0.45, Vector3(0.45, 0, 0)], [1.0, Vector3(0, 0, 0)]],
+		"head": [[0.0, Vector3(0.1, 0, 0)], [0.3, Vector3(-0.2, 0, 0)], [0.45, Vector3(0.3, 0, 0)], [1.0, Vector3(0.1, 0, 0)]],
+		"upper.fl": [[0.0, Vector3(0, 0, 0)], [0.45, Vector3(-0.5, 0, 0)], [1.0, Vector3(0, 0, 0)]],
+		"upper.fr": [[0.0, Vector3(0, 0, 0)], [0.45, Vector3(-0.4, 0, 0)], [1.0, Vector3(0, 0, 0)]],
+		"@hips": [[0.0, Vector3(0, 0, 0)], [0.3, Vector3(0, -0.04, -0.06)], [0.45, Vector3(0, 0.02, 0.18)], [1.0, Vector3(0, 0, 0)]],
+	}
+	return [["Idle", 2.0, true, idle], ["Walking_D_Skeletons", 0.8, true, walk], ["1H_Melee_Attack_Chop", 1.0, false, bite]]
 
 
 # --- animation --------------------------------------------------------------------------------------------
@@ -532,7 +875,7 @@ func _anim(length: float, loop: bool, keys: Dictionary) -> Animation:
 	var a: Animation = Animation.new()
 	a.length = length
 	a.loop_mode = Animation.LOOP_LINEAR if loop else Animation.LOOP_NONE
-	for d: Array in BONES:
+	for d: Array in _bones:
 		var bone: String = d[0]
 		var tr2: int = a.add_track(Animation.TYPE_ROTATION_3D)
 		a.track_set_path(tr2, NodePath("Rig/Skeleton3D:" + bone))
@@ -541,7 +884,7 @@ func _anim(length: float, loop: bool, keys: Dictionary) -> Animation:
 			a.rotation_track_insert_key(tr2, float(k[0]), Quaternion.from_euler(k[1]))
 	var pt: int = a.add_track(Animation.TYPE_POSITION_3D)
 	a.track_set_path(pt, NodePath("Rig/Skeleton3D:hips"))
-	var rest: Vector3 = BONES[_bi["hips"]][2]
+	var rest: Vector3 = _bones[_bi["hips"]][2]
 	for k: Array in keys.get("@hips", [[0.0, Vector3.ZERO]]):
 		a.position_track_insert_key(pt, float(k[0]), rest + (k[1] as Vector3))
 	return a

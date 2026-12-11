@@ -1,6 +1,7 @@
 class_name VatEnemyView
 extends EnemyView
-## Enemies as baked-animation MultiMeshes (Aşama 23.5): one MultiMeshInstance3D per type ("enemies_<type>"), the
+## Enemies as baked-animation MultiMeshes (Aşama 23.5): one MultiMeshInstance3D per look ("enemies_<type>_v<N>",
+## Aşama 23.7: 2-3 looks per type, mixed in camps by SkeletonKit.look_of), the
 ## vertex shader skins from a bone-matrix texture (SkeletonKit.vat); per instance: transform, COLOR tint (blind,
 ## corpse, flash), CUSTOM.r = frame row. One draw call per type (+ shadow pass), no CPU skinning.
 
@@ -18,11 +19,11 @@ func _ready() -> void:
 	_shadows = bool(cfg.get("shadows", false)) and ArtDirector.shadows_on(ArtDirector.quality) and not "noenemyshadow" in ArtDirector.diag
 
 
-func _mmi(type: String) -> MultiMeshInstance3D:
-	if _mmis.has(type):
-		return _mmis[type]
-	var v: Dictionary = SkeletonKit.vat(type)
-	_vats[type] = v
+func _mmi(look: String) -> MultiMeshInstance3D:
+	if _mmis.has(look):
+		return _mmis[look]
+	var v: Dictionary = SkeletonKit.vat_look(look)
+	_vats[look] = v
 	var mm: MultiMesh = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
@@ -30,17 +31,21 @@ func _mmi(type: String) -> MultiMeshInstance3D:
 	mm.mesh = v["mesh"]
 	mm.instance_count = 16
 	mm.visible_instance_count = 0
-	var mat: ShaderMaterial = SkeletonKit.material(type, "res://render/shaders/enemy_vat.gdshader")
+	var mat: ShaderMaterial = SkeletonKit.material_look(look, "res://render/shaders/enemy_vat.gdshader")
 	mat.set_shader_parameter("bone_tex", v["tex"])
 	var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	mmi.name = "enemies_" + type
+	mmi.name = "enemies_" + look
 	mmi.multimesh = mm
 	mmi.material_override = mat
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mmi.custom_aabb = AABB(Vector3(-200, -10, -200), Vector3(400, 40, 400))
 	add_child(mmi)
-	_mmis[type] = mmi
+	_mmis[look] = mmi
 	return mmi
+
+
+func _key(e: SimEntity) -> String:
+	return SkeletonKit.look_of(e.def_id, e.id)
 
 
 func _finish(counts: Dictionary) -> void:
@@ -49,22 +54,23 @@ func _finish(counts: Dictionary) -> void:
 
 
 func _draw_enemy(e: SimEntity, alpha: float, counts: Dictionary, sink: float) -> void:
-	var mm: MultiMesh = _mmi(e.def_id).multimesh
-	var i: int = int(counts.get(e.def_id, 0))
+	var look: String = SkeletonKit.look_of(e.def_id, e.id)
+	var mm: MultiMesh = _mmi(look).multimesh
+	var i: int = int(counts.get(look, 0))
 	if i >= mm.instance_count:
 		return
 	var type: String = e.def_id
 	var st: Array = _anim_state(e, func(k: String) -> float: return SkeletonKit.length(type, k), SkeletonKit.strike(type), _walk)
-	var c: Array = _vats[type]["clips"][st[0]]
+	var c: Array = _vats[look]["clips"][st[0]]
 	var row: int = int(c[0]) + clampi(int(float(st[1]) * float(c[2]) + 0.5), 0, int(c[1]) - 1)
 	var x: float = lerpf(e.prev_x, e.x, alpha)
 	var z: float = lerpf(e.prev_z, e.z, alpha)
 	var y: float = lerpf(e.prev_y, e.y, alpha) + e.lift - sink * 0.6
-	var b: Basis = Basis(Vector3.UP, lerp_angle(e.prev_facing, e.facing, alpha)).scaled(Vector3.ONE * _scale)
+	var b: Basis = Basis(Vector3.UP, lerp_angle(e.prev_facing, e.facing, alpha)).scaled(Vector3.ONE * _scale * SkeletonKit.look_scale(look))
 	mm.set_instance_transform(i, Transform3D(b, Vector3(x, y, z)))
 	mm.set_instance_color(i, _tint(e))
 	mm.set_instance_custom_data(i, Color(float(row), 0.0, 0.0, 0.0))
-	counts[type] = i + 1
+	counts[look] = i + 1
 
 
 ## Blind grey, corpse dark, hit flash white (> 1 = emission in enemy_common).

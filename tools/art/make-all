@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Regenerate every generated asset (Aşama 23.6): textures, world models, golem, skeleton -> godot/assets/gen/.
+# Regenerate every generated asset (Aşama 23.6/23.7): textures, vfx atlas, world models, golem, enemy looks
+# (make_skeleton: enemy_<look>.scn) -> godot/assets/gen/.
 # Seeded and reproducible (tools/art/artkit.gd hash noise, no randomness). Usage: tools/art/make-all [textures|vfx|models|golem|skeleton]
 set -euo pipefail
 cd "$(dirname "$0")/../.."
