@@ -3,6 +3,9 @@ name: Web (GitHub Pages - quick test only)
 on:
   push:
     branches: [main]
+    # Godot port changes do not rebuild the TS web build (godot-android.yml handles them).
+    paths-ignore:
+      - 'godot/**'
   workflow_dispatch:
 
 permissions:
