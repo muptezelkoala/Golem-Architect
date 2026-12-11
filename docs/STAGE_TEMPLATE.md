@@ -12,14 +12,11 @@ GÖREV:
 2. ...
 
 KISITLAR: (ör. değerlere dokunma, yeni model/ses yok, ek draw call yok, kayıt sürümü)
-DOĞRULAMA: politika (varsayılan). Godot aşamasında ayrıca: `tools/godot-check --export` + `tools/device-smoke`
-  (cihaza kur, joystick sürükle + atılma dokun; kontroller ekranda ve golem > 1 u hareket; basılı Saldırı ≥ 3 vuruş, basılı Atılma ≥ 2).
-  Görsel/render etkili her Godot aşamasında: `tools/walkthrough` (Aşama 23.8; yeni oyun başlangıcından gerçek rota, gündüz + gece,
-  hedef ort. ≥ 58 FPS, %1 low ≥ 45, başlangıçtan sonraki 30 sn'de 0 kare > 100 ms; raporda tablo). Ek: ... (yalnız gerekiyorsa)
-COMMIT: her ana madde sonunda commit + push, [apk] | [skip apk], push, CI tam SHA ≤ 10 dk.
-RAPOR: ≤ 40 satır (politika 7); ek isteğe özel tablo: ...
-  APK bağlantısı (yalnız bu, Godot): https://github.com/muptezelkoala/Golem-Architect/releases/download/godot-dev-latest/golem-architect-godot.apk
+DOĞRULAMA: politika v2 (CLAUDE.md; madde sonu birim test + push, iş sonunda bir kez godot-check + device-smoke + walkthrough). Ek: ... (yalnız gerekiyorsa)
+COMMIT: her ana madde sonunda commit + push ([skip apk]); CI beklenmez, raporda son SHA.
+RAPOR: ≤ 25 satır; görüntüler docs/art/stage-N/ (sayı serbest, seçim tablosu yok).
+  APK: https://github.com/muptezelkoala/Golem-Architect/releases/download/godot-dev-latest/golem-architect-godot.apk
 ```
 
-Aşama sonu: `npm run check` (Godot: `tools/godot-check`, `tools/device-smoke`), `docs/STATE.md` + `docs/PROGRESS.md` (≤ 5 satır) + ROADMAP durum sütunu, gerekiyorsa
+Aşama sonu: politika v2 madde 2 (Godot: `tools/godot-check`, `tools/device-smoke`, `tools/walkthrough`; TS: `npm run check`), `docs/STATE.md` + `docs/PROGRESS.md` (≤ 5 satır) + ROADMAP durum sütunu, gerekiyorsa
 `npm run codemap`, commit, push.

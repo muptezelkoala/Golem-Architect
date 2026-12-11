@@ -18,12 +18,12 @@ Samsung Galaxy Tab S10 FE üzerinde (tek hedef cihaz), derleme GitHub Actions'ta
 
 ## Komutlar
 - Node 24: `export PATH=$HOME/.local/node24/bin:$PATH`. `npm ci` · `npm run dev` · `npm run build` · `npx tsc --noEmit`.
-- `npm run check`: build + tam test, tek satır özet ("OK build, 465 test") ya da başarısızların ilk 20 satırı. Aşama sonunda zorunlu.
+- `npm run check`: build + tam test, tek satır özet ("OK build, 465 test") ya da başarısızların ilk 20 satırı. TS aşama sonunda zorunlu.
 - Geliştirme sırasında yalnız ilgili testler: `npm run test:related` (değişen dosyaları doğrudan içe aktaran testler)
   veya `npm run test:related -- camps activation` (dosya adı filtresi). `npm test` tam set (özet ekrana, tam çıktı `logs/test.log`).
 - `npm run bench:quick` / `npm run bench:tab -- …`: ekrana en çok 10 satır, tam çıktı `logs/bench-*.log`.
 - `npm run codemap`: `docs/CODEMAP.md` üretir. `npm run icons`: `src/assets/icons/phosphor/*.svg` → `src/ui/phosphorIcons.ts`.
-- Godot: `tools/godot-check [--export|--install|--bench SEC]` (import + GUT + isteğe bağlı APK/cihaz/bench), `tools/device-smoke` (cihazda giriş testi: kontrol dikdörtgenleri + joystick/atılma ile golem hareketi; Godot aşamalarında zorunlu), `tools/sync-data` (src/data → godot/data). Ortam: `bash tools/setup-env.sh`, `source ~/.local/golem-env.sh`.
+- Godot: `tools/godot-check [--export|--install|--bench SEC]` (import + GUT + isteğe bağlı APK/cihaz/bench), `tools/device-smoke` (cihazda giriş + pencere + kayıt testi; iş sonunda bir kez, politika v2), `tools/sync-data` (src/data → godot/data). Ortam: `bash tools/setup-env.sh`, `source ~/.local/golem-env.sh`.
 - `npm run test:ui`: gerçek tarayıcı (headless Chromium, playwright-core) UI denetimi: opaklık, kaplama, HUD gizleme, sürükleme, yazı/kontrast. Tarayıcı yoksa atlanır (`docs/DEV.md`).
 
 ## Temel kurallar
@@ -38,21 +38,21 @@ Samsung Galaxy Tab S10 FE üzerinde (tek hedef cihaz), derleme GitHub Actions'ta
 7. Gizli bilgi (imza anahtarı, şifre) repoya girmez; test anahtarı yalnızca `android/keystores/test.jks`.
 8. Kayıt formatı (`src/save/save.ts`) değişirse sürüm artar, eski sürümler açılmaya devam eder.
 
-## Doğrulama politikası (her aşamada varsayılan)
-Prompt başka ölçüm şartı yazsa bile varsayılan budur; prompt açıkça daha fazla ölçüm isterse o yapılır. Raporda tek satırla belirt ("Doğrulama politikası uygulandı: …").
-1. `npm run bench:quick`: Orta, DR kapalı, 32 düşman, 1 koşu × 30 sn; çıktı `docs/perf/data/` (+ özet `docs/perf/`).
-2. Taban: önceki commit'in benchmark sonucu `docs/perf/data/`'da varsa "önce" yeniden koşulmaz (güncel taban `docs/STATE.md`'de). Taban yoksa ya da cihaz/koşul değiştiyse bir kez koşulur ve kaydedilir (temiz ölçüm için ayrı worktree).
-3. Perf etkisi olmayan değişiklik: yalnız `bench:quick`. Render etkili değişiklik: 1 konfigürasyon × 2 koşu × 45 sn (`npm run bench:tab -- --only q=medium,dr=off,enemies=32,reps=2 --sec 45 --tag X`). Fark FPS ≥ −2, %1 low ≥ −3 düşüşe ulaşırsa ya da draw call/üçgen artarsa: 3 koşu medyan + gereken ek konfigürasyonlar.
-4. Bot: normal aşamada 2 seed × ideal profil. 5 seed ve human profil yalnız denge aşamalarında veya açıkça istenince. 90+ dk sim koşuları yalnız açıkça istenince.
-5. CI: tam SHA ile `gh run list --limit 5 --json headSha,name,status,conclusion`, en çok 10 dk bekle, sonra "doğrulanamadı".
-6. Tablet ekran görüntüsü doğrulaması yok: görsel/dokunmatik doğrulamayı kullanıcı kendi cihazında yapar. Claude Code yalnız birim testi, sayısal log, `bench:quick` ve CI ile doğrular. Ekran görüntüsü yalnız bir hata teşhisi gerekirse alınır.
-7. Rapor: en fazla 40 satır, tablo ağırlıklı, "yapıldı / doğrulandı / doğrulanmadı" sütunları; sonda kullanıcıya kısa "cihazda kontrol et" listesi.
+## Doğrulama politikası v2 (her aşamada varsayılan)
+Prompt açıkça daha fazlasını istemedikçe budur. Raporda tek satır: "Doğrulama politikası v2 uygulandı: …".
+1. **Madde sonunda:** yalnız ilgili birim testleri (Godot: `tools/godot-check` ya da ilgili GUT testleri) + commit + push (`[skip apk]`). Cihaz testi yok.
+2. **Tüm iş bitince bir kez** (bölüm sonlarında değil): `tools/godot-check` (goldenlar dahil), `tools/device-smoke`, `tools/walkthrough` 1 koşu gündüz (ışık/aydınlatma değiştiyse gece de).
+   `tools/sim-thread-stress` yalnız sim/thread kodu değiştiyse, ~2 dk, 1 seed.
+3. **CI beklenmez:** push et, devam et. Rapora son tam SHA yazılır; CI kontrolü sonraki aşamanın başında yapılır (`gh run list --limit 5 --json headSha,name,status,conclusion`).
+4. **Görsel kalite öncelikli:** görsel ayar/deneme turlarında sınır yok; cihazda ekran görüntüsü alıp (`tools/art/device-shot`) sonuç iyi görünene kadar iyileştir.
+   Rapora konan görüntü sayısı serbest (`docs/art/stage-N/README.md`), seçim tablosu yok.
+5. Rapor: en çok 25 satır, tablo ağırlıklı ("yapıldı / doğrulandı / doğrulanmadı"), sonda kısa "cihazda kontrol et" listesi.
+6. TS (dondu, yalnız hata düzeltme): `npm run check` + gerekirse `npm run bench:quick` (taban `docs/STATE.md`).
 
 ## Rapor formatı
-- Kullanıcıya Türkçe. Aşama raporu: Doğrulama politikası 7. madde (prompt daha kısa sınır verirse o).
-- Linkler: web `https://muptezelkoala.github.io/Golem-Architect/`, APK varsa
-  `https://github.com/muptezelkoala/Golem-Architect/releases/download/dev-latest/golem-architect.apk`.
-- Ekran görüntüsü ve uzun açıklama verme.
+- Kullanıcıya Türkçe, Doğrulama politikası v2 madde 5 (prompt daha kısa sınır verirse o). Uzun açıklama verme.
+- Linkler: Godot APK `https://github.com/muptezelkoala/Golem-Architect/releases/download/godot-dev-latest/golem-architect-godot.apk`;
+  TS web `https://muptezelkoala.github.io/Golem-Architect/`, TS APK `…/releases/download/dev-latest/golem-architect.apk`.
 
 ## Dosya konumları
 - Durum: `docs/STATE.md` (≤ 60 satır). Aşama geçmişi: `docs/PROGRESS.md` (aşama başına ≤ 5 satır). Tam geçmiş: `docs/archive/`.
@@ -65,7 +65,7 @@ Prompt başka ölçüm şartı yazsa bile varsayılan budur; prompt açıkça da
 - ADB kontrol: `adb devices`. Yoksa kullanıcıdan yeni bağlantı portunu iste. Diğer ADB komutları `docs/DEV.md`.
 
 ## Oturum kuralları
-- Her aşama sonunda test et (`npm run check`), `docs/STATE.md` ve `docs/PROGRESS.md` güncelle, git commit ve push.
+- Aşama sonunda politika v2 madde 2 doğrulaması, `docs/STATE.md` ve `docs/PROGRESS.md` güncelle, git commit ve push.
 - **Ara commit + push zorunlu:** her ana madde (prompttaki numaralı madde / A-B-C bölümü) bitince commit + push, uzun maddede aşama ortasında da. Ortam (Termux) kaybında push edilmemiş iş kaybolur (Aşama 21 spike kaybı). Ara commit'lerde `[skip apk]`.
 - Başka uygulamaların verisine, hesaplara, ödemelere, sistem ayarlarına dokunma.
 - Silme işlemi yalnızca repo içinde.
