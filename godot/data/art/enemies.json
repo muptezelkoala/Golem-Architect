@@ -1,5 +1,5 @@
 {
-  "_doc": "Düşman görsel çeşitliliği (Aşama 23.7, yalnız render; oynanış değerleri enemies.json'da, DEĞİŞMEZ). types: sim türü -> görünüm adı (yer tutucu) ve görünümler (model assets/gen/models/enemy_<tür>_v<N>.scn, tools/art/make_skeleton.gd SPECS; scale = boy çarpanı, view.json scale ile çarpılır). Kampta karışık dağılım: data/art/choices.json enemy_<tür> choice boşsa tüm görünümler, varlık id'sinin hash'iyle (seed'li, aynı dünya aynı dağılım); choice 'V2' ya da 'V1,V3' ise yalnız onlar. future: gelecek türler, yalnız model sayfası (oyuna eklenmez; hound ayrı dört ayaklı iskelet).",
+  "_doc": "Düşman görünümleri (Aşama 23.7; Aşama 23.8: tür başına seçilen 1–2 görünüm, tek dil: kemik tonu yaşlanmış sarımsı, ortak kumaş paleti pas-kahve / soluk gri-mavi / koyu şarap, metal ortak; yalnız render, oynanış enemies.json'da DEĞİŞMEZ). types: sim türü -> görünüm adı (yer tutucu) ve görünümler (model assets/gen/models/enemy_<tür>_v<N>.scn, tools/art/make_skeleton.gd SPECS; scale = boy çarpanı). Kampta karışım: data/art/choices.json enemies.<tür> (ör. 'V1,V2'), varlık id hash'iyle seed'li. future: gelecek türler, yalnız model sayfası (--model-sheet future).",
   "types": {
     "minion": {
       "name": "Soldier",
@@ -9,9 +9,6 @@
         },
         "V2": {
           "scale": 1.02
-        },
-        "V3": {
-          "scale": 0.97
         }
       }
     },
@@ -20,12 +17,6 @@
       "looks": {
         "V1": {
           "scale": 0.95
-        },
-        "V2": {
-          "scale": 0.93
-        },
-        "V3": {
-          "scale": 0.96
         }
       }
     },
@@ -34,9 +25,6 @@
       "looks": {
         "V1": {
           "scale": 1.16
-        },
-        "V2": {
-          "scale": 1.2
         },
         "V3": {
           "scale": 1.14
@@ -48,12 +36,6 @@
       "looks": {
         "V1": {
           "scale": 1
-        },
-        "V2": {
-          "scale": 1.03
-        },
-        "V3": {
-          "scale": 0.98
         }
       }
     }

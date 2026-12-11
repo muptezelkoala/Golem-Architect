@@ -75,7 +75,7 @@ func test_looks_mixed_per_type() -> void:
 			assert_true(ResourceLoader.exists(SkeletonKit.look_path(look)), look)
 			seen[look] = true
 		assert_eq(seen.size(), l.size(), type + ": every look used")
-	assert_gt(SkeletonKit.look_scale("warrior_v2"), 1.0, "brute is bigger")
+	assert_gt(SkeletonKit.look_scale("warrior_v3"), 1.0, "warrior is bigger")
 	var w: SimWorld = SimFixture.bare_world(23)
 	SimFixture.golem(w, 0.0, 0.0)
 	var view: EnemyView = EnemyView.create("vat")
