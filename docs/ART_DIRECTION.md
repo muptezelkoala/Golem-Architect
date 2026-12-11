@@ -1,25 +1,40 @@
 # Sanat yönü: karanlık fantezi dünyası (Aşama 23.6'dan itibaren)
 
 Golem, Bone Lord'un işgal ettiği krallıklarda yağmalanmış köyleri kurtarır. İşgal altındaki dünya karanlık, sisli ve soğuktur;
-kurtarılan yerler ısınır ve açılır. Seçenekler (stil, model varyantları) kullanıcı tarafından `godot/data/art/choices.json`'da
-kilitlenir (Aşama 23.7). O zamana dek her aile geçici olarak V1, stil geçici olarak S1.
+kurtarılan yerler ısınır ve açılır. **Aşama 23.8'den itibaren tek dil:** tek tema (`godot/data/themes/world.json`), her model
+tek dosya, seçim tablosu yok; kararları Claude verir ve gerekçesini yazar (`godot/data/art/choices.json` tek değerli kayıt).
 
 ## Ortak ilkeler
-- **Düşük ortam ışığı:** sahne çoğunlukla gölgede; ana ışık alçak ay/güneş (≤ 25°), soğuk ortam rengi.
+- **Gece-gündüz (Aşama 23.8, `render/day_night.gd`, `data/art/daynight.json`):** 24 dk döngü (10 gündüz / 2 alacakaranlık /
+  10 gece / 2 şafak), yeni oyun alacakaranlıkta (17:00), saat kayda girer, oynanışa etkisi yok. Tek DirectionalLight: gündüz güneş
+  yayı, gece ay yayı (soğuk mavi-gri, uzun yumuşak gölge; ay ≥ 18°), geçişte söner. Ortam/sis/pozlama/glow/gök/ateş/huzme/rim
+  saat eğrilerinden. Gece karanlık ama okunur; gündüz soluk, bulutlu, sınırlı doygunluk.
 - **Sis/pus:** derinlik sisi her stilde açık; rengi ve yoğunluğu stile göre.
 - **Sınırlı doygunluk:** renk ayarı doygunluğu 0,45–0,7; saf renk yalnız vurgu için.
 - **Sıcak vurgu yalnız ateşte:** meşale, pencere, kor, ateş. Başka hiçbir yüzey sıcak parlak değildir.
-- **Işık sahneden gelir (Aşama 23.7):** golem ışık kaynağı değildir (mavi nokta ışık ve enerji parçacıkları kaldırıldı).
-  Aydınlatma: gölgeli en çok 1 ışık (ay/güneş) + gölgesiz, mesafeyle sönen, sınırlı nokta ışık havuzu (meşale, kamp ateşi,
-  pencere, yetenek flaşı; `render/scene_lights.gd`) + additive zemin parıltısı (sahte ışık); LightmapGI yok. S3 kurguları
-  `data/themes/s3_ruins.json lighting` (L1 ay + meşale, L2 sisli alacakaranlık + sahte huzme kartı, L3 karanlık gece).
+- **Işık sahneden gelir:** golem ışık kaynağı değildir (mavi ışık ve enerji parçacığı yok).
+  **Aydınlatma teknolojisi (mobil, Aşama 23.8):** gölgeli tek ışık (güneş/ay) + PCF yumuşak gölge (açısal mesafe), gökyüzü
+  gölgelendiricisi (gradyan, güneş/ay diski, gece yıldız, ucuz bulut), glow/bloom (ekran karışımı, eşik 0,95), ACES + saate
+  göre pozlama, arazide kayan bulut gölgesi, ıslak zemin ve zırh speküleri, düşman/golemde ince rim, alçak güneşte sahte
+  huzme kartları (additive), güneşe bakarken soluk lens kartı. Yok: SSAO, SSIL, hacimsel sis, LightmapGI.
+  Nokta ışık: dekoratif meşale/fener yok; yalnız kamp ateşi + işgalli köyde en çok 3 yanan harabe (gölgesiz, en çok 4,
+  mesafeyle söner, gece güçlü gündüz zayıf; `render/scene_lights.gd`).
   Golemin enerji çizgileri/kristal emisyonu parametre (`golem.energyOn`, varsayılan kapalı); mavi yalnız golemde ve onun etkilerinde.
-- **Okunabilirlik (karanlıkta bile):**
+- **Okunabilirlik eşiği (karanlıkta bile):** ortam enerjisi ≥ 1,6 ve rim ≥ 0,3 (`daynight.json readabilityFloor`);
+  ölçü: 3B alanın ort. sRGB lüması (cihaz) gündüz 80–90, alacakaranlık/gece ≥ 25–45 (Aşama 23.8: gündüz 84–89, gece 32–39).
+  Golem, düşman, yol ve etkileşim noktaları en karanlık saatte de ayırt edilir. Ayrıca:
   - düşman göz parıltısı rütbe rengi (asker soluk yeşil, haydut kehribar, savaşçı kırmızı, büyücü mor; `data/art/view.json` eyes);
   - karakterlerde rim light (kenar ışığı);
   - loot ve etkileşim parıltısı (nadirlik rengi, yerdeki uzuv modeli);
   - HP çubukları ve hasar sayıları ışıktan bağımsız (unshaded).
-- **Malzeme:** pürüzlü, kirli, aşınmış; parlak/metalik yüzey yok; tüm dokular prosedürel ve mipmap'li.
+- **Malzeme:** pürüzlü, kirli, aşınmış; yalnız ıslak zemin/izler ve zırh metali/pası hafif speküler; tüm dokular prosedürel,
+  mipmap + anizotropik + ETC2/ASTC.
+
+## Yol ilkesi (Aşama 23.8)
+Yol, köy/orman arasında doğal aşınmış bir izdir; zeminden ayrı bir "kaplama" değildir. Sıkışmış toprak/çamur, golemin ayağından
+küçük seyrek çakıl, iki tekerlek izi, ortada otlu şerit, ayak izi çukurları; kenarı ot ve yosunla düzensiz kırılır. Zeminle aynı
+renk ailesi ve parlaklık; çokgen taş ve kalın derz yok. Tekrar görünmez: iki açılı örnekleme + makro gürültü. Uzak/orta/yakın
+mesafede göze batmaz (`terrain.gdshader`, arazi UV.x = yol merkezine uzaklık).
 
 ## corruption parametresi (0..1)
 | | 1 = Bone Lord işgali | 0 = kurtarılmış |
@@ -31,12 +46,11 @@ kilitlenir (Aşama 23.7). O zamana dek her aile geçici olarak V1, stil geçici 
 Her tema dosyası işgal değerlerini ve `freed` bloğunda kurtarılmış değerleri taşır; ara değerler doğrusal karışım.
 Debug: `--corruption 0..1`. Oynanış bağı (köy kurtarılınca düşer) Aşama 28.
 
-## Dünya stilleri (seçenek, `godot/data/themes/s*.json`)
-- **S1 Lanetli orman:** sık koyu çam, ölü ağaç, yosunlu zemin, kökler, alçak yeşil-gri sis.
-- **S2 Kül toprakları:** yanmış arazi, kül, kömürleşmiş gövdeler, kor parıltısı; gri-siyah, turuncu yalnız korlarda.
-- **S3 Gotik harabeler ve bozkır:** soğuk taş harabe, kırık sütun ve kemer, kurumuş fundalık, mavimsi ay ışığı.
-
-Üçü de aynı dünya yerleşimini kullanır (sim/golden değişmez); yalnız doku, model eşlemesi, ışık, sis, gök ve renk değişir.
+## Tek dünya dili (Aşama 23.8; eski S1/S2/S3 ve L1–L3 kaldırıldı)
+Gotik harabe + kurumuş fundalık (eski S3) + L1 karakteri. Tek zemin seti `ground_{base,earth,path,veg}` + kaya (aynı gri-kahve
+aile), tek ağaç ailesi (budaklı, ölü, fundalık; kütük/devrik gövde), tek ev/çit/köprü/kaya/harabe ailesi, golem V1 (taş yüz:
+çıkıntılı kaş, derin göz oyukları, çene kayası; ağız/burun yok), düşman türü başına 1–2 görünüm, ortak kemik/metal/kumaş paleti.
+Bölgeler arasında yalnız yumuşak fark (köyde biraz daha fazla taş). Denetim: `tools/map-audit` (bölge × doku katmanı × model).
 
 ## Varlık kuralı
 Hazır (indirilmiş) model ve doku yok. Her model ve doku `tools/art/*.gd` betiğiyle, seed'li ve tekrar üretilebilir üretilir

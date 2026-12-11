@@ -15,7 +15,7 @@ Kaynak yapısı için `docs/CODEMAP.md`, kurallar için `CLAUDE.md`. Godot'ta GD
 | Ekonomi | `economy.ts`, `economy.json` | altın, Tüccar stok/dolum (kayda girmez), RankUp | planlı (24) |
 | Toplama | `nodes.ts`, `nodes.json` | deterministik yerleşim (`placement` + `extra` grupları), Topla süresi/yeniden oluşma | **yapıldı** (23): yerleşim birebir (golden), Topla/yeniden büyüme `progress_sys.gd`; dolu envanterde ret yerine yere düşer (port) |
 | Köy / NPC / görev / diyalog | `village.ts`, `villagers.ts`, `quests.ts`, `dialog.ts`, `villages.json`, `npcs.json`, `quests.json`, `dialogs.json` | durum makinesi invaded→cleared→repairing→repaired; kuyu iyileşme; Muhtar eşliği (`escortSystem`) | kısmen (22–23): köy görünümü, NPC/kuyu/doğma konumları birebir; kuyu iyileşmesi (23) köy durumu bayrağıyla (`data/port/sim.json`); durum makinesi/NPC/görev 25 |
-| Kayıt | `save/save.ts` (v12), `save/slots.ts`, `save/autosave.ts` | düz JSON; v1–v11 açılır; `story` = ilk-görüş bayrakları + eşlik; v12 `playSec`. Yuvalar: auto + 3 elle (`saves.json`), eski `golem.save` otomatik yuvaya taşınır; otomatik kayıt olaylarda + 60 sn + arka plana geçişte | planlı (25): `autoload/save.gd` iskelet; 23.7: `sim/save_model.gd` golem ilerlemesi (seviye, XP, can, takılı, envanter, malzeme, altın, bekleyen kuyruk; sürüm 1), `Save.save_golem/load_golem` önce `Sim.settle()` (iş parçacığı adımı bitmeden yazmaz) |
+| Kayıt | `save/save.ts` (v12), `save/slots.ts`, `save/autosave.ts` | düz JSON; v1–v11 açılır; `story` = ilk-görüş bayrakları + eşlik; v12 `playSec`. Yuvalar: auto + 3 elle (`saves.json`), eski `golem.save` otomatik yuvaya taşınır; otomatik kayıt olaylarda + 60 sn + arka plana geçişte | planlı (25): `autoload/save.gd` iskelet; 23.7: `sim/save_model.gd` golem ilerlemesi (seviye, XP, can, takılı, envanter, malzeme, altın, bekleyen kuyruk; sürüm 1), `Save.save_golem/load_golem` önce `Sim.settle()` (iş parçacığı adımı bitmeden yazmaz); 23.8: `timeOfDay` (görsel saat) |
 | Dünya | `world/terrain.ts`, `layout.ts`, `collision.ts`, `colliders.ts`, `tools/world/bake.ts` | arazi yükseklik modeli sim ile paylaşılır; bake çıktısı `public/world/*.json` (sim yalnız colliders okur) | **yapıldı** (22): `terrain.gd`, `layout.gd`, `colliders.gd`, `static_grid.gd`, `world_gen.gd` (bake çalışma anında, 0,6 sn); golden 32303/0 |
 | UI/render (taşınmaz, yeniden yazılır) | `render/`, `ui/`, `game/Game.ts` | sekme çubuğu yerleşimi saf: `ui/tabBar.ts` | kısmen (22–23): arazi/dekor/su/köprü, golem, kamera; düşman `render/enemy_view.gd` (yer tutucu, değiştirilebilir arayüz), efekt/ganimet `combat_fx.gd`, HUD/hasar sayıları/düğmeler (23); pencereler 24 |
 
@@ -48,6 +48,9 @@ Okuma engeli: `docs/golden/**` (CLAUDE.md); gerekirse `jq` ile özetle.
 ## 6. Davranış sözleşmesi (kısa)
 - Sim 30 Hz, `DT = 1/30`; konum/dönüş `quantize` ile ızgaraya oturur (`sim/math.ts`).
 - Komutlar: MoveDir, MoveTo, Stop, Attack, UseSkill, Dodge, Craft, Dialog, Gather, Trade, RankUp, Respawn.
+- Basılı tutarak kullanım (Godot 23.8, yalnız girdi katmanı): Vur/Atıl/skill düğmesi 0,3 sn'den uzun basılıysa bekleme biter bitmez
+  aynı komut yeniden gönderilir (düğme başına en çok iki tikte bir; `ui/hold_repeat.gd` salt okuma). Sim ve komut biçimi aynı.
+- Günün saati (Godot 23.8): yalnız görsel (`render/day_night.gd`), sim'e girmez; kayıt `golem.save` `timeOfDay` (yoksa yeni oyun 17:00).
 - Doğma: köy onarılana kadar köprüde (`outsideSpawn`), onarılınca kuyu yanı (`insideSpawn`); ölüm aynı kuralı izler.
 - Muhtar eşliği yalnız yeni oyunda: `escort_pending` bayrağı → diyalog `escort_go` → yürüyüş (bekleme `waitDist`, devam `resumeDist`) → `escort_done`.
 - Balonlar: ilk görüş durum başına bir kez (kayıtlı), ambiyans ≥ 240 sn, tek balon.
