@@ -43,16 +43,23 @@ func set_state(s: HudState) -> void:
 	queue_redraw()
 
 
-## Top inset in viewport pixels: the display safe area, but at least CAPTION_FRAC of the height. Samsung pop-up
-## (freeform) windows draw their caption bar over the top ~9 % of the app and Godot does not see it (safe area
-## = whole window, Aşama 23 device check).
+## Top inset in viewport pixels: the display safe area; in window mode (window smaller than the screen) at least
+## CAPTION_FRAC of the height: Samsung pop-up (freeform) windows draw their caption bar over the top ~9 % of the
+## app and Godot does not see it (safe area = whole window, Aşama 23 device check). Fullscreen: safe area only.
 func top_inset() -> float:
 	var safe: Rect2i = DisplayServer.get_display_safe_area()
 	var win: Vector2i = DisplayServer.window_get_size()
 	var top: float = 0.0
 	if win.y > 0 and safe.size.y > 0:
 		top = clampf(float(safe.position.y - DisplayServer.window_get_position().y), 0.0, float(win.y) * 0.2) * size.y / float(win.y)
-	return maxf(top, size.y * CAPTION_FRAC)
+	return maxf(top, size.y * CAPTION_FRAC) if is_windowed(win, DisplayServer.screen_get_size()) else top
+
+
+## Window mode: the window is smaller than the screen on either axis (orientation-independent).
+static func is_windowed(win: Vector2i, screen: Vector2i) -> bool:
+	if win.x <= 0 or win.y <= 0 or screen.x <= 0 or screen.y <= 0:
+		return false
+	return maxi(win.x, win.y) < maxi(screen.x, screen.y) or mini(win.x, win.y) < mini(screen.x, screen.y)
 
 
 ## Bar rects in local pixels (tests / smoke).

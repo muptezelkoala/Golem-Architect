@@ -98,3 +98,10 @@ func test_joystick_attack_and_skill_together() -> void:
 	_touch(3, g, true)
 	assert_signal_emit_count(_c, "gather_pressed", 1)
 	_touch(3, g, false)
+
+
+func test_hud_caption_inset_only_in_window_mode() -> void:
+	assert_false(Hud.is_windowed(Vector2i(2304, 1440), Vector2i(2304, 1440)), "fullscreen")
+	assert_false(Hud.is_windowed(Vector2i(1440, 2304), Vector2i(2304, 1440)), "fullscreen, other orientation")
+	assert_true(Hud.is_windowed(Vector2i(1246, 935), Vector2i(2304, 1440)), "pop-up window")
+	assert_true(Hud.is_windowed(Vector2i(2304, 1300), Vector2i(2304, 1440)), "shorter window")
