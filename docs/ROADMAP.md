@@ -23,7 +23,7 @@ Kullanıcı istekleri, kimlikleriyle olduğu gibi. Durum: **yapıldı** / **kıs
 | R17 | Başlangıç haritası öğretici, kolay bitmeyecek; zindan / haydut ini bölgeleri eklenecek. | planlı (Aşama 29, Godot: dikey kesit) |
 | R18 | Yaratık, XP, görev, NPC, skill dahil her şey zamanla dengelenecek. | planlı (Aşama 33+, denge/ses) |
 | R19 | Motor Godot. Ortam: tablette Termux + Ubuntu/Debian proot, kablosuz adb sürekli bağlı. | kısmen (Aşama 21 deneme: **GO**, varyant A, `docs/perf/godot-spike.md`; Aşama 22: iskelet + sim çekirdeği + dünya (golden birebir); 23–25 taşıma, 26 eşitlik) |
-| R20 | Grafik yenileme: model değişimi, palet yeşilden sarı/gri tonlara. | planlı (Aşama 32, Godot) |
+| R20 | Grafik yenileme: model değişimi, palet yeşilden sarı/gri tonlara. | değişti: karanlık fantezi (Aşama 23.6–23.7, `docs/ART_DIRECTION.md`); Aşama 32 cila |
 | R21 | Alt sekme çubuğu (Harita, Çanta, Görevler, Codex, Yetenekler). | yapıldı (Aşama 18) |
 | R22 | Üretim yalnız Demirci'den (tarif defteri ve Atölye istasyonu etkileşimi yok). | yapıldı (Aşama 18) |
 | R23 | Ana dil İngilizce; karakter, yer, bölge isimleri İngilizce/fantastik. Türkçe ikinci dil. Godot'ta görünen tüm metin anahtarla (`tr()`), CSV dil dosyası. | karar (Aşama 22–25'te uygulanır) |
@@ -49,6 +49,9 @@ Kullanıcı istekleri, kimlikleriyle olduğu gibi. Durum: **yapıldı** / **kıs
 | 21 | Godot denemesi (ortam, dilim, ölçüm): **GO**, varyant A (`docs/perf/godot-spike.md`) |
 | 22 | Godot 1/4: iskelet, sim çekirdeği (RNG, sabit adım, çarpışma, aktivasyon), dünya üretimi (golden birebir), golem + kontrol, dil CSV: **yapıldı** |
 | 23–25 | Godot'a taşıma (23 AI/savaş/skill/loot, 24 UI, 25 kayıt/ses); İngilizce metin + dil dosyası (CSV, `tr()`) baştan; envanter doluyken görev ödülü kaybolma hatası düzeltilir |
+| 23.5 | Sanat yönü denemesi (CC0 varlık, tema A/B/C, VAT düşman, kendi iskelet): **yapıldı**, 23.6 ile değişti |
+| 23.6 | Karanlık fantezi sanat yönü (seçenekli): `docs/ART_DIRECTION.md`, hazır varlıkların kaldırılması (hepsi `tools/art/` üretimi), yol dokusu düzeltmesi, 3 dünya stili (S1–S3) + corruption, 9 model ailesi × 3 varyant, seçim sayfası `docs/art/stage-23.6/`, kare dengesi (sim arka plan iş parçacığında) |
+| 23.7 | Kullanıcı seçimlerinin kilitlenmesi (`data/art/choices.json`), Bone Legion üreteci (çeşitli iskelet türleri/rütbeler), loot yeniden tasarımı; sonra 24, 25, 26 |
 | 26 | Eşitlik: `docs/golden/` ile TS ↔ Godot karşılaştırma. Veri sahipliği `godot/data`'ya geçer (o zamana dek `src/data` tek kaynak, `tools/sync-data`) |
 | 27 | Çoklu harita / bölge altyapısı + hızlı yolculuk (R10, R16, R27) |
 | 28 | İttifak sistemi: kurtarılan köyler, seviyeler, kaynak üretimi (R26) |

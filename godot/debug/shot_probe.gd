@@ -3,6 +3,7 @@ extends Node
 ## places the golem at a fixed spot so every theme is shot from the same camera position.
 ##   bridge   start position (on the bridge)
 ##   village  village edge, camera side (+x +z of the village), village in view
+##   road     close-up of a road (texture check), trail = nature road, normal zoom
 ##   camp     6 u south of the west camp; the golem swings slowly (camp fight), HP kept full
 ## Same debug teleport as debug/smoke_probe.gd (sets the golem's position once; no sim code changed).
 
@@ -21,6 +22,8 @@ func _ready() -> void:
 		var v: Dictionary = Sim.gen.world_def["village"]
 		var d: float = float(v["r"]) * 0.55
 		at = Sim.world.nearest_dry(float(v["x"]) + d, float(v["z"]) + d, p.radius)
+	elif spot == "road" or spot == "trail":
+		at = road_point(Sim.gen, 45.0 if spot == "road" else 25.0)
 	elif spot == "camp":
 		for c: SimWorld.CampState in Sim.world.camps:
 			if c.id == "west":
@@ -32,7 +35,29 @@ func _ready() -> void:
 		p.prev_z = p.z
 
 
+## First road point (path mask > 0.75) on a fixed 3 u grid at least min_d from the village and the spawn.
+static func road_point(gen: WorldGen, min_d: float) -> PackedFloat64Array:
+	var v: Dictionary = gen.world_def["village"]
+	var h: float = gen.half_size - 20.0
+	var z: float = -h
+	while z <= h:
+		var x: float = -h
+		while x <= h:
+			gen.terrain.sample(x, z)
+			if gen.terrain.out_path > 0.75 and gen.terrain.out_wet < 0.05:
+				var dv: float = Vector2(x - float(v["x"]), z - float(v["z"])).length()
+				var ds: float = Vector2(x - float(gen.spawn["x"]), z - float(gen.spawn["z"])).length()
+				if dv > min_d and ds > 30.0:
+					return PackedFloat64Array([x, z])
+			x += 3.0
+		z += 3.0
+	return PackedFloat64Array()
+
+
 func _process(dt: float) -> void:
+	if spot == "road":
+		# Close-up for the road texture (before/after); golem moved 3 u aside so the road is in the middle.
+		(main.get("camera") as Camera3D).size = 5.0
 	if spot != "camp":
 		return
 	_t += dt

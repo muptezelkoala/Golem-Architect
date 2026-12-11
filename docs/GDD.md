@@ -12,13 +12,17 @@ Golem Architect, izometrik bakış açılı, açık dünyada geçen, RPG öğele
 - Uygulama arka plana alınınca oyun durur.
 
 ## Görsel tarz ve atmosfer
-- Açık, canlı, renkli ve iç açıcı bir dünya. Karanlık ve kasvetli tonlar yok.
-- Stilize low-poly görünüm: yemyeşil çimenler, çiçekler, ağaçlar, dereler, güneşli gökyüzü.
-- Canlı ortam: uçuşan kuşlar ve kelebekler, rüzgarda sallanan otlar ve ağaçlar, su parıltıları.
-- Gün ışığı ağırlıklı, sıcak ve yumuşak ışıklandırma. Gece-gündüz döngüsü ileride eklenebilir.
-- Ses: kuş cıvıltıları, rüzgar, su sesi gibi bölgeye göre değişen ortam sesleri. Sakin bir müzik. Savaş seslerinin ayrı ses ayarı olsun.
-- Asset'ler: CC0 lisanslı, parlak renkli, stilize paketler (örneğin KayKit, Quaternius, Kenney doğa ve köy paketleri). Ses dosyaları da CC0 olsun. Kaynaklar CREDITS.md'de listelensin.
-- Golem görünümü ve nadirlik efektleri (rünler, parlayan çatlaklar, altın damarlar) korunsun, yeni renk paletine uyarlansın.
+- Karanlık fantezi dünyası (Aşama 23.6'dan itibaren; ayrıntı `docs/ART_DIRECTION.md`). Düşük ortam ışığı, sis, sınırlı doygunluk; sıcak vurgu yalnız ateş/meşale/pencere.
+- Golemin mavi enerji çizgileri sahnenin ana ışığı ve imzası. Düşman göz parıltısı rütbe rengi, rim light, loot/etkileşim parıltısı ile okunabilirlik.
+- corruption (0..1): işgal altındaki bölge karanlık/sisli/soğuk, kurtarılan bölge açık/sıcak (oynanış bağı Aşama 28).
+- Üç stil seçeneği (Lanetli orman / Kül toprakları / Gotik harabeler ve bozkır); model aileleri üçer varyant; seçim kullanıcıda (`godot/data/art/choices.json`).
+- Varlıklar: hazır model/doku yok; hepsi `tools/art/` betikleriyle seed'li üretilir (Phosphor ikonları hariç). Ses ileride.
+- Golem görünümü ve nadirlik efektleri (rünler, parlayan çatlaklar) korunur.
+- (Eski TS sürümü aydınlık pastel low-poly idi; artık geçerli değil.)
+
+## Kötü karakter: Bone Lord ve Bone Legion (adlar yer tutucu)
+- Bone Lord krallıkları ele geçiriyor, köyleri yağmalıyor; işgal altındaki bölgeler karanlık ve sisli (corruption 1).
+- Altında komutanlar (bölge patronları) ve ordu: Bone Legion (iskelet asker türleri; rütbe göz parıltısı rengiyle okunur). Türler Aşama 23.7'de üreteçle.
 
 ## Kamera ve kontroller
 - Kamera izometrik açıda ve karaktere kilitli (golem her zaman ekranın tam ortasında). Görünür alan: yükseklik 13 birim, ama genişlik 21–25 birim aralığında tutulur: çok uzun ekranlarda (20:9) biraz yakınlaşır, 4:3 gibi kısa/kareye yakın ekranlarda uzaklaşır (üst-alt ve yan kesilmez).
@@ -136,7 +140,7 @@ Golem bir kurtarma seferindedir: yağmalanan köyleri kurtarır, kurtarılanlar 
 **Dil:** ana dil İngilizce, isimler İngilizce/fantastik, Türkçe ikinci dil (R23).
 
 **Açık kararlar**
-- Ana düşman yer tutucu: "the Bone Lord" (hikâye sonra yazılacak).
+- Ana düşman yer tutucu: "the Bone Lord" ve ordusu Bone Legion (yukarıda; hikâye sonra yazılacak).
 - Bölge sayısı, şehir/krallık biçimi, savunma olayı sıklığı, kademe sayısı: ilk dikey kesitte (Aşama 29) ölçülüp kararlaştırılır.
 
 ## Bosslar
