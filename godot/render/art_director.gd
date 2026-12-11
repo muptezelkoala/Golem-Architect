@@ -22,6 +22,9 @@ static var theme: Dictionary = {}
 static var theme_id: String = ""
 ## 1 = Bone Lord occupation (theme values), 0 = freed (theme "freed" block); linear blend (--corruption).
 static var corruption: float = 1.0
+## Lighting set of the theme (Aşama 23.7, S3 only: theme "lighting" L1 / L2 / L3; "" = the theme's own values).
+## Default: data/art/choices.json lighting.choice or provisionalLighting; debug button / --lighting.
+static var lighting_id: String = ""
 ## Perf diagnosis flags (launch arg --art-diag a,b): noshadow, split1, shadow2k, detail0|detail1|detail2, nofog,
 ## noadjust. Debug only; the defaults come from quality.
 static var diag: PackedStringArray = PackedStringArray()
@@ -57,6 +60,11 @@ static func register(m: ShaderMaterial, group: String) -> void:
 	arr.append(m)
 	if not theme.is_empty():
 		_apply_grade(m, theme.get(group, theme["models"]))
+		if group == "enemy":
+			var rd: Dictionary = theme.get("readability", {})
+			m.set_shader_parameter("rim_glow", float(rd.get("rimGlow", 0.0)))
+			m.set_shader_parameter("rim_color", Color(str(rd.get("rimColor", "#8aa4c8"))))
+			m.set_shader_parameter("eye_boost", float(rd.get("eyeBoost", 1.0)))
 
 
 static func _apply_grade(m: ShaderMaterial, g: Dictionary) -> void:
@@ -115,6 +123,47 @@ func setup(p_quality: int, id: String) -> void:
 	apply(id)
 
 
+## Lighting ids of the current theme (empty: the theme has none).
+static func lighting_options() -> Array:
+	var l: Dictionary = Data.json("themes/" + theme_id).get("lighting", {})
+	return l.get("options", [])
+
+
+static func default_lighting() -> String:
+	var ch: Dictionary = Data.json("art/choices")
+	var pick: String = str((ch.get("lighting", {}) as Dictionary).get("choice", ""))
+	return pick if pick != "" else str(ch.get("provisionalLighting", "L1"))
+
+
+## The active lighting set (points, glow, readability, ambientFx, particleTint); {} when the theme has none.
+static func lighting() -> Dictionary:
+	return theme.get("_lighting", {})
+
+
+func next_lighting() -> void:
+	var opts: Array = lighting_options()
+	if opts.is_empty():
+		return
+	lighting_id = str(opts[(opts.find(lighting_id) + 1) % opts.size()])
+	apply(theme_id)
+
+
+func set_lighting(id: String) -> void:
+	lighting_id = id
+	apply(theme_id)
+
+
+## Deep overlay: dictionaries merge, everything else is replaced by b.
+static func overlay(a: Dictionary, b: Dictionary) -> Dictionary:
+	var out: Dictionary = a.duplicate(true)
+	for k: String in b:
+		if b[k] is Dictionary and out.get(k) is Dictionary:
+			out[k] = overlay(out[k], b[k])
+		else:
+			out[k] = b[k].duplicate(true) if (b[k] is Dictionary or b[k] is Array) else b[k]
+	return out
+
+
 func next_theme() -> void:
 	apply(THEMES[(index_of(theme_id) + 1) % THEMES.size()])
 
@@ -151,6 +200,12 @@ func set_corruption(c: float) -> void:
 func apply(id: String) -> void:
 	theme_id = resolve(id)
 	var raw: Dictionary = Data.json("themes/" + theme_id)
+	var lsets: Dictionary = raw.get("lighting", {})
+	if lighting_id == "" or not lsets.has(lighting_id):
+		lighting_id = default_lighting() if lsets.has(default_lighting()) else ""
+	if lighting_id != "":
+		raw = overlay(raw, lsets[lighting_id])
+		raw["_lighting"] = lsets[lighting_id]
 	theme = mix(raw, raw.get("freed", {}), 1.0 - corruption)
 	var t: Dictionary = theme["terrain"]
 	# Layer slots base / earth / path / veg (shader names sand / earth / gravel / grass), generated textures.
@@ -189,10 +244,18 @@ func apply(id: String) -> void:
 	var g: Dictionary = theme["golem"]
 	_apply_grade(golem_mat, theme["models"])
 	golem_mat.set_shader_parameter("art_grime", float(g.get("grime", 0.2)))
-	golem_mat.set_shader_parameter("art_brightness", 1.0)
+	golem_mat.set_shader_parameter("art_brightness", float(g.get("brightness", 1.0)))
 	golem_mat.set_shader_parameter("art_tint", Color(str(g["tint"])))
 	golem_mat.set_shader_parameter("energy_color", Color(str(g["energy"])))
 	golem_mat.set_shader_parameter("energy_strength", float(g["energyStrength"]) if bool(g.get("energyOn", false)) else 0.0)
+	# Readability in the dark (lighting set): rim glow (emission) on enemies and the golem, eye brightness.
+	var rd: Dictionary = theme.get("readability", {})
+	golem_mat.set_shader_parameter("rim_glow", float(rd.get("golemRim", 0.0)))
+	golem_mat.set_shader_parameter("rim_color", Color(str(rd.get("rimColor", "#8aa4c8"))))
+	for m: ShaderMaterial in _groups.get("enemy", []):
+		m.set_shader_parameter("rim_glow", float(rd.get("rimGlow", 0.0)))
+		m.set_shader_parameter("rim_color", Color(str(rd.get("rimColor", "#8aa4c8"))))
+		m.set_shader_parameter("eye_boost", float(rd.get("eyeBoost", 1.0)))
 	if env != null:
 		_apply_environment()
 	theme_changed.emit(theme_id)

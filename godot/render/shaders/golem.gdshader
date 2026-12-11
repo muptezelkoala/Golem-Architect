@@ -11,6 +11,9 @@ uniform float energy_strength = 1.2;
 uniform float line_scale = 2.6;
 uniform float line_width = 0.05;
 uniform float flash = 0.0;
+// Readability (Aşama 23.7 lighting sets): rim glow as emission.
+uniform float rim_glow = 0.0;
+uniform vec3 rim_color : source_color = vec3(0.54, 0.64, 0.78);
 
 varying vec3 v_lpos;
 varying vec3 v_lnormal;
@@ -41,4 +44,5 @@ void fragment() {
 	// Hit flash: short warm-red pulse (readable, keeps the stone and energy lines visible; was a white blow-out).
 	EMISSION = energy_color * line * pulse * energy_strength + vec3(0.9, 0.22, 0.12) * flash * 0.45;
 	ALBEDO = mix(ALBEDO, vec3(0.8, 0.3, 0.25), flash * 0.2);
+	EMISSION += rim_color * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * rim_glow;
 }

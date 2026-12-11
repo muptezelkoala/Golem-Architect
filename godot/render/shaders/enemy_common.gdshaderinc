@@ -10,6 +10,10 @@ varying vec3 v_wnormal;
 uniform vec3 eye_color : source_color = vec3(0.4, 0.8, 1.0);
 uniform float eye_strength = 5.0;
 uniform vec2 eye_u = vec2(0.755, 0.805);
+// Readability (Aşama 23.7 lighting sets): rim glow as emission (independent of scene lights), eye brightness.
+uniform float rim_glow = 0.0;
+uniform vec3 rim_color : source_color = vec3(0.54, 0.64, 0.78);
+uniform float eye_boost = 1.0;
 varying vec4 v_tint;
 
 void enemy_fragment(vec2 uv, out vec3 albedo, out vec3 emission) {
@@ -17,5 +21,5 @@ void enemy_fragment(vec2 uv, out vec3 albedo, out vec3 emission) {
 	albedo = art_grade(c, v_wpos, v_wnormal);
 	emission = max(v_tint.rgb - vec3(1.0), vec3(0.0)) * 1.5;
 	float eye = step(eye_u.x, uv.x) * step(uv.x, eye_u.y);
-	emission += eye_color * eye * eye_strength;
+	emission += eye_color * eye * eye_strength * eye_boost;
 }

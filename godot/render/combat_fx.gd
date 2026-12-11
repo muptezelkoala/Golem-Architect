@@ -109,12 +109,9 @@ func on_events(events: Array[Dictionary]) -> void:
 		match str(ev["type"]):
 			"skill":
 				var kind: String = ev["kind"]
-				if kind == "groundSlam":
-					_add("ring", ev["x"], ev["z"], ev["radius"], 0.45, Color(0.96, 0.9, 0.78, 0.55))
-				elif kind == "headbutt":
+				# Ground Slam ring: VfxView (Aşama 23.7). Head Butt cone stays here as the trail under the sparks.
+				if kind == "headbutt":
 					_add("wedge", ev["x"], ev["z"], ev["radius"], 0.35, Color(0.98, 0.86, 0.7, 0.55), ev["facing"], ev["angle"])
-			"zoneTick":
-				_add("ring", ev["x"], ev["z"], ev["radius"], 0.35, Color(0.85, 0.8, 0.7, 0.35) if ev["kind"] == "dustField" else Color(0.75, 0.62, 0.5, 0.4))
 			"windup":
 				if ev.has("cone"):
 					var c: Array = ev["cone"]
@@ -134,13 +131,7 @@ func sync(world: SimWorld, dt: float) -> void:
 	var nw: int = 0
 	var dm: MultiMesh = _disc.multimesh
 	var wm: MultiMesh = _wedge.multimesh
-	# Lasting zones (Taş Tozu follows the golem, Deprem stays): a faint disc while they live.
-	for zn: SimWorld.Zone in world.zones:
-		if nd >= dm.instance_count:
-			break
-		dm.set_instance_transform(nd, Transform3D(Basis().scaled(Vector3(zn.r, 1, zn.r)), Vector3(zn.x, _y(zn.x, zn.z), zn.z)))
-		dm.set_instance_color(nd, Color(0.86, 0.82, 0.72, 0.22) if zn.kind == "dustField" else Color(0.7, 0.58, 0.46, 0.22))
-		nd += 1
+	# Lasting zones (Taş Tozu, Deprem): VfxView dust / cracks since Aşama 23.7 (the flat discs are gone).
 	var i: int = 0
 	while i < _fx.size():
 		var f: Fx = _fx[i]

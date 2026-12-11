@@ -41,6 +41,7 @@ func _init() -> void:
 		_one("gate", vi, _gate(vi))
 		_one("well", vi, _well(vi))
 		_one("torch", vi, _torch(vi))
+		_one("campfire", vi, _campfire(vi))
 		_parts("villager", vi, _villager(vi))
 	var f: FileAccess = FileAccess.open(OUT + "models_stats.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(_stats, "  ", true) + "\n")
@@ -711,6 +712,40 @@ func _torch(vi: int) -> RefCounted:
 		k.color = _c("#ffa040", 1.0, 0.0)
 		for ex: float in [-0.055, 0.055]:
 			k.ball(Vector3(ex, top + 0.14, 0.14), Vector3(0.035, 0.035, 0.02), 4, 3)
+	return k
+
+
+# --- campfire (Aşama 23.7; camps; flames are particles, render/vfx.gd) --------------------------------------
+# V1 stone ring + crossed logs, V2 log pile + ash, V3 iron brazier on legs. Glowing embers = fire alpha.
+
+func _campfire(vi: int) -> RefCounted:
+	var k: RefCounted = _k()
+	var sd: int = 900 + vi
+	if vi == 0:
+		for i: int in 9:
+			var a: float = TAU * float(i) / 9.0 + _h(i, sd) * 0.2
+			k.color = _c("#5a5752", 0.8 + _h(i, sd + 1) * 0.4)
+			k.rock(Vector3(cos(a) * 0.62, 0.08, sin(a) * 0.62), Vector3(0.22, 0.16, 0.2), 2, sd + i, 0.3)
+	if vi <= 1:
+		for i: int in (4 if vi == 0 else 6):
+			var a2: float = TAU * float(i) / float(4 if vi == 0 else 6) + 0.3
+			var d: Vector3 = Vector3(cos(a2), 0, sin(a2))
+			k.color = _c("#3a2c20", 0.9 + _h(i, sd + 2) * 0.2)
+			k.sweep([d * 0.5 + Vector3(0, 0.06, 0), Vector3(0, 0.32, 0) - d * 0.05], [0.07, 0.05], 5, false, true)
+		k.color = _c("#1c1a18")
+		k.ball(Vector3(0, 0.02, 0), Vector3(0.48, 0.04, 0.48), 8, 2)
+	else:
+		k.color = _c("#2e2c2c")
+		for i: int in 3:
+			var a3: float = TAU * float(i) / 3.0
+			k.sweep([Vector3(cos(a3) * 0.42, 0.0, sin(a3) * 0.42), Vector3(cos(a3) * 0.3, 0.55, sin(a3) * 0.3)], [0.035, 0.035], 4)
+		k.sweep([Vector3(0, 0.45, 0), Vector3(0, 0.72, 0)], [0.22, 0.42], 10, false, true)
+	# Embers (fire alpha: model shader warm emission).
+	k.color = _c("#ff6a20", 1.0, 0.15)
+	var ey: float = 0.72 if vi == 2 else 0.1
+	for i: int in 5:
+		var a4: float = TAU * float(i) / 5.0
+		k.ball(Vector3(cos(a4) * 0.16, ey, sin(a4) * 0.16), Vector3(0.09, 0.05, 0.09), 5, 3)
 	return k
 
 

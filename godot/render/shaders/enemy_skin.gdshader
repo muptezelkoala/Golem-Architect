@@ -12,6 +12,7 @@ void vertex() {
 
 void fragment() {
 	enemy_fragment(UV, ALBEDO, EMISSION);
+	EMISSION += rim_color * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * rim_glow;
 	RIM = 0.45;
 	RIM_TINT = 0.3;
 	ROUGHNESS = 0.9;

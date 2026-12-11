@@ -118,7 +118,9 @@ func _draw() -> void:
 	draw_string(_font, c + Vector2(-tw * 0.5, -u * 1.25), tag, HORIZONTAL_ALIGNMENT_CENTER, -1, tfs, Color(1, 1, 1, 0.85))
 	# Inventory places + gold under the bars.
 	var info: String = tr("hud.slots") % [state.slots_used, state.slots_max] + "   " + tr("hud.gold") % state.gold
-	draw_string(_font, Vector2(hp.position.x, xr.end.y + u * 1.6), info, HORIZONTAL_ALIGNMENT_LEFT, -1, int(u * 1.6), Color("#36404a"))
+	# Light text + dark outline: readable on the dark S3 lighting sets (was dark grey for the bright TS meadow).
+	draw_string_outline(_font, Vector2(hp.position.x, xr.end.y + u * 1.6), info, HORIZONTAL_ALIGNMENT_LEFT, -1, int(u * 1.6), 4, Color(0, 0, 0, 0.55))
+	draw_string(_font, Vector2(hp.position.x, xr.end.y + u * 1.6), info, HORIZONTAL_ALIGNMENT_LEFT, -1, int(u * 1.6), Color("#d2d6dc"))
 	if state.pending > 0:
 		var pc: Color = Color("#e0504a") if state.pending_full else Color("#d8a040")
 		draw_string_outline(_font, pending_pos(), tr("hud.pending") % state.pending, HORIZONTAL_ALIGNMENT_LEFT, -1, int(u * 1.5), 4, Color(0, 0, 0, 0.5))

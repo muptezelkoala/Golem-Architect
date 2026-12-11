@@ -2,13 +2,16 @@ extends Node3D
 ## Main scene: builds the world (Sim), the views, HUD and touch controls. Per frame: stick -> MoveDir, buttons ->
 ## Attack / UseSkill / Dodge / Gather commands; views read the sim (alpha) and its events (Sim.ticked).
 ## Command line / user://bench_request: --bench (in-game bench), --smoke (device smoke probe),
-## --bench --sec S --enemies N (fight bench), --village repaired|cleared (port flag until Aşama 25).
+## --bench --sec S --enemies N (fight bench), --village repaired|cleared (port flag until Aşama 25),
+## --lighting L1|L2|L3 (S3 lighting set, Aşama 23.7).
 
 var art: ArtDirector
 var world_view: WorldView
 var golem_view: GolemView
 var enemy_view: EnemyView
 var fx_view: CombatFxView
+var vfx: VfxView
+var lights: SceneLights
 var camera: IsoCamera
 var controls: TouchControls
 var hud: Hud
@@ -56,6 +59,9 @@ func _ready() -> void:
 	var ti: int = args.find("--theme")
 	if ti < 0:
 		ti = args.find("--style")
+	var li: int = args.find("--lighting")
+	if li >= 0 and li + 1 < args.size():
+		ArtDirector.lighting_id = args[li + 1].to_upper()
 	var ci: int = args.find("--corruption")
 	if ci >= 0 and ci + 1 < args.size():
 		ArtDirector.corruption = clampf(args[ci + 1].to_float(), 0.0, 1.0)
@@ -72,6 +78,13 @@ func _ready() -> void:
 	fx_view = CombatFxView.new()
 	add_child(fx_view)
 	fx_view.setup(Sim.gen.terrain)
+	vfx = VfxView.new()
+	add_child(vfx)
+	vfx.setup(Sim.gen.terrain, quality)
+	lights = SceneLights.new()
+	add_child(lights)
+	lights.setup(Sim.gen, vfx)
+	art.theme_changed.connect(func(_id: String) -> void: lights.refresh())
 	camera = IsoCamera.new()
 	add_child(camera)
 	camera.current = true
@@ -99,7 +112,7 @@ func _ready() -> void:
 	if OS.is_debug_build():
 		debug_label = Label.new()
 		debug_label.position = Vector2(16, hud.top_inset() + hud.xp_rect().size.y * 2.0 + 70.0)
-		debug_label.add_theme_color_override("font_color", Color("#4a5560"))
+		debug_label.add_theme_color_override("font_color", Color("#aab4c0"))
 		debug_label.add_theme_font_size_override("font_size", 16)
 		ui.add_child(debug_label)
 		# Debug: art theme switch (Aşama 23.5), top right.
@@ -115,6 +128,18 @@ func _ready() -> void:
 			art.next_theme()
 			tb.text = tr("debug.theme") % ArtDirector.theme_id)
 		ui.add_child(tb)
+		# Debug: S3 lighting set L1 / L2 / L3 (Aşama 23.7), under the theme button.
+		var lb: Button = Button.new()
+		lb.text = tr("debug.lighting") % ArtDirector.lighting_id
+		lb.add_theme_font_size_override("font_size", 22)
+		lb.focus_mode = Control.FOCUS_NONE
+		lb.position = tb.position + Vector2(0, 64)
+		lb.size = Vector2(240, 56)
+		lb.pressed.connect(func() -> void:
+			art.next_lighting()
+			lb.text = tr("debug.lighting") % ArtDirector.lighting_id)
+		tb.pressed.connect(func() -> void: lb.text = tr("debug.lighting") % ArtDirector.lighting_id)
+		ui.add_child(lb)
 	var p: SimEntity = Sim.player()
 	world_view.update_focus(p.x, p.z, true)
 	_sync()
@@ -127,6 +152,9 @@ func _ready() -> void:
 		var sh: Node = (load("res://debug/shot_probe.gd") as GDScript).new()
 		sh.set("main", self)
 		sh.set("spot", args[shi + 1])
+		var fxi: int = args.find("--fx")
+		if fxi >= 0 and fxi + 1 < args.size():
+			sh.set("fx", args[fxi + 1])
 		add_child(sh)
 	if bench:
 		var b: Node = (load("res://bench/bench.gd") as GDScript).new()
@@ -161,6 +189,8 @@ func _on_ticked(events: Array[Dictionary]) -> void:
 			_death_t = 0.0
 	enemy_view.on_events(events)
 	fx_view.on_events(events)
+	vfx.on_events(events, Sim.world)
+	lights.on_events(events)
 	golem_view.on_events(events, Sim.player_id)
 	world_view.on_events(events)
 	numbers.on_events(events, Sim.world)
@@ -191,6 +221,8 @@ func _sync() -> void:
 	golem_view.sync(p, a, Sim.frame_dt)
 	enemy_view.sync(Sim.world, a, Sim.frame_dt)
 	fx_view.sync(Sim.world, Sim.frame_dt)
+	vfx.sync(Sim.world, Sim.frame_dt, golem_view.position)
+	lights.sync(Sim.frame_dt, golem_view.position)
 	numbers.sync(Sim.frame_dt)
 	camera.follow(golem_view.position + Vector3(0, 0.6, 0))
 	world_view.update_focus(golem_view.position.x, golem_view.position.z)

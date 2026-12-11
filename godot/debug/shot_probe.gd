@@ -5,11 +5,20 @@ extends Node
 ##   village  village edge, camera side (+x +z of the village), village in view
 ##   road     close-up of a road (texture check), trail = nature road, normal zoom
 ##   camp     6 u south of the west camp; the golem swings slowly (camp fight), HP kept full
+## --fx groundSlam|stoneDust|headbutt|quake|hit|death (Aşama 23.7, with camp): level 15, the effect is triggered
+## at 5 s and the frame is frozen (Sim.paused: render dt 0 stops effect time) shortly after its event, so the
+## screenshot shows the effect mid-flight.
 ## Same debug teleport as debug/smoke_probe.gd (sets the golem's position once; no sim code changed).
 
 var main: Node
 var spot: String = "bridge"
+var fx: String = ""
 var _t: float = 0.0
+var _fx_t: float = 0.0
+var _fired: bool = false
+var _freeze_in: float = -1.0
+const FX_SLOT: Dictionary = {"groundSlam": 0, "stoneDust": 1, "headbutt": 2, "quake": 3}
+const FX_DELAY: Dictionary = {"groundSlam": 0.2, "stoneDust": 1.2, "headbutt": 0.1, "quake": 0.55, "hit": 0.06, "death": 0.35}
 
 
 func _ready() -> void:
@@ -33,6 +42,11 @@ func _ready() -> void:
 		p.z = at[1]
 		p.prev_x = p.x
 		p.prev_z = p.z
+	if fx != "":
+		p.level = 15
+		p.facing = PI
+		p.prev_facing = PI
+		Sim.ticked.connect(_on_ticked)
 
 
 ## First road point (path mask > 0.75) on a fixed 3 u grid at least min_d from the village and the spawn.
@@ -60,6 +74,9 @@ func _process(dt: float) -> void:
 		(main.get("camera") as Camera3D).size = 5.0
 	if spot != "camp":
 		return
+	if fx != "":
+		_fx_step(dt)
+		return
 	_t += dt
 	var p: SimEntity = Sim.player()
 	p.hp = p.max_hp
@@ -67,3 +84,40 @@ func _process(dt: float) -> void:
 	if _t >= 1.6 and p.windup_ticks == 0 and p.cooldown_ticks == 0:
 		_t = 0.0
 		Sim.attack()
+
+
+func _fx_step(dt: float) -> void:
+	var p: SimEntity = Sim.player()
+	p.hp = p.max_hp
+	_fx_t += dt
+	if _freeze_in >= 0.0:
+		_freeze_in -= dt
+		if _freeze_in < 0.0:
+			Sim.paused = true
+		return
+	if _fired or _fx_t < 5.0:
+		return
+	_fired = true
+	if FX_SLOT.has(fx):
+		Sim.use_skill(int(FX_SLOT[fx]))
+	else:
+		if fx == "death":
+			# Weaken the nearest enemy so the next swing kills it.
+			var best: SimEntity = null
+			for e: SimEntity in Sim.world.entities.values():
+				if e.kind == "enemy" and e.dead_ticks == 0 and (best == null or absf(e.x - p.x) + absf(e.z - p.z) < absf(best.x - p.x) + absf(best.z - p.z)):
+					best = e
+			if best != null:
+				best.hp = 1.0
+		Sim.attack()
+
+
+func _on_ticked(events: Array[Dictionary]) -> void:
+	if not _fired or _freeze_in >= 0.0 or Sim.paused:
+		return
+	for ev: Dictionary in events:
+		var t: String = ev["type"]
+		var hit: bool = (fx == "hit" and t == "damage" and int(ev["target"]) != Sim.player_id) or (fx == "death" and t == "death" and int(ev["id"]) != Sim.player_id) or (FX_SLOT.has(fx) and t == "skill")
+		if hit:
+			_freeze_in = float(FX_DELAY.get(fx, 0.2))
+			return

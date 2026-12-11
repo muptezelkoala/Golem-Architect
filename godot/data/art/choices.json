@@ -10,6 +10,16 @@
     ],
     "choice": "s3_ruins"
   },
+  "provisionalLighting": "L1",
+  "lighting": {
+    "label": "S3 ışık kurgusu (Aşama 23.7)",
+    "options": [
+      "L1",
+      "L2",
+      "L3"
+    ],
+    "choice": ""
+  },
   "families": {
     "golem": {
       "label": "Golem (parça yapısı aynı)",
