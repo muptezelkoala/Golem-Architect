@@ -228,13 +228,14 @@ Sütunlar: dosya · satır · ana dışa aktarımlar (en çok 6) · dosya başı
 | dosya | satır | dışa aktarım | açıklama |
 |---|---|---|---|
 | check.mjs | 24 | – | npm run check: build + full test set; one line on success ("OK build, 465 test"), else only the first 20 line… |
-| codemap.mjs | 64 | – | npm run codemap: writes docs/CODEMAP.md (src/ + tools/: file, lines, main exports, one-line description from… |
+| codemap.mjs | 86 | – | npm run codemap: writes docs/CODEMAP.md (src/ + tools/: file, lines, main exports, one-line description from… |
 | golden.ts | 78 | botGolden, skillGolden, economyGolden, enemyGolden, GOLDEN_FILES | Golden data for the Godot port equality check (Aşama 18): seeded, deterministic tables written to docs/golden… |
 | icons.mjs | 9 | – | Aşama 20: bundles src/assets/icons/phosphor/*.svg into src/ui/phosphorIcons.ts (plain strings: works in vite,… |
 | logrun.mjs | 16 | – | node tools/dev/logrun.mjs <name> -- <cmd> [args...] Runs a long command (bench), full output to logs/<name>.l… |
 | pathcheck.ts | 13 | – | Path check helper (Aşama 16): does a walk (village-relative points "x,z;x,z;...") cross statics (ruined or re… |
 | test.mjs | 59 | TESTS, runTests | Headless test runner: full output to logs/test.log, one summary line on screen ("OK 465 test" or the first 20… |
 | uitest.mjs | 306 | – | Real-browser UI check (Aşama 19): headless Chromium (playwright-core) against the dev server. |
+| world-golden.ts | 150 | – | World golden data for the Godot port (Aşama 22): the TS world generation, summarised, so the Godot headless t… |
 
 ## tools/world/
 
@@ -245,3 +246,85 @@ Sütunlar: dosya · satır · ana dışa aktarımlar (en çok 6) · dosya başı
 | clearings.ts | 11 | Clearing, bakeClearings | Decor-free circles for the world bake (shared with tools/world/treediag.ts): enemy camps (spread + clearing,… |
 | map.ts | 66 | – | Debug top-down map of the terrain (and optionally the baked layout): npx tsx tools/world/map.ts out.png [ppu]… |
 | treediag.ts | 98 | – | R6 diagnosis (Aşama 14): do trees hide creatures? Numbers only. |
+
+# Godot (godot/, GDScript, statik tip)
+
+Autoload: Data, Loc, Save, Sim (project.godot). sim/ saf mantık (RefCounted, Node yok), render/ görünüm, ui/ dokunmatik, tests/ GUT.
+
+## godot/autoload/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+| data.gd | 10 | json | Data autoload: read-only game content from res://data/*.json (copied from src/data by tools/sync-data). |
+| loc.gd | 18 | set_lang, lang | Loc autoload: language (R23). |
+| save.gd | 11 | slot_path | Save autoload (Aşama 25 fills it in): format version and slot paths only for now. |
+| sim.gd | 88 | has_world, start_new, player, enqueue, set_move_dir, dodge +1 | Sim autoload: owns the world (WorldGen + SimWorld) and the fixed 30 Hz clock. |
+
+## godot/bench/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+| bench.gd | 158 | – | In-game bench (Aşama 22): real world + golem + 32 placeholder enemies, the golem walks a circle among them. |
+
+## godot/debug/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+| enemy_bench.gd | 72 | – | Debug-only enemy load bench (variant A: one MultiMesh per enemy type). |
+
+## godot/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+| main.gd | 84 | launch_args | Main scene: builds the world (Sim), the views and the touch controls; per frame sends the stick to the sim an… |
+
+## godot/render/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+| decor_meshes.gd | 156 | DecorMeshes, kind_of, tint_of, mesh | Model id (Kenney names kept as asset ids in the data) -> render "kind" -> procedural flat-color mesh. |
+| enemy_view.gd | 79 | EnemyView, sync | Enemies, variant A (Aşama 21 GO decision): one MultiMeshInstance3D per enemy type = one draw call per type. |
+| fx_timer.gd | 30 | FxTimer, trigger, update, active | Render-side effect countdown (hit flash, pulses). |
+| golem_view.gd | 73 | GolemView, sync | Golem: simple part model (stone body, head, arms, legs) from MeshKit, one MeshInstance per part (swing animat… |
+| iso_camera.gd | 39 | IsoCamera, follow | Orthographic isometric camera locked onto a target (port of src/render/IsoCamera.ts): yaw 45°, pitch atan(1/√… |
+| mesh_kit.gd | 98 | MeshKit, box, cyl, ball, roof, is_empty +6 | Builds one ArrayMesh (single surface, vertex colors) from transformed primitives: one draw call per mesh. |
+| world_view.gd | 400 | WorldView, setup, update_focus, inst_transform, inst_color, chunk_count | Renders the static world from WorldGen (read only): streamed terrain chunks (built on a worker thread, upload… |
+
+## godot/sim/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+| colliders.gd | 53 | Colliders, r3, bake, bridge_rail_boxes, append | Static collision baking, port of src/world/colliders.ts: decor instances + per-model shapes (colliders.json)… |
+| data_store.gd | 18 | DataStore, load_json | Loads res://data/<name>.json into Dictionaries (shared by the Data autoload, tests and tools). |
+| fixed_step.gd | 36 | FixedStep, advance, reset | Fixed 30 Hz simulation clock (port of src/game/GameLoop.ts): accumulator, max steps per frame (no spiral of d… |
+| golem_stats.gd | 26 | GolemStats, compute | computeStats (src/sim/data.ts): limbs.json base + equipped limbs + levels.json perLevel, then caps. |
+| i32.gd | 37 | I32, imul, to_i32, f_to_u32, js_round | 32-bit integer helpers matching JavaScript semantics (Math.imul, /0, >>>0). |
+| layout.gd | 426 | Layout, zones_for, ring_area, keep_index, is_tree_id, generate +1 | World layout generation, port of src/world/layout.ts (generateLayout + villageInstances), same rng draw order. |
+| nodes_place.gd | 101 | NodePlacement, r2, site_problem, place | Gathering node placement, port of placeNodes() in src/sim/nodes.ts (seeded, groups + extra, ids n0..). |
+| rng.gd | 29 | Rng, next_u32, next, range_f | Seeded PRNG (mulberry32), bit-exact with src/sim/rng.ts. |
+| sim_entity.gd | 45 | SimEntity | One simulated body (src/sim/entity.ts subset for Aşama 22: golem + placeholder enemies). |
+| sim_math.gd | 22 | SimMath, quantize, angle_delta, hyp | src/sim/math.ts helpers (float64; never Vector2/Vector3 in the sim: those are float32). |
+| sim_world.gd | 676 | SimWorld, seconds_to_ticks, setup, spawn_player, spawn_enemy, is_alive +18 | Authoritative game state (port of src/sim/World.ts, Aşama 22 subset). |
+| static_grid.gd | 184 | StaticGrid, count, hits, contact, push | Static collision for the simulation, port of src/sim/collision.ts StaticGrid (uniform grid over circles/boxes… |
+| terrain.gd | 404 | Terrain, pond_radius, pond_level, river_level, sample, height_at +6 | Pure terrain model, port of src/world/terrain.ts (same numbers: polylines in float32 like the TS Float32Array… |
+| value_noise.gd | 37 | ValueNoise, hash2, hash2f, noise2, smoothstep_js | Deterministic integer-hash value noise, bit-exact with src/world/noise.ts. |
+| world_gen.gd | 138 | WorldGen, build, nearest_dry64 | The starting map built from data (port of tools/world/bake.ts for "meadow" + the sim's static setup): terrain… |
+
+## godot/tests/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+| golden_io.gd | 14 | GoldenIO, repo_path, json | Reads repo files outside res:// (docs/golden, src/data) for headless tests (editor/CLI only, not in exports). |
+| test_activation.gd | 133 | before_all, test_radii_from_data, test_enter_and_exit_with_hysteresis, test_max_active_cap, test_dormant_timer_runs, test_water_is_not_walkable | Camp activation (R1, activation.json): enter at viewDistance + margin (36 u), exit beyond + hysteresis (44 u)… |
+| test_data_sync.gd | 26 | test_data_in_sync, test_every_table_parses | godot/data/*.json must equal src/data/*.json (TS data is the single source until Aşama 26; tools/sync-data). |
+| test_fixed_step.gd | 48 | test_accumulates_to_ticks, test_alpha_range, test_hitch_is_capped, test_fx_timer_resets_when_paused, test_sim_world_tick_counts | Fixed 30 Hz clock: accumulator, max steps (no spiral of death), interpolation alpha; FxTimer pause reset. |
+| test_loc.gd | 60 | test_every_key_translated, test_default_english_and_switch, test_approved_names, test_no_hardcoded_text_in_ui | Language (R23): English default, every key has en + tr; approved English names (PORT_SPEC §7). |
+| test_rng.gd | 47 | test_golden_present, test_sequences_bit_exact, test_next_is_unit_interval, test_hash_and_noise, test_imul_matches_js | mulberry32 + integer hash noise must be bit-exact with TS (docs/golden/rng.json, tools/dev/world-golden.ts). |
+| test_world_golden.gd | 190 | test_world_golden | World generation equals the TS one (docs/golden/world.json from tools/dev/world-golden.ts), tolerance 1e-4. |
+
+## godot/ui/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+| stick_math.gd | 28 | StickMath, to_world | Stick (screen space, y up) -> world MoveDir for the isometric camera (port of TouchInput.update): same on-scr… |
+| touch_controls.gd | 97 | TouchControls | Touch-only controls: fixed virtual joystick (bottom left) + dodge button (bottom right). |

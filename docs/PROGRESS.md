@@ -51,3 +51,14 @@ Tam geçmiş (ölçümler, teşhisler, cihaz geri bildirimleri): `docs/archive/P
 - **Aşama 19 (TS hata düzeltme):** CSS tasarım değişkenleri + Arayüz boyutu, opaklık hatası kökten (özgüllük), HUD pencerede gizli, sekme ikonları+etiket, Çanta tek ızgara + canlı önizleme (ana renderer'dan 2D canvas), ana menü Devam Et/Yeni Oyun/Yükle + dokunmatik sürükleme (touch-action), kayıt yuvaları v12 + otomatik kayıt. Gerçek tarayıcı testi `npm run test:ui`.
 - **Aşama 20 (TS hata düzeltme 2):** pembe golem kökü (duraklı karede flaş sıfırlanmıyordu, `hitFlash.ts`), HUD (XP çubuğu bitişik, rozet solda, altın HUD'dan kalktı, etkileşim düğmesi küçük), Phosphor duotone sekme ikonları + etiket sığdırma, yerdeki düğüm pinleri kalktı + NPC !/? küçüldü, dekor −%50 zemin / −%25 ağaç (`themes.json decorKeep`),
   Çanta yeniden düzen (büyük önizleme, metin listesi, 100 yer: uzuv 1 + malzeme türü 1, yığın sınırsız), kayıt: elle yalnız seçilen yuva (çift yuva kökü), otomatik tek yuva (köye giriş + arka plan), 5 elle yuva. Test 812, test:ui 252.
+- **Aşama 22 (Godot 1/4):** `godot/` iskeleti (Mobile, statik tip, autoload Data/Loc/Save/Sim, GUT), sim çekirdeği (mulberry32 bit-bit, 30 Hz sabit adım, hareket/atılma/çarpışma/su, kamp aktivasyonu), dünya üretimi TS ile birebir (golden 32303/0), render (arazi akışı, MultiMesh dekor, su/köprü, sis), golem + joystick + atılma, dil CSV (en/tr).
+  `tools/sync-data`, `tools/godot-check`, `tools/dev/world-golden.ts`, CI `godot-android.yml` (`godot-dev-latest`). Bench Orta 32 düşman: 60 / %1 60, CPU 2,9 ms, GPU 2,9 ms, 41 draw. Godot test 22, TS 812 (değişmedi).
+
+## Bekleyen cihaz testleri (TS, STATE.md'den taşındı)
+3c/3d kayıt ve XP · 2d köy düzeni · 5a skill · 6b drop/tarif · 5d Atölye · 5e Muhtar/görev · 5g köy yürüyüşü · 5h ipucu ·
+Aşama 10 (geri hareketi, harita yakınlaştırma) · Aşama 11 (kamp belirme, kovalayan dönüşü, `?debugactive=1`, `?camps=12`) ·
+Aşama 13 (skill hissi, havada/yerde/kör görünümü, çatlak/toz/koni efektleri, yeni ikonlar) ·
+Aşama 14 (Topla + halka, düğüm işareti/tonu, tükenme/yeniden oluşma, harita ikonu, ağaç tepesi kesimi, ceset kaybolması, havadaki gölge) ·
+Aşama 15 (yangın/duman görünümü, köylü modeli, balon konumu/okunurluğu, Muhtar yürüyüşü, aşamalı onarımda takılma, eski kayıt açılışı) ·
+Aşama 16 (NPC renk/ölçek, rol etiketi, harita ikonu, Ticaret/Yetenek Geliştir/intro pencereleri ve dokunma hedefleri, altın yığını rengi) ·
+Aşama 17 (demir madeni beneği, XP yazısı/altın satırı, doğma noktası, kuyu "+", Üret tek dokunuş, savaş zorluğu) · Aşama 18–20.

@@ -48,7 +48,7 @@ echo "$out" | grep -q Success || fail "install: $(echo "$out" | tail -1)"
 adb shell am force-stop "$PKG"
 echo "OK install + launch, loop $(awk "BEGIN{printf \"%.1f\", $(date +%s.%N)-$s}") s (export -> running)"
 if [ "$MODE" = "--bench" ]; then
-  adb shell run-as "$PKG" sh -c "mkdir -p files && echo --bench --sec $SEC > files/bench_request" || fail "run-as (debug APK?)"
+  adb shell "run-as $PKG sh -c 'mkdir -p files && echo --bench --sec $SEC > files/bench_request'" || fail "run-as (debug APK?)"
 fi
 adb logcat -c
 adb shell am start -n "$PKG/com.godot.game.GodotAppLauncher" > /dev/null
@@ -65,4 +65,4 @@ mkdir -p "$ROOT/docs/perf/data"
 out="$ROOT/docs/perf/data/godot-bench-$(date +%Y-%m-%d-%H%M).json"
 echo "$json" > "$out"
 echo "OK bench -> ${out#$ROOT/}"
-echo "$json" | jq -c '{on: .vsync_on | {fps, low1, hitches}, off: .vsync_off | {fps, cpu_process_ms, cpu_render_ms, gpu_ms, sim_tick_ms, draw_calls, primitives}, mem: {static: .mem_static_mb, video: .video_mem_mb}}' 2>/dev/null || echo "$json" | head -c 600
+echo "$json" | jq -c '{on: .vsync_on | {fps, low1, hitches}, cpu: .vsync_on | {cpu_frame_ms, cpu_sim_frame_ms, cpu_views_ms, cpu_render_ms, gpu_ms, sim_tick_ms, draw_calls, primitives}, mem: {static: .mem_static_mb, video: .video_mem_mb}}' 2>/dev/null || echo "$json" | head -c 600

@@ -1,23 +1,23 @@
 # Godot taşıma şartnamesi (R19; TypeScript sürümü Aşama 19'da dondu (18: son özellik, 19: arayüz + kayıt düzeltmeleri))
 
-Amaç: sim çekirdeğini ve veriyi aynen taşımak; eşitlik `docs/golden/*.json` ile doğrulanır (Aşama 26).
+Amaç: sim çekirdeğini ve veriyi aynen taşımak (durum sütunu: Aşama 22'den itibaren); eşitlik `docs/golden/*.json` ile doğrulanır (Aşama 26).
 Kaynak yapısı için `docs/CODEMAP.md`, kurallar için `CLAUDE.md`. Godot'ta GDScript/C# serbest; **sim sabit 30 Hz**, render ayrı.
 
 ## 1. Sistem listesi (sim)
-| Sistem | Kaynak | Not |
-|---|---|---|
-| Çekirdek | `sim/World.ts`, `Simulation.ts`, `entity.ts`, `commands.ts`, `events.ts` | `World.step(commands)` sırası aşağıda; olaylar `world.events` (her tick sıfırlanır) |
-| Adım sırası | `World.step` | komutlar → hareket/ayrışma → AI → savaş (saldırı, mermi) → durum/alanlar → çarpışma → loot → düğümler → köy → kuyu → eşlik → ceset/süreler |
-| RNG | `sim/rng.ts` (mulberry32) | `world.rng` (savaş), `lootRng`, `nodeRng`; gold miktarı hash ile (`economy.goldFor`). Sim'de `Math.random` yok. Aynı tohum = aynı koşu |
-| Aktivasyon | `systems/camps.ts`, `activation.json` | kamp yalnız golemin viewDistance+margin'inde; en çok 32 aktif; uyuyan kamp soyut (sayaçlar işler) |
-| Durum / skill | `systems/status.ts`, `combat.ts`, `skills.json`, `status.json` | havada/yerde/kör, alanlar (`world.zones`), rank çarpanları |
-| Loot / envanter | `systems/loot.ts`, `inventory.ts`, `craft.ts`, `loot.json`, `recipes.json` | düşüş zarları `lootRng`; yığın üst sınırı; üretim yalnız Demirci menzilinde |
-| Ekonomi | `economy.ts`, `economy.json` | altın, Tüccar stok/dolum (kayda girmez), RankUp |
-| Toplama | `nodes.ts`, `nodes.json` | deterministik yerleşim (`placement` + `extra` grupları), Topla süresi/yeniden oluşma |
-| Köy / NPC / görev / diyalog | `village.ts`, `villagers.ts`, `quests.ts`, `dialog.ts`, `villages.json`, `npcs.json`, `quests.json`, `dialogs.json` | durum makinesi invaded→cleared→repairing→repaired; kuyu iyileşme; Muhtar eşliği (`escortSystem`) |
-| Kayıt | `save/save.ts` (v12), `save/slots.ts`, `save/autosave.ts` | düz JSON; v1–v11 açılır; `story` = ilk-görüş bayrakları + eşlik; v12 `playSec`. Yuvalar: auto + 3 elle (`saves.json`), eski `golem.save` otomatik yuvaya taşınır; otomatik kayıt olaylarda + 60 sn + arka plana geçişte |
-| Dünya | `world/terrain.ts`, `layout.ts`, `collision.ts`, `colliders.ts`, `tools/world/bake.ts` | arazi yükseklik modeli sim ile paylaşılır; bake çıktısı `public/world/*.json` (sim yalnız colliders okur) |
-| UI/render (taşınmaz, yeniden yazılır) | `render/`, `ui/`, `game/Game.ts` | sekme çubuğu yerleşimi saf: `ui/tabBar.ts` |
+| Sistem | Kaynak | Not | Godot durumu |
+|---|---|---|---|
+| Çekirdek | `sim/World.ts`, `Simulation.ts`, `entity.ts`, `commands.ts`, `events.ts` | `World.step(commands)` sırası aşağıda; olaylar `world.events` (her tick sıfırlanır) | kısmen (22): `sim/sim_world.gd`, `sim_entity.gd`; komutlar MoveDir/MoveTo/Stop/Dodge |
+| Adım sırası | `World.step` | komutlar → hareket/ayrışma → AI → savaş (saldırı, mermi) → durum/alanlar → çarpışma → loot → düğümler → köy → kuyu → eşlik → ceset/süreler | kısmen (22): komutlar → kamp → hareket → ayrışma → çarpışma → zemin → temizlik; AI/savaş/durum/loot/köy 23–25 |
+| RNG | `sim/rng.ts` (mulberry32) | `world.rng` (savaş), `lootRng`, `nodeRng`; gold miktarı hash ile (`economy.goldFor`). Sim'de `Math.random` yok. Aynı tohum = aynı koşu | **yapıldı** (22): `sim/rng.gd`, `i32.gd` bit-bit (10k golden); rng/lootRng/nodeRng tohumları aynı |
+| Aktivasyon | `systems/camps.ts`, `activation.json` | kamp yalnız golemin viewDistance+margin'inde; en çok 32 aktif; uyuyan kamp soyut (sayaçlar işler) | **yapıldı** (22): `sim_world.gd` camp_system (36/44 u, 32, uyuyan kamp, sayaçlar); üyeler yer tutucu |
+| Durum / skill | `systems/status.ts`, `combat.ts`, `skills.json`, `status.json` | havada/yerde/kör, alanlar (`world.zones`), rank çarpanları | planlı (23) |
+| Loot / envanter | `systems/loot.ts`, `inventory.ts`, `craft.ts`, `loot.json`, `recipes.json` | düşüş zarları `lootRng`; yığın üst sınırı; üretim yalnız Demirci menzilinde | planlı (23) |
+| Ekonomi | `economy.ts`, `economy.json` | altın, Tüccar stok/dolum (kayda girmez), RankUp | planlı (24) |
+| Toplama | `nodes.ts`, `nodes.json` | deterministik yerleşim (`placement` + `extra` grupları), Topla süresi/yeniden oluşma | kısmen (22): yerleşim `sim/nodes_place.gd` birebir (golden); Topla 23–24 |
+| Köy / NPC / görev / diyalog | `village.ts`, `villagers.ts`, `quests.ts`, `dialog.ts`, `villages.json`, `npcs.json`, `quests.json`, `dialogs.json` | durum makinesi invaded→cleared→repairing→repaired; kuyu iyileşme; Muhtar eşliği (`escortSystem`) | kısmen (22): köy görünümü, NPC/kuyu/doğma konumları birebir; durum makinesi 24 |
+| Kayıt | `save/save.ts` (v12), `save/slots.ts`, `save/autosave.ts` | düz JSON; v1–v11 açılır; `story` = ilk-görüş bayrakları + eşlik; v12 `playSec`. Yuvalar: auto + 3 elle (`saves.json`), eski `golem.save` otomatik yuvaya taşınır; otomatik kayıt olaylarda + 60 sn + arka plana geçişte | planlı (25): `autoload/save.gd` iskelet |
+| Dünya | `world/terrain.ts`, `layout.ts`, `collision.ts`, `colliders.ts`, `tools/world/bake.ts` | arazi yükseklik modeli sim ile paylaşılır; bake çıktısı `public/world/*.json` (sim yalnız colliders okur) | **yapıldı** (22): `terrain.gd`, `layout.gd`, `colliders.gd`, `static_grid.gd`, `world_gen.gd` (bake çalışma anında, 0,6 sn); golden 32303/0 |
+| UI/render (taşınmaz, yeniden yazılır) | `render/`, `ui/`, `game/Game.ts` | sekme çubuğu yerleşimi saf: `ui/tabBar.ts` | kısmen (22): arazi/dekor/su/köprü, golem, joystick + atılma, kamera; pencereler 24 |
 
 ## 2. JSON şemaları envanteri (`src/data/*.json`; alan açıklamaları dosyaların `_doc` alanında)
 activation · bubbles · camps · colliders · dialogs · economy · enemies · intro · levels (`enemyBalance`) · limbs · loot · map · materials · nodes (`types`, `placement.extra`) ·
@@ -39,6 +39,8 @@ Taşımada her dosya aynı denetimleri Godot'ta yeniden yazmalı; sayısal bekle
 | `bot-ideal.json` | ideal bot, seed 1 ve 2: zincir süreleri, köy temizliği, öldürme/drop/altın, son tick ve konum |
 | `skills.json` | Sv 1/5/10/15/20/25 için saldırı hasarı ve skill ham hasarı (rank 1–3), bekleme/alan/süre |
 | `economy.json` | satış/alış fiyatları, `economy.json` içeriği, rank maliyetleri |
+| `world.json` | Aşama 22 (`npx tsx tools/dev/world-golden.ts`): seed 1337/4242 dünya özeti (sayılar, model toplamları, tüm ağaçlar, ilk 40 örnek, köy, çarpıştırıcı toplamı, kamp yuvaları), köprü, yol/nehir, 31×31 yükseklik, düğüm, NPC, kuyu, doğma. Godot: `tests/test_world_golden.gd` (1e-4) |
+| `rng.json` | Aşama 22: mulberry32 ham 32-bit diziler (seed 1: 10k; 3 seed × 1k) + son durum, hash2/noise2 örnekleri. Godot: `tests/test_rng.gd` |
 | `enemies.json` | enemyBalance sonrası can/hasar/zırh/hız/XP ve Sv 1 temel saldırı ortalama vuruş sayısı |
 Eşitlik ölçütü (Aşama 26): tablolar birebir; bot koşusu aynı seed ile aynı tick/konum (RNG ve sıra aynıysa), değilse süre ±%5, sayılar ±1 öldürme.
 Okuma engeli: `docs/golden/**` (CLAUDE.md); gerekirse `jq` ile özetle.

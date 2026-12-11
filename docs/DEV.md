@@ -47,3 +47,10 @@ Tarayıcı/kütüphane yoksa test "atlandı" der. SwiftShader bazen bağlam vere
   `adb uninstall com.golemarchitect.godot`. Editör ayarı `~/.config/godot/editor_settings-4.7.tres`: SDK/JDK/keystore yolları, `shutdown_adb_on_exit = false`
   (true iken her export sonunda adb sunucusu kapanıyordu → Aşama 21'deki adb düşmeleri).
 - adb: `adb devices`; yeni kurulumda anahtar yeni olduğundan kablosuz hata ayıklamada yeniden eşleştirme gerekebilir (`adb pair IP:PORT KOD`, sonra `adb connect IP:PORT`).
+
+## Godot (Aşama 22+)
+- `tools/godot-check`: veri bayatlığı (`tools/sync-data --check`) + import + GUT testleri; `--export` (debug APK `godot/build/`), `--install` (+ adb kurulum/başlatma; imza farkında eskisini kaldırır), `--bench SEC` (+ oyun içi bench → `docs/perf/data/godot-bench-*.json`). Çıktı kısa, tam log `logs/godot-*.log`.
+- Veri: `src/data/*.json` değişince `tools/sync-data` (Aşama 26'ya dek tek kaynak `src/data`). Dünya golden: `npx tsx tools/dev/world-golden.ts` (TS'te dünya kuralı değişirse; Godot testi aynısını üretmeli).
+- Başlatıcı aktivite intent argümanlarını iletmiyor: debug APK'da argüman dosyası `adb shell "run-as com.golemarchitect.godot sh -c 'echo --bench --sec 30 > files/bench_request'"` (`--enemy-bench`: debug düşman yükü sahnesi 32–256). Başlat: `adb shell am start -n com.golemarchitect.godot/com.godot.game.GodotAppLauncher`, log `adb logcat -s godot`.
+- Yeni `class_name` ekleyince önce import (`godot --headless --path godot --import`); `Noise` gibi motor sınıf adlarını kullanma. Sim'de Vector2/3 yok (float32), JS `Math.round` için `I32.js_round`.
+- CI `godot-android.yml`: godot/, src/data, docs/golden değişince test + export, imza `android/keystores/test.jks` (yerel debug anahtarından farklı: CI APK'sı ile yerel APK arasında geçişte `adb uninstall`), sürüm `godot-dev-latest`.

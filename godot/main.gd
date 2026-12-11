@@ -10,6 +10,8 @@ var controls: TouchControls
 var debug_label: Label
 var quality: int = 1
 var bench_args: PackedStringArray = PackedStringArray()
+## Wall time of main._process (input + view sync), ms.
+var frame_ms: float = 0.0
 
 
 func _ready() -> void:
@@ -62,10 +64,12 @@ static func launch_args() -> PackedStringArray:
 func _process(_delta: float) -> void:
 	if not Sim.has_world():
 		return
+	var t0: int = Time.get_ticks_usec()
 	if not get_tree().root.has_meta("bench_drive"):
 		var w: PackedFloat64Array = StickMath.to_world(controls.stick.x, controls.stick.y)
 		Sim.set_move_dir(w[0], w[1])
 	_sync()
+	frame_ms = float(Time.get_ticks_usec() - t0) / 1000.0
 	if debug_label != null and Engine.get_frames_drawn() % 15 == 0:
 		debug_label.text = tr("debug.stats") % [Engine.get_frames_per_second(), enemy_view.visible_count, world_view.chunk_count(), Sim.tick_ms]
 

@@ -15,6 +15,8 @@ var paused: bool = false
 var frame_dt: float = 0.0
 ## Last tick's wall time (ms) for the bench.
 var tick_ms: float = 0.0
+## Wall time of this frame's Sim._process (all ticks), ms.
+var process_ms: float = 0.0
 var _queue: Array[Dictionary] = []
 var _move_x: float = 0.0
 var _move_z: float = 0.0
@@ -69,6 +71,7 @@ func _process(delta: float) -> void:
 		clock.alpha = 1.0
 		return
 	frame_dt = delta
+	var f0: int = Time.get_ticks_usec()
 	var n: int = clock.advance(delta)
 	for i: int in n:
 		var t0: int = Time.get_ticks_usec()
@@ -77,6 +80,7 @@ func _process(delta: float) -> void:
 		world.step(cmds)
 		tick_ms = float(Time.get_ticks_usec() - t0) / 1000.0
 		ticked.emit(world.events)
+	process_ms = float(Time.get_ticks_usec() - f0) / 1000.0
 
 
 func alpha() -> float:

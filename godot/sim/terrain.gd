@@ -112,6 +112,10 @@ var _nv: Nearest = Nearest.new()
 var _hills_amp: PackedFloat64Array = PackedFloat64Array()
 var _hills_k: PackedFloat64Array = PackedFloat64Array()
 var _seed: int = 0
+## Hot-path copies of flats / ponds (Dictionary access is slow in GDScript): x, z, r / x, z, radius, seed, level.
+var _flats: PackedFloat64Array = PackedFloat64Array()
+var _ponds: PackedFloat64Array = PackedFloat64Array()
+var _pond_t: PackedFloat64Array = PackedFloat64Array()
 ## Sample output (overwritten by sample()).
 var out_h: float = 0.0
 var out_path: float = 0.0
@@ -121,6 +125,11 @@ var out_wet: float = 0.0
 func _init(p_def: Dictionary) -> void:
 	def = p_def
 	_seed = int(def.get("seed", 0))
+	for f: Dictionary in def.get("flats", []):
+		_flats.append_array([float(f["x"]), float(f["z"]), float(f["r"])])
+	for p: Dictionary in def.get("ponds", []):
+		_ponds.append_array([float(p["x"]), float(p["z"]), float(p["radius"]), float(p.get("seed", 1)), pond_level(p)])
+	_pond_t.resize(_ponds.size() / 5)
 	for h: Dictionary in def.get("hills", []):
 		_hills_amp.append(float(h["amp"]))
 		_hills_k.append(1.0 / float(h["wavelength"]))
@@ -192,6 +201,12 @@ static func _make_polyline(d: Dictionary) -> Polyline:
 	return pl
 
 
+## pond_radius() on the packed copy.
+func _pond_r(i: int, a: float) -> float:
+	var s: float = _ponds[i * 5 + 3]
+	return _ponds[i * 5 + 2] * (1.0 + 0.14 * sin(3.0 * a + s) + 0.08 * sin(5.0 * a + s * 2.3) + 0.05 * sin(7.0 * a + s * 0.7))
+
+
 func river_level(river: Polyline, s: float) -> float:
 	var ls: float = float(river.def["levelStart"])
 	var le: float = float(river.def["levelEnd"])
@@ -254,20 +269,21 @@ func _hill(x: float, z: float) -> float:
 ## Height + surface type at a point: writes out_h, out_path, out_wet.
 func sample(x: float, z: float) -> void:
 	var calm: float = 1.0
-	for f: Dictionary in def["flats"]:
-		var fx: float = x - float(f["x"])
-		var fz: float = z - float(f["z"])
+	var fi: int = 0
+	while fi < _flats.size():
+		var fx: float = x - _flats[fi]
+		var fz: float = z - _flats[fi + 1]
 		var d: float = sqrt(fx * fx + fz * fz)
-		var fr: float = float(f["r"])
+		var fr: float = _flats[fi + 2]
 		calm *= 1.0 - 0.9 * (1.0 - ValueNoise.smoothstep_js(fr * 0.35, fr * 1.6, d))
-	var ponds: Array = def["ponds"]
-	var pond_t: PackedFloat64Array = PackedFloat64Array()
-	for p: Dictionary in ponds:
-		var dx: float = x - float(p["x"])
-		var dz: float = z - float(p["z"])
+		fi += 3
+	var n_ponds: int = _pond_t.size()
+	for pi: int in n_ponds:
+		var dx: float = x - _ponds[pi * 5]
+		var dz: float = z - _ponds[pi * 5 + 1]
 		var d: float = sqrt(dx * dx + dz * dz)
-		var t: float = d / pond_radius(p, atan2(dz, dx))
-		pond_t.append(t)
+		var t: float = d / _pond_r(pi, atan2(dz, dx))
+		_pond_t[pi] = t
 		calm *= 1.0 - 0.97 * (1.0 - ValueNoise.smoothstep_js(1.2, 2.7, t))
 	var nr: Nearest = _road_idx.nearest(x, z, _nr)
 	var road: Polyline = roads[nr.poly] if nr.poly >= 0 else null
@@ -291,8 +307,8 @@ func sample(x: float, z: float) -> void:
 		h -= 0.62 * (1.0 - ValueNoise.smoothstep_js(w * 0.5, w * 1.25, nv.d))
 		wet = 1.0 - ValueNoise.smoothstep_js(w * 1.0, w * 2.0, nv.d)
 
-	for i: int in ponds.size():
-		var t: float = pond_t[i]
+	for i: int in n_ponds:
+		var t: float = _pond_t[i]
 		h -= 0.95 * (1.0 - ValueNoise.smoothstep_js(0.5, 1.12, t))
 		wet = maxf(wet, 1.0 - ValueNoise.smoothstep_js(0.95, 1.5, t))
 
@@ -357,11 +373,11 @@ func road_half_w() -> float:
 
 ## Water surface height at a point, or -INF on dry land.
 func water_surface_at(x: float, z: float) -> float:
-	for p: Dictionary in def["ponds"]:
-		var dx: float = x - float(p["x"])
-		var dz: float = z - float(p["z"])
-		if sqrt(dx * dx + dz * dz) < pond_radius(p, atan2(dz, dx)) * 1.02:
-			return pond_level(p)
+	for pi: int in _pond_t.size():
+		var dx: float = x - _ponds[pi * 5]
+		var dz: float = z - _ponds[pi * 5 + 1]
+		if sqrt(dx * dx + dz * dz) < _pond_r(pi, atan2(dz, dx)) * 1.02:
+			return _ponds[pi * 5 + 4]
 	var nv: Nearest = _river_idx.nearest(x, z, _nv)
 	if nv.poly >= 0 and nv.d < rivers[nv.poly].half_w * 1.0:
 		return river_level(rivers[nv.poly], nv.s) - 0.04
@@ -378,10 +394,10 @@ func is_water(x: float, z: float, depth: float = 0.05) -> bool:
 
 ## Near open water (keeps scatter off it).
 func near_water(x: float, z: float, margin: float) -> bool:
-	for p: Dictionary in def["ponds"]:
-		var dx: float = x - float(p["x"])
-		var dz: float = z - float(p["z"])
-		if sqrt(dx * dx + dz * dz) < pond_radius(p, atan2(dz, dx)) * 1.12 + margin:
+	for pi: int in _pond_t.size():
+		var dx: float = x - _ponds[pi * 5]
+		var dz: float = z - _ponds[pi * 5 + 1]
+		if sqrt(dx * dx + dz * dz) < _pond_r(pi, atan2(dz, dx)) * 1.12 + margin:
 			return true
 	var nv: Nearest = _river_idx.nearest(x, z, _nv)
 	return nv.poly >= 0 and nv.d < rivers[nv.poly].half_w * 1.15 + margin

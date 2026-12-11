@@ -20,6 +20,8 @@ var _gpu: float = 0.0
 var _draws: float = 0.0
 var _prims: float = 0.0
 var _ticks: float = 0.0
+var _sim_frame: float = 0.0
+var _views: float = 0.0
 var _n: int = 0
 var _result: Dictionary = {}
 var _angle: float = 0.0
@@ -65,6 +67,8 @@ func _process(delta: float) -> void:
 	_draws += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
 	_prims += Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
 	_ticks += Sim.tick_ms
+	_sim_frame += Sim.process_ms
+	_views += float(main.get("frame_ms"))
 	_n += 1
 	if _t >= seconds:
 		_result["vsync_on" if _phase == 1 else "vsync_off"] = _summary()
@@ -96,6 +100,8 @@ func _next_phase() -> void:
 	_draws = 0.0
 	_prims = 0.0
 	_ticks = 0.0
+	_sim_frame = 0.0
+	_views = 0.0
 	_n = 0
 
 
@@ -122,8 +128,12 @@ func _summary() -> Dictionary:
 		"cpu_render_ms": snappedf(_cpu_render / n, 0.01),
 		"gpu_ms": snappedf(_gpu / n, 0.01),
 		"sim_tick_ms": snappedf(_ticks / n, 0.01),
+		"cpu_sim_frame_ms": snappedf(_sim_frame / n, 0.01),
+		"cpu_views_ms": snappedf(_views / n, 0.01),
+		"cpu_frame_ms": snappedf((_sim_frame + _views) / n + _cpu_render / n, 0.01),
 		"draw_calls": snappedf(_draws / n, 0.1),
 		"primitives": int(_prims / n),
+		"vsync_effective": DisplayServer.window_get_vsync_mode(),
 	}
 
 

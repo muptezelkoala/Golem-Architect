@@ -458,6 +458,10 @@ func _slide_assist(e: SimEntity, sx: float, sz: float, x: float, z: float, rs: f
 
 func _ground_system() -> void:
 	for e: SimEntity in entities.values():
+		if e.x == e.ground_x and e.z == e.ground_z:
+			continue
+		e.ground_x = e.x
+		e.ground_z = e.z
 		e.y = SimMath.quantize(terrain.height_at(e.x, e.z))
 
 

@@ -22,7 +22,7 @@ Kullanıcı istekleri, kimlikleriyle olduğu gibi. Durum: **yapıldı** / **kıs
 | R16 | Haritalar arası geçiş teleport / scroll ile. | planlı (Aşama 27, Godot; hızlı yolculuk dahil) |
 | R17 | Başlangıç haritası öğretici, kolay bitmeyecek; zindan / haydut ini bölgeleri eklenecek. | planlı (Aşama 29, Godot: dikey kesit) |
 | R18 | Yaratık, XP, görev, NPC, skill dahil her şey zamanla dengelenecek. | planlı (Aşama 33+, denge/ses) |
-| R19 | Motor Godot. Ortam: tablette Termux + Ubuntu/Debian proot, kablosuz adb sürekli bağlı. | kısmen (Aşama 21 deneme: **GO**, varyant A, `docs/perf/godot-spike.md`; 22–25 taşıma, 26 eşitlik) |
+| R19 | Motor Godot. Ortam: tablette Termux + Ubuntu/Debian proot, kablosuz adb sürekli bağlı. | kısmen (Aşama 21 deneme: **GO**, varyant A, `docs/perf/godot-spike.md`; Aşama 22: iskelet + sim çekirdeği + dünya (golden birebir); 23–25 taşıma, 26 eşitlik) |
 | R20 | Grafik yenileme: model değişimi, palet yeşilden sarı/gri tonlara. | planlı (Aşama 32, Godot) |
 | R21 | Alt sekme çubuğu (Harita, Çanta, Görevler, Codex, Yetenekler). | yapıldı (Aşama 18) |
 | R22 | Üretim yalnız Demirci'den (tarif defteri ve Atölye istasyonu etkileşimi yok). | yapıldı (Aşama 18) |
@@ -47,8 +47,9 @@ Kullanıcı istekleri, kimlikleriyle olduğu gibi. Durum: **yapıldı** / **kıs
 | Aşama | İçerik |
 |---|---|
 | 21 | Godot denemesi (ortam, dilim, ölçüm): **GO**, varyant A (`docs/perf/godot-spike.md`) |
-| 22–25 | Godot'a taşıma (sim çekirdeği, dünya/render, UI, kayıt/ses); İngilizce metin + dil dosyası (CSV, `tr()`) baştan; envanter doluyken görev ödülü kaybolma hatası düzeltilir |
-| 26 | Eşitlik: `docs/golden/` ile TS ↔ Godot karşılaştırma |
+| 22 | Godot 1/4: iskelet, sim çekirdeği (RNG, sabit adım, çarpışma, aktivasyon), dünya üretimi (golden birebir), golem + kontrol, dil CSV: **yapıldı** |
+| 23–25 | Godot'a taşıma (23 AI/savaş/skill/loot, 24 UI, 25 kayıt/ses); İngilizce metin + dil dosyası (CSV, `tr()`) baştan; envanter doluyken görev ödülü kaybolma hatası düzeltilir |
+| 26 | Eşitlik: `docs/golden/` ile TS ↔ Godot karşılaştırma. Veri sahipliği `godot/data`'ya geçer (o zamana dek `src/data` tek kaynak, `tools/sync-data`) |
 | 27 | Çoklu harita / bölge altyapısı + hızlı yolculuk (R10, R16, R27) |
 | 28 | İttifak sistemi: kurtarılan köyler, seviyeler, kaynak üretimi (R26) |
 | 29 | Dikey kesit: başlangıç bölgesi (3 köy + in + zindan + patron + savunma olayları) (R17, R27) |

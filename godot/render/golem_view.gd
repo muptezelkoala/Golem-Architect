@@ -65,6 +65,8 @@ func sync(e: SimEntity, alpha: float, dt: float) -> void:
 	_arm_r.rotation.x = s * 0.8
 	_body.position.y = 1.25 + absf(sin(_phase)) * 0.06
 	var f: float = flash.update(dt)
-	_mat.emission_enabled = f > 0.0
+	# Touch the material only when the flash state changes (setting it every frame dirties the material).
+	if _mat.emission_enabled != (f > 0.0):
+		_mat.emission_enabled = f > 0.0
 	if f > 0.0:
 		_mat.emission = Color(1.0, 0.85, 0.85) * f

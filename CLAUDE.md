@@ -23,6 +23,7 @@ Samsung Galaxy Tab S10 FE üzerinde (tek hedef cihaz), derleme GitHub Actions'ta
   veya `npm run test:related -- camps activation` (dosya adı filtresi). `npm test` tam set (özet ekrana, tam çıktı `logs/test.log`).
 - `npm run bench:quick` / `npm run bench:tab -- …`: ekrana en çok 10 satır, tam çıktı `logs/bench-*.log`.
 - `npm run codemap`: `docs/CODEMAP.md` üretir. `npm run icons`: `src/assets/icons/phosphor/*.svg` → `src/ui/phosphorIcons.ts`.
+- Godot: `tools/godot-check [--export|--install|--bench SEC]` (import + GUT + isteğe bağlı APK/cihaz/bench), `tools/sync-data` (src/data → godot/data). Ortam: `bash tools/setup-env.sh`, `source ~/.local/golem-env.sh`.
 - `npm run test:ui`: gerçek tarayıcı (headless Chromium, playwright-core) UI denetimi: opaklık, kaplama, HUD gizleme, sürükleme, yazı/kontrast. Tarayıcı yoksa atlanır (`docs/DEV.md`).
 
 ## Temel kurallar
