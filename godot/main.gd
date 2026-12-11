@@ -30,6 +30,9 @@ func _ready() -> void:
 	var args: PackedStringArray = launch_args()
 	var bench: bool = "--bench" in args
 	bench_args = args
+	var sti: int = args.find("--sim-thread")
+	if sti >= 0 and sti + 1 < args.size() and args[sti + 1] == "off":
+		Sim.threaded = false
 	var msi: int = args.find("--model-sheet")
 	if msi >= 0 and msi + 1 < args.size():
 		add_child(ModelSheet.new(args[msi + 1]))

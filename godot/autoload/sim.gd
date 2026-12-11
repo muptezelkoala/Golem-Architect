@@ -28,6 +28,21 @@ var skill_count: int = 0
 var village_repaired: bool = false
 var _respawn_timer: int = -1
 var _queue: Array[Dictionary] = []
+## Frame pacing (Aşama 23.6): the next due tick runs on a WorkerThreadPool thread while the frame renders
+## (RenderingServer.frame_pre_draw -> frame_post_draw), so the ~4 ms step no longer lands on every other frame's main
+## thread. Same commands, same order, same tick count: determinism and goldens unchanged (tests step synchronously).
+## A pre-computed tick is "ahead" until the clock makes it due; its events are emitted then, on the main thread.
+## Off in headless runs and with --sim-thread off (bench comparison).
+var threaded: bool = false
+## Ticks run synchronously on the main thread in the last frame / pre-computed tick consumed in the last frame.
+var sync_steps: int = 0
+var ahead_used: int = 0
+var _task: int = -1
+var _ahead: int = 0
+var _ahead_events: Array[Dictionary] = []
+var _ahead_ms: float = 0.0
+var _est_dt: float = 1.0 / 60.0
+var _dts: PackedFloat32Array = PackedFloat32Array([0.0167, 0.0167, 0.0167])
 var _move_x: float = 0.0
 var _move_z: float = 0.0
 
@@ -38,6 +53,8 @@ func has_world() -> bool:
 
 ## Build the starting map from data and spawn the golem at the village's outside spawn (new game).
 func start_new(seed: int = 1, with_camps: bool = true) -> void:
+	_finish_task()
+	_ahead = 0
 	var t0: int = Time.get_ticks_msec()
 	data = SimData.from_loader(Data.json)
 	gen = WorldGen.new().build(Data.json)
@@ -106,10 +123,60 @@ func _process(delta: float) -> void:
 		return
 	frame_dt = delta
 	var f0: int = Time.get_ticks_usec()
+	_finish_task()
 	var n: int = clock.advance(delta)
+	ahead_used = 0
+	if _ahead > 0 and n > 0:
+		# The pre-computed tick is due now: publish it exactly where step_tick would have.
+		_ahead = 0
+		ahead_used = 1
+		n -= 1
+		tick_ms = _ahead_ms
+		world.events = _ahead_events
+		_death_rules()
+		ticked.emit(world.events)
+	sync_steps = n
 	for i: int in n:
 		step_tick()
+	if _ahead > 0:
+		# Mispredicted (short frame): the world is one tick ahead; draw it as is until the tick is due.
+		clock.alpha = 0.0
+	_dts[Engine.get_process_frames() % 3] = delta
+	_est_dt = minf(_dts[0], minf(_dts[1], _dts[2])) * 0.95
 	process_ms = float(Time.get_ticks_usec() - f0) / 1000.0
+
+
+## frame_pre_draw: start the tick that will be due next frame on a worker (main thread is busy drawing).
+func _pre_draw() -> void:
+	if not threaded or world == null or paused or _ahead > 0 or _task >= 0:
+		return
+	if clock.acc + _est_dt < FixedStep.DT:
+		return
+	var cmds: Array[Dictionary] = _queue.duplicate()
+	_queue.clear()
+	_task = WorkerThreadPool.add_task(_worker_step.bind(cmds), true, "sim_tick")
+
+
+func _worker_step(cmds: Array[Dictionary]) -> void:
+	var t0: int = Time.get_ticks_usec()
+	world.step(cmds)
+	_ahead_ms = float(Time.get_ticks_usec() - t0) / 1000.0
+
+
+## frame_post_draw (or the next frame's start): collect the worker tick.
+func _finish_task() -> void:
+	if _task < 0:
+		return
+	WorkerThreadPool.wait_for_task_completion(_task)
+	_task = -1
+	_ahead = 1
+	_ahead_events = world.events.duplicate()
+
+
+func _ready() -> void:
+	threaded = DisplayServer.get_name() != "headless"
+	RenderingServer.frame_pre_draw.connect(_pre_draw)
+	RenderingServer.frame_post_draw.connect(_finish_task)
 
 
 ## One fixed tick: queued commands -> world.step, death/respawn rule, events out.

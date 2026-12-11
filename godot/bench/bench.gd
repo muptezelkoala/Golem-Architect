@@ -19,6 +19,11 @@ var seconds: float = 30.0
 var _phase: int = 0
 var _t: float = 0.0
 var _frames: PackedFloat32Array = PackedFloat32Array()
+## Frame pacing: frame time split by frames that ran a tick synchronously on the main thread vs not.
+var _f_tick: PackedFloat32Array = PackedFloat32Array()
+var _f_notick: PackedFloat32Array = PackedFloat32Array()
+var _sim_main_tick: float = 0.0
+var _ahead_n: int = 0
 var _cpu_proc: float = 0.0
 var _cpu_render: float = 0.0
 var _gpu: float = 0.0
@@ -103,6 +108,12 @@ func _process(delta: float) -> void:
 			_next_phase()
 		return
 	_frames.append(delta * 1000.0)
+	if Sim.sync_steps > 0:
+		_f_tick.append(delta * 1000.0)
+		_sim_main_tick += Sim.process_ms
+	else:
+		_f_notick.append(delta * 1000.0)
+	_ahead_n += Sim.ahead_used
 	var vp: RID = get_viewport().get_viewport_rid()
 	_cpu_proc += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
 	_cpu_render += RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu()
@@ -137,6 +148,10 @@ func _next_phase() -> void:
 	_phase += 1
 	_t = 0.0
 	_frames.clear()
+	_f_tick.clear()
+	_f_notick.clear()
+	_sim_main_tick = 0.0
+	_ahead_n = 0
 	_cpu_proc = 0.0
 	_cpu_render = 0.0
 	_gpu = 0.0
@@ -204,7 +219,25 @@ func _summary() -> Dictionary:
 		"sim_ms_per_frame": snappedf(sim_ms * ticks / maxf(1.0, float(_n)), 0.001),
 		"ai_ms_per_frame": snappedf(ai_ms * ticks / maxf(1.0, float(_n)), 0.001),
 		"active_enemies": _alive_enemies(),
+		"pacing": {
+			"threaded": Sim.threaded,
+			"sync_tick_frames": _f_tick.size(),
+			"worker_tick_frames": _ahead_n,
+			"frame_ms_tick_p50": _pct(_f_tick, 0.5),
+			"frame_ms_tick_p99": _pct(_f_tick, 0.99),
+			"frame_ms_notick_p50": _pct(_f_notick, 0.5),
+			"frame_ms_notick_p99": _pct(_f_notick, 0.99),
+			"sim_main_ms_on_tick_frames": snappedf(_sim_main_tick / maxf(1.0, float(_f_tick.size())), 0.01),
+		},
 	}
+
+
+static func _pct(a: PackedFloat32Array, q: float) -> float:
+	if a.is_empty():
+		return 0.0
+	var s: PackedFloat32Array = a.duplicate()
+	s.sort()
+	return snappedf(s[mini(s.size() - 1, int(float(s.size()) * q))], 0.01)
 
 
 func _finish() -> void:
