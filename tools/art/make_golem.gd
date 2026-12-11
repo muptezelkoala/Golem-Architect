@@ -5,7 +5,7 @@ extends SceneTree
 ## and pivots as GolemView: body centred, head on top, limbs hang from their pivot along -y). Every part is a few
 ## faceted rock chunks (displaced cube-spheres, flat normals) with stone vertex tones; the generated rock texture
 ## (assets/gen/tex/rock_albedo.png, tools/art/make_textures.gd) and the blue energy lines come from
-## render/shaders/golem.gdshader (object-space triplanar), so no UVs are needed. Eyes: two blue stones.
+## render/shaders/golem.gdshader (object-space triplanar), so no UVs are needed. Face (Aşama 23.8): brow slab, deep eye hollows, jaw rock (_face_rocks); no energy.
 ## V1 rough boulders, V2 cut blocks (angular, tight joints), V3 layered slate with blue crystal shards.
 
 const OUT: String = "res://assets/gen/models/golem.scn"
@@ -14,6 +14,8 @@ const VARIANT: int = 0
 const STONE: Color = Color("#c9c2b4")
 const STONE_DARK: Color = Color("#b3aa9a")
 const EYE: Color = Color("#7fb2e6")
+## Eye hollow tone (luma < 0.15 = socket in render/shaders/golem.gdshader).
+const SOCKET: Color = Color("#14120f")
 
 var _tris: int = 0
 var _round: float = 0.45
@@ -45,8 +47,6 @@ func _build(vi: int) -> void:
 	_chunk(body, Vector3(-0.45, 0.3, 0.0), Vector3(0.5, 0.42, 0.55), 3 if vi != 1 else 2, 2 + o, dark, 0.16 * rough)
 	_chunk(body, Vector3(0.45, 0.3, 0.0), Vector3(0.5, 0.42, 0.55), 3 if vi != 1 else 2, 3 + o, dark, 0.16 * rough)
 	_chunk(body, Vector3(0, -0.38, 0.06), Vector3(0.7, 0.32, 0.55), 3 if vi != 1 else 2, 4 + o, dark, 0.15 * rough)
-	_chunk(body, Vector3(-0.18, 0.15, 0.34), Vector3(0.15, 0.13, 0.08), 2, 5, EYE, 0.05)
-	_chunk(body, Vector3(0.18, 0.15, 0.34), Vector3(0.15, 0.13, 0.08), 2, 6, EYE, 0.05)
 	if vi == 1:
 		# Rune keystone on the chest.
 		_chunk(body, Vector3(0, -0.05, 0.36), Vector3(0.22, 0.28, 0.06), 1, 7, dark, 0.0)
@@ -61,6 +61,7 @@ func _build(vi: int) -> void:
 	_add(root, "body", body)
 	var head: SurfaceTool = _begin()
 	_chunk(head, Vector3(0, 0, 0), Vector3(0.58, 0.42, 0.52) if vi != 1 else Vector3(0.55, 0.38, 0.5), 3 if vi != 1 else 2, 7 + o, dark, 0.15 * rough)
+	_face_rocks(head, stone, dark, rough, o)
 	_add(root, "head", head)
 	var arm: SurfaceTool = _begin()
 	_chunk(arm, Vector3(0, -0.25, 0), Vector3(0.34, 0.55, 0.34), 3 if vi != 1 else 2, 8 + o, dark, 0.14 * rough)
@@ -76,6 +77,21 @@ func _build(vi: int) -> void:
 	var err: int = ResourceSaver.save(ps, OUT, ResourceSaver.FLAG_COMPRESS)
 	print("make_golem: %s err=%d triangles=%d" % [OUT, err, _tris])
 	root.free()
+
+
+## Stone face (Aşama 23.8; not humanoid, no mouth / nose): a jutting brow slab, two deep eye hollows under it (SOCKET
+## tone: the golem shader darkens them to near black with only a faint pale glow), a heavy jaw rock below and two
+## cheek stones; all on the head part, so the face moves with the animations.
+func _face_rocks(head: SurfaceTool, stone: Color, dark: Color, rough: float, o: int) -> void:
+	var sr: float = _round
+	_round = 0.25
+	_chunk(head, Vector3(0, 0.1, 0.2), Vector3(0.62, 0.13, 0.16), 2, 70 + o, stone, 0.18 * rough)
+	_chunk(head, Vector3(-0.135, -0.03, 0.245), Vector3(0.15, 0.11, 0.07), 2, 71 + o, SOCKET, 0.08)
+	_chunk(head, Vector3(0.135, -0.03, 0.245), Vector3(0.15, 0.11, 0.07), 2, 72 + o, SOCKET, 0.08)
+	_chunk(head, Vector3(-0.2, -0.07, 0.22), Vector3(0.16, 0.12, 0.14), 2, 73 + o, dark, 0.2 * rough)
+	_chunk(head, Vector3(0.2, -0.07, 0.22), Vector3(0.16, 0.12, 0.14), 2, 74 + o, dark, 0.2 * rough)
+	_chunk(head, Vector3(0, -0.2, 0.14), Vector3(0.46, 0.2, 0.36), 2, 75 + o, dark, 0.16 * rough)
+	_round = sr
 
 
 func _begin() -> SurfaceTool:

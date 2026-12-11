@@ -13,6 +13,8 @@ uniform float line_width = 0.05;
 uniform float flash = 0.0;
 // Readability (Aşama 23.7 lighting sets): rim glow as emission.
 uniform float rim_glow = 0.0;
+// Eye hollow glow (Aşama 23.8): very faint, pale (no blue energy).
+uniform float eye_glow = 0.06;
 uniform vec3 rim_color : source_color = vec3(0.54, 0.64, 0.78);
 
 varying vec3 v_lpos;
@@ -35,6 +37,9 @@ void fragment() {
 	// Part tone only nudges the stone (vertex colors are light greys); texture brightened to the terrain level.
 	c = c * tex_gain * mix(vec3(1.0), art_srgb_to_linear(COLOR.rgb) / 0.58, 0.35);
 	ALBEDO = art_grade(c, v_wpos, v_wnormal);
+	// Eye hollows (make_golem.gd SOCKET tone): near-black stone, a very faint pale glow deep inside.
+	float socket = 1.0 - step(0.15, dot(COLOR.rgb, vec3(0.333)));
+	ALBEDO *= 1.0 - socket * 0.88;
 	ROUGHNESS = 0.9;
 	float k = art_noise(v_lpos * line_scale + vec3(3.1)) * 0.65 + art_noise(v_lpos * line_scale * 2.3) * 0.35;
 	// fwidth keeps the contour lines anti-aliased at any zoom.
@@ -44,5 +49,6 @@ void fragment() {
 	// Hit flash: short warm-red pulse (readable, keeps the stone and energy lines visible; was a white blow-out).
 	EMISSION = energy_color * line * pulse * energy_strength + vec3(0.9, 0.22, 0.12) * flash * 0.45;
 	ALBEDO = mix(ALBEDO, vec3(0.8, 0.3, 0.25), flash * 0.2);
-	EMISSION += rim_color * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * rim_glow;
+	EMISSION += rim_color * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * rim_glow * (1.0 - socket);
+	EMISSION += vec3(0.62, 0.7, 0.78) * socket * eye_glow;
 }

@@ -5,6 +5,7 @@ extends Node
 ##   village  village edge, camera side (+x +z of the village), village in view
 ##   road     close-up of a road (texture check), trail = nature road, normal zoom
 ##   camp     6 u south of the west camp; the golem swings slowly (camp fight), HP kept full
+##   face     golem close-up at the bridge spawn, turned toward the camera (Aşama 23.8 stone face)
 ## --fx groundSlam|stoneDust|headbutt|quake|hit|death (Aşama 23.7, with camp): level 15, the effect is triggered
 ## at 5 s and the frame is frozen (Sim.paused: render dt 0 stops effect time) shortly after its event, so the
 ## screenshot shows the effect mid-flight.
@@ -42,6 +43,9 @@ func _ready() -> void:
 		p.z = at[1]
 		p.prev_x = p.x
 		p.prev_z = p.z
+	if spot == "face":
+		p.facing = PI * 0.25
+		p.prev_facing = p.facing
 	if fx != "":
 		p.level = 15
 		p.facing = PI
@@ -72,6 +76,13 @@ func _process(dt: float) -> void:
 	if spot == "road":
 		# Close-up for the road texture (before/after); golem moved 3 u aside so the road is in the middle.
 		(main.get("camera") as Camera3D).size = 5.0
+	if spot == "face":
+		var cam: Camera3D = main.get("camera")
+		cam.size = 3.0
+		cam.v_offset = 0.55
+		var pl: SimEntity = Sim.player()
+		pl.facing = PI * 0.25
+		pl.prev_facing = pl.facing
 	if spot != "camp":
 		return
 	if fx != "":
