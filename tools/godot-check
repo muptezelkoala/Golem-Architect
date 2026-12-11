@@ -3,7 +3,10 @@
 #   tools/godot-check                 data sync check + import + GUT tests (headless)
 #   tools/godot-check --export        + debug APK (godot/build/golem-architect-godot.apk), timed
 #   tools/godot-check --install       + export + adb install + launch
-#   tools/godot-check --bench [SEC]   + export + install + in-game bench (SEC per phase, default 30) -> docs/perf/data/
+#   tools/godot-check --bench [SEC] [N]  + export + install + in-game fight bench (SEC per phase, default 30;
+#                                     N AI enemies, default 32; N may be a list "32,64,128") -> docs/perf/data/
+#   tools/godot-check --bench-only [SEC] [N]  same without export/install
+#   env BENCH_EXTRA="--think 2" (extra bench args), BENCH_TAG=x (file name tag)
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 [ -f "$HOME/.local/golem-env.sh" ] && source "$HOME/.local/golem-env.sh"
@@ -12,7 +15,7 @@ GODOT="${GODOT:-godot}"
 PKG=com.golemarchitect.godot
 APK="$ROOT/godot/build/golem-architect-godot.apk"
 mkdir -p "$ROOT/logs"
-MODE="${1:-}"; SEC="${2:-30}"
+MODE="${1:-}"; SEC="${2:-30}"; NS="${3:-32}"
 fail() { echo "FAIL $*"; exit 1; }
 
 "$ROOT/tools/sync-data" --check > "$ROOT/logs/godot-sync.log" 2>&1 || fail "data stale (tools/sync-data): $(head -3 "$ROOT/logs/godot-sync.log" | tr '\n' ' ')"
@@ -31,6 +34,7 @@ fi
 echo "OK godot tests: $summary($(( $(date +%s) - t0 )) s)"
 grep -o "GOLDEN [a-z]*.*" "$ROOT/logs/godot-test.log" | head -12
 [ -z "$MODE" ] && exit 0
+if [ "$MODE" != "--bench-only" ]; then
 
 s=$(date +%s.%N)
 mkdir -p "$ROOT/godot/build"
@@ -46,23 +50,28 @@ if echo "$out" | grep -q "INSTALL_FAILED_UPDATE_INCOMPATIBLE\|signatures do not 
 fi
 echo "$out" | grep -q Success || fail "install: $(echo "$out" | tail -1)"
 adb shell am force-stop "$PKG"
-echo "OK install + launch, loop $(awk "BEGIN{printf \"%.1f\", $(date +%s.%N)-$s}") s (export -> running)"
-if [ "$MODE" = "--bench" ]; then
-  adb shell "run-as $PKG sh -c 'mkdir -p files && echo --bench --sec $SEC > files/bench_request'" || fail "run-as (debug APK?)"
+echo "OK install, loop $(awk "BEGIN{printf \"%.1f\", $(date +%s.%N)-$s}") s (export -> installed)"
+[ "$MODE" = "--install" ] && { adb logcat -c; adb shell am start -n "$PKG/com.godot.game.GodotAppLauncher" > /dev/null; exit 0; }
 fi
-adb logcat -c
-adb shell am start -n "$PKG/com.godot.game.GodotAppLauncher" > /dev/null
-[ "$MODE" = "--bench" ] || exit 0
-wait=$(( SEC * 2 + 40 ))
-for _ in $(seq 1 $wait); do
-  line=$(adb logcat -d -s godot:I | grep -o "GOLEM_BENCH .*" | head -1)
-  [ -n "$line" ] && break
-  sleep 1
-done
-[ -n "$line" ] || fail "bench: no result in ${wait} s (adb logcat -s godot)"
-json="${line#GOLEM_BENCH }"
+# Fight bench, one run per enemy count (Aşama 23): GOLEM_BENCH json -> docs/perf/data/godot-bench-<date>-n<N>.json
 mkdir -p "$ROOT/docs/perf/data"
-out="$ROOT/docs/perf/data/godot-bench-$(date +%Y-%m-%d-%H%M).json"
-echo "$json" > "$out"
-echo "OK bench -> ${out#$ROOT/}"
-echo "$json" | jq -c '{on: .vsync_on | {fps, low1, hitches}, cpu: .vsync_on | {cpu_frame_ms, cpu_sim_frame_ms, cpu_views_ms, cpu_render_ms, gpu_ms, sim_tick_ms, draw_calls, primitives}, mem: {static: .mem_static_mb, video: .video_mem_mb}}' 2>/dev/null || echo "$json" | head -c 600
+stamp=$(date +%Y-%m-%d-%H%M)${BENCH_TAG:+-$BENCH_TAG}
+for N in ${NS//,/ }; do
+  adb shell am force-stop "$PKG"
+  adb shell "run-as $PKG sh -c 'mkdir -p files && echo --bench --sec $SEC --enemies $N ${BENCH_EXTRA:-} > files/bench_request'" || fail "run-as (debug APK?)"
+  adb logcat -c
+  adb shell am start -n "$PKG/com.godot.game.GodotAppLauncher" > /dev/null
+  wait=$(( SEC * 2 + 60 )); line=""
+  for _ in $(seq 1 $wait); do
+    line=$(adb logcat -d -s godot:I | grep -o "GOLEM_BENCH .*" | head -1)
+    [ -n "$line" ] && break
+    sleep 1
+  done
+  [ -n "$line" ] || fail "bench n=$N: no result in ${wait} s (adb logcat -s godot)"
+  json=$(adb exec-out run-as $PKG cat files/bench.json 2>/dev/null); echo "$json" | jq -e . > /dev/null 2>&1 || json="${line#GOLEM_BENCH }"
+  out="$ROOT/docs/perf/data/godot-bench-$stamp-n$N.json"
+  echo "$json" > "$out"
+  echo "OK bench n=$N -> ${out#$ROOT/}"
+  echo "$json" | jq -c '{n: .enemies, fps: .vsync_on.fps, low1: .vsync_on.low1, sim_tick: .vsync_off.sim_ms_per_tick, ai_tick: .vsync_off.ai_ms_per_tick, sim_frame: .vsync_off.sim_ms_per_frame, gpu: .vsync_off.gpu_ms, cpu_render: .vsync_off.cpu_render_ms, draw: .vsync_on.draw_calls, prims: .vsync_on.primitives, active: .vsync_on.active_enemies}' 2>/dev/null || echo "$json" | head -c 400
+done
+adb shell am force-stop "$PKG"

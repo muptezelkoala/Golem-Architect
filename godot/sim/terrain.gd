@@ -338,6 +338,39 @@ func height_at(x: float, z: float) -> float:
 	return out_h
 
 
+## Corner heights on the 1 u grid (the ground mesh resolution), each sampled once (port: render-only y).
+var _hgrid: Dictionary = {}
+var _hcorner: Dictionary = {}
+
+
+## Bilinear height from the cached 1 u grid: cheap, close to the drawn ground; for entity y only (render).
+## One dictionary entry per cell holds its 4 corners (each corner sampled exactly with height_at).
+func height_grid(x: float, z: float) -> float:
+	var fx: float = floorf(x)
+	var fz: float = floorf(z)
+	var ix: int = int(fx)
+	var iz: int = int(fz)
+	var key: int = (ix + 32768) * 65536 + (iz + 32768)
+	var c: Variant = _hgrid.get(key)
+	if c == null:
+		c = PackedFloat64Array([_corner(ix, iz), _corner(ix + 1, iz), _corner(ix, iz + 1), _corner(ix + 1, iz + 1)])
+		_hgrid[key] = c
+	var h: PackedFloat64Array = c
+	var tx: float = x - fx
+	var tz: float = z - fz
+	return lerpf(lerpf(h[0], h[1], tx), lerpf(h[2], h[3], tx), tz)
+
+
+## Exact height at a grid corner, sampled once (shared by the 4 cells around it).
+func _corner(ix: int, iz: int) -> float:
+	var key: int = (ix + 32768) * 65536 + (iz + 32768)
+	var h: Variant = _hcorner.get(key)
+	if h == null:
+		h = height_at(float(ix), float(iz))
+		_hcorner[key] = h
+	return h
+
+
 ## Render only: how far the ground mesh is sunk under a bridge deck.
 func deck_dip(x: float, z: float) -> float:
 	var dip: float = 0.0

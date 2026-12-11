@@ -88,6 +88,10 @@ var lift: float = 0.0
 
 # --- obstacle detour (ai.ts steer; has_nav = TS `nav` present) ---
 var has_nav: bool = false
+## Last position after collision (collision.ts lastSafe map; fields here: no per-tick allocation).
+var has_safe: bool = false
+var safe_x: float = 0.0
+var safe_z: float = 0.0
 var nav_x: float = 0.0
 var nav_z: float = 0.0
 var nav_t: int = 0

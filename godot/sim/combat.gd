@@ -197,17 +197,33 @@ static func attack_system(w: SimWorld) -> void:
 
 static func projectile_system(w: SimWorld) -> void:
 	var lim: float = w.half_size + float(w.data.k["combat"]["projectileEdge"])
-	for p: SimEntity in w.entities.values():
+	# One snapshot per tick, targets pre-split by team in entity order (TS iterates the live Map; only
+	# projectiles are erased here and they are never targets, so order and outcome are the same).
+	var all: Array[SimEntity] = []
+	all.assign(w.entities.values())
+	var foes: Dictionary = {}
+	for p: SimEntity in all:
 		if p.kind != "projectile" or not w.entities.has(p.id):
 			continue
 		p.x = SimMath.quantize(p.x + p.pr_vx * SimWorld.DT)
 		p.z = SimMath.quantize(p.z + p.pr_vz * SimWorld.DT)
 		p.pr_ttl -= 1
+		if not foes.has(p.team):
+			var list: Array[SimEntity] = []
+			for o: SimEntity in all:
+				if o.team != p.team and o.kind != "projectile":
+					list.append(o)
+			foes[p.team] = list
 		var hit: bool = false
-		for o: SimEntity in w.entities.values():
-			if o.team == p.team or not w.is_alive(o):
+		var targets: Array[SimEntity] = foes[p.team]
+		for o: SimEntity in targets:
+			if not w.is_alive(o):
 				continue
-			if SimMath.hypot(o.x - p.x, o.z - p.z) <= o.radius + p.radius:
+			# hypot(a, b) >= max(|a|, |b|) also in floating point: an axis gap past the reach is a sure miss.
+			var reach: float = o.radius + p.radius
+			if absf(o.x - p.x) > reach or absf(o.z - p.z) > reach:
+				continue
+			if SimMath.hypot(o.x - p.x, o.z - p.z) <= reach:
 				if o.dodge_active > 0:
 					continue
 				var src: SimEntity = w.get_entity(p.pr_source)

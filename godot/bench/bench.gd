@@ -1,10 +1,15 @@
 extends Node
-## In-game bench (Aşama 22): real world + golem + 32 placeholder enemies, the golem walks a circle among them.
+## In-game bench (Aşama 22; fight mode Aşama 23): real world + golem + N AI enemies (default 32, --enemies N).
+## The golem walks a circle and fights: Attack whenever ready, skills in turn (level 15, all unlocked); it does not
+## die (HP refilled; bench only). Dead enemies are replaced on the ring so N stays active. Sim profiled per system:
+## sim ms per tick and AI ms per tick separately.
 ## Phase 1: vsync ON  -> FPS, 1% low, hitches. Phase 2: vsync OFF -> CPU ms (process + render) and GPU ms separately.
 ## Result: user://bench.json + one log line "GOLEM_BENCH {json}" (adb logcat), then quit.
 ## Start: adb shell run-as com.golemarchitect.godot sh -c "echo --bench --sec 30 > files/bench_request", then launch (tools/godot-check --bench).
 
 const ENEMIES: int = 32
+const LEVEL: int = 15
+const TYPES: PackedStringArray = ["minion", "rogue", "warrior", "mage"]
 const CENTER: Vector2 = Vector2(-21.0, 16.0)
 const ROUTE_R: float = 9.0
 const WARMUP: float = 4.0
@@ -25,6 +30,10 @@ var _views: float = 0.0
 var _n: int = 0
 var _result: Dictionary = {}
 var _angle: float = 0.0
+var enemies: int = ENEMIES
+var _tick0: int = 0
+var _rng: Rng = Rng.new(22)
+var _skill: int = 0
 
 
 func _ready() -> void:
@@ -32,6 +41,13 @@ func _ready() -> void:
 	var i: int = args.find("--sec")
 	if i >= 0 and i + 1 < args.size():
 		seconds = maxf(5.0, args[i + 1].to_float())
+	var ei: int = args.find("--enemies")
+	if ei >= 0 and ei + 1 < args.size():
+		enemies = clampi(args[ei + 1].to_int(), 1, 512)
+	# Staggered AI thinking (port flag ai.thinkTicks; 1 = TS) for the budget comparison.
+	var ti: int = args.find("--think")
+	if ti >= 0 and ti + 1 < args.size():
+		Sim.world.data.k["ai"]["thinkTicks"] = clampi(args[ti + 1].to_int(), 1, 8)
 	get_tree().root.set_meta("bench_drive", true)
 	var w: SimWorld = Sim.world
 	var p: SimEntity = Sim.player()
@@ -40,20 +56,47 @@ func _ready() -> void:
 	p.z = CENTER.y
 	p.prev_x = p.x
 	p.prev_z = p.z
-	var rng: Rng = Rng.new(22)
-	for k: int in ENEMIES:
-		var a: float = float(k) / float(ENEMIES) * TAU + rng.range_f(-0.08, 0.08)
-		var r: float = ROUTE_R + (-3.5 if k % 2 == 0 else 3.5) + rng.range_f(-0.8, 0.8)
-		var types: PackedStringArray = ["minion", "rogue", "warrior", "mage"]
-		var e: SimEntity = w.spawn_enemy(types[k % 4], CENTER.x + cos(a) * r, CENTER.y + sin(a) * r)
-		e.spawn_ticks = 0
+	p.level = LEVEL
+	w.apply_golem_stats(p, w.data.compute_stats(p.loadout, p.level))
+	w.profile = true
+	for k: int in enemies:
+		_spawn_one(k)
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
-	print("GOLEM bench start: %d enemies, %.0f s per phase" % [ENEMIES, seconds])
+	print("GOLEM bench start: %d enemies, %.0f s per phase" % [enemies, seconds])
+
+
+func _spawn_one(k: int) -> void:
+	var w: SimWorld = Sim.world
+	var a: float = float(k) / float(enemies) * TAU + _rng.range_f(-0.08, 0.08)
+	var r: float = ROUTE_R + (-3.5 if k % 2 == 0 else 3.5) + _rng.range_f(-0.8, 0.8)
+	var at: PackedFloat64Array = w.nearest_dry(CENTER.x + cos(a) * r, CENTER.y + sin(a) * r, 0.5)
+	var e: SimEntity = w.spawn_enemy(TYPES[k % 4], at[0], at[1])
+	e.spawn_ticks = 0
+
+
+## Keep N free (non-camp) enemies alive; fight: attack when ready, next unlocked skill when off cooldown.
+func _fight() -> void:
+	var w: SimWorld = Sim.world
+	var p: SimEntity = Sim.player()
+	p.hp = p.max_hp
+	var alive: int = 0
+	for e: SimEntity in w.entities.values():
+		if e.kind == "enemy" and e.camp_id == "" and e.dead_ticks == 0:
+			alive += 1
+	for k: int in enemies - alive:
+		_spawn_one(alive + k)
+	if p.windup_ticks == 0 and p.cooldown_ticks == 0:
+		Sim.attack()
+	if p.skill_ids.size() > 0:
+		_skill = (_skill + 1) % p.skill_ids.size()
+		if p.skill_cd[_skill] == 0:
+			Sim.use_skill(_skill)
 
 
 func _process(delta: float) -> void:
 	_drive()
+	_fight()
 	_t += delta
 	if _phase == 0:
 		if _t >= WARMUP:
@@ -103,9 +146,29 @@ func _next_phase() -> void:
 	_sim_frame = 0.0
 	_views = 0.0
 	_n = 0
+	Sim.world.prof.clear()
+	_tick0 = Sim.world.tick
+
+
+func _alive_enemies() -> int:
+	var n: int = 0
+	for e: SimEntity in Sim.world.entities.values():
+		if e.kind == "enemy" and e.dead_ticks == 0:
+			n += 1
+	return n
 
 
 func _summary() -> Dictionary:
+	var w: SimWorld = Sim.world
+	var ticks: float = maxf(1.0, float(w.tick - _tick0))
+	var total_us: int = 0
+	for key: String in w.prof:
+		total_us += int(w.prof[key])
+	var ai_ms: float = float(int(w.prof.get("ai", 0))) / 1000.0 / ticks
+	var sim_ms: float = float(total_us) / 1000.0 / ticks
+	var per_sys: Dictionary = {}
+	for key: String in w.prof:
+		per_sys[key] = snappedf(float(int(w.prof[key])) / 1000.0 / ticks, 0.001)
 	var sorted: PackedFloat32Array = _frames.duplicate()
 	sorted.sort()
 	var total: float = 0.0
@@ -134,6 +197,13 @@ func _summary() -> Dictionary:
 		"draw_calls": snappedf(_draws / n, 0.1),
 		"primitives": int(_prims / n),
 		"vsync_effective": DisplayServer.window_get_vsync_mode(),
+		"ticks": int(ticks),
+		"sim_ms_per_tick": snappedf(sim_ms, 0.001),
+		"ai_ms_per_tick": snappedf(ai_ms, 0.001),
+		"sys_ms_per_tick": per_sys,
+		"sim_ms_per_frame": snappedf(sim_ms * ticks / maxf(1.0, float(_n)), 0.001),
+		"ai_ms_per_frame": snappedf(ai_ms * ticks / maxf(1.0, float(_n)), 0.001),
+		"active_enemies": _alive_enemies(),
 	}
 
 
@@ -141,7 +211,9 @@ func _finish() -> void:
 	_result["device"] = OS.get_model_name()
 	_result["godot"] = Engine.get_version_info()["string"]
 	_result["renderer"] = RenderingServer.get_current_rendering_method()
-	_result["enemies"] = ENEMIES
+	_result["enemies"] = enemies
+	_result["mode"] = "fight"
+	_result["think_ticks"] = int(Sim.world.data.k["ai"]["thinkTicks"])
 	_result["seconds_per_phase"] = seconds
 	_result["quality"] = ["low", "medium", "high"][int(main.get("quality"))]
 	_result["mem_static_mb"] = snappedf(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, 0.1)

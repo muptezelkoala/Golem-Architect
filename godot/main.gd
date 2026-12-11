@@ -2,7 +2,7 @@ extends Node3D
 ## Main scene: builds the world (Sim), the views, HUD and touch controls. Per frame: stick -> MoveDir, buttons ->
 ## Attack / UseSkill / Dodge / Gather commands; views read the sim (alpha) and its events (Sim.ticked).
 ## Command line / user://bench_request: --bench (in-game bench), --smoke (device smoke probe),
-## --enemy-bench (debug: AI enemy load scene), --village repaired|cleared (port flag until Aşama 25).
+## --bench --sec S --enemies N (fight bench), --village repaired|cleared (port flag until Aşama 25).
 
 var world_view: WorldView
 var golem_view: GolemView
@@ -27,9 +27,6 @@ var _hstate: Hud.HudState = Hud.HudState.new()
 
 func _ready() -> void:
 	var args: PackedStringArray = launch_args()
-	if "--enemy-bench" in args and OS.is_debug_build():
-		get_tree().change_scene_to_file.call_deferred("res://debug/enemy_bench.tscn")
-		return
 	var bench: bool = "--bench" in args
 	bench_args = args
 	Sim.start_new(1, not bench)

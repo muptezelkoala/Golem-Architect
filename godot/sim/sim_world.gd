@@ -86,7 +86,6 @@ var village_state: String = "invaded"
 ## Per-system wall time (usec, summed) when profile is on (bench).
 var profile: bool = false
 var prof: Dictionary = {}
-var _last_safe: Dictionary = {}
 var _slide_memo: Dictionary = {}
 var _woke: Dictionary = {}
 var _slid_x: float = 0.0
@@ -271,7 +270,6 @@ func get_entity(id: int) -> SimEntity:
 
 func despawn(id: int) -> void:
 	entities.erase(id)
-	_last_safe.erase(id)
 	_slide_memo.erase(id)
 
 
@@ -399,14 +397,17 @@ func step(commands: Array[Dictionary]) -> void:
 	EnemyAI.ai_system(self)
 	t = _p("ai", t)
 	Combat.attack_system(self)
-	Combat.projectile_system(self)
 	t = _p("combat", t)
+	Combat.projectile_system(self)
+	t = _p("projectile", t)
 	movement_system()
-	separation_system()
 	t = _p("move", t)
+	separation_system()
+	t = _p("separation", t)
 	collision_system()
 	t = _p("collision", t)
 	_ground_system()
+	t = _p("ground", t)
 	Loot.pickup_system(self)
 	ProgressSys.node_system(self)
 	ProgressSys.well_system(self)
@@ -544,19 +545,43 @@ func separation_system() -> void:
 		if is_alive(e):
 			bodies.append(e)
 	var n: int = bodies.size()
+	# Same pairs in the same order as TS; positions in packed arrays (object field reads dominate in GDScript).
+	var xs: PackedFloat64Array = PackedFloat64Array()
+	var zs: PackedFloat64Array = PackedFloat64Array()
+	var rs: PackedFloat64Array = PackedFloat64Array()
+	var pl: PackedByteArray = PackedByteArray()
+	var dg: PackedByteArray = PackedByteArray()
+	xs.resize(n)
+	zs.resize(n)
+	rs.resize(n)
+	pl.resize(n)
+	dg.resize(n)
+	var max_r: float = 0.0
 	for i: int in n:
-		var a: SimEntity = bodies[i]
-		var a_player: bool = a.kind == "player"
+		var e: SimEntity = bodies[i]
+		xs[i] = e.x
+		zs[i] = e.z
+		rs[i] = e.radius
+		max_r = maxf(max_r, e.radius)
+		pl[i] = 1 if e.kind == "player" else 0
+		dg[i] = 1 if e.dodge_active > 0 else 0
+	for i: int in n:
+		var a_player: bool = pl[i] == 1
+		var ra: float = rs[i]
+		var reach: float = ra + max_r
 		for j: int in range(i + 1, n):
-			var b: SimEntity = bodies[j]
-			var dx: float = b.x - a.x
-			var dz: float = b.z - a.z
-			var mn: float = a.radius + b.radius
+			var dx: float = xs[j] - xs[i]
+			if dx >= reach or dx <= -reach:
+				continue
+			var dz: float = zs[j] - zs[i]
+			var mn: float = ra + rs[j]
 			# |dx| >= mn implies d² >= mn² (TS would skip too): same result, cheaper.
 			if absf(dx) >= mn or absf(dz) >= mn:
 				continue
 			var d2: float = dx * dx + dz * dz
 			if d2 >= mn * mn:
+				continue
+			if dg[i] == 1 or dg[j] == 1:
 				continue
 			var d: float = sqrt(d2)
 			if d == 0.0:
@@ -566,16 +591,17 @@ func separation_system() -> void:
 			var nz: float = dz / d if d2 > 0.0 else 0.0
 			var aw: float
 			if a_player:
-				aw = 0.5 if b.kind == "player" else 0.1
+				aw = 0.5 if pl[j] == 1 else 0.1
 			else:
-				aw = 0.9 if b.kind == "player" else 0.5
-			if a.dodge_active > 0 or b.dodge_active > 0:
-				continue
-			a.x -= nx * overlap * aw
-			a.z -= nz * overlap * aw
-			b.x += nx * overlap * (1.0 - aw)
-			b.z += nz * overlap * (1.0 - aw)
-	for e: SimEntity in bodies:
+				aw = 0.9 if pl[j] == 1 else 0.5
+			xs[i] -= nx * overlap * aw
+			zs[i] -= nz * overlap * aw
+			xs[j] += nx * overlap * (1.0 - aw)
+			zs[j] += nz * overlap * (1.0 - aw)
+	for i: int in n:
+		var e: SimEntity = bodies[i]
+		e.x = xs[i]
+		e.z = zs[i]
 		_clamp_to_arena(e, half_size)
 
 
@@ -606,8 +632,9 @@ func collision_system() -> void:
 			continue
 		var r: float = e.radius
 		var rs: float = r * _shrink
-		var safe: PackedFloat64Array = _last_safe.get(e.id, PackedFloat64Array())
-		var has_safe: bool = safe.size() == 2
+		var has_safe: bool = e.has_safe
+		var sx: float = e.safe_x
+		var sz: float = e.safe_z
 		var x: float = e.x
 		var z: float = e.z
 		var m: float = lim - r
@@ -619,26 +646,26 @@ func collision_system() -> void:
 				if not moved:
 					break
 			if has_safe and grid.hits(x, z, rs - _slack):
-				if not grid.hits(x, safe[1], rs - _slack):
-					z = safe[1]
-				elif not grid.hits(safe[0], z, rs - _slack):
-					x = safe[0]
+				if not grid.hits(x, sz, rs - _slack):
+					z = sz
+				elif not grid.hits(sx, z, rs - _slack):
+					x = sx
 				else:
-					x = safe[0]
-					z = safe[1]
+					x = sx
+					z = sz
 		else:
 			x = clampf(x, -m, m)
 			z = clampf(z, -m, m)
-		if not has_safe or safe[0] != x or safe[1] != z:
+		if not has_safe or sx != x or sz != z:
 			if terrain.is_water(x, z):
-				if has_safe and not terrain.is_water(safe[0], safe[1]):
-					if not terrain.is_water(x, safe[1]):
-						z = safe[1]
-					elif not terrain.is_water(safe[0], z):
-						x = safe[0]
+				if has_safe and not terrain.is_water(sx, sz):
+					if not terrain.is_water(x, sz):
+						z = sz
+					elif not terrain.is_water(sx, z):
+						x = sx
 					else:
-						x = safe[0]
-						z = safe[1]
+						x = sx
+						z = sz
 				else:
 					var d: PackedFloat64Array = nearest_dry(x, z, rs)
 					x = d[0]
@@ -646,12 +673,14 @@ func collision_system() -> void:
 				if grid != null and grid.push(x, z, rs) and not terrain.is_water(grid.px, grid.pz) and not grid.hits(grid.px, grid.pz, rs - _slack):
 					x = grid.px
 					z = grid.pz
-		if e.kind == "player" and grid != null and has_safe and _slide_assist(e, safe[0], safe[1], x, z, rs):
+		if e.kind == "player" and grid != null and has_safe and _slide_assist(e, sx, sz, x, z, rs):
 			x = _slid_x
 			z = _slid_z
 		e.x = SimMath.quantize(x)
 		e.z = SimMath.quantize(z)
-		_last_safe[e.id] = PackedFloat64Array([e.x, e.z])
+		e.has_safe = true
+		e.safe_x = e.x
+		e.safe_z = e.z
 
 
 func _slide_assist(e: SimEntity, sx: float, sz: float, x: float, z: float, rs: float) -> bool:
@@ -714,13 +743,18 @@ func _slide_assist(e: SimEntity, sx: float, sz: float, x: float, z: float, rs: f
 	return true
 
 
+## Entity y (render only; no sim rule reads it). Port flag groundGrid: cached 1 u grid instead of a full
+## terrain sample per moved entity (TS), 7 ms -> < 0.5 ms per tick at 64 enemies (Aşama 23 bench).
 func _ground_system() -> void:
+	if terrain == null:
+		return
+	var grid: bool = bool(data.k["port"].get("groundGrid", false)) if data != null else false
 	for e: SimEntity in entities.values():
 		if e.x == e.ground_x and e.z == e.ground_z:
 			continue
 		e.ground_x = e.x
 		e.ground_z = e.z
-		e.y = SimMath.quantize(terrain.height_at(e.x, e.z)) if terrain != null else 0.0
+		e.y = SimMath.quantize(terrain.height_grid(e.x, e.z) if grid else terrain.height_at(e.x, e.z))
 
 
 func _cleanup() -> void:
@@ -734,8 +768,7 @@ func _cleanup() -> void:
 				gone.append(e.id)
 	for id: int in gone:
 		entities.erase(id)
-		_last_safe.erase(id)
-
+	
 
 # --- camps: world streaming (systems/camps.ts, R1) ---
 
