@@ -120,6 +120,7 @@ func _ready() -> void:
 		# Debug: time of day slider + speed (Aşama 23.8), top right.
 		var dbg: Control = Control.new()
 		dbg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		dbg.visible = not "--shot" in args
 		ui.add_child(dbg)
 		day_night.debug_ui(dbg, Vector2(get_viewport().get_visible_rect().size.x - 330.0, hud.top_inset() + 8.0))
 	var p: SimEntity = Sim.player()
