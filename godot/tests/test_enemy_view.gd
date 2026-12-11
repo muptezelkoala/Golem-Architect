@@ -67,7 +67,7 @@ func test_vat_bake_rest_frames() -> void:
 func test_looks_mixed_per_type() -> void:
 	for type: String in ["minion", "rogue", "warrior", "mage"]:
 		var l: PackedStringArray = SkeletonKit.looks(type)
-		assert_between(l.size(), 1, 2, type)
+		assert_between(l.size(), 8, 8, type + ": 8 looks (Aşama 23.9)")
 		var seen: Dictionary = {}
 		for id: int in range(1, 60):
 			var look: String = SkeletonKit.look_of(type, id)

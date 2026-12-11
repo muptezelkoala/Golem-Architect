@@ -3,7 +3,7 @@ extends Node3D
 ## Model sheet (Aşama 23.6, debug; Aşama 23.8: one model per family, no variant rows): columns = angles (ön, yan,
 ## arka, 3/4) and, for characters, walk / attack frames; dark neutral background, studio light. Launch:
 ## --model-sheet <family>: golem, villager, house, bridge, trees, rocks, ruins, props (one row each), enemies (one row
-## per look used in game, data/art/choices.json enemies), future (Risen / Bone Archer / Shieldbearer / Legion Captain /
+## per look used in game, data/art/choices.json enemies), legion (Aşama 23.9: 4 types x 8 looks grid), future (Risen / Bone Archer / Shieldbearer / Legion Captain /
 ## Bone Hound; model sheet only). Output via screenshot (tools/art/device-shot).
 
 const GEN: String = "res://assets/gen/models/"
@@ -39,6 +39,10 @@ func _columns() -> Array:
 			cols = four.call("enemy")
 			cols.append(["yürüme", [["enemy", -40.0, "walk"]]])
 			cols.append(["saldırı", [["enemy", -40.0, "attack"]]])
+		"legion":
+			# Aşama 23.9: every in-game look, 4 sim types (rows) x 8 looks (columns), 3/4 view.
+			for k: int in 8:
+				cols.append(["V%d" % (k + 1), [["enemy", -35.0, ""]]])
 		"villager":
 			cols = four.call("villager")
 			cols.append(["yürüme", [["villager", -40.0, "walk"]]])
@@ -122,7 +126,7 @@ func _ready() -> void:
 			for ii: int in items.size():
 				var it: Array = items[ii]
 				var off: float = (float(ii) - float(items.size() - 1) * 0.5) * CELL * 0.46
-				var node: Node3D = _make(str(it[0]), variant, str(it[2]))
+				var node: Node3D = _make(str(it[0]), variant if family != "legion" else "%s_v%d" % [variant, col + 1], str(it[2]))
 				var fit: float = (0.82 if items.size() == 1 else 0.44) * CELL / _extent(str(it[0]), node)
 				node.scale = Vector3.ONE * fit
 				node.rotation.y = deg_to_rad(float(it[1]))
@@ -140,6 +144,10 @@ func _rows() -> Array:
 		var fut: Dictionary = Data.json("art/enemies")["future"]
 		for k: String in fut:
 			out.append(["future-" + str(fut[k]["name"]).to_lower().replace(" ", "-"), str(fut[k]["look"])])
+		return out
+	if family == "legion":
+		for t: String in ["minion", "rogue", "warrior", "mage"]:
+			out.append([str(Data.json("art/enemies")["types"][t]["name"]), t])
 		return out
 	if family == "enemies":
 		var types: Dictionary = Data.json("art/enemies")["types"]

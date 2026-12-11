@@ -23,15 +23,44 @@ const U_EYE: Vector2 = Vector2(0.765, 0.795)
 const U_METAL: Vector2 = Vector2(0.83, 0.87)
 const U_RUST: Vector2 = Vector2(0.91, 0.99)
 
-## Looks: id, age (0 fresh pale, 1 yellowed, 2 dark ancient), cloth, helmet, chest, pauldrons, cloak, weapon,
-## offhand, back, lean (radians, forward).
+## Looks (Aşama 23.9: 8 per sim type): id, age (bone: 0 bleached, 1 yellowed, 2 dark, 3 blackened), moss, cloth,
+## skull (0 round, 1 long, 2 heavy brow), build (thin / big), damage (jaw / ribs / arm), helmet, chest, pauldrons,
+## armband (cloth / metal), tabard (legion: emblem), cloak, weapon, offhand, back, lean (radians, forward).
+## Type identity: minion = soldier (one-hand weapon + shield), rogue = hooded, leaning, daggers, warrior = big
+## two-hand weapon + heavy armour, mage = robe + staff.
 const SPECS: Array = [
-	{"id": "minion_v1", "age": 1, "cloth": "#5a4636", "helmet": "cap", "chest": "plate", "pauldrons": "", "cloak": "", "weapon": "sword", "offhand": "round", "back": "", "lean": 0.0},
-	{"id": "minion_v2", "age": 1, "cloth": "#5a4636", "helmet": "bascinet", "chest": "plate", "pauldrons": "round", "cloak": "", "weapon": "sword", "offhand": "kite", "back": "", "lean": 0.0},
-	{"id": "rogue_v1", "age": 1, "cloth": "#4a4e5c", "helmet": "hood", "chest": "belt", "pauldrons": "", "cloak": "cape_short", "weapon": "dagger", "offhand": "dagger", "back": "", "lean": 0.25},
-	{"id": "warrior_v1", "age": 1, "cloth": "#5a4636", "helmet": "bascinet", "chest": "heavy", "pauldrons": "round", "cloak": "", "weapon": "greataxe", "offhand": "", "back": "", "lean": 0.08},
-	{"id": "warrior_v3", "age": 1, "cloth": "#5a2e2a", "helmet": "great", "chest": "heavy", "pauldrons": "round", "cloak": "cape_short", "weapon": "greatsword", "offhand": "", "back": "", "lean": 0.05},
-	{"id": "mage_v1", "age": 1, "cloth": "#4e3a4c", "helmet": "hood", "chest": "robe", "pauldrons": "", "cloak": "", "weapon": "staff_skull", "offhand": "", "back": "", "lean": 0.06},
+	{"id": "minion_v1", "helmet": "cap", "chest": "plate", "pauldrons": "", "cloak": "", "weapon": "sword", "offhand": "round", "back": "", "lean": 0, "age": 1, "cloth": "#5a4636"},
+	{"id": "minion_v2", "helmet": "bascinet", "chest": "plate", "pauldrons": "round", "cloak": "", "weapon": "sword", "offhand": "kite", "back": "", "lean": 0, "age": 1, "cloth": "#5a4636"},
+	{"id": "minion_v3", "helmet": "cap", "chest": "belt", "pauldrons": "", "cloak": "", "weapon": "axe", "offhand": "round", "back": "", "lean": 0, "skull": 1, "tabard": "legion", "age": 0, "cloth": "#3c3438"},
+	{"id": "minion_v4", "helmet": "", "chest": "rags", "pauldrons": "", "cloak": "", "weapon": "mace", "offhand": "broken", "back": "", "lean": 0.08, "build": "thin", "damage": "jaw", "age": 2, "cloth": "#4a4e5c"},
+	{"id": "minion_v5", "helmet": "bascinet", "chest": "plate", "pauldrons": "", "cloak": "", "weapon": "spear", "offhand": "round", "back": "", "lean": 0, "skull": 2, "armband": "cloth", "age": 1, "cloth": "#5a2e2a"},
+	{"id": "minion_v6", "helmet": "great", "chest": "plate", "pauldrons": "", "cloak": "", "weapon": "sword_broken", "offhand": "tower", "back": "", "lean": 0, "tabard": "legion", "age": 3, "cloth": "#3c3438"},
+	{"id": "minion_v7", "helmet": "cap", "chest": "belt", "pauldrons": "", "cloak": "", "weapon": "axe", "offhand": "", "back": "", "lean": 0.1, "build": "thin", "damage": "ribs", "moss": true, "age": 2, "cloth": "#454a3a"},
+	{"id": "minion_v8", "helmet": "horned", "chest": "plate", "pauldrons": "round", "cloak": "", "weapon": "mace", "offhand": "kite", "back": "", "lean": 0, "build": "big", "armband": "metal", "age": 0, "cloth": "#5a4636"},
+	{"id": "rogue_v1", "helmet": "hood", "chest": "belt", "pauldrons": "", "cloak": "cape_short", "weapon": "dagger", "offhand": "dagger", "back": "", "lean": 0.25, "age": 1, "cloth": "#4a4e5c"},
+	{"id": "rogue_v2", "helmet": "cowl", "chest": "rags", "pauldrons": "", "cloak": "cape", "weapon": "kris", "offhand": "dagger", "back": "", "lean": 0.3, "build": "thin", "age": 2, "cloth": "#454a3a"},
+	{"id": "rogue_v3", "helmet": "", "chest": "belt", "pauldrons": "", "cloak": "", "weapon": "dagger", "offhand": "kris", "back": "", "lean": 0.22, "skull": 1, "armband": "cloth", "age": 0, "cloth": "#5a2e2a"},
+	{"id": "rogue_v4", "helmet": "hood", "chest": "belt", "pauldrons": "", "cloak": "cape_short", "weapon": "kris", "offhand": "kris", "back": "", "lean": 0.28, "damage": "jaw", "age": 3, "cloth": "#3c3438"},
+	{"id": "rogue_v5", "helmet": "cowl", "chest": "rags", "pauldrons": "", "cloak": "", "weapon": "dagger", "offhand": "", "back": "", "lean": 0.32, "build": "thin", "damage": "arm", "age": 1, "cloth": "#4a4e5c"},
+	{"id": "rogue_v6", "helmet": "hood", "chest": "belt", "pauldrons": "", "cloak": "cape", "weapon": "axe", "offhand": "dagger", "back": "", "lean": 0.2, "skull": 2, "armband": "metal", "age": 2, "cloth": "#4e3a4c"},
+	{"id": "rogue_v7", "helmet": "", "chest": "rags", "pauldrons": "", "cloak": "cape_short", "weapon": "kris", "offhand": "dagger", "back": "", "lean": 0.26, "damage": "ribs", "moss": true, "age": 1, "cloth": "#454a3a"},
+	{"id": "rogue_v8", "helmet": "cowl", "chest": "belt", "pauldrons": "", "cloak": "", "weapon": "dagger", "offhand": "dagger", "back": "", "lean": 0.24, "tabard": "legion", "age": 0, "cloth": "#3c3438"},
+	{"id": "warrior_v1", "helmet": "bascinet", "chest": "heavy", "pauldrons": "round", "cloak": "", "weapon": "greataxe", "offhand": "", "back": "", "lean": 0.08, "age": 1, "cloth": "#5a4636"},
+	{"id": "warrior_v2", "helmet": "horned", "chest": "heavy", "pauldrons": "spiked", "cloak": "", "weapon": "maul", "offhand": "", "back": "", "lean": 0.06, "skull": 2, "build": "big", "tabard": "legion", "age": 3, "cloth": "#3c3438"},
+	{"id": "warrior_v3", "helmet": "great", "chest": "heavy", "pauldrons": "round", "cloak": "cape_short", "weapon": "greatsword", "offhand": "", "back": "", "lean": 0.05, "age": 1, "cloth": "#5a2e2a"},
+	{"id": "warrior_v4", "helmet": "", "chest": "heavy", "pauldrons": "spiked", "cloak": "", "weapon": "greataxe", "offhand": "", "back": "", "lean": 0.1, "build": "big", "damage": "jaw", "moss": true, "age": 2, "cloth": "#454a3a"},
+	{"id": "warrior_v5", "helmet": "great", "chest": "plate", "pauldrons": "round", "cloak": "", "weapon": "maul", "offhand": "", "back": "", "lean": 0.04, "armband": "metal", "age": 0, "cloth": "#4a4e5c"},
+	{"id": "warrior_v6", "helmet": "crested", "chest": "heavy", "pauldrons": "round", "cloak": "cape", "weapon": "greatsword", "offhand": "", "back": "", "lean": 0.06, "skull": 1, "age": 2, "cloth": "#5a4636"},
+	{"id": "warrior_v7", "helmet": "horned", "chest": "plate", "pauldrons": "spiked", "cloak": "", "weapon": "greataxe", "offhand": "", "back": "", "lean": 0.12, "build": "big", "damage": "ribs", "age": 3, "cloth": "#5a2e2a"},
+	{"id": "warrior_v8", "helmet": "bascinet", "chest": "heavy", "pauldrons": "", "cloak": "", "weapon": "maul", "offhand": "", "back": "", "lean": 0.07, "armband": "cloth", "tabard": "legion", "age": 1, "cloth": "#3c3438"},
+	{"id": "mage_v1", "helmet": "hood", "chest": "robe", "pauldrons": "", "cloak": "", "weapon": "staff_skull", "offhand": "", "back": "", "lean": 0.06, "age": 1, "cloth": "#4e3a4c"},
+	{"id": "mage_v2", "helmet": "cowl", "chest": "robe", "pauldrons": "", "cloak": "", "weapon": "staff_crystal", "offhand": "", "back": "", "lean": 0.04, "skull": 1, "tabard": "legion", "age": 2, "cloth": "#3c3438"},
+	{"id": "mage_v3", "helmet": "circlet", "chest": "robe", "pauldrons": "", "cloak": "cape", "weapon": "staff_crook", "offhand": "", "back": "", "lean": 0.08, "age": 0, "cloth": "#5a2e2a"},
+	{"id": "mage_v4", "helmet": "hood", "chest": "robe", "pauldrons": "", "cloak": "", "weapon": "staff_crystal", "offhand": "", "back": "", "lean": 0.1, "build": "thin", "damage": "jaw", "age": 3, "cloth": "#4e3a4c"},
+	{"id": "mage_v5", "helmet": "", "chest": "robe", "pauldrons": "", "cloak": "", "weapon": "staff_skull", "offhand": "", "back": "", "lean": 0.12, "skull": 2, "armband": "cloth", "moss": true, "age": 2, "cloth": "#454a3a"},
+	{"id": "mage_v6", "helmet": "cowl", "chest": "robe", "pauldrons": "", "cloak": "cape_short", "weapon": "staff_crook", "offhand": "", "back": "", "lean": 0.06, "damage": "arm", "age": 1, "cloth": "#4a4e5c"},
+	{"id": "mage_v7", "helmet": "circlet", "chest": "robe", "pauldrons": "spiked", "cloak": "", "weapon": "staff_skull", "offhand": "", "back": "", "lean": 0.03, "skull": 1, "age": 0, "cloth": "#3c3438"},
+	{"id": "mage_v8", "helmet": "hood", "chest": "robe", "pauldrons": "", "cloak": "", "weapon": "staff_crystal", "offhand": "", "back": "", "lean": 0.09, "build": "thin", "tabard": "legion", "age": 2, "cloth": "#5a2e2a"},
 	{"id": "risen_v1", "age": 1, "cloth": "#5a4636", "helmet": "", "chest": "rags", "pauldrons": "", "cloak": "", "weapon": "", "offhand": "", "back": "", "lean": 0.18},
 	{"id": "archer_v1", "age": 1, "cloth": "#4a4e5c", "helmet": "hood", "chest": "belt", "pauldrons": "", "cloak": "", "weapon": "", "offhand": "bow", "back": "quiver", "lean": 0.05},
 	{"id": "shieldbearer_v1", "age": 1, "cloth": "#5a4636", "helmet": "bascinet", "chest": "plate", "pauldrons": "round", "cloak": "", "weapon": "spear", "offhand": "tower", "back": "", "lean": 0.0},
@@ -209,6 +238,10 @@ func _p(bone: String, off: Vector3) -> Vector3:
 
 
 func _vert(p: Vector3, n: Vector3, uv: Vector2, bone: String) -> int:
+	# Build (Aşama 23.9): thin / normal / big = width factor on x / z around the body axis.
+	var w: float = float({"thin": 0.86, "big": 1.16}.get(str(_spec.get("build", "")), 1.0))
+	if w != 1.0:
+		p = Vector3(p.x * w, p.y, p.z * w)
 	_v.append(p)
 	_n.append(n.normalized())
 	_uv.append(uv)
@@ -297,9 +330,16 @@ func _long_bone(a: Vector3, b: Vector3, r: float, bone: String, knob: float) -> 
 func _build_mesh() -> void:
 	# Skull, jaw, eye sockets, teeth row.
 	var hc: Vector3 = _p("head", Vector3(0, 0.11, 0.01))
-	_ball(hc, Vector3(0.088, 0.105, 0.105), 12, 8, "head", U_BONE)
+	var dmg: String = str(_spec.get("damage", ""))
+	# Skull variant (Aşama 23.9): 0 round, 1 long (tall cranium), 2 heavy brow.
+	var sk: int = int(_spec.get("skull", 0))
+	_ball(hc + Vector3(0, 0.015 * float(sk == 1), -0.01 * float(sk == 1)), Vector3(0.088, 0.105 + 0.025 * float(sk == 1), 0.105 + 0.015 * float(sk == 1)), 12, 8, "head", U_BONE)
+	if sk == 2:
+		_box(hc + Vector3(0, 0.035, 0.085), Basis(Vector3(0.09, 0, 0), Vector3(0, 0.018, 0), Vector3(0, 0, 0.02)), "head", U_BONE)
 	_ball(_p("head", Vector3(0, 0.035, 0.06)), Vector3(0.065, 0.045, 0.06), 8, 5, "head", U_BONE)
-	_box(_p("head", Vector3(0, 0.0, 0.065)), Basis(Vector3(0.085, 0, 0), Vector3(0, 0.035, 0), Vector3(0, 0, 0.06)), "head", U_BONE)
+	# Lower jaw (missing on a "jaw" damaged look).
+	if dmg != "jaw":
+		_box(_p("head", Vector3(0, 0.0, 0.065)), Basis(Vector3(0.085, 0, 0), Vector3(0, 0.035, 0), Vector3(0, 0, 0.06)), "head", U_BONE)
 	for s: float in [-1.0, 1.0]:
 		_ball(hc + Vector3(0.035 * s, 0.005, 0.085), Vector3(0.024, 0.022, 0.018), 6, 4, "head", U_SOCKET)
 	_ball(hc + Vector3(0, -0.035, 0.1), Vector3(0.012, 0.016, 0.01), 4, 3, "head", U_SOCKET)
@@ -313,6 +353,8 @@ func _build_mesh() -> void:
 		_box(Vector3(0, y, -0.045 - 0.01 * sin(float(k) * 0.5)), Basis(Vector3(0.05, 0, 0), Vector3(0, 0.04, 0), Vector3(0, 0, 0.045)), bone, U_BONE)
 	# Rib cage: 5 rings (wide in x, flattened in z), sternum, clavicles.
 	for k: int in 5:
+		if dmg == "ribs" and (k == 2 or k == 3):
+			continue
 		var y: float = 1.43 - float(k) * 0.055
 		var rx: float = 0.1 + 0.035 * sin(PI * (0.25 + float(k) * 0.16))
 		var rz: float = 0.085 + 0.012 * float(k) * 0.5
@@ -338,6 +380,10 @@ func _build_mesh() -> void:
 	for side: String in ["l", "r"]:
 		var sx: float = 1.0 if side == "l" else -1.0
 		_long_bone(_p("upperarm." + side, Vector3.ZERO), _p("forearm." + side, Vector3.ZERO), 0.017, "upperarm." + side, 1.9)
+		_legs_of(side, sx)
+		# Missing left forearm + hand ("arm" damage): stump only.
+		if dmg == "arm" and side == "l":
+			continue
 		var e: Vector3 = _p("forearm." + side, Vector3.ZERO)
 		var wr: Vector3 = _p("hand." + side, Vector3.ZERO)
 		_sweep([e + Vector3(0.012 * sx, -0.02, 0.005), wr + Vector3(0.015 * sx, 0.01, 0.005)], [0.011, 0.012], 5, "forearm." + side, false, U_BONE)
@@ -346,6 +392,13 @@ func _build_mesh() -> void:
 		for f: int in 4:
 			var fx: float = (float(f) - 1.5) * 0.014
 			_sweep([wr + Vector3(fx, -0.08, 0.008), wr + Vector3(fx, -0.13, 0.03)], [0.0055, 0.004], 4, "hand." + side, false, U_BONE)
+	_gear()
+	_lean()
+
+
+## Legs of one side (split out so a damaged arm can skip its forearm without losing the leg).
+func _legs_of(side: String, sx: float) -> void:
+	if true:
 		_long_bone(_p("thigh." + side, Vector3.ZERO), _p("shin." + side, Vector3.ZERO), 0.024, "thigh." + side, 1.8)
 		var kn: Vector3 = _p("shin." + side, Vector3.ZERO)
 		var an: Vector3 = _p("foot." + side, Vector3.ZERO)
@@ -354,8 +407,6 @@ func _build_mesh() -> void:
 		_ball(kn + Vector3(0, 0.0, 0.03), Vector3(0.025, 0.028, 0.015), 5, 3, "shin." + side, U_BONE)
 		_box(an + Vector3(0, -0.03, 0.06), Basis(Vector3(0.07, 0, 0), Vector3(0, 0.04, 0), Vector3(0, 0, 0.19)), "foot." + side, U_BONE)
 		_ball(an + Vector3(0, -0.02, -0.03), Vector3(0.03, 0.03, 0.035), 5, 3, "foot." + side, U_BONE)
-	_gear()
-	_lean()
 
 
 ## Look gear from the spec: helmet, chest, pauldrons, cloak, weapon (right hand), off-hand, back item; then posture.
@@ -367,6 +418,8 @@ func _gear() -> void:
 	_weapon(str(_spec.get("weapon", "")))
 	_offhand(str(_spec.get("offhand", "")))
 	_back(str(_spec.get("back", "")))
+	_armband(str(_spec.get("armband", "")))
+	_tabard(str(_spec.get("tabard", "")))
 
 
 ## Forward lean (rogue crouch etc.): upper-body vertices rotate about the spine joint (bones keep their rest; the
@@ -472,6 +525,31 @@ func _pauldrons(kind: String) -> void:
 				_sweep([o, o + Vector3(0.05 * sx, 0.1, 0)], [0.018, 0.002], 4, "upperarm." + side, false, U_METAL)
 
 
+## Arm band on the right upper arm (cloth or metal ring).
+func _armband(kind: String) -> void:
+	if kind == "":
+		return
+	var a: Vector3 = _p("upperarm.r", Vector3(0, -0.12, 0))
+	var path: Array = []
+	for j: int in 8:
+		var t: float = TAU * float(j) / 8.0
+		path.append(a + Vector3(cos(t) * 0.03, 0.0, sin(t) * 0.03))
+	_sweep(path, [0.012, 0.012, 0.012, 0.012, 0.012, 0.012, 0.012, 0.012], 4, "upperarm.r", true, U_METAL if kind == "metal" else U_RUST)
+
+
+## Legion tabard: front + back cloth panel from the chest to the knees, emblem (metal diamond + bar) on the front.
+func _tabard(kind: String) -> void:
+	if kind == "":
+		return
+	var top: Vector3 = _p("chest", Vector3(0, 0.12, 0))
+	for s2: float in [1.0, -1.0]:
+		var z: float = 0.105 * s2
+		_box(Vector3(0, 1.12, z), Basis(Vector3(0.13, 0, 0), Vector3(0, 0.48, 0), Vector3(0, 0, 0.01)), "chest" if s2 > 0.0 else "spine", U_RUST)
+	_box(Vector3(0, 1.3, 0.118), Basis(Vector3(0.035, 0.035, 0), Vector3(-0.035, 0.035, 0), Vector3(0, 0, 0.006)), "chest", U_METAL)
+	_box(Vector3(0, 1.22, 0.118), Basis(Vector3(0.008, 0, 0), Vector3(0, 0.08, 0), Vector3(0, 0, 0.006)), "chest", U_METAL)
+	_box(top + Vector3(0, -0.02, 0.0), Basis(Vector3(0.12, 0, 0), Vector3(0, 0.02, 0), Vector3(0, 0, 0.1)), "chest", U_RUST)
+
+
 func _cloak(kind: String) -> void:
 	if kind == "":
 		return
@@ -498,6 +576,15 @@ func _weapon(kind: String) -> void:
 			_ball(g - d * 0.06, Vector3.ONE * 0.02, 5, 3, "hand.r", U_RUST)
 		"dagger", "kris":
 			_blade_short(g, d, sa, flat, "hand.r", kind == "kris")
+		"axe":
+			_box(g + d * 0.22, Basis(sa * 0.018, flat * 0.018, d * 0.55), "hand.r", U_SOCKET)
+			_box(g + d * 0.46 + flat * 0.07, Basis(sa * 0.01, flat * 0.13, d * 0.16), "hand.r", U_METAL)
+		"mace":
+			_box(g + d * 0.2, Basis(sa * 0.02, flat * 0.02, d * 0.5), "hand.r", U_SOCKET)
+			_ball(g + d * 0.47, Vector3.ONE * 0.065, 6, 4, "hand.r", U_METAL)
+			for k3: int in 4:
+				var a3: float = TAU * float(k3) / 4.0
+				_ball(g + d * 0.47 + (sa * cos(a3) + flat * sin(a3)) * 0.065, Vector3.ONE * 0.022, 4, 3, "hand.r", U_RUST)
 		"greataxe":
 			_box(g + d * 0.3, Basis(sa * 0.026, flat * 0.026, d * 1.05), "hand.r", U_SOCKET)
 			for s: float in [-1.0, 1.0]:
@@ -610,10 +697,12 @@ static func _fbm(x: float, y: float, s: int) -> float:
 func _texture() -> Image:
 	var img: Image = Image.create_empty(TEX, TEX, false, Image.FORMAT_RGB8)
 	# Bone age: 0 fresh pale, 1 yellowed, 2 dark ancient. Cloth / leather column from the look.
-	var age: int = clampi(int(_spec.get("age", 0)), 0, 2)
-	var bone_a: Color = [Color("#ddd2b8"), Color("#d0c2a0"), Color("#a89a80")][age]
-	var bone_b: Color = [Color("#b9a988"), Color("#a69472"), Color("#7e7058")][age]
-	var grime: Color = [Color("#6f6250"), Color("#5e5448"), Color("#3e352c")][age]
+	# Bone: 0 bleached, 1 yellowed, 2 dark ancient, 3 blackened (soot); "moss": green-grey patches.
+	var age: int = clampi(int(_spec.get("age", 0)), 0, 3)
+	var bone_a: Color = [Color("#ddd6c6"), Color("#d0c2a0"), Color("#a89a80"), Color("#6c625a")][age]
+	var bone_b: Color = [Color("#bdb3a0"), Color("#a69472"), Color("#7e7058"), Color("#463e38")][age]
+	var grime: Color = [Color("#6f6250"), Color("#5e5448"), Color("#3e352c"), Color("#221d1a")][age]
+	var mossy: bool = bool(_spec.get("moss", false))
 	var rust_a: Color = Color(str(_spec.get("cloth", "#6b5a4c")))
 	var rust_b: Color = rust_a.darkened(0.35)
 	for y: int in TEX:
@@ -644,6 +733,8 @@ func _texture() -> Image:
 				var cr: float = absf(_noise(fx * 2.5, fy * 0.8, 23) - 0.5)
 				if cr < 0.012:
 					c = c.lerp(grime, 0.6)
+				if mossy:
+					c = c.lerp(Color("#4a5440"), 0.7 * smoothstep(0.58, 0.75, _fbm(fx * 0.9 + 3.0, fy * 0.9, 61)))
 			img.set_pixel(x, y, c)
 	return img
 

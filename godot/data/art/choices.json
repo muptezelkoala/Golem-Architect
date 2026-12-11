@@ -11,9 +11,9 @@
     "villager": "V1"
   },
   "enemies": {
-    "minion": "V1,V2",
-    "rogue": "V1",
-    "warrior": "V1,V3",
-    "mage": "V1"
+    "minion": "V1,V2,V3,V4,V5,V6,V7,V8",
+    "rogue": "V1,V2,V3,V4,V5,V6,V7,V8",
+    "warrior": "V1,V2,V3,V4,V5,V6,V7,V8",
+    "mage": "V1,V2,V3,V4,V5,V6,V7,V8"
   }
 }
