@@ -32,7 +32,7 @@ Samsung Galaxy Tab S10 FE üzerinde (tek hedef cihaz), derleme GitHub Actions'ta
    Girdi → `Command` → `Simulation`. `Math.random()` sim'de yasak (seed'li RNG).
 3. **Mobil performans önce:** hedef 60 FPS; az draw call, pooling, GC yok, ağır iş worker'da, GPU yükleme kare bütçeli,
    dispose, shader ön derleme. Her özellikte Düşük/Orta/Yüksek davranışı.
-4. **Görsel tarz:** aydınlık, pastel, yumuşak; karanlık/doygun ton yok. Asset'ler CC0 (Kenney, KayKit), `CREDITS.md`.
+4. **Görsel tarz:** aydınlık, pastel, yumuşak; karanlık/doygun ton yok. Asset lisansı: yalnız **CC0** ve **CC BY** kabul; CC BY için `CREDITS.md`'ye (Godot: `docs/CREDITS.md`) yazar, eser, lisans ve değişiklik notu yazılır. **CC BY-NC, CC BY-SA, CC BY-ND ve "editorial only" reddedilir.** Her varlık kaynak + lisans + indirme bağlantısıyla `CREDITS.md`'de.
 5. Tek dokunmatik arayüz; klavye/fare yok. Safe-area ve yatay ekran korunur.
 6. Oturumda tek aşama. APK yalnız commit mesajında `[apk]` varsa (ya da kullanıcı isterse); web her push'ta.
 7. Gizli bilgi (imza anahtarı, şifre) repoya girmez; test anahtarı yalnızca `android/keystores/test.jks`.
