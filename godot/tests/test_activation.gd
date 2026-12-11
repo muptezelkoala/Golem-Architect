@@ -7,19 +7,16 @@ var act: Dictionary
 
 
 func before_all() -> void:
-	gen = WorldGen.new().build(DataStore.load_json)
+	gen = SimFixture.gen()
 	act = DataStore.load_json("activation")
 
 
 func _world() -> SimWorld:
-	var w: SimWorld = SimWorld.new(1)
-	w.setup(gen, act, DataStore.load_json("enemies"))
-	return w
+	return SimFixture.world(1)
 
 
 func _player_at(w: SimWorld, x: float, z: float) -> SimEntity:
-	var stats: Dictionary = GolemStats.compute(DataStore.load_json("limbs"), DataStore.load_json("levels"), GolemStats.DEFAULT_LOADOUT, 1)
-	return w.spawn_player(stats, x, z)
+	return SimFixture.golem(w, x, z)
 
 
 func _camp(w: SimWorld, id: String) -> SimWorld.CampState:
@@ -46,7 +43,7 @@ func test_radii_from_data() -> void:
 func test_enter_and_exit_with_hysteresis() -> void:
 	var w: SimWorld = _world()
 	var p: SimEntity = _player_at(w, 120.0, 120.0)
-	w.spawn_camps(gen, DataStore.load_json("camps"))
+	w.spawn_camps(gen)
 	var west: SimWorld.CampState = _camp(w, "west")
 	assert_false(west.active, "far: dormant")
 	assert_eq(w.active_enemy_count(), 0)
@@ -89,7 +86,7 @@ func test_max_active_cap() -> void:
 	g2.grid = gen.grid
 	g2.walk_half = gen.walk_half
 	g2._camp_homes(camps_json, DataStore.load_json("enemies"))
-	w.spawn_camps(g2, camps_json)
+	w.spawn_camps(g2)
 	var none: Array[Dictionary] = []
 	for i: int in 10:
 		w.step(none)
@@ -100,7 +97,7 @@ func test_max_active_cap() -> void:
 func test_dormant_timer_runs() -> void:
 	var w: SimWorld = _world()
 	var p: SimEntity = _player_at(w, -21.0, 16.0 + 20.0)
-	w.spawn_camps(gen, DataStore.load_json("camps"))
+	w.spawn_camps(gen)
 	var west: SimWorld.CampState = _camp(w, "west")
 	assert_true(west.active)
 	var victim: int = west.slots[0].entity_id

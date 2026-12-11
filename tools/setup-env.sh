@@ -3,7 +3,7 @@
 # Her şey ~/.local altına kurulur; tekrar çalıştırmak güvenli (kurulu olanı atlar).
 # Kurulanlar: Node 24, JDK 17 (Temurin), Godot 4.7.2 linux.arm64 + Android export şablonları,
 # Android SDK (cmdline-tools, platform-tools, build-tools), arm64 adb (Ubuntu paketi; Google'ın adb'si x86_64),
-# debug keystore, Godot editör ayarları (shutdown_adb_on_exit=false). box64 gerekmez (Godot yerel arm64).
+# imza = depodaki test anahtarı (android/keystores/test.jks, CI ile aynı), Godot editör ayarları (shutdown_adb_on_exit=false). box64 gerekmez (Godot yerel arm64).
 set -euo pipefail
 
 L="$HOME/.local"
@@ -101,12 +101,10 @@ chmod +x "$L/bin/adb"
 ln -sf "$L/bin/adb" "$SDK/platform-tools/adb"
 log "adb $("$L/bin/adb" version | head -1)"
 
-# --- debug keystore (yeni; tablette eski imzalı paket varsa: adb uninstall com.golemarchitect.godot) ---
-KS="$L/godot/debug.keystore"
-if [ ! -f "$KS" ]; then
-  keytool -genkeypair -keystore "$KS" -storepass android -keypass android -alias androiddebugkey \
-    -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000 >/dev/null 2>&1
-fi
+# --- imza: depodaki test anahtarı (CI ile aynı; yerel/CI APK geçişinde uninstall gerekmez, CLAUDE.md kural 7) ---
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
+KS="$REPO/android/keystores/test.jks"
+[ -f "$KS" ] || { echo "eksik: $KS"; exit 1; }
 
 # --- Godot editör ayarları (export SDK yolları, adb kapatma yok) ---
 CFG="$HOME/.config/godot"
@@ -123,8 +121,8 @@ setkv() {  # setkv anahtar değer (değer .tres sözdiziminde)
 setkv 'export/android/android_sdk_path' "\"$SDK\""
 setkv 'export/android/java_sdk_path' "\"$L/jdk17\""
 setkv 'export/android/debug_keystore' "\"$KS\""
-setkv 'export/android/debug_keystore_user' '"androiddebugkey"'
-setkv 'export/android/debug_keystore_pass' '"android"'
+setkv 'export/android/debug_keystore_user' '"test"'
+setkv 'export/android/debug_keystore_pass' '"golemtest"'
 setkv 'export/android/shutdown_adb_on_exit' 'false'
 
 # --- ortam dosyası ---

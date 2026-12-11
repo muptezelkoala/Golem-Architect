@@ -34,8 +34,7 @@ func _ready() -> void:
 
 
 func _spawn(n: int) -> void:
-	_world = SimWorld.new(1)
-	_world.enemies_def = Data.json("enemies")
+	_world = SimWorld.new(1, SimData.from_loader(Data.json))
 	var types: PackedStringArray = ["minion", "rogue", "warrior", "mage"]
 	var side: int = ceili(sqrt(float(n)))
 	for i: int in n:

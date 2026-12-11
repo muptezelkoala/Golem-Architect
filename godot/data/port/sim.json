@@ -1,0 +1,26 @@
+{
+  "_doc": "Godot taşıması (Aşama 23): TS'te kodda duran sim sabitleri (src/sim/*.ts) + Godot'a özgü bayraklar. Kaynak dosya her alanda yazılı. tools/sync-data bu klasöre dokunmaz (Godot'a ait).",
+  "dodge": { "_src": "constants.ts DODGE", "speed": 16, "durationTicks": 6, "cooldownTicks": 36 },
+  "moveDirMax": 1.4,
+  "turnSpeed": { "_src": "World.ts base / spawnEnemy (× PI)", "player": 4, "enemy": 3 },
+  "playerRadius": 0.6,
+  "corpseSec": 2,
+  "spawnRiseSec": 1,
+  "golemAttack": { "_src": "golemStats.ts applyGolemStats", "arc": 140, "windupTicks": 4, "cooldownBase": 0.55 },
+  "statCaps": { "_src": "data.ts computeStats", "dodgeCooldownMin": 0.4, "critChanceMax": 0.75 },
+  "combat": { "_src": "combat.ts", "autoTargetRange": 7, "knockback": 0.35, "varianceMin": 0.9, "varianceSpan": 0.2, "closeArcPad": 0.2, "projectileSpawnOffset": 0.6, "projectileEdge": 2 },
+  "skillDefaults": { "_src": "combat.ts ?? varsayılanları", "radiusSlam": 3, "radiusZone": 4, "airborne": 0.8, "duration": 1, "range": 5, "angle": 70 },
+  "ai": { "_src": "ai.ts", "keepDistance": 6, "keepFar": 1, "keepNear": 1.5, "meleeReach": 0.85, "coneReach": 0.7, "homeArrive": 0.7, "zoneEdge": 0.6, "stuckCheckTicks": 10, "detourTicks": 36, "detourAngle": 1.2, "stuckFrac": 0.3, "headOnMin": 0.15, "thinkTicks": 1, "_thinkTicks": "AI düşünme aralığı (tick). 1 = TS (her tick). >1: düşman id'sine göre kademeli; aradaki tick'lerde son yön korunur (davranış değişir, golden 1 ile)." },
+  "zoneHitSec": 1,
+  "collision": { "_src": "systems/collision.ts", "slack": 0.05, "staticShrink": 0.7, "blocked": 0.5, "headOn": -0.2, "slideSpeed": 0.8, "slideMemory": 15, "maxAround": 1.5 },
+  "blindHash": { "_src": "status.ts blindHeading", "a": 73856093, "b": 19349663, "mod": 6283 },
+  "port": {
+    "campKeepHp": true,
+    "_campKeepHp": "Uyuyan ↔ aktif kamp geçişinde üyenin HP'si korunur (TS: uyanınca tam can). Golden testi false ile koşar.",
+    "dropWhenFull": true,
+    "_dropWhenFull": "Envanter doluyken yeni tür/uzuv kaybolmaz: yere düşer (toplama bitişi, görev ödülü; yerdeki üst sınır aşılırsa kimsede yer yoksa yığın silinmez). TS: kayboluyor (PORT_SPEC §8).",
+    "villageRepaired": false,
+    "villageState": "invaded",
+    "_village": "Aşama 25'e dek köy durum bayrağı: doğma köprü (repaired değilse) / kuyu yanı; kuyu iyileşmesi healFrom durumundan."
+  }
+}

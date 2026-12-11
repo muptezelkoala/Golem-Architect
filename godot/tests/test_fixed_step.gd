@@ -38,9 +38,7 @@ func test_fx_timer_resets_when_paused() -> void:
 
 
 func test_sim_world_tick_counts() -> void:
-	var w: SimWorld = SimWorld.new(3)
-	var gen: WorldGen = WorldGen.new().build(DataStore.load_json)
-	w.setup(gen, DataStore.load_json("activation"), DataStore.load_json("enemies"))
+	var w: SimWorld = SimFixture.world(3)
 	var cmds: Array[Dictionary] = []
 	for i: int in 30:
 		w.step(cmds)

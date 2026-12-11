@@ -1,12 +1,15 @@
 extends Node
 ## Sim autoload: owns the world (WorldGen + SimWorld) and the fixed 30 Hz clock. Input -> command -> tick.
 ## Render reads `world` (prev/current positions) with `alpha`; it never writes sim state.
+## Game-layer rules kept here like TS game/Game.ts: death -> Respawn after world.json death timing, at the
+## bridge (outsideSpawn) until the village is repaired, then beside the well (insideSpawn).
 
 signal ticked(events: Array[Dictionary])
 signal world_ready
 
 var gen: WorldGen
 var world: SimWorld
+var data: SimData
 var clock: FixedStep = FixedStep.new()
 var player_id: int = 0
 ## Paused: no ticks; render receives dt = 0 (effect timers reset, see render/fx_timer.gd).
@@ -17,8 +20,13 @@ var frame_dt: float = 0.0
 var tick_ms: float = 0.0
 ## Wall time of this frame's Sim._process (all ticks), ms.
 var process_ms: float = 0.0
-## Dodge commands received (device smoke test).
+## Dodge / attack / skill commands sent (device smoke test).
 var dodge_count: int = 0
+var attack_count: int = 0
+var skill_count: int = 0
+## Port flag until Aşama 25 (village state machine): repaired -> respawn beside the well.
+var village_repaired: bool = false
+var _respawn_timer: int = -1
 var _queue: Array[Dictionary] = []
 var _move_x: float = 0.0
 var _move_z: float = 0.0
@@ -31,15 +39,17 @@ func has_world() -> bool:
 ## Build the starting map from data and spawn the golem at the village's outside spawn (new game).
 func start_new(seed: int = 1, with_camps: bool = true) -> void:
 	var t0: int = Time.get_ticks_msec()
+	data = SimData.from_loader(Data.json)
 	gen = WorldGen.new().build(Data.json)
 	world = SimWorld.new(seed)
-	world.setup(gen, Data.json("activation"), Data.json("enemies"))
-	var stats: Dictionary = GolemStats.compute(Data.json("limbs"), Data.json("levels"), GolemStats.DEFAULT_LOADOUT, 1)
-	var p: SimEntity = world.spawn_player(stats, gen.spawn["x"], gen.spawn["z"])
+	world.setup(gen, data)
+	village_repaired = bool(data.k["port"]["villageRepaired"])
+	var p: SimEntity = world.spawn_player(GolemStats.DEFAULT_LOADOUT, gen.spawn["x"], gen.spawn["z"])
 	player_id = p.id
 	if with_camps:
-		world.spawn_camps(gen, Data.json("camps"))
+		world.spawn_camps(gen)
 	clock.reset()
+	_respawn_timer = -1
 	print("GOLEM world built in %d ms: %d decor, %d nodes, %d colliders" % [Time.get_ticks_msec() - t0, gen.layout.instances.size(), gen.nodes.size(), gen.grid.count()])
 	world_ready.emit()
 
@@ -66,6 +76,27 @@ func dodge() -> void:
 	enqueue({"type": "Dodge", "entity": player_id})
 
 
+func attack() -> void:
+	attack_count += 1
+	enqueue({"type": "Attack", "entity": player_id})
+
+
+func use_skill(slot: int) -> void:
+	skill_count += 1
+	enqueue({"type": "UseSkill", "entity": player_id, "slot": slot})
+
+
+func gather(node: int) -> void:
+	enqueue({"type": "Gather", "entity": player_id, "node": node})
+
+
+## Respawn point: bridge (village outsideSpawn) until repaired, then beside the well (insideSpawn).
+func respawn_point() -> Vector2:
+	var v: Dictionary = data.village
+	var s: Dictionary = v["insideSpawn"] if village_repaired else v["outsideSpawn"]
+	return Vector2(float(v["x"]) + float(s["x"]), float(v["z"]) + float(s["z"]))
+
+
 func _process(delta: float) -> void:
 	if world == null:
 		return
@@ -82,8 +113,21 @@ func _process(delta: float) -> void:
 		_queue.clear()
 		world.step(cmds)
 		tick_ms = float(Time.get_ticks_usec() - t0) / 1000.0
+		_death_rules()
 		ticked.emit(world.events)
 	process_ms = float(Time.get_ticks_usec() - f0) / 1000.0
+
+
+func _death_rules() -> void:
+	for ev: Dictionary in world.events:
+		if ev["type"] == "playerDied" and int(ev["id"]) == player_id:
+			_respawn_timer = maxi(1, int(I32.js_round(float(SimWorld.TICK_RATE) * data.death_respawn_sec())))
+	if _respawn_timer > 0:
+		_respawn_timer -= 1
+		if _respawn_timer == 0:
+			var at: Vector2 = respawn_point()
+			enqueue({"type": "Respawn", "entity": player_id, "x": float(at.x), "z": float(at.y)})
+			_respawn_timer = -1
 
 
 func alpha() -> float:

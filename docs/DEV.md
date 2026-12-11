@@ -43,8 +43,7 @@ Tarayıcı/kütüphane yoksa test "atlandı" der. SwiftShader bazen bağlam vere
   (`share/godot/export_templates/4.7.2.stable/`), Android SDK (`android-sdk/`: cmdline-tools, platform-tools, build-tools 35.0.1, android-35).
 - Google'ın adb/aapt ikilileri x86_64: adb arm64 Ubuntu paketinden `apt-get download` + `dpkg-deb -x` ile `debroot/`'a açılır, `bin/adb` sarmalayıcı
   (`LD_LIBRARY_PATH`), `android-sdk/platform-tools/adb` ona bağlanır. box64 gerekmez. unzip yoksa aynı yolla açılır.
-- Debug keystore `~/.local/godot/debug.keystore` (androiddebugkey/android) her kurulumda yeni: tabletteki eski imzalı paket kurulmazsa
-  `adb uninstall com.golemarchitect.godot`. Editör ayarı `~/.config/godot/editor_settings-4.7.tres`: SDK/JDK/keystore yolları, `shutdown_adb_on_exit = false`
+- İmza (Aşama 23): yerel export da CI gibi depodaki test anahtarıyla (`android/keystores/test.jks`, test/golemtest); yerel ↔ CI APK geçişinde uninstall gerekmez (bir kez: eski debug.keystore imzalı paket varsa `adb uninstall com.golemarchitect.godot`). Editör ayarı `~/.config/godot/editor_settings-4.7.tres`: SDK/JDK/keystore yolları, `shutdown_adb_on_exit = false`
   (true iken her export sonunda adb sunucusu kapanıyordu → Aşama 21'deki adb düşmeleri).
 - adb: `adb devices`; yeni kurulumda anahtar yeni olduğundan kablosuz hata ayıklamada yeniden eşleştirme gerekebilir (`adb pair IP:PORT KOD`, sonra `adb connect IP:PORT`).
 
@@ -54,4 +53,4 @@ Tarayıcı/kütüphane yoksa test "atlandı" der. SwiftShader bazen bağlam vere
 - Veri: `src/data/*.json` değişince `tools/sync-data` (Aşama 26'ya dek tek kaynak `src/data`). Dünya golden: `npx tsx tools/dev/world-golden.ts` (TS'te dünya kuralı değişirse; Godot testi aynısını üretmeli).
 - Başlatıcı aktivite intent argümanlarını iletmiyor: debug APK'da argüman dosyası `adb shell "run-as com.golemarchitect.godot sh -c 'echo --bench --sec 30 > files/bench_request'"` (`--enemy-bench`: debug düşman yükü sahnesi 32–256). Başlat: `adb shell am start -n com.golemarchitect.godot/com.godot.game.GodotAppLauncher`, log `adb logcat -s godot`.
 - Yeni `class_name` ekleyince önce import (`godot --headless --path godot --import`); `Noise` gibi motor sınıf adlarını kullanma. Sim'de Vector2/3 yok (float32), JS `Math.round` için `I32.js_round`.
-- CI `godot-android.yml`: godot/, src/data, docs/golden değişince test + export, imza `android/keystores/test.jks` (yerel debug anahtarından farklı: CI APK'sı ile yerel APK arasında geçişte `adb uninstall`), sürüm `godot-dev-latest`.
+- CI `godot-android.yml`: godot/, src/data, docs/golden değişince test + export, imza `android/keystores/test.jks` (yerel export ile aynı anahtar), sürüm `godot-dev-latest`.

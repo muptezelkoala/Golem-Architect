@@ -1,23 +1,13 @@
 class_name SimWorld
 extends RefCounted
-## Authoritative game state (port of src/sim/World.ts, Aşama 22 subset). No Node / rendering.
-## Advance only through step(commands). Step order (PORT_SPEC §1): commands -> camps -> [status, AI, attack,
-## projectiles: Aşama 23] -> movement -> separation -> collision -> ground -> [pickups, nodes, village, well,
-## escort, quests, codex: later stages] -> cleanup -> tick++.
+## Authoritative game state (port of src/sim/World.ts). No Node / rendering. Advance only through step(commands).
+## Step order (TS World.step): commands -> camps -> status -> AI -> attack -> projectiles -> movement ->
+## separation -> collision -> ground -> pickups -> nodes -> well -> cleanup -> tick++.
+## [village, escort, quests, codex: Aşama 25.] Systems: combat.gd, status_sys.gd, enemy_ai.gd, loot.gd,
+## progress_sys.gd. Constants: data/port/sim.json via SimData.
 
 const DT: float = FixedStep.DT
 const TICK_RATE: int = FixedStep.TICK_RATE
-const MOVE_DIR_MAX: float = 1.4
-const DODGE_SPEED: float = 16.0
-const DODGE_TICKS: int = 6
-const CORPSE_TICKS: int = 60
-const SLACK: float = 0.05
-const STATIC_SHRINK: float = 0.7
-const BLOCKED: float = 0.5
-const HEAD_ON: float = -0.2
-const SLIDE_SPEED: float = 0.8
-const SLIDE_MEMORY: int = 15
-const MAX_AROUND: float = 1.5
 
 
 ## One enemy position of a camp.
@@ -29,6 +19,8 @@ class CampSlot:
 	var entity_id: int = 0
 	var alive: bool = true
 	var timer: int = 0
+	## Port (campKeepHp): HP of a living member while its camp sleeps (-1 = full).
+	var hp: float = -1.0
 
 
 class CampState:
@@ -37,11 +29,34 @@ class CampState:
 	var x: float = 0.0
 	var z: float = 0.0
 	var active: bool = false
+	var notice: float = -1.0
 	var leash: float = 20.0
 	var respawn_ticks: int = 0
 	var cleared_ticks: int = 0
 	var once: bool = false
+	var leash_center: bool = false
 	var slots: Array[CampSlot] = []
+
+
+## A skill zone (Taş Tozu follows its owner, Deprem stays).
+class Zone:
+	extends RefCounted
+	var owner: int = 0
+	var team: int = 0
+	var skill: String = ""
+	var kind: String = ""
+	var x: float = 0.0
+	var z: float = 0.0
+	var r: float = 0.0
+	var follow: bool = false
+	var ticks: int = 0
+	var next: int = 0
+	var damage: float = 0.0
+	var damage_taken: float = 1.0
+	var blind_ticks: int = 0
+	var blind_chance: float = 0.0
+	var down_ticks: int = 0
+	var down_chance: float = 0.0
 
 
 var tick: int = 0
@@ -49,6 +64,7 @@ var next_id: int = 1
 var rng: Rng
 var loot_rng: Rng
 var node_rng: Rng
+var data: SimData
 ## id -> SimEntity (insertion order = TS Map order).
 var entities: Dictionary = {}
 var half_size: float = 40.0
@@ -58,41 +74,84 @@ var statics: StaticGrid
 var camps: Array[CampState] = []
 ## Camps go dormant away from the golem (activation.json). Off = every camp always simulates (tests).
 var camp_sleep: bool = true
+var camp_keep_hp: bool = true
 var events: Array[Dictionary] = []
-var activation: Dictionary = {}
-var enemies_def: Dictionary = {}
+var zones: Array[Zone] = []
+var pickups: Array[Loot.Pickup] = []
+## Gathering nodes (static placement) and their regrow tick (0 = ready).
+var nodes: Array[Dictionary] = []
+var node_regrow_at: PackedInt32Array = PackedInt32Array()
+## Village state flag until Aşama 25 ("invaded" | "cleared" | "repairing" | "repaired").
+var village_state: String = "invaded"
+## Per-system wall time (usec, summed) when profile is on (bench).
+var profile: bool = false
+var prof: Dictionary = {}
 var _last_safe: Dictionary = {}
 var _slide_memo: Dictionary = {}
 var _woke: Dictionary = {}
 var _slid_x: float = 0.0
 var _slid_z: float = 0.0
+# collision constants (port/sim.json collision)
+var _slack: float = 0.05
+var _shrink: float = 0.7
+var _blocked: float = 0.5
+var _head_on: float = -0.2
+var _slide_speed: float = 0.8
+var _slide_memory: int = 15
+var _max_around: float = 1.5
+var _corpse_ticks: int = 60
 
 
-func _init(seed: int = 1) -> void:
+func _init(seed: int = 1, p_data: SimData = null) -> void:
 	rng = Rng.new(seed)
 	loot_rng = Rng.new(I32.to_i32(seed ^ 0x9e3779b9))
 	node_rng = Rng.new(I32.to_i32(seed ^ 0x51ed270b))
+	if p_data != null:
+		set_data(p_data)
+
+
+func set_data(p_data: SimData) -> void:
+	data = p_data
+	var c: Dictionary = data.k["collision"]
+	_slack = c["slack"]
+	_shrink = c["staticShrink"]
+	_blocked = c["blocked"]
+	_head_on = c["headOn"]
+	_slide_speed = c["slideSpeed"]
+	_slide_memory = int(c["slideMemory"])
+	_max_around = c["maxAround"]
+	_corpse_ticks = data.sec_ticks(float(data.k["corpseSec"]))
+	var port: Dictionary = data.k["port"]
+	camp_keep_hp = bool(port["campKeepHp"])
+	village_state = str(port["villageState"])
 
 
 static func seconds_to_ticks(s: float) -> int:
 	return maxi(1, int(I32.js_round(s * float(TICK_RATE))))
 
 
-## Static world from WorldGen (terrain, colliders, limits) + data tables.
-func setup(gen: WorldGen, p_activation: Dictionary, p_enemies: Dictionary) -> void:
+## Static world from WorldGen (terrain, colliders, limits, nodes).
+func setup(gen: WorldGen, p_data: SimData) -> void:
+	set_data(p_data)
 	terrain = gen.terrain
 	statics = gen.grid
 	half_size = gen.half_size
 	walk_half = gen.walk_half
-	activation = p_activation
-	enemies_def = p_enemies
+	nodes = gen.nodes
+	node_regrow_at.resize(nodes.size())
+	node_regrow_at.fill(0)
 
 
-func _base(kind: String, px: float, pz: float) -> SimEntity:
-	var e: SimEntity = SimEntity.new()
-	e.id = next_id
+func alloc_id() -> int:
 	next_id += 1
+	return next_id - 1
+
+
+func _base(kind: String, team: int, px: float, pz: float) -> SimEntity:
+	var e: SimEntity = SimEntity.new()
+	e.id = alloc_id()
 	e.kind = kind
+	e.team = team
 	e.x = px
 	e.z = pz
 	e.y = SimMath.quantize(terrain.height_at(px, pz)) if terrain != null else 0.0
@@ -101,38 +160,109 @@ func _base(kind: String, px: float, pz: float) -> SimEntity:
 	e.prev_x = px
 	e.prev_z = pz
 	e.prev_y = e.y
+	e.turn_speed = PI * float(data.k["turnSpeed"]["player"])
+	e.dodge_cooldown_total = int(data.k["dodge"]["cooldownTicks"])
 	return e
 
 
-func spawn_player(stats: Dictionary, px: float, pz: float) -> SimEntity:
-	var e: SimEntity = _base("player", px, pz)
-	e.radius = 0.6
-	e.move_speed = stats["moveSpeed"]
-	e.max_hp = I32.js_round(float(stats["maxHp"]))
+## Golem stats -> entity fields (spawn and every level-up). Health is left to the caller.
+func apply_golem_stats(e: SimEntity, s: Dictionary) -> void:
+	var ga: Dictionary = data.k["golemAttack"]
+	e.move_speed = s["moveSpeed"]
+	e.max_hp = I32.js_round(float(s["maxHp"]))
+	e.armor = SimData.quantize_stat(float(s["armor"]))
+	e.dodge_cooldown_total = seconds_to_ticks(float(s["dodgeCooldown"]))
+	e.atk_kind = "melee"
+	e.atk_damage = SimData.quantize_stat(float(s["damage"]))
+	e.atk_range = s["range"]
+	e.atk_arc = ga["arc"]
+	e.windup_total = int(ga["windupTicks"])
+	e.cooldown_total = seconds_to_ticks(float(ga["cooldownBase"]) / float(s["attackSpeed"]))
+	e.crit_chance = s["critChance"]
+	e.crit_mult = s["critMult"]
+	for i: int in e.skill_ids.size():
+		var def: Dictionary = data.skills_by_id.get(e.skill_ids[i], {})
+		if not def.is_empty():
+			e.skill_cd_total[i] = skill_cooldown_ticks(e, def)
+
+
+func skill_cooldown_ticks(e: SimEntity, def: Dictionary) -> int:
+	return seconds_to_ticks(float(def["cooldown"]) * float(SimData.skill_rank(def, int(e.skill_ranks.get(def["id"], 1)))["cooldown"]))
+
+
+## Golem with the stats of its limbs plus its level bonus.
+func spawn_player(loadout: Dictionary, px: float, pz: float, level: int = 1, xp: float = 0.0, skill_ranks: Dictionary = {}) -> SimEntity:
+	var e: SimEntity = _base("player", 0, px, pz)
+	e.radius = data.k["playerRadius"]
+	e.loadout = loadout.duplicate()
+	e.level = clampi(level, 1, data.max_level)
+	e.skill_ranks = skill_ranks.duplicate()
+	for d: Dictionary in data.skills:
+		e.skill_ids.append(d["id"])
+		e.skill_cd.append(0)
+		e.skill_cd_total.append(skill_cooldown_ticks(e, d))
+	apply_golem_stats(e, data.compute_stats(e.loadout, e.level))
 	e.hp = e.max_hp
-	e.dodge_cooldown_total = seconds_to_ticks(float(stats["dodgeCooldown"]))
+	e.xp = maxf(0.0, floor(xp))
 	entities[e.id] = e
 	return e
 
 
 func spawn_enemy(def_id: String, px: float, pz: float) -> SimEntity:
-	var d: Dictionary = enemies_def[def_id]
-	var e: SimEntity = _base("enemy", px, pz)
+	var d: Dictionary = data.enemies[def_id]
+	var e: SimEntity = _base("enemy", 1, px, pz)
 	e.def_id = def_id
 	e.level = int(d.get("level", 1))
 	e.radius = d["radius"]
 	e.move_speed = d["speed"]
-	e.turn_speed = PI * 3.0
+	e.turn_speed = PI * float(data.k["turnSpeed"]["enemy"])
 	e.max_hp = d["hp"]
 	e.hp = e.max_hp
-	e.spawn_ticks = TICK_RATE
+	e.armor = d["armor"]
+	var a: Dictionary = d["attack"]
+	e.atk_kind = a["kind"]
+	e.atk_damage = a["damage"]
+	e.atk_range = a["range"]
+	e.atk_arc = a["arc"]
+	e.windup_total = seconds_to_ticks(float(a["windup"]))
+	e.cooldown_total = seconds_to_ticks(float(a["cooldown"]))
+	# Stagger first attacks so a fresh pack doesn't strike in unison (rng draw 1).
+	e.cooldown_ticks = int(floor(rng.range_f(0.0, float(e.cooldown_total))))
+	var tg: Dictionary = a.get("telegraph", {})
+	if tg.get("shape", "") == "cone":
+		e.cone_radius = tg["radius"]
+		e.cone_angle = tg["angle"]
+	var pj: Dictionary = a.get("projectile", {})
+	if not pj.is_empty():
+		e.proj_speed = pj["speed"]
+		e.proj_radius = pj["radius"]
+		e.proj_life = pj["life"]
+	e.spawn_ticks = data.sec_ticks(float(data.k["spawnRiseSec"]))
+	# rng draw 2.
+	e.facing = SimMath.quantize(rng.range_f(-PI, PI))
 	entities[e.id] = e
 	events.append({"type": "spawn", "id": e.id})
 	return e
 
 
+func spawn_projectile(source: SimEntity, dir_x: float, dir_z: float) -> SimEntity:
+	var off: float = data.k["combat"]["projectileSpawnOffset"]
+	var e: SimEntity = _base("projectile", source.team, source.x + dir_x * off, source.z + dir_z * off)
+	e.def_id = source.def_id
+	e.radius = source.proj_radius
+	e.facing = atan2(dir_x, dir_z)
+	e.pr_vx = SimMath.quantize(dir_x * source.proj_speed)
+	e.pr_vz = SimMath.quantize(dir_z * source.proj_speed)
+	e.pr_damage = source.atk_damage
+	e.pr_ttl = seconds_to_ticks(source.proj_life)
+	e.pr_source = source.id
+	entities[e.id] = e
+	return e
+
+
+## Alive body (projectiles are never "alive": TS isAlive).
 func is_alive(e: SimEntity) -> bool:
-	return e != null and e.dead_ticks == 0
+	return e != null and e.dead_ticks == 0 and e.kind != "projectile"
 
 
 func get_entity(id: int) -> SimEntity:
@@ -145,19 +275,32 @@ func despawn(id: int) -> void:
 	_slide_memo.erase(id)
 
 
-## Create the camps from WorldGen homes (members stand at home; dormant away from the golem).
-func spawn_camps(gen: WorldGen, camps_json: Dictionary) -> void:
-	var dflt: Dictionary = camps_json["defaults"]
+## Walking speed: blind enemies wander at status.json blind.wanderMult of it.
+func move_speed_of(e: SimEntity) -> float:
+	return e.move_speed * float(data.status["blind"]["wanderMult"]) if e.is_blind() else e.move_speed
+
+
+# --- camps ---
+
+func _camp_state(def: Dictionary, dflt: Dictionary) -> CampState:
+	var cs: CampState = CampState.new()
+	cs.id = def["id"]
+	cs.x = def["x"]
+	cs.z = def["z"]
+	cs.notice = float(def["notice"]) if def.get("notice") != null else -1.0
+	cs.leash = float(def["leash"]) if def.get("leash") != null else float(dflt["leash"])
+	cs.respawn_ticks = seconds_to_ticks(float(def["respawn"]) if def.get("respawn") != null else float(dflt["respawn"]))
+	cs.cleared_ticks = seconds_to_ticks(float(def["clearedRespawn"]) if def.get("clearedRespawn") != null else float(dflt["clearedRespawn"]))
+	cs.once = def.get("once") == true
+	cs.leash_center = def.get("leashCenter") == true
+	return cs
+
+
+## Create the camps from WorldGen homes (game: homes avoid the baked colliders like the TS game).
+func spawn_camps(gen: WorldGen) -> void:
+	var dflt: Dictionary = data.camps["defaults"]
 	for c: Dictionary in gen.camps:
-		var def: Dictionary = c["def"]
-		var cs: CampState = CampState.new()
-		cs.id = c["id"]
-		cs.x = c["x"]
-		cs.z = c["z"]
-		cs.leash = float(def.get("leash", dflt["leash"]))
-		cs.respawn_ticks = seconds_to_ticks(float(def.get("respawn", dflt["respawn"])))
-		cs.cleared_ticks = seconds_to_ticks(float(def.get("clearedRespawn", dflt["clearedRespawn"])))
-		cs.once = bool(def.get("once", false))
+		var cs: CampState = _camp_state(c["def"], dflt)
 		for s: Dictionary in c["slots"]:
 			var slot: CampSlot = CampSlot.new()
 			slot.enemy = s["enemy"]
@@ -166,6 +309,76 @@ func spawn_camps(gen: WorldGen, camps_json: Dictionary) -> void:
 			cs.slots.append(slot)
 		camps.append(cs)
 	stream_camps()
+
+
+## TS World.spawnCamps(defs): homes by this world's nearestDry (tests / golden, statics may be null).
+func spawn_camps_from_defs(defs: Array) -> void:
+	var dflt: Dictionary = data.camps["defaults"]
+	for def: Dictionary in defs:
+		var cs: CampState = _camp_state(def, dflt)
+		var total: int = 0
+		for m: Dictionary in def["members"]:
+			total += int(m["count"])
+		var pts: Array = def["points"] if def.get("points") is Array else []
+		for m: Dictionary in def["members"]:
+			for i: int in int(m["count"]):
+				var a: float = (float(cs.slots.size()) / float(maxi(1, total))) * PI * 2.0
+				var r: float = float((data.enemies.get(m["enemy"], {}) as Dictionary).get("radius", 0.5))
+				var hx: float = float(def["x"]) + cos(a) * float(def["spread"])
+				var hz: float = float(def["z"]) + sin(a) * float(def["spread"])
+				if cs.slots.size() < pts.size():
+					hx = pts[cs.slots.size()][0]
+					hz = pts[cs.slots.size()][1]
+				var home: PackedFloat64Array = nearest_dry(hx, hz, r)
+				var slot: CampSlot = CampSlot.new()
+				slot.enemy = m["enemy"]
+				slot.x = SimMath.quantize(home[0])
+				slot.z = SimMath.quantize(home[1])
+				cs.slots.append(slot)
+		camps.append(cs)
+	stream_camps()
+
+
+## Put a slot's enemy into the world (instant: already standing, no rise event).
+func spawn_camp_member(camp: CampState, slot: CampSlot, instant: bool) -> SimEntity:
+	var e: SimEntity = spawn_enemy(slot.enemy, slot.x, slot.z)
+	e.camp_id = camp.id
+	e.camp_slot = camp.slots.find(slot)
+	e.home_x = slot.x
+	e.home_z = slot.z
+	e.camp_mode = SimEntity.CAMP_IDLE
+	var dn: Variant = (data.enemies.get(slot.enemy, {}) as Dictionary).get("notice")
+	e.camp_notice = camp.notice if camp.notice >= 0.0 else (float(dn) if dn != null else float(data.camps["defaults"]["notice"]))
+	e.camp_leash = camp.leash
+	if camp.leash_center:
+		e.has_leash_center = true
+		e.leash_x = camp.x
+		e.leash_z = camp.z
+	if instant:
+		e.spawn_ticks = 0
+		if not events.is_empty() and events[-1]["type"] == "spawn" and events[-1]["id"] == e.id:
+			events.pop_back()
+	if camp_keep_hp and slot.hp > 0.0:
+		e.hp = minf(slot.hp, e.max_hp)
+	slot.hp = -1.0
+	slot.entity_id = e.id
+	slot.alive = true
+	slot.timer = 0
+	return e
+
+
+# --- step ---
+
+func _t() -> int:
+	return Time.get_ticks_usec() if profile else 0
+
+
+func _p(key: String, t0: int) -> int:
+	if not profile:
+		return 0
+	var t1: int = Time.get_ticks_usec()
+	prof[key] = int(prof.get(key, 0)) + (t1 - t0)
+	return t1
 
 
 ## Advance exactly one fixed tick.
@@ -178,20 +391,54 @@ func step(commands: Array[Dictionary]) -> void:
 		e.prev_facing = e.facing
 	for c: Dictionary in commands:
 		_apply(c)
+	var t: int = _t()
 	camp_system()
+	t = _p("camps", t)
+	StatusSys.status_system(self)
+	t = _p("status", t)
+	EnemyAI.ai_system(self)
+	t = _p("ai", t)
+	Combat.attack_system(self)
+	Combat.projectile_system(self)
+	t = _p("combat", t)
 	movement_system()
 	separation_system()
+	t = _p("move", t)
 	collision_system()
+	t = _p("collision", t)
 	_ground_system()
+	Loot.pickup_system(self)
+	ProgressSys.node_system(self)
+	ProgressSys.well_system(self)
 	_cleanup()
+	_p("other", t)
 	tick += 1
 
 
 func _apply(c: Dictionary) -> void:
+	var type: String = c["type"]
 	var e: SimEntity = get_entity(int(c.get("entity", 0)))
+	if type == "Respawn":
+		if e != null and e.kind == "player" and e.dead_ticks > 0:
+			e.dead_ticks = 0
+			e.hp = e.max_hp
+			e.x = c["x"]
+			e.z = c["z"]
+			e.y = SimMath.quantize(terrain.height_at(e.x, e.z)) if terrain != null else 0.0
+			e.dir_x = 0.0
+			e.dir_z = 0.0
+			e.move_active = false
+			e.windup_ticks = 0
+			e.dodge_active = 0
+			events.append({"type": "respawn", "id": e.id, "x": e.x, "z": e.z})
+		return
 	if e == null or e.dead_ticks > 0:
 		return
-	match str(c["type"]):
+	if e.gather_node >= 0 and (type == "MoveTo" or type == "Attack" or type == "UseSkill" or type == "Dodge" or (type == "MoveDir" and (float(c["x"]) != 0.0 or float(c["z"]) != 0.0))):
+		ProgressSys.cancel_gather(self, e)
+	match type:
+		"Gather":
+			ProgressSys.start_gather(self, e, int(c["node"]))
 		"MoveTo":
 			var lim: float = walk_half - e.radius
 			e.target_x = clampf(float(c["x"]), -lim, lim)
@@ -201,9 +448,10 @@ func _apply(c: Dictionary) -> void:
 			var cx: float = c["x"]
 			var cz: float = c["z"]
 			var len: float = sqrt(cx * cx + cz * cz)
-			var k: float = MOVE_DIR_MAX / len if len > MOVE_DIR_MAX else 1.0
-			e.dir_x = SimMath.quantize(cx * k)
-			e.dir_z = SimMath.quantize(cz * k)
+			var mx: float = data.k["moveDirMax"]
+			var kk: float = mx / len if len > mx else 1.0
+			e.dir_x = SimMath.quantize(cx * kk)
+			e.dir_z = SimMath.quantize(cz * kk)
 		"Stop":
 			e.move_active = false
 			e.dir_x = 0.0
@@ -222,12 +470,16 @@ func _apply(c: Dictionary) -> void:
 				dz /= dl
 			e.dodge_dir_x = SimMath.quantize(dx)
 			e.dodge_dir_z = SimMath.quantize(dz)
-			e.dodge_active = DODGE_TICKS
+			e.dodge_active = int(data.k["dodge"]["durationTicks"])
 			e.dodge_cooldown = e.dodge_cooldown_total
 			e.facing = SimMath.quantize(atan2(dx, dz))
 			e.move_active = false
 			e.windup_ticks = 0
 			events.append({"type": "dodge", "id": e.id})
+		"Attack":
+			Combat.apply_attack_command(self, e)
+		"UseSkill":
+			Combat.apply_skill_command(self, e, int(c["slot"]))
 
 
 # --- movement (systems/movement.ts) ---
@@ -246,8 +498,9 @@ func _clamp_to_arena(e: SimEntity, half: float) -> void:
 
 
 func movement_system() -> void:
+	var dodge_speed: float = data.k["dodge"]["speed"]
 	for e: SimEntity in entities.values():
-		if e.dead_ticks > 0:
+		if e.kind == "projectile" or e.dead_ticks > 0:
 			continue
 		if e.dodge_cooldown > 0:
 			e.dodge_cooldown -= 1
@@ -255,12 +508,12 @@ func movement_system() -> void:
 			continue
 		if e.dodge_active > 0:
 			e.dodge_active -= 1
-			e.x += e.dodge_dir_x * DODGE_SPEED * DT
-			e.z += e.dodge_dir_z * DODGE_SPEED * DT
+			e.x += e.dodge_dir_x * dodge_speed * DT
+			e.z += e.dodge_dir_z * dodge_speed * DT
 		elif e.windup_ticks > 0:
 			continue
 		elif e.dir_x != 0.0 or e.dir_z != 0.0:
-			var step_len: float = e.move_speed * DT
+			var step_len: float = move_speed_of(e) * DT
 			e.x += e.dir_x * step_len
 			e.z += e.dir_z * step_len
 			_turn_toward(e, e.dir_x, e.dir_z)
@@ -269,7 +522,7 @@ func movement_system() -> void:
 			var dx: float = e.target_x - e.x
 			var dz: float = e.target_z - e.z
 			var dist: float = sqrt(dx * dx + dz * dz)
-			var step_len: float = e.move_speed * DT
+			var step_len: float = move_speed_of(e) * DT
 			if dist > 1e-4:
 				_turn_toward(e, dx, dz)
 			if dist <= step_len:
@@ -284,19 +537,24 @@ func movement_system() -> void:
 		_clamp_to_arena(e, walk_half)
 
 
-## Pushes overlapping bodies apart; enemies yield to the golem (O(n²), n <= ~40).
+## Pushes overlapping bodies apart; enemies yield to the golem (O(n²) like TS; axis test first).
 func separation_system() -> void:
 	var bodies: Array[SimEntity] = []
 	for e: SimEntity in entities.values():
 		if is_alive(e):
 			bodies.append(e)
-	for i: int in bodies.size():
+	var n: int = bodies.size()
+	for i: int in n:
 		var a: SimEntity = bodies[i]
-		for j: int in range(i + 1, bodies.size()):
+		var a_player: bool = a.kind == "player"
+		for j: int in range(i + 1, n):
 			var b: SimEntity = bodies[j]
 			var dx: float = b.x - a.x
 			var dz: float = b.z - a.z
 			var mn: float = a.radius + b.radius
+			# |dx| >= mn implies d² >= mn² (TS would skip too): same result, cheaper.
+			if absf(dx) >= mn or absf(dz) >= mn:
+				continue
 			var d2: float = dx * dx + dz * dz
 			if d2 >= mn * mn:
 				continue
@@ -307,7 +565,7 @@ func separation_system() -> void:
 			var nx: float = dx / d if d2 > 0.0 else 1.0
 			var nz: float = dz / d if d2 > 0.0 else 0.0
 			var aw: float
-			if a.kind == "player":
+			if a_player:
 				aw = 0.5 if b.kind == "player" else 0.1
 			else:
 				aw = 0.9 if b.kind == "player" else 0.5
@@ -327,8 +585,8 @@ func nearest_dry(x: float, z: float, r: float) -> PackedFloat64Array:
 	if _dry(x, z, r):
 		return PackedFloat64Array([x, z])
 	for ring: int in range(1, 21):
-		for k: int in 16:
-			var a: float = (float(k) / 16.0) * PI * 2.0
+		for kk: int in 16:
+			var a: float = (float(kk) / 16.0) * PI * 2.0
 			var px: float = x + cos(a) * float(ring)
 			var pz: float = z + sin(a) * float(ring)
 			if absf(px) < walk_half - r and absf(pz) < walk_half - r and _dry(px, pz, r):
@@ -344,10 +602,10 @@ func collision_system() -> void:
 	var grid: StaticGrid = statics
 	var lim: float = walk_half
 	for e: SimEntity in entities.values():
-		if e.dead_ticks > 0:
+		if e.kind == "projectile" or e.dead_ticks > 0:
 			continue
 		var r: float = e.radius
-		var rs: float = r * STATIC_SHRINK
+		var rs: float = r * _shrink
 		var safe: PackedFloat64Array = _last_safe.get(e.id, PackedFloat64Array())
 		var has_safe: bool = safe.size() == 2
 		var x: float = e.x
@@ -360,10 +618,10 @@ func collision_system() -> void:
 				z = clampf(grid.pz, -m, m)
 				if not moved:
 					break
-			if has_safe and grid.hits(x, z, rs - SLACK):
-				if not grid.hits(x, safe[1], rs - SLACK):
+			if has_safe and grid.hits(x, z, rs - _slack):
+				if not grid.hits(x, safe[1], rs - _slack):
 					z = safe[1]
-				elif not grid.hits(safe[0], z, rs - SLACK):
+				elif not grid.hits(safe[0], z, rs - _slack):
 					x = safe[0]
 				else:
 					x = safe[0]
@@ -385,7 +643,7 @@ func collision_system() -> void:
 					var d: PackedFloat64Array = nearest_dry(x, z, rs)
 					x = d[0]
 					z = d[1]
-				if grid != null and grid.push(x, z, rs) and not terrain.is_water(grid.px, grid.pz) and not grid.hits(grid.px, grid.pz, rs - SLACK):
+				if grid != null and grid.push(x, z, rs) and not terrain.is_water(grid.px, grid.pz) and not grid.hits(grid.px, grid.pz, rs - _slack):
 					x = grid.px
 					z = grid.pz
 		if e.kind == "player" and grid != null and has_safe and _slide_assist(e, safe[0], safe[1], x, z, rs):
@@ -401,12 +659,12 @@ func _slide_assist(e: SimEntity, sx: float, sz: float, x: float, z: float, rs: f
 		return false
 	var step_len: float = e.move_speed * DT
 	var memo: PackedFloat64Array = _slide_memo.get(e.id, PackedFloat64Array())
-	if memo.size() == 3 and float(tick) - memo[2] > float(SLIDE_MEMORY):
+	if memo.size() == 3 and float(tick) - memo[2] > float(_slide_memory):
 		_slide_memo.erase(e.id)
 		memo = PackedFloat64Array()
 	var has_memo: bool = memo.size() == 3
 	var progress: float = (x - sx) * memo[0] + (z - sz) * memo[1] if has_memo else SimMath.hyp(x - sx, z - sz)
-	if progress >= BLOCKED * step_len:
+	if progress >= _blocked * step_len:
 		return false
 	var grid: StaticGrid = statics
 	var qx: float = sx + e.dir_x * step_len
@@ -417,7 +675,7 @@ func _slide_assist(e: SimEntity, sx: float, sz: float, x: float, z: float, rs: f
 	var cx0: float = 0.0
 	var cz0: float = 0.0
 	if grid.contact(qx, qz, rs):
-		if grid.edge > MAX_AROUND:
+		if grid.edge > _max_around:
 			return false
 		nx = grid.cnx
 		nz = grid.cnz
@@ -433,21 +691,21 @@ func _slide_assist(e: SimEntity, sx: float, sz: float, x: float, z: float, rs: f
 		var t_side: float = -nz * -e.dir_z + nx * e.dir_x
 		side = (-1.0 if lateral < -1e-3 else 1.0) * (-1.0 if t_side < 0.0 else 1.0)
 	var dn: float = e.dir_x * nx + e.dir_z * nz
-	if dn > HEAD_ON:
+	if dn > _head_on:
 		return false
 	var tx: float = -nz
 	var tz: float = nx
 	var s: float = side
 	if has_memo:
 		s = -1.0 if tx * memo[0] + tz * memo[1] < 0.0 else 1.0
-	var cx: float = sx + tx * s * step_len * SLIDE_SPEED
-	var cz: float = sz + tz * s * step_len * SLIDE_SPEED
+	var cx: float = sx + tx * s * step_len * _slide_speed
+	var cz: float = sz + tz * s * step_len * _slide_speed
 	if grid.push(cx, cz, rs):
 		cx = grid.px
 		cz = grid.pz
-	if grid.hits(cx, cz, rs - SLACK) or terrain.is_water(cx, cz):
+	if grid.hits(cx, cz, rs - _slack) or terrain.is_water(cx, cz):
 		return false
-	if SimMath.hyp(cx - sx, cz - sz) < BLOCKED * step_len:
+	if SimMath.hyp(cx - sx, cz - sz) < _blocked * step_len:
 		return false
 	var m: float = walk_half - e.radius
 	_slid_x = clampf(cx, -m, m)
@@ -462,7 +720,7 @@ func _ground_system() -> void:
 			continue
 		e.ground_x = e.x
 		e.ground_z = e.z
-		e.y = SimMath.quantize(terrain.height_at(e.x, e.z))
+		e.y = SimMath.quantize(terrain.height_at(e.x, e.z)) if terrain != null else 0.0
 
 
 func _cleanup() -> void:
@@ -472,7 +730,7 @@ func _cleanup() -> void:
 			e.spawn_ticks -= 1
 		if e.dead_ticks > 0:
 			e.dead_ticks += 1
-			if e.kind == "enemy" and e.dead_ticks > CORPSE_TICKS:
+			if e.kind == "enemy" and e.dead_ticks > _corpse_ticks:
 				gone.append(e.id)
 	for id: int in gone:
 		entities.erase(id)
@@ -482,22 +740,22 @@ func _cleanup() -> void:
 # --- camps: world streaming (systems/camps.ts, R1) ---
 
 func enter_radius() -> float:
-	return float(activation["viewDistance"]) + float(activation["margin"])
+	return float(data.activation["viewDistance"]) + float(data.activation["margin"])
 
 
 func exit_radius() -> float:
-	return enter_radius() + float(activation["hysteresis"])
+	return enter_radius() + float(data.activation["hysteresis"])
 
 
 func max_active() -> int:
-	return int(activation["maxActive"])
+	return int(data.activation["maxActive"])
 
 
 func golem_distance(x: float, z: float) -> float:
 	var best: float = INF
 	for p: SimEntity in entities.values():
 		if p.kind == "player" and is_alive(p):
-			best = minf(best, SimMath.hyp(p.x - x, p.z - z))
+			best = minf(best, SimMath.hypot(p.x - x, p.z - z))
 	return best
 
 
@@ -508,6 +766,18 @@ func active_enemy_count() -> int:
 			for s: CampSlot in c.slots:
 				if s.entity_id != 0:
 					n += 1
+	return n
+
+
+## Living members of a camp (abstract alive slots + live entities): conserved across sleep / wake.
+func camp_alive_count(c: CampState) -> int:
+	var n: int = 0
+	for s: CampSlot in c.slots:
+		if s.entity_id != 0:
+			if is_alive(get_entity(s.entity_id)):
+				n += 1
+		elif s.alive:
+			n += 1
 	return n
 
 
@@ -554,7 +824,6 @@ func choose_active() -> Array[CampState]:
 	for c: CampState in camps:
 		var d: float = golem_distance(c.x, c.z)
 		if d < (exit_radius() if c.active else enter_radius()):
-			# Stable insertion (JS Array.sort is stable): distance, then active before dormant.
 			var at: int = cand.size()
 			while at > 0 and (dist[at - 1] > d or (dist[at - 1] == d and not cand[at - 1].active and c.active)):
 				at -= 1
@@ -571,7 +840,7 @@ func choose_active() -> Array[CampState]:
 
 
 func _member_in_view(camp: CampState) -> bool:
-	var r: float = activation["viewDistance"]
+	var r: float = data.activation["viewDistance"]
 	for slot: CampSlot in camp.slots:
 		var e: SimEntity = get_entity(slot.entity_id) if slot.entity_id != 0 else null
 		if e != null and golem_distance(e.x, e.z) < r:
@@ -619,6 +888,7 @@ func _deactivate(camp: CampState) -> void:
 		var e: SimEntity = get_entity(slot.entity_id)
 		if e != null and is_alive(e):
 			slot.alive = true
+			slot.hp = e.hp if camp_keep_hp and e.hp < e.max_hp else -1.0
 		else:
 			slot.alive = false
 			slot.timer = camp.respawn_ticks
@@ -649,27 +919,10 @@ func _refill(camp: CampState) -> void:
 		_cap_cleared(camp)
 
 
-## Put a slot's enemy into the world (instant: already standing, no rise event). Placeholder until AI (Aşama 23).
-func spawn_camp_member(camp: CampState, slot: CampSlot, instant: bool) -> SimEntity:
-	var e: SimEntity = spawn_enemy(slot.enemy, slot.x, slot.z)
-	e.camp_id = camp.id
-	e.camp_slot = camp.slots.find(slot)
-	e.home_x = slot.x
-	e.home_z = slot.z
-	if instant:
-		e.spawn_ticks = 0
-		if not events.is_empty() and events[-1]["type"] == "spawn" and events[-1]["id"] == e.id:
-			events.pop_back()
-	slot.entity_id = e.id
-	slot.alive = true
-	slot.timer = 0
-	return e
-
-
-## Kill an entity (tests / debug until combat lands in Aşama 23).
+## Kill an entity outright (tests / debug).
 func kill(id: int) -> void:
 	var e: SimEntity = get_entity(id)
 	if e != null and e.dead_ticks == 0:
 		e.dead_ticks = 1
 		e.hp = 0.0
-		events.append({"type": "death", "id": id})
+		events.append({"type": "death", "id": id, "x": e.x, "z": e.z, "by": 0})
