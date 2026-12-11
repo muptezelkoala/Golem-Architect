@@ -54,10 +54,10 @@ Kullanıcı istekleri, kimlikleriyle olduğu gibi. Durum: **yapıldı** / **kıs
 | 23.7 | S3 kilidi, golem ışık kaynağı değil, loot yerde görünmez (doğrudan envanter + bekleyen kuyruk), S3 ışık kurguları L1–L3 + GPU VFX, modüler iskelet üreteci (4 tür × V1–V3 + 5 gelecek tür model sayfası), sim iş parçacığı denetimi + stres testi: **yapıldı**, seçim `docs/art/stage-23.7/README.md` bekliyor |
 | 23.8 | Tek tutarlı karanlık görünüm (tek tema/model ailesi, varyantlar kaldırıldı, yeni yol, harita denetimi), gece-gündüz döngüsü + mobil aydınlatma (güneş/ay, gök, bloom, PCF, bulut gölgesi, huzme, lens), golem taş yüzü, düşman tek dil, basılı tutarak kullanım, HUD'dan altın, yürüyüş bench'i + yükleme ekranı/ön ısıtma: **yapıldı** |
 | 23.9 | Görsel ve savaş hissi: huzme/sis paneli kaldırıldı, gölge kararlılığı + yumuşak saat geçişleri + glow eşiği, gece kasvetli ama okunur (luma gece 57–68 / alacakaranlık 65–74 / gündüz 91–115), VFX (depth fade, HDR kıvılcım/kor, mermi izi, kemik parçaları), golem mat/kirli taş, hit-stop + sarsıntı + 3'lü saldırı zinciri + sendeleme/devrilme/çökme + telegraph, iskelet 4 × 8 görünüm, köylü 6 görünüm, kuru ağaç ailesi: **yapıldı** |
-| 24 | UI pencereleri (Godot): Çanta (altın burada), envanter, golem, ayarlar; loot ayrıntısı (nadirlik/bildirim/kuyruk) |
+| 24 | UI pencereleri (Godot): sekme çubuğu (Harita/Çanta/Görevler/Kodeks/Yetenekler), Çanta (önizleme + 6 slot + liste + Tak/Çıkar + Altın + bekleyen), Harita (keşif), Görevler, Kodeks, Yetenekler, Duraklat, Ayarlar, ana menü, 1 oto + 5 elle kayıt yuvası: **yapıldı** |
 | — | Düşük seviye cihaz optimizasyonu (Realme 8 sınıfı; 26–33 FPS görüldü): ana hedef Tab S10 FE, sonra ele alınacak (kalite Düşük ön ayarı, gölge/dekor/VFX ölçeği, 3B çözünürlük) |
-| 25 | Köy / NPC / görev / diyalog / kayıt (Godot) |
-| 26 | Eşitlik: `docs/golden/` ile TS ↔ Godot karşılaştırma. Veri sahipliği `godot/data`'ya geçer (o zamana dek `src/data` tek kaynak, `tools/sync-data`) |
+| 25 | Köy / NPC / ticaret / üretim / Usta (rank) / görevler / diyalog / Muhtar eşliği (Godot); kayıt ileri alanları (quests/village/trade) dolar |
+| 26 | Eşitlik: `docs/golden/` ile TS ↔ Godot karşılaştırma + TypeScript sürümünün kapanışı. Veri sahipliği `godot/data`'ya geçer (o zamana dek `src/data` tek kaynak, `tools/sync-data`) |
 | 27 | Çoklu harita / bölge altyapısı + hızlı yolculuk (R10, R16, R27) |
 | 28 | İttifak sistemi: kurtarılan köyler, seviyeler, kaynak üretimi (R26) |
 | 29 | Dikey kesit: başlangıç bölgesi (3 köy + in + zindan + patron + savunma olayları) (R17, R27) |

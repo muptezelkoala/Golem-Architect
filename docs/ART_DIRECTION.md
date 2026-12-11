@@ -40,6 +40,11 @@ tek dosya, seçim tablosu yok; kararları Claude verir ve gerekçesini yazar (`g
 - **Legion çeşitliliği:** slotlar kafatası/miğfer/göğüs/omuzluk/kol bandı/tabard/pelerin/silah/kalkan/beden/kemik rengi/hasar; tür başına 8 görünüm, tür kimliği silah ve kıyafetle okunur.
 - **Köylü:** gerçekçi oran, soluk kirli ortaçağ kıyafeti, 6 görünüm; sevimli/komik oran yok. **Ağaç:** kuru/ölü ağaç ana aile, az koyu iğne yapraklı.
 
+## Arayüz dili (Aşama 24, TS'de onaylı)
+- Koyu, minimal, **opak** paneller (`ui/ui_theme.gd`: zemin #101216, panel #181b21, vurgu #7fb2ff); pencere tam ekran, açıkken oyun durur ve HUD gizlenir.
+- Küçük ama okunur yazı: gövde 13, etiket 11, başlık 16 px (1080 px referans, Arayüz boyutu %80–120); metin/zemin kontrastı ≥ 4,5 (test).
+- İkonlar yalnız Phosphor duotone (MIT, tek hazır varlık istisnası); dokunma hedefi ≥ 48 dp; listeler resimsiz metin, uzuv adı nadirlik renginde.
+
 ## Yol ilkesi (Aşama 23.8)
 Yol, köy/orman arasında doğal aşınmış bir izdir; zeminden ayrı bir "kaplama" değildir. Sıkışmış toprak/çamur, golemin ayağından
 küçük seyrek çakıl, iki tekerlek izi, ortada otlu şerit, ayak izi çukurları; kenarı ot ve yosunla düzensiz kırılır. Zeminle aynı
