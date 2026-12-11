@@ -1,0 +1,11 @@
+{
+ "_doc": "Savaş hissi (Aşama 23.9; yalnız render/animasyon, sim tick'leri ve değerleri DEĞİŞMEZ). hitstop: golemin vuruşunda animasyon saatleri durur (ms; sim sürer). shake: kamera sarsıntısı genliği (u) ve süresi (sn), Ayarlar'da kapatılabilir. chainSec: ardışık saldırı görsel zinciri (3 animasyon) bu süre içinde sürer. stagger: vurulan düşman vuruş yönünde itilir/sendeler (u, sn, eğilme rad). knockdown: kritik vuruşta yere düşüp kalkma (sn). death: çökme (sn) ve yayılma. telegraph: düşman saldırı hazırlığında parlama + geriye eğilme.",
+ "hitstopMs": 65,
+ "hitstopCritMs": 85,
+ "shake": {"hit": 0.045, "crit": 0.08, "skill": 0.13, "hurt": 0.05, "sec": 0.18},
+ "chainSec": 1.4,
+ "stagger": {"dist": 0.32, "sec": 0.24, "tilt": 0.28},
+ "knockdown": {"fall": 0.14, "lie": 0.38, "rise": 0.3},
+ "death": {"crumple": 0.4, "spread": 1.25, "squash": 0.3},
+ "telegraph": {"glow": 0.4, "lean": 0.22}
+}

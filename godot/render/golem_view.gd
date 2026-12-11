@@ -60,8 +60,21 @@ func on_events(events: Array[Dictionary], id: int) -> void:
 			flash.trigger()
 
 
-## Place from the sim entity (interpolated) and animate the walk / swing; lying down while dead.
-func sync(e: SimEntity, alpha: float, dt: float) -> void:
+## Attack chain (Aşama 23.9, visual only; damage and timing come from the sim): 0 right overhead, 1 left hook with a
+## body twist, 2 two-handed slam. A new wind-up within chainSec of the last strike takes the next one. Anticipation in
+## the first 60 % of the wind-up (pull back), fast strike in the rest (ends on the sim's hit tick), follow-through
+## after it (FOLLOW s, eased back to the walk pose; frozen during hit-stop).
+const FOLLOW: float = 0.32
+var _chain: int = 0
+var _was_winding: bool = false
+var _since_strike: float = 99.0
+
+
+## Place from the sim entity (interpolated) and animate the walk / swing; lying down while dead. dt = animation clock
+## (0 during hit-stop), real_dt = frame time (flash).
+func sync(e: SimEntity, alpha: float, dt: float, real_dt: float = -1.0) -> void:
+	if real_dt < 0.0:
+		real_dt = dt
 	var x: float = lerpf(e.prev_x, e.x, alpha)
 	var z: float = lerpf(e.prev_z, e.z, alpha)
 	var y: float = lerpf(e.prev_y, e.y, alpha)
@@ -78,16 +91,58 @@ func sync(e: SimEntity, alpha: float, dt: float) -> void:
 	_arm_l.rotation.x = -s * 0.8
 	_arm_r.rotation.x = s * 0.8
 	_body.position.y = 1.25 + absf(sin(_phase)) * 0.06
-	if e.windup_ticks > 0:
+	_body.rotation = Vector3.ZERO
+	var winding: bool = e.windup_ticks > 0
+	if winding and not _was_winding:
+		var chain_sec: float = float(CombatFeel.cfg.get("chainSec", 1.4))
+		_chain = (_chain + 1) % 3 if _since_strike < chain_sec else 0
+	if not winding and _was_winding:
+		_since_strike = 0.0
+	_was_winding = winding
+	_since_strike += dt
+	if winding:
 		var k: float = 1.0 - float(e.windup_ticks) / float(maxi(1, e.windup_total))
-		_arm_r.rotation.x = -2.2 + k * 2.6
-		_arm_l.rotation.x = -1.2 + k * 1.4
+		_swing(k)
+	elif _since_strike < FOLLOW:
+		# Follow-through: hold the end pose briefly, then ease back.
+		var u: float = clampf((_since_strike - 0.06) / (FOLLOW - 0.06), 0.0, 1.0)
+		var w: float = 1.0 - u * u * (3.0 - 2.0 * u)
+		var arm_l: float = _arm_l.rotation.x
+		var arm_r: float = _arm_r.rotation.x
+		_swing(1.0)
+		_arm_l.rotation.x = lerpf(arm_l, _arm_l.rotation.x, w)
+		_arm_r.rotation.x = lerpf(arm_r, _arm_r.rotation.x, w)
+		_body.rotation *= w
+		_body.position.y = lerpf(1.25, _body.position.y, w)
 	rotation.x = -PI * 0.5 * minf(1.0, float(e.dead_ticks) / 12.0) if e.dead_ticks > 0 else 0.0
-	var f: float = flash.update(dt)
+	var f: float = flash.update(real_dt)
 	# Touch the material only when the flash state changes (setting it every frame dirties the material).
 	if f > 0.0 or _flash_on:
 		_mat.set_shader_parameter("flash", f)
 		_flash_on = f > 0.0
+
+
+## Swing pose of the current chain step at wind-up progress k (0..1, 1 = hit). Anticipation then strike.
+func _swing(k: float) -> void:
+	var pull: float = sin(minf(1.0, k / 0.6) * PI * 0.5)
+	var hit: float = clampf((k - 0.6) / 0.4, 0.0, 1.0)
+	hit = hit * hit
+	match _chain:
+		0:
+			_arm_r.rotation.x = lerpf(-0.4, -2.6, pull) + hit * 3.2
+			_arm_l.rotation.x = lerpf(0.0, -0.6, pull) + hit * 0.9
+			_body.rotation.x = -0.12 * pull + 0.3 * hit
+		1:
+			_arm_l.rotation.x = lerpf(0.0, -1.7, pull) + hit * 2.4
+			_arm_l.rotation.z = 0.0
+			_arm_r.rotation.x = 0.3 * pull
+			_body.rotation.y = 0.45 * pull - 0.95 * hit
+			_body.rotation.x = 0.18 * hit
+		_:
+			_arm_r.rotation.x = lerpf(-0.3, -2.8, pull) + hit * 3.5
+			_arm_l.rotation.x = lerpf(-0.3, -2.8, pull) + hit * 3.5
+			_body.rotation.x = -0.2 * pull + 0.42 * hit
+			_body.position.y = 1.25 + 0.12 * pull - 0.22 * hit
 
 
 ## Static pose for the model sheet (debug/model_sheet.gd): walk phase (radians) and attack progress (0..1, < 0 = none).

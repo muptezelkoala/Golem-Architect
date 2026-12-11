@@ -58,6 +58,7 @@ func _ready() -> void:
 	if ci >= 0 and ci + 1 < args.size():
 		ArtDirector.corruption = clampf(args[ci + 1].to_float(), 0.0, 1.0)
 	art.setup(quality)
+	CombatFeel.setup()
 	var tdi: int = args.find("--time")
 	if tdi >= 0 and tdi + 1 < args.size():
 		DayNight.hour = fposmod(args[tdi + 1].to_float(), 24.0)
@@ -189,6 +190,7 @@ func _on_ticked(events: Array[Dictionary]) -> void:
 				damage_to_enemies += 1
 		elif ev["type"] == "playerDied" and int(ev["id"]) == Sim.player_id:
 			_death_t = 0.0
+	CombatFeel.on_events(events, Sim.player_id)
 	enemy_view.on_events(events)
 	fx_view.on_events(events)
 	vfx.on_events(events, Sim.world)
@@ -252,8 +254,10 @@ func _sync() -> void:
 	assert(Sim.readable(), "sim tick in flight: world not readable")
 	var p: SimEntity = Sim.player()
 	var a: float = Sim.alpha()
-	golem_view.sync(p, a, Sim.frame_dt)
-	enemy_view.sync(Sim.world, a, Sim.frame_dt)
+	# Hit-stop (Aşama 23.9): animation clocks pause, the sim and positions do not.
+	var adt: float = CombatFeel.step(Sim.frame_dt)
+	golem_view.sync(p, a, adt, Sim.frame_dt)
+	enemy_view.sync(Sim.world, a, Sim.frame_dt, adt)
 	fx_view.sync(Sim.world, Sim.frame_dt)
 	var focus: Vector3 = golem_view.position
 	var warming: bool = prewarm != null and is_instance_valid(prewarm) and prewarm.active()
@@ -262,7 +266,7 @@ func _sync() -> void:
 	vfx.sync(Sim.world, Sim.frame_dt, focus)
 	lights.sync(Sim.frame_dt, focus)
 	numbers.sync(Sim.frame_dt)
-	camera.follow(focus + Vector3(0, 0.6, 0))
+	camera.follow(focus + Vector3(0, 0.6, 0) + CombatFeel.shake_offset())
 	world_view.update_focus(focus.x, focus.z, warming)
 	if warming and prewarm.step():
 		for fx: String in vfx.effect_names():

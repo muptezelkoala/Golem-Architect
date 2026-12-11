@@ -133,8 +133,9 @@ func on_events(events: Array[Dictionary]) -> void:
 
 
 ## Draw enemies, corpses, HP bars and projectiles from the sim (interpolated by alpha).
-func sync(world: SimWorld, alpha: float, dt: float = 0.0) -> void:
-	_dt = maxf(0.0, dt)
+## anim_dt >= 0: animation clock (0 during hit-stop, Aşama 23.9); dt keeps flashes / corpses on real time.
+func sync(world: SimWorld, alpha: float, dt: float = 0.0, anim_dt: float = -1.0) -> void:
+	_dt = maxf(0.0, anim_dt if anim_dt >= 0.0 else dt)
 	if dt <= 0.0:
 		_flash.clear()
 	else:

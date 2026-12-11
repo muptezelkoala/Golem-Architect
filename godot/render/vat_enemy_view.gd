@@ -73,7 +73,13 @@ func _draw_enemy(e: SimEntity, alpha: float, counts: Dictionary, sink: float) ->
 	var z: float = lerpf(e.prev_z, e.z, alpha)
 	var y: float = lerpf(e.prev_y, e.y, alpha) + e.lift - sink * 0.6
 	var b: Basis = Basis(Vector3.UP, lerp_angle(e.prev_facing, e.facing, alpha)).scaled(Vector3.ONE * _scale * SkeletonKit.look_scale(look))
-	mm.set_instance_transform(i, Transform3D(b, Vector3(x, y, z)))
+	# Combat feel (Aşama 23.9, render only): stagger / knockdown along the hit, telegraph lean, death crumple.
+	var fp: Array = CombatFeel.enemy_pose(e)
+	if float(fp[1]) != 0.0:
+		b = Basis(fp[2] as Vector3, float(fp[1])) * b
+	if fp[3] != Vector3.ONE:
+		b = b * Basis.from_scale(fp[3] as Vector3)
+	mm.set_instance_transform(i, Transform3D(b, Vector3(x, y, z) + (fp[0] as Vector3)))
 	mm.set_instance_color(i, _tint(e))
 	mm.set_instance_custom_data(i, Color(float(row), 0.0, 0.0, 0.0))
 	counts[look] = i + 1
@@ -88,4 +94,8 @@ func _tint(e: SimEntity) -> Color:
 		col = Color(0.72, 0.7, 0.68)
 	if e.is_blind():
 		col = col.lerp(Color(0.55, 0.58, 0.62), 0.6)
+	# Telegraph (Aşama 23.9): warm glow while winding up (> 1 = emission in enemy_common).
+	var tg: float = CombatFeel.telegraph(e)
+	if tg > 0.0:
+		col = Color(col.r + tg * 1.1, col.g + tg * 0.55, col.b + tg * 0.3)
 	return col
