@@ -213,6 +213,9 @@ func _finish() -> void:
 	_result["renderer"] = RenderingServer.get_current_rendering_method()
 	_result["enemies"] = enemies
 	_result["mode"] = "fight"
+	var ev: Object = main.get("enemy_view")
+	_result["enemy_view"] = "vat" if ev is VatEnemyView else ("skinned" if ev is SkinnedEnemyView else "placeholder")
+	_result["theme"] = ArtDirector.theme_id
 	_result["think_ticks"] = int(Sim.world.data.k["ai"]["thinkTicks"])
 	_result["seconds_per_phase"] = seconds
 	_result["quality"] = ["low", "medium", "high"][int(main.get("quality"))]

@@ -21,7 +21,7 @@ static var _groups: Dictionary = {}
 static var theme: Dictionary = {}
 static var theme_id: String = ""
 
-var quality: int = 1
+static var quality: int = 1
 var env: Environment
 var sun: DirectionalLight3D
 

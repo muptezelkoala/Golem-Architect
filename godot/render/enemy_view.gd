@@ -8,6 +8,9 @@ extends Node3D
 ##   spawn rise, windup (lean + warm tint), hit flash (white), airborne (lift), knocked down / corpse (lying),
 ##   blind (grey), corpse sinking; at most render.json corpse.maxDrawn corpses (oldest hidden).
 ## Also: small HP bars over hurt enemies (one MultiMesh of camera-facing quads) and projectiles (one MultiMesh).
+## Aşama 23.5: animated implementations override _prepare / _draw_enemy / _finish (same contract, same states):
+##   SkinnedEnemyView (skinned mesh + AnimationPlayer, pooled), VatEnemyView (baked bone texture + MultiMesh).
+##   EnemyView.create(kind) picks one: data/art/view.json enemyView, launch arg --enemy-view.
 
 const COLORS: Dictionary = {"minion": Color("#e8e2d6"), "rogue": Color("#d6dce8"), "warrior": Color("#e8d8d0"), "mage": Color("#dcd0ec")}
 const FLASH_SEC: float = 0.15
@@ -25,6 +28,23 @@ var _cam: Camera3D
 ## entity id -> seconds of flash left (render time; cleared on dt = 0 like FxTimer)
 var _flash: Dictionary = {}
 var _corpse: Dictionary = {}
+## Animated views: entity id -> [clip key, seconds]; render-time playback state (not sim state).
+var _anim: Dictionary = {}
+var _anim_seen: Dictionary = {}
+var _dt: float = 0.0
+
+
+static func create(kind: String) -> EnemyView:
+	match kind:
+		"skinned":
+			return SkinnedEnemyView.new()
+		"vat":
+			return VatEnemyView.new()
+	return EnemyView.new()
+
+
+static func default_kind() -> String:
+	return str(Data.json("art/view").get("enemyView", "placeholder"))
 
 
 func _ready() -> void:
@@ -108,6 +128,7 @@ func on_events(events: Array[Dictionary]) -> void:
 
 ## Draw enemies, corpses, HP bars and projectiles from the sim (interpolated by alpha).
 func sync(world: SimWorld, alpha: float, dt: float = 0.0) -> void:
+	_dt = maxf(0.0, dt)
 	if dt <= 0.0:
 		_flash.clear()
 	else:
@@ -141,8 +162,7 @@ func sync(world: SimWorld, alpha: float, dt: float = 0.0) -> void:
 		corpses.resize(max_c)
 	for e: SimEntity in corpses:
 		need[e.def_id] = int(need.get(e.def_id, 0)) + 1
-	for type: String in need:
-		_ensure(_mmi(type).multimesh, int(need[type]))
+	_prepare(need)
 	_ensure(_bars.multimesh, hurt * 2)
 	_ensure(_proj.multimesh, projs)
 
@@ -178,11 +198,22 @@ func sync(world: SimWorld, alpha: float, dt: float = 0.0) -> void:
 		var left_t: float = vis_ticks - float(e.dead_ticks)
 		var sink: float = clampf(1.0 - left_t / maxf(1.0, sink_ticks), 0.0, 1.0)
 		_draw_enemy(e, alpha, counts, sink)
+	_finish(counts)
+	bars.visible_instance_count = nb
+	_proj.multimesh.visible_instance_count = np
+
+
+## Grow per-type buffers for need[type] enemies (living + drawn corpses).
+func _prepare(need: Dictionary) -> void:
+	for type: String in need:
+		_ensure(_mmi(type).multimesh, int(need[type]))
+
+
+## counts[type] enemies were drawn this frame.
+func _finish(counts: Dictionary) -> void:
 	for type: String in _mmis:
 		var mmi: MultiMeshInstance3D = _mmis[type]
 		mmi.multimesh.visible_instance_count = int(counts.get(type, 0))
-	bars.visible_instance_count = nb
-	_proj.multimesh.visible_instance_count = np
 
 
 func _draw_enemy(e: SimEntity, alpha: float, counts: Dictionary, sink: float) -> void:
@@ -213,3 +244,55 @@ func _draw_enemy(e: SimEntity, alpha: float, counts: Dictionary, sink: float) ->
 	mm.set_instance_transform(i, Transform3D(b, Vector3(x, y - (1.0 - rise) * 1.4, z)))
 	mm.set_instance_color(i, col)
 	counts[e.def_id] = i + 1
+
+
+## Animated views: clip key + time (seconds) for e. Keys: idle walk attack hit death lie air spawn (art/view.json).
+## Death and spawn follow sim time exactly; attack is phase-locked to the windup (strike frame at windup end) and
+## then finishes; hit plays once on a flash while idle/walking; loops (idle walk lie air) wrap in the view.
+func _anim_state(e: SimEntity, length: Callable, strike: float, walk_speed: float) -> Array:
+	var cur: Array = _anim.get(e.id, ["", 0.0])
+	_anim_seen[e.id] = true
+	var key: String
+	var t: float = 0.0
+	if e.dead_ticks > 0:
+		key = "death"
+		t = float(e.dead_ticks) / float(SimWorld.TICK_RATE)
+	elif e.spawn_ticks > 0:
+		key = "spawn"
+		t = (1.0 - float(e.spawn_ticks) / float(SimWorld.TICK_RATE)) * float(length.call(key))
+	elif e.is_down():
+		key = "lie"
+	elif e.is_airborne() or e.lift > 0.05:
+		key = "air"
+	elif e.windup_ticks > 0:
+		key = "attack"
+		var k: float = 1.0 - float(e.windup_ticks) / float(maxi(1, e.windup_total))
+		t = k * strike * float(length.call(key))
+	else:
+		var speed: float = Vector2(e.x - e.prev_x, e.z - e.prev_z).length() * float(SimWorld.TICK_RATE)
+		key = "walk" if speed > 0.3 else "idle"
+		var c: String = cur[0]
+		if (c == "attack" or c == "hit") and float(cur[1]) < float(length.call(c)):
+			# Finish a one-shot before going back to idle/walk.
+			key = c
+			t = float(cur[1]) + _dt
+		elif _flash.has(e.id) and c != "hit":
+			key = "hit"
+		elif key == c:
+			var rate: float = clampf(speed / walk_speed, 0.6, 1.8) if key == "walk" else 1.0
+			t = fposmod(float(cur[1]) + _dt * rate, float(length.call(key)))
+	if key == "lie" or key == "air":
+		t = fposmod((float(cur[1]) + _dt) if key == cur[0] else 0.0, float(length.call(key)))
+	_anim[e.id] = [key, t]
+	return [key, t]
+
+
+## Drop playback state of entities not drawn this frame.
+func _anim_sweep() -> void:
+	if _anim.size() == _anim_seen.size():
+		_anim_seen.clear()
+		return
+	for id: int in _anim.keys():
+		if not _anim_seen.has(id):
+			_anim.erase(id)
+	_anim_seen.clear()
