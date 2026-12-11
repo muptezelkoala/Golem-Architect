@@ -2,6 +2,7 @@
 # Device input smoke test (Godot debug APK; Aşama 22.1, extended in Aşama 23): install, launch with --smoke
 # (the probe puts the golem 20 u south of the West Camp and prints GOLEM_SMOKE lines to logcat), then with
 # `adb shell input`:
+#   (Aşama 23.8) then hold Attack 3 s (>= 3 hits) and hold Dodge (>= 2 dashes: repeat after the cooldown)
 #   1. hold the joystick toward the camp (motionevent DOWN / MOVE / UP, 2.5 s)
 #   2. tap Attack 6 times and Ground Slam once
 # and check: controls visible, size > 0 and on screen; golem moved > 1 u; at least one damage event on an enemy
@@ -60,10 +61,23 @@ walked=$(smoke | tail -1)
 for _ in 1 2 3 4 5 6; do adb shell input tap $((ax + aw / 2)) $((ay + ah / 2)); sleep 0.25; done
 adb shell input tap $((sx + sw2 / 2)) $((sy + sh2 / 2))
 sleep 1.0
+# 2b. Hold to use (Aşama 23.8): Attack held 3 s next to the camp (>= 3 hits on enemies).
+h0=$(smoke | tail -1)
+adb shell "input motionevent DOWN $((ax + aw / 2)) $((ay + ah / 2)); sleep 3; input motionevent UP $((ax + aw / 2)) $((ay + ah / 2))"
+sleep 0.7
+h1=$(smoke | tail -1)
+held_hits=$(( $(echo "$h1" | jq .dmg_enemy) - $(echo "$h0" | jq .dmg_enemy) ))
 # 3. Keep attacking until something dies (Aşama 23.7: loot goes straight into the inventory + toast).
 for _ in $(seq 1 16); do adb shell input tap $((ax + aw / 2)) $((ay + ah / 2)); sleep 0.25; done
 sleep 1.0
 last=$(smoke | tail -1); echo "$walked" >> "$LOG"; echo "$last" >> "$LOG"
+# 4. Hold Dodge for its cooldown + 1.2 s (>= 2 dashes: it repeats after the cooldown).
+h1=$(smoke | tail -1)
+hold_s=$(echo "$h1" | jq '.dodge_cd_s + 1.2')
+adb shell "input motionevent DOWN $((dx + dw / 2)) $((dy + dh / 2)); sleep $hold_s; input motionevent UP $((dx + dw / 2)) $((dy + dh / 2))"
+sleep 0.7
+h2=$(smoke | tail -1); echo "$h2" >> "$LOG"
+held_dash=$(( $(echo "$h2" | jq .dashes) - $(echo "$h1" | jq .dashes) ))
 moved=$(echo "$first $walked" | jq -s '((.[1].x-.[0].x)*(.[1].x-.[0].x)+(.[1].z-.[0].z)*(.[1].z-.[0].z))|sqrt|.*100|round/100')
 hp_drop=$(echo "$walked $last" | jq -s '(.[0].enemy_hp - .[1].enemy_hp)|.*10|round/10')
 echo "screen ${sw}x${sh}  window origin $ox,$oy  win $(echo "$first" | jq -c '{win_size,vp,size}')"
@@ -71,6 +85,7 @@ echo "joystick [$jx,$jy,$jw,$jh]  attack [$ax,$ay,$aw,$ah]  slam [$sx,$sy,$sw2,$
 echo "golem ($x0,$z0) -> moved $moved u, camp $(echo "$walked" | jq '.camp_d|.*10|round/10') u away, active enemies $(echo "$walked" | jq .active)"
 echo "attacks $(echo "$last" | jq .attacks), skills $(echo "$last" | jq .skills), damage events $(echo "$last" | jq .dmg) (on enemies $(echo "$last" | jq .dmg_enemy)), enemy HP -$hp_drop, golem hp $(echo "$last" | jq .hp)"
 echo "loot: kills $(echo "$last" | jq .kills), toasts $(echo "$last" | jq .toasts) (last \"$(echo "$last" | jq -r .toast)\"), items $(echo "$first" | jq .items) -> $(echo "$last" | jq .items), pending $(echo "$last" | jq .pending), on ground $(echo "$last" | jq .ground); logcat: $(adb logcat -d -s godot:I | grep -c 'GOLEM_LOOT') GOLEM_LOOT lines"
+echo "hold: attack 3 s -> $held_hits hits on enemies, dodge $hold_s s -> $held_dash dashes"
 ok=1
 [ "$vis" = true ] || { echo "FAIL controls not visible"; ok=0; }
 for r in "$jx $jy $jw $jh" "$dx $dy $dw $dh" "$ax $ay $aw $ah" "$sx $sy $sw2 $sh2"; do on $r || { echo "FAIL control rect not on screen: $r"; ok=0; }; done
@@ -83,5 +98,7 @@ awk -v d="$hp_drop" 'BEGIN{exit !(d>0)}' || { echo "FAIL enemy HP did not drop (
 [ "$(echo "$last" | jq .toasts)" -ge 1 ] || { echo "FAIL no loot toast after a kill"; ok=0; }
 [ "$(echo "$last" | jq .items)" -gt "$(echo "$first" | jq .items)" ] || { echo "FAIL inventory did not grow"; ok=0; }
 [ "$(echo "$last" | jq .ground)" -eq 0 ] || { echo "FAIL loot on the ground (lootMode direct)"; ok=0; }
+[ "$held_hits" -ge 3 ] || { echo "FAIL held attack: $held_hits hits (< 3)"; ok=0; }
+[ "$held_dash" -ge 2 ] || { echo "FAIL held dodge: $held_dash dashes (< 2)"; ok=0; }
 adb shell am force-stop "$PKG"
-[ $ok = 1 ] && echo "OK device-smoke: moved $moved u, $(echo "$last" | jq .dmg_enemy) hits on enemies, enemy HP -$hp_drop, $(echo "$last" | jq .kills) kills, loot toasts $(echo "$last" | jq .toasts), items +$(( $(echo "$last" | jq .items) - $(echo "$first" | jq .items) ))" || exit 1
+[ $ok = 1 ] && echo "OK device-smoke: moved $moved u, $(echo "$last" | jq .dmg_enemy) hits on enemies, enemy HP -$hp_drop, $(echo "$last" | jq .kills) kills, loot toasts $(echo "$last" | jq .toasts), items +$(( $(echo "$last" | jq .items) - $(echo "$first" | jq .items) )), hold: $held_hits hits / $held_dash dashes" || exit 1

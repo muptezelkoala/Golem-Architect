@@ -32,8 +32,12 @@ class ControlsState:
 
 
 var stick: Vector2 = Vector2.ZERO
-## Attack held (main.gd repeats the attack while held; the sim refuses during cooldown).
+## Attack held (kept for older callers; see held_actions).
 var attack_held: bool = false
+## Hold to use (Aşama 23.8): button -> time it was pressed (s). A tap fires once (the press signal); main.gd
+## repeats a button held longer than HOLD_DELAY each time its cooldown ends (one command per sim tick).
+const HOLD_DELAY: float = 0.3
+var _since: Dictionary = {}
 var state: ControlsState = ControlsState.new()
 ## Event counters (device smoke test).
 var touch_events: int = 0
@@ -92,6 +96,7 @@ func _input(event: InputEvent) -> void:
 			var b: int = _button_at(p)
 			if b >= 0 and not _held.values().has(b):
 				_held[t.index] = b
+				_since[b] = Time.get_ticks_msec() * 0.001
 				_press(b)
 			elif b < 0 and _finger < 0 and p.x < size.x * 0.5 and p.y > size.y * 0.35:
 				_finger = t.index
@@ -104,6 +109,7 @@ func _input(event: InputEvent) -> void:
 			if _held.has(t.index):
 				if int(_held[t.index]) == B_ATTACK:
 					attack_held = false
+				_since.erase(_held[t.index])
 				_held.erase(t.index)
 			queue_redraw()
 	elif event is InputEventScreenDrag:
@@ -111,6 +117,25 @@ func _input(event: InputEvent) -> void:
 		var d: InputEventScreenDrag = event
 		if d.index == _finger:
 			_drag(_local(d.position))
+
+
+## Buttons held longer than HOLD_DELAY (auto-repeat): action ids "attack", "dodge", "skill0".."skill3" (not Gather).
+func held_actions() -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	var now: float = Time.get_ticks_msec() * 0.001
+	for b: int in _since:
+		if now - float(_since[b]) < HOLD_DELAY or b == B_GATHER:
+			continue
+		out.append("attack" if b == B_ATTACK else ("dodge" if b == B_DODGE else "skill%d" % (b - B_SKILL0)))
+	return out
+
+
+## Test / bench hook: hold or release a button as if a finger were on it.
+func hold_button(b: int, on: bool, since: float = -100.0) -> void:
+	if on:
+		_since[b] = since
+	else:
+		_since.erase(b)
 
 
 func _press(b: int) -> void:

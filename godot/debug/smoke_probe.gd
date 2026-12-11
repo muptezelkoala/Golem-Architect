@@ -29,7 +29,16 @@ func _ready() -> void:
 	p.prev_z = p.z
 
 
+var _dashes: int = 0
+var _last_cd: int = 0
+
+
 func _process(delta: float) -> void:
+	# Real dashes (Aşama 23.8 hold check): the dodge cooldown jumps up when the sim starts a dash.
+	var pd: SimEntity = Sim.player()
+	if pd.dodge_cooldown > _last_cd:
+		_dashes += 1
+	_last_cd = pd.dodge_cooldown
 	_acc += delta
 	_t += delta
 	if _acc < 0.5:
@@ -42,7 +51,7 @@ func _process(delta: float) -> void:
 	var win: Vector2i = DisplayServer.window_get_position()
 	var info: Dictionary = {
 		"t": snappedf(_t, 0.01),
-		"x": p.x, "z": p.z, "dodges": Sim.dodge_count,
+		"x": p.x, "z": p.z, "dodges": Sim.dodge_count, "dashes": _dashes, "dodge_cd_s": float(pd.dodge_cooldown_total) / 30.0,
 		"touch": c.touch_events, "drag": c.drag_events,
 		"stick": [c.stick.x, c.stick.y],
 		"visible": c.is_visible_in_tree(),

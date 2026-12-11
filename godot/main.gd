@@ -185,15 +185,46 @@ func _process(delta: float) -> void:
 	if not get_tree().root.has_meta("bench_drive"):
 		var w: PackedFloat64Array = StickMath.to_world(controls.stick.x, controls.stick.y)
 		Sim.set_move_dir(w[0], w[1])
-		if controls.attack_held:
-			var p0: SimEntity = Sim.player()
-			if p0.cooldown_ticks == 0 and p0.windup_ticks == 0:
-				Sim.attack()
+		_hold_repeat()
 	_sync()
 	_ui(delta)
 	frame_ms = float(Time.get_ticks_usec() - t0) / 1000.0
 	if debug_label != null and Engine.get_frames_drawn() % 15 == 0:
 		debug_label.text = tr("debug.stats") % [Engine.get_frames_per_second(), enemy_view.visible_count, world_view.chunk_count(), Sim.tick_ms]
+
+
+## Hold to use (Aşama 23.8): each held button repeats as soon as its cooldown ends; at most one command per button
+## per two sim ticks (the command must reach the sim before the cooldown is read again). Sim refuses anything early.
+var _hold_tick: Dictionary = {}
+
+
+func _hold_repeat() -> void:
+	var held: PackedStringArray = controls.held_actions()
+	if held.is_empty():
+		return
+	var p: SimEntity = Sim.player()
+	if p == null or p.hp <= 0:
+		return
+	var tick: int = Sim.world.tick
+	for a: String in held:
+		if tick - int(_hold_tick.get(a, -100)) < 2:
+			continue
+		var ready: bool = false
+		if a == "attack":
+			ready = HoldRepeat.attack_ready(p)
+		elif a == "dodge":
+			ready = HoldRepeat.dodge_ready(p)
+		else:
+			ready = HoldRepeat.skill_ready(p, int(a.substr(5)), _cstate.skill_unlock)
+		if not ready:
+			continue
+		_hold_tick[a] = tick
+		if a == "attack":
+			Sim.attack()
+		elif a == "dodge":
+			Sim.dodge()
+		else:
+			Sim.use_skill(int(a.substr(5)))
 
 
 func _sync() -> void:
