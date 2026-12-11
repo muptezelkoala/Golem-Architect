@@ -5,13 +5,13 @@
   "terrain": {
     "uvScale": 0.16,
     "sand": "#c4bfac",
-    "earth": "#aea58f",
+    "earth": "#c9c0a8",
     "gravel": "#bcbcb6",
-    "grass": "#a9b388",
+    "grass": "#d6dcb4",
     "grassBand": [
-      0.8,
-      0.32,
-      0.66
+      0.65,
+      0.4,
+      0.72
     ],
     "earthBand": [
       0.55,

@@ -1,6 +1,7 @@
 {
-  "_doc": "Aşama 23.5 düşman çizimi (yalnız render). enemyView: varsayılan uygulama (placeholder | skinned | vat; --enemy-view ile değişir). types: tür -> model, silah, saldırı klibi, vuruş anı (klip oranı). clips: ortak klip adları. scale: KayKit model ölçeği. ownModel/ownScale: kendi prosedürel modelimiz (tools/art/make_skeleton.gd), --skeleton own. vatFps: VAT örnekleme hızı (kare/sn). shadows: düşman gölgesi (tema gölgesi açıkken). quality: kalite başına render ayarı (msaa 0/2/4, scale = 3B çözünürlük oranı, terrainDetail 0 albedo / 1 +normal / 2 +ikinci örnek, shadowSplits 1/2, shadowSize). Ölçüm: docs/perf/godot-s23.5.md.",
+  "_doc": "Aşama 23.5 düşman çizimi (yalnız render). enemyView: varsayılan uygulama (placeholder | skinned | vat; --enemy-view ile değişir). types: tür -> model, silah, saldırı klibi, vuruş anı (klip oranı). clips: ortak klip adları. scale: KayKit model ölçeği. ownModel/ownScale: kendi prosedürel modelimiz (tools/art/make_skeleton.gd), skeleton: varsayılan model (own | kaykit; --skeleton ile değişir). vatFps: VAT örnekleme hızı (kare/sn). shadows: düşman gölgesi (tema gölgesi açıkken). quality: kalite başına render ayarı (msaa 0/2/4, scale = 3B çözünürlük oranı, terrainDetail 0 albedo / 1 +normal / 2 +ikinci örnek, shadowSplits 1/2, shadowSize). Ölçüm: docs/perf/godot-s23.5.md.",
   "enemyView": "vat",
+  "skeleton": "own",
   "scale": 0.82,
   "ownModel": "res://assets/models/skeletons/bone_skeleton.scn",
   "ownScale": 0.9,

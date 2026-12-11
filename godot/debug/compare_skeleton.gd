@@ -4,22 +4,22 @@ extends Node3D
 ## Left: KayKit walk + attack; right: own model walk + attack (frozen poses). HUD hidden, camera zoomed in.
 
 var main: Node
-const ZOOM: float = 4.2
+const ZOOM: float = 6.4
 
 
 func _ready() -> void:
 	var p: SimEntity = Sim.world.entities[Sim.player_id]
 	var right: Vector3 = Vector3(1, 0, -1).normalized()
 	var front: Vector3 = Vector3(1, 0, 1).normalized()
-	var base: Vector3 = Vector3(p.x, p.y, p.z) + front * 1.6
+	var base: Vector3 = Vector3(p.x, p.y, p.z) + front * 2.2
 	var cfg: Dictionary = SkeletonKit.config()
 	var kay: Node3D = SkeletonKit.build("cmp_kaykit", str(cfg["types"]["minion"]["model"]), str(cfg["types"]["minion"]["weapon"]))
 	var mine: Node3D = SkeletonKit.build("cmp_own", str(cfg["ownModel"]), "")
 	var items: Array = [
-		[kay, float(cfg["scale"]), -3.1, "Walking_D_Skeletons", 0.3],
-		[kay, float(cfg["scale"]), -1.5, "1H_Melee_Attack_Chop", 0.3],
-		[mine, float(cfg["ownScale"]), 1.5, "Walking_D_Skeletons", 0.0],
-		[mine, float(cfg["ownScale"]), 3.1, "1H_Melee_Attack_Chop", 0.3],
+		[kay, float(cfg["scale"]), -2.9, "Walking_D_Skeletons", 0.3],
+		[kay, float(cfg["scale"]), -1.6, "1H_Melee_Attack_Chop", 0.3],
+		[mine, float(cfg["ownScale"]), 1.6, "Walking_D_Skeletons", 0.0],
+		[mine, float(cfg["ownScale"]), 2.9, "1H_Melee_Attack_Chop", 0.3],
 	]
 	for it: Array in items:
 		var tpl: Node3D = it[0]

@@ -47,7 +47,8 @@ func _ready() -> void:
 	world_view.setup(Sim.gen, Data.json("themes")[Sim.gen.world_def["theme"]], quality)
 	golem_view = GolemView.new()
 	add_child(golem_view)
-	SkeletonKit.own = "--skeleton" in args and args.find("own") == args.find("--skeleton") + 1
+	var ski: int = args.find("--skeleton")
+	SkeletonKit.own = (args[ski + 1] if ski >= 0 and ski + 1 < args.size() else str(SkeletonKit.config().get("skeleton", "kaykit"))) == "own"
 	var evi: int = args.find("--enemy-view")
 	enemy_view = EnemyView.create(args[evi + 1] if evi >= 0 and evi + 1 < args.size() else EnemyView.default_kind())
 	add_child(enemy_view)
@@ -102,6 +103,12 @@ func _ready() -> void:
 		var sp: Node = (load("res://debug/smoke_probe.gd") as GDScript).new()
 		sp.set("main", self)
 		add_child(sp)
+	var shi: int = args.find("--shot")
+	if shi >= 0 and shi + 1 < args.size() and OS.is_debug_build():
+		var sh: Node = (load("res://debug/shot_probe.gd") as GDScript).new()
+		sh.set("main", self)
+		sh.set("spot", args[shi + 1])
+		add_child(sh)
 	if "--compare-skeleton" in args and OS.is_debug_build():
 		var cs: Node = (load("res://debug/compare_skeleton.gd") as GDScript).new()
 		cs.set("main", self)

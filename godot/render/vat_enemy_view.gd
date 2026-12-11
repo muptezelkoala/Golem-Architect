@@ -15,7 +15,7 @@ func _ready() -> void:
 	var cfg: Dictionary = SkeletonKit.config()
 	_scale = SkeletonKit.model_scale()
 	_walk = float(cfg.get("walkSpeed", 1.6))
-	_shadows = bool(cfg.get("shadows", false)) and ArtDirector.shadows_on(ArtDirector.quality)
+	_shadows = bool(cfg.get("shadows", false)) and ArtDirector.shadows_on(ArtDirector.quality) and not "noenemyshadow" in ArtDirector.diag
 
 
 func _mmi(type: String) -> MultiMeshInstance3D:
