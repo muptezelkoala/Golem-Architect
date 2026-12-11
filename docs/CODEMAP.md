@@ -259,45 +259,46 @@ Autoload: Data, Loc, Save, Sim (project.godot). sim/ saf mantık (RefCounted, No
 | data.gd | 10 | json | Data autoload: read-only game content from res://data/*.json (copied from src/data by tools/sync-data). |
 | loc.gd | 18 | set_lang, lang | Loc autoload: language (R23). |
 | save.gd | 11 | slot_path | Save autoload (Aşama 25 fills it in): format version and slot paths only for now. |
-| sim.gd | 140 | has_world, start_new, player, enqueue, set_move_dir, dodge +6 | Sim autoload: owns the world (WorldGen + SimWorld) and the fixed 30 Hz clock. |
+| sim.gd | 207 | has_world, start_new, player, enqueue, set_move_dir, dodge +6 | Sim autoload: owns the world (WorldGen + SimWorld) and the fixed 30 Hz clock. |
 
 ## godot/bench/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-| bench.gd | 233 | – | In-game bench (Aşama 22; fight mode Aşama 23): real world + golem + N AI enemies (default 32, --enemies N). |
+| bench.gd | 266 | – | In-game bench (Aşama 22; fight mode Aşama 23): real world + golem + N AI enemies (default 32, --enemies N). |
 
 ## godot/debug/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-| compare_skeleton.gd | 45 | – | Debug (Aşama 23.5, `--compare-skeleton` in user://bench_request): KayKit skeleton vs the procedural skeleton… |
-| shot_probe.gd | 45 | – | Screenshot setup (Aşama 23.5 art test; debug builds, `--shot bridge/village/camp` in user://bench_request): p… |
+| model_sheet.gd | 276 | ModelSheet | Model selection sheet (Aşama 23.6, debug): one family, rows V1 / V2 / V3, columns = angles (ön, yan, arka, 3/… |
+| shot_probe.gd | 70 | road_point | Screenshot setup (Aşama 23.5 art test; debug builds, `--shot bridge/village/camp` in user://bench_request): p… |
 | smoke_probe.gd | 83 | – | Device smoke probe (debug builds, `--smoke` in user://bench_request): every 0.5 s prints one `GOLEM_SMOKE {js… |
 
 ## godot/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-| main.gd | 219 | launch_args | Main scene: builds the world (Sim), the views, HUD and touch controls. |
+| main.gd | 233 | launch_args | Main scene: builds the world (Sim), the views, HUD and touch controls. |
 
 ## godot/render/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-| art_assets.gd | 94 | ArtAssets, kind_for, is_asset, mesh, material | Decor kind -> CC0 model (Aşama 23.5 art test; render only, colliders unchanged). |
-| art_director.gd | 213 | ArtDirector, ensure_materials, asset_material, register, index_of, resolve +5 | Art theme (Aşama 23.5, render only): owns the shared materials (terrain, models, water, golem, enemies), the… |
-| combat_fx.gd | 175 | CombatFxView, setup, on_events, sync | Simple combat effects + ground loot (render only; reads sim events and SimWorld state, never writes them). |
+| art_assets.gd | 104 | ArtAssets, family_of, variant, path, kind_for, is_asset +3 | Decor kind -> generated model (Aşama 23.6; render only, colliders and layout unchanged). |
+| art_director.gd | 235 | ArtDirector, ensure_materials, register, index_of, resolve, setup +7 | Art theme (Aşama 23.5, render only): owns the shared materials (terrain, models, water, golem, enemies), the… |
+| combat_fx.gd | 198 | CombatFxView, setup, on_events, sync | Simple combat effects + ground loot (render only; reads sim events and SimWorld state, never writes them). |
 | decor_meshes.gd | 156 | DecorMeshes, kind_of, tint_of, mesh | Model id (Kenney names kept as asset ids in the data) -> render "kind" -> procedural flat-color mesh. |
 | enemy_view.gd | 299 | EnemyView, create, default_kind, set_camera, on_events, sync | Enemy render interface (Aşama 23; swap point for Aşama 23.5 skeletal / VAT animation). |
 | fx_timer.gd | 30 | FxTimer, trigger, update, active | Render-side effect countdown (hit flash, pulses). |
-| golem_view.gd | 90 | GolemView, on_events, sync | Golem: part model (stone body, head, arms, legs), one MeshInstance per part; parts are rock chunks from asset… |
+| golem_view.gd | 123 | GolemView, refresh_light, on_events, sync, pose | Golem: part model (stone body, head, arms, legs), one MeshInstance per part; parts are rock chunks from asset… |
 | iso_camera.gd | 39 | IsoCamera, follow | Orthographic isometric camera locked onto a target (port of src/render/IsoCamera.ts): yaw 45°, pitch atan(1/√… |
 | mesh_kit.gd | 100 | MeshKit, box, cyl, ball, roof, is_empty +6 | Builds one ArrayMesh (single surface, vertex colors) from transformed primitives: one draw call per mesh. |
-| skeleton_kit.gd | 315 | SkeletonKit, config, template, model_scale, build, find_skeleton +9 | Animated skeleton template per enemy type (Aşama 23.5; render only). |
+| skeleton_kit.gd | 314 | SkeletonKit, config, template, model_scale, build, find_skeleton +9 | Animated skeleton template per enemy type (Aşama 23.5/23.6; render only). |
 | skinned_enemy_view.gd | 85 | SkinnedEnemyView | Enemies as skinned meshes (Aşama 23.5): per enemy a pooled copy of the SkeletonKit template (Skeleton3D + one… |
 | vat_enemy_view.gd | 80 | VatEnemyView | Enemies as baked-animation MultiMeshes (Aşama 23.5): one MultiMeshInstance3D per type ("enemies_<type>"), the… |
-| world_view.gd | 398 | WorldView, setup, update_focus, inst_transform, inst_color, on_events +2 | Renders the static world from WorldGen (read only): streamed terrain chunks (built on a worker thread, upload… |
+| villager_view.gd | 65 | VillagerView, meshes, pose | Villager rig (Aşama 23.6; render only): parts from assets/gen/models/villager_<variant>.scn (tools/art/make_m… |
+| world_view.gd | 482 | WorldView, setup, rebuild_art, update_focus, inst_transform, inst_color +4 | Renders the static world from WorldGen (read only): streamed terrain chunks (built on a worker thread, upload… |
 
 ## godot/sim/
 
