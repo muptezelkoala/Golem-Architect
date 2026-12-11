@@ -292,29 +292,6 @@
     "golemRim": 0.3
   },
   "ambientFx": {
-    "fog": {
-      "rate": 0.8,
-      "cell": 10,
-      "mode": 1,
-      "count": 1,
-      "radius": 18,
-      "inner": 3,
-      "speed": [
-        0.2,
-        0.5
-      ],
-      "life": [
-        9,
-        14
-      ],
-      "size": [
-        6,
-        9
-      ],
-      "color": "#7a8494",
-      "alpha": 0.2,
-      "y": 0.35
-    },
     "motes": {
       "rate": 4,
       "add": true,
@@ -341,33 +318,6 @@
       "color": "#c8d0e0",
       "alpha": 0.5,
       "y": 1.4
-    },
-    "shafts": {
-      "rate": 0.6,
-      "add": true,
-      "cell": 8,
-      "mode": 3,
-      "count": 1,
-      "radius": 16,
-      "inner": 4,
-      "speed": [
-        0,
-        0
-      ],
-      "life": [
-        7,
-        10
-      ],
-      "size": [
-        1.8,
-        2.2
-      ],
-      "aspect": 5,
-      "color": "#ffc890",
-      "alpha": 0.045,
-      "y": 4.5,
-      "spin": false,
-      "rot": -0.45
     }
   },
   "particleTint": "#8a92a0",

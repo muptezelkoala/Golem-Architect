@@ -2,8 +2,8 @@ class_name DayNight
 extends Node
 ## Day-night cycle (Aşama 23.8; render only, no gameplay effect): time of day drives the one DirectionalLight (sun by
 ## day, moon by night; angle, colour, energy, soft shadow), ambient light, depth fog, sky (render/shaders/sky.gdshader:
-## gradient, sun / moon disc, stars, clouds), ACES exposure, glow (bloom), fire light strength, low-sun light shafts
-## (VfxView ambient cards), dust motes, rim light on the golem and enemies, drifting cloud shadows on the terrain
+## gradient, sun / moon disc, stars, clouds), ACES exposure, glow (bloom), fire light strength, dust motes (Aşama 23.9: no light-shaft
+## cards, no fog panels), rim light on the golem and enemies, drifting cloud shadows on the terrain
 ## (global shader uniforms cloud_offset / cloud_shadow) and a lens flare card when the low sun is ahead of the camera.
 ## Curves: data/art/daynight.json (keys by hour, linear). Readability floor: ambient and rim never below
 ## readabilityFloor (the darkest night still shows the golem, enemies, road and interaction points).
@@ -164,7 +164,6 @@ func apply_now(sky_too: bool) -> void:
 	if _lights != null:
 		_lights.fire_scale = float(v["fire"])
 	if _vfx != null:
-		_vfx.ambient_scale["shafts"] = float(v["shafts"])
 		_vfx.ambient_scale["motes"] = float(v["motes"])
 	RenderingServer.global_shader_parameter_set("cloud_offset", _cloud)
 	RenderingServer.global_shader_parameter_set("cloud_shadow", float(v["cloudShadow"]) if ArtDirector.quality > 0 else 0.0)

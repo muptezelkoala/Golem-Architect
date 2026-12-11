@@ -46,7 +46,7 @@ var _sources: Array[Dictionary] = []
 var _acc: Dictionary = {}
 var _focus: Vector3 = Vector3.ZERO
 var _ambient: Dictionary = {}
-## Rate multiplier per ambient layer (DayNight: shafts only at low sun, motes / fog by time of day).
+## Rate multiplier per ambient layer (DayNight: motes by time of day).
 var ambient_scale: Dictionary = {}
 var _zone_acc: float = 0.0
 var enabled: bool = true
@@ -250,7 +250,8 @@ func sync(world: SimWorld, dt: float, focus: Vector3) -> void:
 	_ambient_fx(dt)
 
 
-## Ground fog panels, dust motes and low-sun light shafts around the focus (theme ambientFx × ambient_scale).
+## Ambient layers around the focus (theme ambientFx × ambient_scale; Aşama 23.9: dust motes only — the fog panels and
+## light-shaft cards showed their edges and lit wrongly, depth fog does the haze).
 func _ambient_fx(dt: float) -> void:
 	for kind: String in _ambient:
 		var a: Dictionary = _ambient[kind]
