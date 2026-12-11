@@ -64,3 +64,6 @@ Aşama 16 (NPC renk/ölçek, rol etiketi, harita ikonu, Ticaret/Yetenek Gelişti
 Aşama 17 (demir madeni beneği, XP yazısı/altın satırı, doğma noktası, kuyu "+", Üret tek dokunuş, savaş zorluğu) · Aşama 18–20.
 - **Aşama 22.1 (Godot düzeltme):** kontroller CanvasLayer altında boyut 0 (çapa çözülmüyor) → ekran dışı çizim + dokunuş yakalanmıyordu: viewport boyutu. Renk: vertex renkleri lineer sayılıyordu (soluk/sarımsı) → sRGB, ACES, three.js /π ışık, TS su/yol renkleri.
   `tools/device-smoke` (cihazda swipe/tap, kontrol dikdörtgenleri + hareket) doğrulama adımına eklendi (STAGE_TEMPLATE). Godot test 24.
+- **Aşama 23 (Godot taşıma 2/4):** savaş/AI/skill/durum/loot/XP/toplama/kuyu/ölüm sim'de TS ile aynı (golden `combat.json` 2785/0; dünya 32303/0). Port bayrakları `data/port/sim.json` (campKeepHp, dropWhenFull = §8 düzeltmesi, groundGrid, köy bayrağı).
+  Render: EnemyView arayüzü (yer tutucu, 23.5'te değişir), efekt/ganimet, HUD (HP + XP, Yer N/100), hasar sayıları, Vur/skill/Topla düğmeleri. Yerel export test anahtarıyla.
+  Bench dövüş 64 düşman: 60 FPS, sim 4,35 ms/adım (12,0'dan: zemin y ızgarası, paketli ayırma, mermi hedef listesi). device-smoke kampa yürür + vurur. Godot test 48, TS 812.

@@ -1,14 +1,15 @@
 # Durum (yeni oturum yalnız CLAUDE.md + bu dosya + ilgili ROADMAP satırını okur)
 
-Son güncelleme: 2026-12-11 · son aşama: 22.1 (Godot kontroller + renk düzeltmesi, `tools/device-smoke`) · 22 (Godot iskeleti + sim çekirdeği + dünya, taşımanın 1/4'ü) · önceki: 21 (Godot denemesi: **GO**, varyant A, `docs/perf/godot-spike.md`) · 20 ve öncesi TypeScript (dondu) · her aşama sonunda güncelle (en çok 60 satır).
+Son güncelleme: 2026-12-11 · son aşama: 23 (Godot taşıma 2/4: AI, savaş, skill/durum, loot, XP, kuyu, ölüm; combat golden) · 22.1 (kontroller + renk, `tools/device-smoke`) · 22 (Godot iskeleti + sim çekirdeği + dünya, taşımanın 1/4'ü) · önceki: 21 (Godot denemesi: **GO**, varyant A, `docs/perf/godot-spike.md`) · 20 ve öncesi TypeScript (dondu) · her aşama sonunda güncelle (en çok 60 satır).
 
-## Godot (godot/, Aşama 22; ayrıntı CODEMAP "Godot", PORT_SPEC §1 durum sütunu)
+## Godot (godot/, Aşama 22–23; ayrıntı CODEMAP "Godot", PORT_SPEC §1 durum sütunu)
 - Godot 4.7.2 Mobile, GDScript statik tip (untyped = hata), autoload Data/Loc/Save/Sim, `sim/` saf (RefCounted), `render/`, `ui/`, `tests/` (GUT 9.7.1, MIT). Paket com.golemarchitect.godot.
-- Sim: mulberry32 bit-bit (10k golden), 30 Hz sabit adım (en çok 5 adım, alpha), hareket/atılma/ayrışma/çarpışma (statik ızgara, su geçilmez, kayma yardımı), kamp aktivasyonu (36/44 u, 32 üst sınır, uyuyan kamp). AI/savaş yok (Aşama 23): düşmanlar duran yer tutucu.
+- Sim: mulberry32 bit-bit (10k golden), 30 Hz sabit adım (en çok 5 adım, alpha), hareket/atılma/ayrışma/çarpışma (statik ızgara, su geçilmez, kayma yardımı), kamp aktivasyonu (36/44 u, 32 üst sınır, uyuyan kamp).
+- Savaş (23): `combat.gd` (hasar/zırh/kritik/varyans, temel saldırı, 4 skill × rank, mermi), `status_sys.gd` (havada/yerde/kör, alanlar), `enemy_ai.gd` (bekle/kovala/saldır/dön, tasma 20 = camps.json, `ai.thinkTicks` 1 = TS), `loot.gd` (düşüş, altın, 100 yer, yerde 24), `progress_sys.gd` (XP/seviye, Topla + yeniden büyüme, kuyu), ölüm → 4 sn → doğma (köprü / köy onarılınca kuyu, bayrak). Golden `docs/golden/combat.json` (`npx tsx tools/dev/combat-golden.ts`) 2785 eşleşen / 0. Port bayrakları `godot/data/port/sim.json` (TS kod sabitleri + sapmalar): `campKeepHp`, `dropWhenFull` (dolu envanterde yeni tür/uzuv yere düşer, PORT_SPEC §8 düzeltildi), `groundGrid` (y yalnız çizim, 1 u ızgara), `villageState`/`villageRepaired` (Aşama 25'e dek).
 - Dünya: arazi/nehir/köprü/yol/gölet, dekor (decorKeep), köy (harap görünüm), düğümler, kamp yuvaları, NPC/kuyu/doğma TS ile birebir: golden `docs/golden/world.json` (`npx tsx tools/dev/world-golden.ts`) 32303 eşleşen / 0.
-- Render: arazi parçaları iş parçacığında (16 u, yükleme bütçesi), dekor MultiMesh blok×tür (visibility range), su/köprü, prosedürel düz renkli modeller, izometrik ortografik kamera, derinlik sisi. Renk: vertex renkleri sRGB, ACES + tema pozlaması, ışık = three.js yoğunluğu/π (TS ile ±5/255). Joystick/atılma CanvasLayer altında viewport boyutlu (22.1). Dil: `data/loc/strings.csv` (en varsayılan, tr), `tr()`.
+- Render: arazi parçaları iş parçacığında (16 u, yükleme bütçesi), dekor MultiMesh blok×tür (visibility range), su/köprü, prosedürel düz renkli modeller, izometrik ortografik kamera, derinlik sisi. Renk: vertex renkleri sRGB, ACES + tema pozlaması, ışık = three.js yoğunluğu/π (TS ile ±5/255). Joystick/atılma CanvasLayer altında viewport boyutlu (22.1). Aşama 23: `render/enemy_view.gd` = düşman çizim arayüzü (sync(world, alpha, dt) + on_events; tür başına tek mesh yer tutucu, durumlar dönüşüm/renk, ceset ≤ 8, HP çubukları, mermiler; 23.5'te iskelet/VAT ile değişir), `combat_fx.gd` (alan/koni diskleri, yerdeki ganimet), `ui/hud.gd` (HP + bitişik XP, Sv rozeti, Yer N/100), `ui/damage_numbers.gd` (havuz 32), düğmeler Vur/Atıl/4 skill/Topla (çoklu dokunma, Sv rozeti, bekleme halkası). Açılır pencere başlığı üstü örter: HUD üst boşluğu ≥ %9. Dil: `data/loc/strings.csv` (en varsayılan, tr), `tr()`.
 - Veri: `src/data` tek kaynak → `tools/sync-data` → `godot/data` (test + CI bayatlık kontrolü); Aşama 26'da sahiplik godot/data'ya geçer.
-- Komut: `tools/godot-check [--export|--install|--bench SEC]`, `tools/device-smoke` (cihazda giriş testi, her Godot aşamasında); CI `godot-android.yml` → `godot-dev-latest` (test anahtarı). Bench (Orta, 32 düşman): 60 / %1 60, CPU 2,9 ms, GPU 2,9 ms, 41 draw, 23k üçgen (`docs/perf/godot-s22.md`).
+- Komut: `tools/godot-check [--export|--install|--bench SEC N[,N]]` (dövüş benchmark'ı, sistem başına ms), `tools/device-smoke` (kampa yürü, Vur + Yer Vuruşu, hasar + HP düşüşü); yerel export ve CI aynı test anahtarı (`android/keystores/test.jks`). Godot test 48. Bench (23, dövüş, Orta, 30 sn): 32 düşman 60 / %1 56,8, sim 2,6 ms/adım (AI 0,59); 64: 60 / 59,6, sim 4,35 (AI 0,98; bütçe 4, +0,35), GPU 3,2 ms, 134 draw, 34k üçgen; 128: 60 / 51,1, sim 7,4 (`docs/perf/godot-s23.md`).
 
 ## Güncel durum (TypeScript, dondu)
 - Açık dünya çayır (300×300), tek köy, 3 kamp, görev zinciri (Köy Muhtarı), loot → craft → Tak, XP/seviye. Dünya akışı (R1): kamp yalnız golemin 36 u'sunda aktif (çıkış 44 u), en çok 32 aktif yaratık; uyuyan kamp soyut.
@@ -33,7 +34,7 @@ Son güncelleme: 2026-12-11 · son aşama: 22.1 (Godot kontroller + renk düzelt
 - Kayıt v12 (v1–v11 açılır; Aşama 20'de biçim aynı), anlık görüntü v14. Test 812 (`npm run check`), test:ui 252. Perf tabanı (bench:quick, Orta, DR kapalı, 32 düşman, Aşama 20, 1 koşu, dekor seyreltmeli): 60,0 FPS / %1 low 44,8 / 172 draw / 220k (`docs/perf/tab-s10-fe-2026-12-09-quick-s20.md`; Aşama 17: 59,9 / 44,6 / 173 / 245k).
 
 ## Tamamlanan aşamalar (ayrıntı `docs/PROGRESS.md`, tam geçmiş `docs/archive/`)
-TS: kurulum … Aşama 20 (dondu) · Aşama 21 Godot denemesi (GO) · Aşama 22 Godot iskeleti + sim çekirdeği + dünya.
+TS: kurulum … Aşama 20 (dondu) · Aşama 21 Godot denemesi (GO) · Aşama 22 Godot iskeleti + sim çekirdeği + dünya · 22.1 · 23 savaş/AI/skill/loot.
 
 ## Açık kararlar (kullanıcı)
 - Dinamik çözünürlük varsayılanı: Tab'de gereksiz görünüyor (DR kapalı Yüksek 60,1 / %1 49,5), kapatma önerisi.
@@ -44,7 +45,7 @@ TS: kurulum … Aşama 20 (dondu) · Aşama 21 Godot denemesi (GO) · Aşama 22 
 - Android gerçek upload key yok (test anahtarı). Quaternius canavar modelleri kullanıcı yükleyecek. Görsel cila ertelendi.
 
 ## Bekleyen cihaz testleri (kullanıcı)
-TS: 3c–Aşama 20 listesi `docs/PROGRESS.md` sonunda (kayıt, köy, skill, toplama, NPC pencereleri, doğma, kuyu…). Godot Aşama 22/22.1: joystick/atılma görünür ve hissi, renkler (TS'e yakın), kamera, arazi/su/köprü/dekor görünümü, sis, düşman yer tutucuları, parça akışında boşluk.
+TS: 3c–Aşama 20 listesi `docs/PROGRESS.md` sonunda (kayıt, köy, skill, toplama, NPC pencereleri, doğma, kuyu…). Godot Aşama 22/22.1: joystick/atılma, renkler, kamera, arazi/su/köprü/dekor, sis, parça akışı. Aşama 23: Vur/skill düğmeleri (aynı anda joystick), HUD, hasar sayıları, düşman HP çubukları/durum görünümü, toplama, ölüm kararması, kuyu.
 
 ## Bilinen eksikler
 - R1 kalan: haritada 5-6 kamp (bugün 3), köy içinde yaratıklar (R2 ile). 4. kamp bütçeye sığmazsa uyur.
@@ -56,4 +57,4 @@ TS: 3c–Aşama 20 listesi `docs/PROGRESS.md` sonunda (kayıt, köy, skill, topl
 - Düğümlerin çarpıştırıcısı yok (içinden geçilir). Kuyu güvenli bölge içinde: savaş duraklaması yalnız bölge kapalıyken (safeZoneFrom repaired) işler. Uzak/kalabalık yaratıklar ağaç tepesinde kaybolabilir. Yerdeki yığınlar ve kamp durumu kayda girmez. Tak yalnız ana menüdeki Çanta'da.
 
 ## Sonraki aşama
-Aşama 23: Godot taşıma 2/4 (AI, savaş, skill/durum, loot; ROADMAP aşama tablosu). Sonra 24 UI, 25 kayıt/ses, 26 eşitlik. Cihaz testi bekliyor: Aşama 18–20 (TS) ve 22 (Godot APK).
+Aşama 23.5: grafik yönü (düşük doygunluk, dokulu, CC0 animasyonlu modeller; EnemyView arkası). Sonra 24 UI pencereleri, 25 köy/NPC/görev/kayıt, 26 eşitlik. Cihaz testi bekliyor: Aşama 18–20 (TS), 22–23 (Godot APK).
