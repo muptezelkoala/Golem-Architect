@@ -11,8 +11,8 @@ extends SceneTree
 const OUT: String = "res://assets/gen/models/golem.scn"
 ## The one generated variant (Aşama 23.8: V1 rough boulders, the user's pick).
 const VARIANT: int = 0
-const STONE: Color = Color("#c9c2b4")
-const STONE_DARK: Color = Color("#b3aa9a")
+const STONE: Color = Color("#9d978b")
+const STONE_DARK: Color = Color("#8a8478")
 const EYE: Color = Color("#7fb2e6")
 ## Eye hollow tone (luma < 0.15 = socket in render/shaders/golem.gdshader).
 const SOCKET: Color = Color("#14120f")
@@ -35,7 +35,8 @@ func _build(vi: int) -> void:
 	_squash = [0.0, 0.0, 0.25][vi]
 	var stone: Color = [STONE, Color("#bdbab2"), Color("#a9a8a6")][vi]
 	var dark: Color = [STONE_DARK, Color("#a5a196"), Color("#8f8f90")][vi]
-	var rough: float = [1.0, 0.45, 0.8][vi]
+	# Slightly broken silhouette (Aşama 23.9: rougher chunks).
+	var rough: float = [1.3, 0.45, 0.8][vi]
 	var o: int = vi * 40
 	var body: SurfaceTool = _begin()
 	if vi == 2:
@@ -172,9 +173,15 @@ func _face(st: SurfaceTool, a: Vector3, b: Vector3, d: Vector3, c: Vector3, col:
 		d = t
 	# fn now points inward for CW order; the vertex normal is the outward facet normal.
 	var k: float = 0.92 + 0.12 * _noise(mid * 7.0, sd + 99)
-	var vc: Color = Color(col.r * k, col.g * k, col.b * k)
+	var avg: float = ((a - c).length() + (b - c).length() + (d - c).length()) / 3.0
 	for p: Vector3 in [a, b, d]:
+		# Vertex AO + edge wear (Aşama 23.9): lower half of each chunk darker (contact / crevice shade), vertices
+		# sticking out past the facet average a little lighter (worn edges). Socket tone stays untouched.
+		var kk: float = k
+		if col.r > 0.15:
+			kk *= lerpf(0.72, 1.0, smoothstep(-0.25, 0.2, p.y - c.y))
+			kk *= 1.0 + clampf(((p - c).length() / maxf(0.001, avg) - 1.0) * 0.6, -0.08, 0.1)
 		st.set_normal(-fn)
-		st.set_color(vc)
+		st.set_color(Color(col.r * kk, col.g * kk, col.b * kk))
 		st.add_vertex(p)
 	_tris += 1

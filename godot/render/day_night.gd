@@ -174,7 +174,7 @@ func apply_now(sky_too: bool) -> void:
 	env.tonemap_exposure = float(v["exposure"])
 	env.glow_intensity = float(v["glow"])
 	var rim: float = maxf(float(v["rim"]), float(fl["rim"]))
-	ArtDirector.golem_mat.set_shader_parameter("rim_glow", rim * 0.8)
+	ArtDirector.golem_mat.set_shader_parameter("rim_glow", rim * 0.45)
 	for m: ShaderMaterial in ArtDirector._groups.get("enemy", []):
 		m.set_shader_parameter("rim_glow", rim)
 	if _lights != null:
