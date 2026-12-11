@@ -10,6 +10,10 @@ uniform float fx_time = 0.0;
 uniform vec3 light_tint : source_color = vec3(1.0);
 
 varying float v_fade;
+// Soft particle edges (Aşama 23.9): fade where the card meets opaque geometry (depth texture; not for ground decals).
+uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
+uniform float soft_dist = 0.45;
+varying float v_soft;
 
 float vfx_hash(float n) {
 	return fract(sin(n * 12.9898) * 43758.5453);
@@ -46,7 +50,9 @@ void vertex() {
 		wp += vec3(q.x, 0.18, q.y);
 		POSITION = proj * view * vec4(wp, 1.0);
 	} else if (mode == 3) {
-		wp += inv_view[0].xyz * q.x + vec3(0.0, 1.0, 0.0) * q.y;
+		// Upright cards (flames): a little sideways sway growing with height = cheap heat shimmer (Aşama 23.9).
+		float sway = sin(fx_time * 9.0 + p0.x * 5.0 + vtx.y * 3.0) * 0.06 * max(vtx.y + 0.5, 0.0) * size;
+		wp += inv_view[0].xyz * (q.x + sway) + vec3(0.0, 1.0, 0.0) * q.y;
 		POSITION = proj * view * vec4(wp, 1.0);
 	} else if (mode == 2) {
 		// Streak along the screen-space velocity (sparks), length grows with speed.
@@ -63,6 +69,7 @@ void vertex() {
 		a.xy += q;
 		POSITION = proj * a;
 	}
+	v_soft = mode == 1 ? 0.0 : 1.0;
 	float cell = custom.z;
 	UV = (vec2(mod(cell, 4.0), floor(cell / 4.0)) + UV) * 0.25;
 	float fade_in = min(life * 0.15, 0.25);
@@ -76,4 +83,15 @@ void vertex() {
 		POSITION = vec4(2.0, 2.0, 2.0, 1.0);
 		v_fade = 0.0;
 	}
+}
+
+// 0..1 soft-edge factor for this fragment (1 = far from any surface behind it).
+float vfx_soft(vec2 screen_uv, vec3 vertex_view, mat4 inv_proj) {
+	if (v_soft < 0.5) {
+		return 1.0;
+	}
+	float d = texture(depth_tex, screen_uv).r;
+	vec4 v = inv_proj * vec4(screen_uv * 2.0 - 1.0, d, 1.0);
+	float scene_z = -v.z / v.w;
+	return clamp((scene_z + vertex_view.z) / soft_dist, 0.0, 1.0);
 }

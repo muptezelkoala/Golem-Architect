@@ -141,8 +141,12 @@ func alive() -> int:
 	return n
 
 
-func _rgb(hex: String, a: float) -> Color:
+## hdr > 1 (additive only): colour above 1 so the glow pass picks it up (threshold 1.25; sparks, embers, spells).
+func _rgb(hex: String, a: float, hdr: float = 1.0) -> Color:
 	var c: Color = Color(hex)
+	c.r *= hdr
+	c.g *= hdr
+	c.b *= hdr
 	c.a = a
 	return c
 
@@ -161,7 +165,7 @@ func _burst(e: Dictionary, x: float, z: float, y: float, dir: float = 0.0) -> vo
 		var life: float = float(e["life"][0]) + _h(i + 5) * (float(e["life"][1]) - float(e["life"][0]))
 		var s0: float = float(e["size"][0]) * (0.75 + _h(i + 9) * 0.5)
 		emit(bool(e.get("add", false)), int(e["cell"]), int(e.get("mode", MODE_BILLBOARD)), p, v,
-			_rgb(str(e["color"]), float(e.get("alpha", 1.0))), life, s0, float(e["size"][1]) * (0.75 + _h(i + 9) * 0.5),
+			_rgb(str(e["color"]), float(e.get("alpha", 1.0)), float(e.get("hdr", 1.0))), life, s0, float(e["size"][1]) * (0.75 + _h(i + 9) * 0.5),
 			Vector3(float(e.get("gravity", 0.0)), float(e.get("drag", 0.0)), float(e.get("aspect", 1.0))), _h(i + 17) * TAU if bool(e.get("spin", true)) else 0.0)
 
 
@@ -247,7 +251,29 @@ func sync(world: SimWorld, dt: float, focus: Vector3) -> void:
 				acc2 -= 1.0
 				_burst(e, float(s["x"]), float(s["z"]), float(s["y"]))
 			_acc[key2] = acc2
+	_trails(world, dt)
 	_ambient_fx(dt)
+
+
+## Glowing trail behind projectiles (mage bolts; Aşama 23.9): one additive glow every TRAIL_DT per projectile.
+const TRAIL_DT: float = 0.035
+var _trail_acc: float = 0.0
+
+
+func _trails(world: SimWorld, dt: float) -> void:
+	var e: Dictionary = cfg.get("trail", {})
+	if e.is_empty():
+		return
+	_trail_acc += dt
+	if _trail_acc < TRAIL_DT:
+		return
+	_trail_acc = 0.0
+	for p: SimEntity in world.entities.values():
+		if p.kind != "projectile":
+			continue
+		var y: float = _y(p.x, p.z) + float(e.get("y", 1.0))
+		emit(true, int(e["cell"]), MODE_BILLBOARD, Vector3(p.x, y, p.z), Vector3.ZERO, _rgb(str(e["color"]), float(e.get("alpha", 1.0)), float(e.get("hdr", 1.0))),
+			float(e["life"]), float(e["size"][0]), float(e["size"][1]))
 
 
 ## Ambient layers around the focus (theme ambientFx × ambient_scale; Aşama 23.9: dust motes only — the fog panels and
