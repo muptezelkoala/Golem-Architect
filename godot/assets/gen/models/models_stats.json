@@ -17,6 +17,11 @@
   "tree_heath": 120,
   "tree_log": 106,
   "tree_stump": 88,
-  "villager": 340,
+  "villager_1": 494,
+  "villager_2": 508,
+  "villager_3": 502,
+  "villager_4": 524,
+  "villager_5": 484,
+  "villager_6": 538,
   "well": 484
 }

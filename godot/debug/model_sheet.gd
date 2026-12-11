@@ -145,6 +145,10 @@ func _rows() -> Array:
 		for k: String in fut:
 			out.append(["future-" + str(fut[k]["name"]).to_lower().replace(" ", "-"), str(fut[k]["look"])])
 		return out
+	if family == "villager":
+		for k: int in VillagerView.LOOKS:
+			out.append(["villager %d" % (k + 1), str(k + 1)])
+		return out
 	if family == "legion":
 		for t: String in ["minion", "rogue", "warrior", "mage"]:
 			out.append([str(Data.json("art/enemies")["types"][t]["name"]), t])
@@ -236,8 +240,9 @@ func _make(item: String, variant: String, pose: String) -> Node3D:
 			p.seek(p.get_animation(clip).length * (SkeletonKit.strike(ctype) if pose == "attack" else 0.25), true)
 			p.pause()
 		"villager":
-			var ms: Dictionary = VillagerView.meshes()
-			var ps: Array[Transform3D] = VillagerView.pose("walk" if pose == "walk" else "idle", 0.224 if pose == "walk" else 1.0)
+			var vl: int = maxi(0, variant.to_int() - 1)
+			var ms: Dictionary = VillagerView.meshes(vl)
+			var ps: Array[Transform3D] = VillagerView.pose("walk" if pose == "walk" else "idle", 0.224 if pose == "walk" else 1.0, 0.0, vl)
 			for i: int in 6:
 				var mi: MeshInstance3D = MeshInstance3D.new()
 				mi.mesh = ms[VillagerView.PARTS[i]]

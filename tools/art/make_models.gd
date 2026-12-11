@@ -43,7 +43,8 @@ func _init() -> void:
 	_one("well", vi, _well(vi))
 	_one("post", vi, _post(vi))
 	_one("campfire", vi, _campfire(vi))
-	_parts("villager", vi, _villager(vi))
+	for look: int in 6:
+		_parts("villager_%d" % (look + 1), vi, _villager(look))
 	var f: FileAccess = FileAccess.open(OUT + "models_stats.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(_stats, "  ", true) + "\n")
 	f.close()
@@ -701,60 +702,93 @@ func _campfire(vi: int) -> RefCounted:
 
 
 # --- villager -----------------------------------------------------------------------------------------------
-# Parts like the golem (VillagerPose animates them): body (torso + hips, origin at the hip joint, y up),
-# head (origin at the neck), arm (pivot at the shoulder, hangs along -y), leg (pivot at the hip, hangs along -y).
-# V1 hooded peasant cloak, V2 tunic + apron + straw hat, V3 ragged refugee with a blanket. ~1.7 m.
+# Parts like the golem (VillagerView animates them): body (torso + hips, origin at the hip joint, y up), head (origin
+# at the neck), arm (pivot at the shoulder, hangs along -y), leg (pivot at the hip, hangs along -y). Aşama 23.9: six
+# looks with realistic adult proportions (~1.7 m, head ~1/7.5), medieval peasant clothes in faded dirty colours, no
+# cartoon eyes: 1 man with hood + tunic + leg wraps, 2 labourer with apron + beard, 3 woman in long dress + headscarf,
+# 4 woman with shawl + hood, 5 old man in a long robe (hunched in VillagerView), 6 old woman with shawl + grey bun.
 
-func _villager(vi: int) -> Dictionary:
-	var sd: int = 1000 + vi
-	var skin: String = "#b8a088"
-	var cloth: String = ["#4a4238", "#5a5040", "#3c3832"][vi]
-	var cloth2: String = ["#38322c", "#7a7060", "#4a3a30"][vi]
+const VILLAGER_LOOKS: int = 6
+
+
+func _villager(look: int) -> Dictionary:
+	var sd: int = 1000 + look * 13
+	var skin: String = ["#a89280", "#9c8470", "#b09a88", "#a48c7a", "#988878", "#a69484"][look]
+	var cloth: String = ["#4a4238", "#56503f", "#4e4440", "#3e3a36", "#46403a", "#4a443e"][look]
+	var cloth2: String = ["#36302a", "#6e6452", "#605a4e", "#5a4a40", "#3a342e", "#6a6258"][look]
+	var hair: String = ["#3a3028", "#2e2620", "#4a3a2c", "#3a2e26", "#a8a49c", "#9c9890"][look]
+	var female: bool = look == 2 or look == 3 or look == 5
 	var body: RefCounted = _k()
+	# Torso: narrow waist, shoulders wider for men; dress / robe continues below the hip to the ankles.
 	body.color = _c(cloth)
-	body.sweep([Vector3(0, -0.05, 0), Vector3(0, 0.25, 0), Vector3(0, 0.5, 0.0), Vector3(0, 0.62, 0)], [0.19, 0.17, 0.2, 0.12], 8, false, true)
-	if vi == 0:
-		body.color = _c(cloth2)
-		body.sweep([Vector3(0, 0.62, -0.02), Vector3(0, 0.3, -0.06), Vector3(0, -0.35, -0.08)], [0.2, 0.26, 0.3], 8)
-	elif vi == 1:
-		body.color = _c(cloth2)
-		body.box(Vector3(0, 0.05, 0.15), Basis(Vector3(0.28, 0, 0), Vector3(0, 0.5, 0), Vector3(0, 0, 0.03)))
-		body.color = _c("#3a2e22")
-		body.boxs(Vector3(0, 0.0, 0), Vector3(0.4, 0.06, 0.4))
+	var sh: float = 0.17 if not female else 0.15
+	body.sweep([Vector3(0, -0.04, 0), Vector3(0, 0.2, 0), Vector3(0, 0.45, 0.0), Vector3(0, 0.6, 0)], [0.15, 0.135, sh, 0.08], 8, false, true)
+	if female or look == 4:
+		body.color = _c(cloth, 0.92)
+		body.sweep([Vector3(0, 0.02, 0), Vector3(0, -0.4, 0.0), Vector3(0, -0.8, -0.01)], [0.16, 0.22, 0.27], 9, false, true)
+		# Uneven hem.
+		for t: int in 8:
+			var a: float = TAU * float(t) / 8.0
+			body.color = _c(cloth, 0.8 + 0.2 * _h(t, sd))
+			_blade(body, Vector3(cos(a) * 0.26, -0.78, sin(a) * 0.26), Vector3(cos(a + 0.7) * 0.26, -0.78, sin(a + 0.7) * 0.26), Vector3(cos(a + 0.35) * 0.27, -0.86 - 0.04 * _h(t, sd + 1), sin(a + 0.35) * 0.27))
 	else:
+		# Tunic skirt to mid-thigh + belt.
+		body.color = _c(cloth, 0.95)
+		body.sweep([Vector3(0, 0.02, 0), Vector3(0, -0.32, 0.0)], [0.16, 0.19], 8, false, true)
+		body.color = _c("#2e261e")
+		body.sweep([Vector3(0, 0.03, 0), Vector3(0, 0.08, 0)], [0.158, 0.158], 8, false, true)
+	if look == 1 or look == 2:
 		body.color = _c(cloth2)
-		body.sweep([Vector3(-0.22, 0.6, 0.02), Vector3(0, 0.5, 0.18), Vector3(0.22, 0.6, 0.02), Vector3(0, 0.55, -0.16)], [0.07, 0.08, 0.07, 0.08], 5, true)
-		# Tattered hem.
-		for t: int in 6:
-			var a: float = TAU * float(t) / 6.0
-			body.color = _c(cloth, 0.8 + 0.3 * _h(t, sd))
-			_blade(body, Vector3(cos(a) * 0.19, 0.0, sin(a) * 0.19), Vector3(cos(a + 0.6) * 0.19, 0.0, sin(a + 0.6) * 0.19), Vector3(cos(a + 0.3) * 0.21, -0.18 - 0.08 * _h(t, sd + 1), sin(a + 0.3) * 0.21))
+		body.box(Vector3(0, -0.05 if look == 2 else 0.05, 0.16), Basis(Vector3(0.2, 0, 0), Vector3(0, 0.55 if look == 2 else 0.5, 0), Vector3(0, 0, 0.02)))
+	if look == 3 or look == 5:
+		# Shawl over the shoulders.
+		body.color = _c(cloth2)
+		body.sweep([Vector3(-0.19, 0.5, 0.0), Vector3(0, 0.44, 0.15), Vector3(0.19, 0.5, 0.0), Vector3(0, 0.56, -0.13), Vector3(-0.19, 0.5, 0.0)], [0.06, 0.07, 0.06, 0.06, 0.06], 5)
+		body.sweep([Vector3(0, 0.55, -0.12), Vector3(0, 0.25, -0.16)], [0.12, 0.17], 6)
+	if look == 0:
+		body.color = _c(cloth2)
+		body.sweep([Vector3(0, 0.6, -0.03), Vector3(0, 0.3, -0.12), Vector3(0, -0.1, -0.14)], [0.17, 0.2, 0.22], 7)
 	var head: RefCounted = _k()
 	head.color = _c(skin)
-	head.sweep([Vector3(0, 0, 0), Vector3(0, 0.07, 0)], [0.05, 0.05], 5)
-	head.ball(Vector3(0, 0.17, 0.01), Vector3(0.1, 0.12, 0.11), 8, 6)
-	head.color = _c("#2a2420")
-	for ex: float in [-0.035, 0.035]:
-		head.ball(Vector3(ex, 0.18, 0.1), Vector3(0.015, 0.012, 0.01), 4, 3)
-	if vi == 0:
-		head.color = _c(cloth2)
-		head.sweep([Vector3(0, 0.05, -0.03), Vector3(0, 0.2, -0.02), Vector3(0, 0.32, -0.05)], [0.15, 0.14, 0.04], 8)
-	elif vi == 1:
-		head.color = _c("#9a8a5a")
-		head.sweep([Vector3(0, 0.25, 0), Vector3(0, 0.27, 0)], [0.24, 0.22], 10, false, true)
-		head.cone(Vector3(0, 0.26, 0), Vector3(0, 0.38, 0), 0.12, 0.06, 8)
-	else:
-		head.color = _c("#3a3028")
-		head.ball(Vector3(0, 0.22, -0.02), Vector3(0.11, 0.08, 0.11), 6, 4)
+	head.sweep([Vector3(0, 0, 0), Vector3(0, 0.08, 0.005)], [0.045, 0.045], 6)
+	head.ball(Vector3(0, 0.17, 0.01), Vector3(0.078, 0.105, 0.095), 9, 7)
+	# Brow ridge + nose: a face read by shading, not cartoon eyes.
+	head.box(Vector3(0, 0.2, 0.088), Basis(Vector3(0.05, 0, 0), Vector3(0, 0.012, 0), Vector3(0, 0, 0.012)))
+	head.cone(Vector3(0, 0.17, 0.09), Vector3(0, 0.145, 0.115), 0.016, 0.006, 5)
+	head.color = _c(hair)
+	match look:
+		0, 3:
+			head.color = _c(cloth2)
+			head.sweep([Vector3(0, 0.04, -0.04), Vector3(0, 0.19, -0.03), Vector3(0, 0.3, -0.05), Vector3(0, 0.27, -0.11)], [0.12, 0.125, 0.09, 0.03], 8)
+		1:
+			head.ball(Vector3(0, 0.215, -0.01), Vector3(0.08, 0.06, 0.09), 7, 4)
+			head.ball(Vector3(0, 0.1, 0.06), Vector3(0.06, 0.06, 0.04), 6, 4)
+		2:
+			head.color = _c("#6a5e4c")
+			head.ball(Vector3(0, 0.205, -0.015), Vector3(0.09, 0.085, 0.1), 7, 5)
+			head.sweep([Vector3(0, 0.2, -0.08), Vector3(0, 0.05, -0.1)], [0.06, 0.03], 5)
+		4:
+			head.ball(Vector3(0, 0.23, -0.02), Vector3(0.07, 0.035, 0.08), 6, 3)
+			head.ball(Vector3(0, 0.095, 0.065), Vector3(0.055, 0.075, 0.04), 6, 4)
+		5:
+			head.ball(Vector3(0, 0.21, -0.015), Vector3(0.082, 0.07, 0.09), 7, 4)
+			head.ball(Vector3(0, 0.24, -0.09), Vector3(0.04, 0.04, 0.04), 5, 3)
 	var arm: RefCounted = _k()
-	arm.color = _c(cloth if vi != 1 else cloth)
-	arm.sweep([Vector3(0, 0, 0), Vector3(0, -0.3, 0.01), Vector3(0, -0.52, 0.03)], [0.055, 0.05, 0.045], 6)
+	arm.color = _c(cloth if look != 1 else "#6a604e")
+	arm.sweep([Vector3(0, 0, 0), Vector3(0, -0.28, 0.01), Vector3(0, -0.5, 0.03)], [0.045, 0.04, 0.036], 6)
+	arm.color = _c("#5a5044")
+	arm.sweep([Vector3(0, -0.44, 0.025), Vector3(0, -0.5, 0.03)], [0.038, 0.038], 6)
 	arm.color = _c(skin)
-	arm.ball(Vector3(0, -0.58, 0.03), Vector3(0.045, 0.06, 0.045), 5, 4)
+	arm.ball(Vector3(0, -0.56, 0.03), Vector3(0.035, 0.055, 0.025), 5, 4)
 	var leg: RefCounted = _k()
-	leg.color = _c(["#3a342c", "#4a4236", "#3a3028"][vi])
-	leg.sweep([Vector3(0, 0, 0), Vector3(0, -0.42, 0.01), Vector3(0, -0.8, 0)], [0.075, 0.06, 0.05], 6)
+	leg.color = _c(["#3a342c", "#4a4236", "#3a3028", "#3a342c", "#36302a", "#3a3430"][look])
+	leg.sweep([Vector3(0, 0, 0), Vector3(0, -0.42, 0.01), Vector3(0, -0.8, 0)], [0.065, 0.052, 0.042], 6)
+	# Leg wraps (bands) on the shins.
+	leg.color = _c("#6a6050")
+	for b: int in 3:
+		var y: float = -0.5 - float(b) * 0.09
+		leg.sweep([Vector3(0, y, 0.005), Vector3(0, y - 0.035, 0.005)], [0.05, 0.048], 6)
 	leg.color = _c("#2a221c")
-	leg.boxs(Vector3(0, -0.83, 0.04), Vector3(0.1, 0.08, 0.22))
+	leg.boxs(Vector3(0, -0.83, 0.035), Vector3(0.085, 0.07, 0.2))
 	return {"body": body, "head": head, "arm": arm, "leg": leg}
 

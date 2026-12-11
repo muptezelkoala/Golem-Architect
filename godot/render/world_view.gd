@@ -444,23 +444,28 @@ func _build_npcs() -> void:
 	_npc_xf.clear()
 	if _gen.npcs.is_empty():
 		return
-	var parts: Dictionary = VillagerView.meshes()
+	# One MultiMesh per (look, part) (Aşama 23.9: 6 looks; villager i -> look i % 6).
 	for i: int in _gen.npcs.size():
 		var n: Dictionary = _gen.npcs[i]
 		var x: float = n["x"]
 		var z: float = n["z"]
 		_npc_xf.append(Transform3D(Basis(Vector3.UP, float(i) * 2.39), Vector3(x, _gen.terrain.height_at(x, z), z)))
-	for part: String in ["body", "head", "arm", "leg"]:
-		var mm: MultiMesh = MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = parts[part]
-		mm.instance_count = _npc_xf.size() * (2 if part == "arm" or part == "leg" else 1)
-		var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
-		mmi.name = "npc_" + part
-		mmi.multimesh = mm
-		mmi.material_override = _material
-		_art_root.add_child(mmi)
-		_npc_mm[part] = mm
+	for look: int in mini(VillagerView.LOOKS, _npc_xf.size()):
+		var parts: Dictionary = VillagerView.meshes(look)
+		var n: int = 0
+		for i: int in _npc_xf.size():
+			n += int(i % VillagerView.LOOKS == look)
+		for part: String in ["body", "head", "arm", "leg"]:
+			var mm: MultiMesh = MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = parts[part]
+			mm.instance_count = n * (2 if part == "arm" or part == "leg" else 1)
+			var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+			mmi.name = "npc_%d_%s" % [look, part]
+			mmi.multimesh = mm
+			mmi.material_override = _material
+			_art_root.add_child(mmi)
+			_npc_mm["%d%s" % [look, part]] = mm
 	animate_npcs(0.0)
 
 
@@ -468,19 +473,21 @@ func _build_npcs() -> void:
 func animate_npcs(t: float) -> void:
 	if _npc_mm.is_empty():
 		return
-	var body: MultiMesh = _npc_mm["body"]
-	var head: MultiMesh = _npc_mm["head"]
-	var arm: MultiMesh = _npc_mm["arm"]
-	var leg: MultiMesh = _npc_mm["leg"]
 	for i: int in _npc_xf.size():
+		var look: int = i % VillagerView.LOOKS
+		var body: MultiMesh = _npc_mm["%dbody" % look]
+		var head: MultiMesh = _npc_mm["%dhead" % look]
+		var arm: MultiMesh = _npc_mm["%darm" % look]
+		var leg: MultiMesh = _npc_mm["%dleg" % look]
 		var xf: Transform3D = _npc_xf[i]
-		var ps: Array[Transform3D] = VillagerView.pose("idle", t, float(i) * 1.3)
-		body.set_instance_transform(i, xf * ps[0])
-		head.set_instance_transform(i, xf * ps[1])
-		arm.set_instance_transform(i * 2, xf * ps[2])
-		arm.set_instance_transform(i * 2 + 1, xf * ps[3])
-		leg.set_instance_transform(i * 2, xf * ps[4])
-		leg.set_instance_transform(i * 2 + 1, xf * ps[5])
+		var ps: Array[Transform3D] = VillagerView.pose("idle", t, float(i) * 1.3, look)
+		var k: int = i / VillagerView.LOOKS
+		body.set_instance_transform(k, xf * ps[0])
+		head.set_instance_transform(k, xf * ps[1])
+		arm.set_instance_transform(k * 2, xf * ps[2])
+		arm.set_instance_transform(k * 2 + 1, xf * ps[3])
+		leg.set_instance_transform(k * 2, xf * ps[4])
+		leg.set_instance_transform(k * 2 + 1, xf * ps[5])
 
 
 func chunk_count() -> int:
