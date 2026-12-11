@@ -173,6 +173,7 @@ static func launch_args() -> PackedStringArray:
 
 
 func _on_gather() -> void:
+	assert(Sim.readable(), "sim tick in flight: world not readable")
 	var p: SimEntity = Sim.player()
 	var i: int = ProgressSys.nearest_node(Sim.world, p.x, p.z, 0.5)
 	if i >= 0:
@@ -216,6 +217,7 @@ func _process(delta: float) -> void:
 
 
 func _sync() -> void:
+	assert(Sim.readable(), "sim tick in flight: world not readable")
 	var p: SimEntity = Sim.player()
 	var a: float = Sim.alpha()
 	golem_view.sync(p, a, Sim.frame_dt)
@@ -231,6 +233,7 @@ func _sync() -> void:
 
 ## HUD + buttons from the sim state (snapshots; UI never reads the sim itself).
 func _ui(delta: float) -> void:
+	assert(Sim.readable(), "sim tick in flight: world not readable")
 	var w: SimWorld = Sim.world
 	var p: SimEntity = Sim.player()
 	_cstate.level = p.level

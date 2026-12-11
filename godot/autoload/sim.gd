@@ -33,6 +33,12 @@ var _queue: Array[Dictionary] = []
 ## thread. Same commands, same order, same tick count: determinism and goldens unchanged (tests step synchronously).
 ## A pre-computed tick is "ahead" until the clock makes it due; its events are emitted then, on the main thread.
 ## Off in headless runs and with --sim-thread off (bench comparison).
+## Thread safety (Aşama 23.7 audit): while the worker runs (busy()), nothing else touches the world: render, HUD,
+## UI, debug probes and the save run in _process / input handling, which come after _finish_task (frame start) and
+## before _pre_draw; commands only go to _queue (the worker steps a copy). Events: the worker clears world.events,
+## so _pre_draw gives it a NEW array (the published one stays intact for anyone still holding it). Save: settle()
+## first (wait for the worker, publish a pre-computed tick). Debug builds assert readable() at the access points.
+## Stress test: tools/sim-thread-stress (threaded vs synchronous, same seed and inputs -> same state hash).
 var threaded: bool = false
 ## Ticks run synchronously on the main thread in the last frame / pre-computed tick consumed in the last frame.
 var sync_steps: int = 0
@@ -51,10 +57,37 @@ func has_world() -> bool:
 	return world != null
 
 
+## A tick is running on the worker (the world must not be read or written).
+func busy() -> bool:
+	return _task >= 0
+
+
+## The world may be read: no worker tick in flight (debug asserts at the access points).
+func readable() -> bool:
+	return _task < 0
+
+
+## Bring the world to a finished, published tick (before a save): wait for the worker and publish a pre-computed
+## tick now (its time is taken from the clock, so the tick count stays in step with real time).
+func settle() -> void:
+	_finish_task()
+	if _ahead > 0:
+		_ahead = 0
+		clock.acc -= FixedStep.DT
+		tick_ms = _ahead_ms
+		world.events = _ahead_events
+		_death_rules()
+		ticked.emit(world.events)
+
+
 ## Build the starting map from data and spawn the golem at the village's outside spawn (new game).
 func start_new(seed: int = 1, with_camps: bool = true) -> void:
 	_finish_task()
 	_ahead = 0
+	# Nothing from a previous world carries over (queued commands, last stick direction).
+	_queue.clear()
+	_move_x = 0.0
+	_move_z = 0.0
 	var t0: int = Time.get_ticks_msec()
 	data = SimData.from_loader(Data.json)
 	gen = WorldGen.new().build(Data.json)
@@ -154,6 +187,8 @@ func _pre_draw() -> void:
 		return
 	var cmds: Array[Dictionary] = _queue.duplicate()
 	_queue.clear()
+	# The worker clears world.events: give it its own array (the last published one stays as it was emitted).
+	world.events = [] as Array[Dictionary]
 	_task = WorkerThreadPool.add_task(_worker_step.bind(cmds), true, "sim_tick")
 
 
@@ -184,6 +219,8 @@ func step_tick() -> void:
 	var t0: int = Time.get_ticks_usec()
 	var cmds: Array[Dictionary] = _queue.duplicate()
 	_queue.clear()
+	# A new events array per tick (as on the worker path): an array published earlier is never cleared under a holder.
+	world.events = [] as Array[Dictionary]
 	world.step(cmds)
 	tick_ms = float(Time.get_ticks_usec() - t0) / 1000.0
 	_death_rules()
