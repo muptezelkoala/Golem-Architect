@@ -39,10 +39,11 @@ vec3 art_grade(vec3 c, vec3 wpos, vec3 wnormal) {
 	c = mix(c, art_dust, clamp(up * art_dust_amount * (0.6 + 0.8 * n), 0.0, 1.0) * (1.0 - accent));
 	c *= art_brightness;
 	// Aşama 29 light-albedo cap (docs/VISUAL_STANDARD.md: 0.55 sRGB, soft knee up to 0.62): bone, plaster, cloth
-	// and pale stone stop blowing out under fire / point lights. Linear: knee 0.262, ceiling 0.343.
+	// and pale stone stop blowing out under fire / point lights. Aşama 30.5+31 (AgX + moonlight, C2): knee 0.45 sRGB,
+	// ceiling 0.52 (library bone 0.42, plaster 0.38): linear knee 0.171, ceiling 0.235.
 	float lc = dot(c, vec3(0.2126, 0.7152, 0.0722));
-	if (lc > 0.262) {
-		float l2 = 0.262 + 0.081 * (1.0 - exp(-(lc - 0.262) / 0.081));
+	if (lc > 0.171) {
+		float l2 = 0.171 + 0.064 * (1.0 - exp(-(lc - 0.171) / 0.064));
 		c *= l2 / lc;
 	}
 	return c;

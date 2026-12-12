@@ -188,7 +188,7 @@
    "size_m": 0.5,
    "luma_mean": 0.18,
    "luma_p98": 0.269,
-   "rough_mean": 0.51
+   "rough_mean": 0.601
   },
   "bark": {
    "group": "object",
@@ -215,7 +215,7 @@
    "size_m": 0.45,
    "luma_mean": 0.12,
    "luma_p98": 0.166,
-   "rough_mean": 0.571
+   "rough_mean": 0.61
   },
   "rusty_metal": {
    "group": "object",

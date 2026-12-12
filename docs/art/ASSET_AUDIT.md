@@ -65,3 +65,15 @@ doku 37, modelleme 34, shader 6. Tek tam PBR olanlar Aşama 28 pilotları (9 mod
 
 Aşama 29 sonu durumu: kaya/uçurum ve zemin satırları bu aşamada yeniden yapıldı; sonuç ve kalanlar `docs/art/stage-29/README.md`.
 
+
+## Aşama 30.5+31 C2: yeni ışıkta (AgX + gök ortamı + LUT, Mobile) kontrol
+| Varlık | Gözlem | Bu aşamada | Sonraki |
+|---|---|---|---|
+| Golem (PBR taş) | Taş dokusu ve kütle iyi okunuyor, gece ay ışığında soğuk kenar | – | 34 (son hali, rün çizgileri) |
+| İskeletler (vertex renk) | Beyaz, gece ay ışığında parlıyordu | Sahne albedo tavanı 0,55/0,62 → 0,45/0,52 (art_common) | 32 (PBR kemik, kütüphane `bone`) |
+| Köylüler, Elder Orin | Düz, plastik kumaş | – | 32 (kütüphane `fabric`, `leather`) |
+| Köprü tahtaları, çit | Açık gri, dokusuz | Tavanla koyulaştı | 33 (kütüphane `planks`, `old_wood`) |
+| Çadır, sandık, fıçı | Düz gri/bej bloklar, plastik | Tavanla koyulaştı | 34 (`fabric`, `planks`, `rusty_metal`) |
+| Yanan ev duvarları | Ateş yanında açık, dokusuz | Tavanla patlama azaldı | 33 (`plaster`, `stone_brick`) |
+| ruin_block / ruin_column / rock_shard | Beyaz dokusuz bloklardı (kullanıcı gözlemi 5) | Kütüphane taşı triplanar (`lib_triplanar`) | 33 (geometri) |
+| Ağaçlar (çam) | Düz koyu siluet, kabuk yok | – | 35 |
