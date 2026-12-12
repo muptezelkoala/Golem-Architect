@@ -110,7 +110,7 @@ func _sync_bar() -> void:
 	_slider.editable = on
 	var es: float = float((work.get(selected, {}) as Dictionary).get("s", 1.0)) if on else 1.0
 	_slider.value = es
-	_pct.text = "%d%%" % roundi(es * 100.0) if on else ""
+	_pct.text = tr("ui_edit.pct") % roundi(es * 100.0) if on else String()
 	_syncing = false
 
 
