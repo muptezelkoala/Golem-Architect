@@ -10,5 +10,5 @@
     "bone": {"tex": "bone", "normal": 0.8, "aoAlbedo": 0.6, "specular": 0.35},
     "golem": {"tex": "golem", "normal": 1.0, "aoAlbedo": 0.0, "specular": 0.25, "roughAdd": 0.0, "group": "golem", "moss": "#2a3020"}
   },
-  "models": ["ruin_wall", "ruin_wall_b", "ruin_arch", "cart", "cliff_rock", "cliff_rock_b", "rock_boulder", "rock_slab", "golem"]
+  "models": ["ruin_wall", "ruin_wall_b", "ruin_gate", "cart", "cliff_rock", "cliff_rock_b", "rock_boulder", "rock_slab", "golem"]
 }

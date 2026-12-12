@@ -73,9 +73,11 @@
     "saturation": 0.78
   },
   "golem": {
-    "tint": "#9a9ca2",
-    "brightness": 2,
-    "grime": 0.35
+    "tint": "#e4e0d8",
+    "brightness": 1,
+    "grime": 0,
+    "saturation": 0.85,
+    "dustAmount": 0.05
   },
   "enemy": {
     "saturation": 0.3,
@@ -383,5 +385,12 @@
     "height": 0.4,
     "density": 0.18,
     "dayScale": 0.55
+  },
+  "pbr": {
+    "saturation": 0.8,
+    "tint": "#dcd8d0",
+    "brightness": 1,
+    "grime": 0.08,
+    "dustAmount": 0.08
   }
 }

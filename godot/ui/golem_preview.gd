@@ -4,7 +4,7 @@ extends SubViewportContainer
 ## a cold rim, drag to turn, slow turn when idle. Renders only while visible.
 
 var auto_turn: float = 0.25
-var yaw: float = 0.5
+var yaw: float = -0.45
 var bg: Color = UiTheme.BG
 var cam_dist: float = 6.4
 var _pivot: Node3D

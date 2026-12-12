@@ -9,6 +9,7 @@ extends Node3D
 const GEN: String = "res://assets/gen/models/"
 const ANG: Dictionary = {"ön": 0.0, "yan": 90.0, "arka": 180.0, "3/4": -40.0}
 const CELL: float = 4.0
+const PILOTS: Array[String] = ["golem", "ruin_wall", "ruin_wall_b", "ruin_gate", "cart", "cliff_rock", "cliff_rock_b", "rock_boulder", "rock_slab"]
 
 var family: String
 var _cam: Camera3D
@@ -85,6 +86,13 @@ func _columns() -> Array:
 				cols.append([m, [[m, -35.0, ""]]])
 		"tower":
 			cols.append(["tower_corrupt", [["tower_corrupt", -35.0, ""]]])
+		# Aşama 28 PBR pilots: old (vertex colour) row above the new (tools/art/make-pbr) row.
+		"pilots":
+			for m: String in PILOTS:
+				cols.append([m, [[m, -35.0, ""]]])
+		"pilots_close":
+			for m: String in ["golem", "ruin_wall", "cart", "cliff_rock"]:
+				cols.append([m, [[m, -35.0, ""]]])
 	return cols
 
 
@@ -175,6 +183,8 @@ func _rows() -> Array:
 			for look: String in SkeletonKit.looks(t):
 				out.append(["enemy-%s-%s" % [str(types[t]["name"]).to_lower(), look.substr(look.rfind("_v") + 1).to_upper()], look])
 		return out
+	if family.begins_with("pilots"):
+		return [["eski (Aşama 27)", "old"], ["yeni (Aşama 28 PBR)", "new"]]
 	return [[family, "V1"]]
 
 
@@ -232,6 +242,13 @@ func _aabb(n: Node, xf: Transform3D) -> AABB:
 func _make(item: String, variant: String, pose: String) -> Node3D:
 	var root: Node3D = Node3D.new()
 	add_child(root)
+	if family.begins_with("pilots"):
+		_pilot(root, item, variant == "old")
+		if item != "golem":
+			var pa: AABB = _aabb(root, Transform3D())
+			for c: Node in root.get_children():
+				(c as Node3D).position -= Vector3(pa.position.x + pa.size.x * 0.5, pa.position.y, pa.position.z + pa.size.z * 0.5)
+		return root
 	match item:
 		"golem":
 			var g: GolemView = GolemView.new()
@@ -302,3 +319,33 @@ func _mi(root: Node3D, mesh: Mesh, xf: Transform3D) -> void:
 	mi.transform = xf
 	mi.material_override = ArtDirector.model_mat
 	root.add_child(mi)
+
+
+## Pilot row item: old = the Aşama 27 vertex-colour model (assets/gen/models, golem with its triplanar rock shader),
+## new = the PBR glTF (surface family materials; golem = GolemView).
+func _pilot(root: Node3D, item: String, old: bool) -> void:
+	if item == "golem" and not old:
+		root.add_child(GolemView.new())
+		return
+	if not old:
+		var mi: MeshInstance3D = MeshInstance3D.new()
+		mi.mesh = ArtAssets.model_mesh(item)
+		root.add_child(mi)
+		return
+	var parts: Dictionary = _parts(GEN + item + ".scn")
+	if item != "golem":
+		_mi(root, parts["mesh"], Transform3D())
+		return
+	var gm: ShaderMaterial = ShaderMaterial.new()
+	gm.shader = load("res://render/shaders/golem.gdshader")
+	gm.set_shader_parameter("rock_tex", load("res://assets/gen/tex/rock_albedo.png"))
+	gm.set_shader_parameter("art_brightness", 2.0)
+	gm.set_shader_parameter("art_tint", Color("#9a9ca2"))
+	gm.set_shader_parameter("art_saturation", 0.42)
+	var lay: Array = [["body", Vector3(0, 1.25, 0)], ["head", Vector3(0, 1.91, 0.06)], ["arm", Vector3(-0.9, 1.62, 0)], ["arm", Vector3(0.9, 1.62, 0)], ["leg", Vector3(-0.34, 0.82, 0)], ["leg", Vector3(0.34, 0.82, 0)]]
+	for e: Array in lay:
+		var mi2: MeshInstance3D = MeshInstance3D.new()
+		mi2.mesh = parts[e[0]]
+		mi2.position = e[1]
+		mi2.material_override = gm
+		root.add_child(mi2)

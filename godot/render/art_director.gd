@@ -10,7 +10,6 @@ signal theme_changed(id: String)
 const THEME: String = "world"
 const TERRAIN_SHADER: Shader = preload("res://render/shaders/terrain.gdshader")
 const MODEL_SHADER: Shader = preload("res://render/shaders/model.gdshader")
-const GOLEM_SHADER: Shader = preload("res://render/shaders/golem.gdshader")
 const TEX: String = "res://assets/gen/tex/"
 ## Aşama 28 PBR families (tools/art/make-pbr -> assets/gen/pbr; data/art/pbr.json).
 const PBR_SHADER: Shader = preload("res://render/shaders/pbr.gdshader")
@@ -56,18 +55,12 @@ static func ensure_materials() -> void:
 	water_mat.roughness = 0.7
 	water_mat.metallic_specular = 0.2
 	water_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	golem_mat = ShaderMaterial.new()
-	golem_mat.shader = GOLEM_SHADER
-	golem_mat.set_shader_parameter("rock_tex", load(TEX + "rock_albedo.png"))
-	# Aşama 27: the golem's own theme values at creation (the main menu preview draws it before any apply()).
-	var tj: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/themes/world.json"))
-	if tj is Dictionary:
-		var tm: Dictionary = tj
-		_apply_grade(golem_mat, tm["models"], tm["models"])
-		var g0: Dictionary = tm["golem"]
-		golem_mat.set_shader_parameter("art_grime", float(g0.get("grime", 0.2)))
-		golem_mat.set_shader_parameter("art_brightness", float(g0.get("brightness", 1.0)))
-		golem_mat.set_shader_parameter("art_tint", Color(str(g0["tint"])))
+	# Aşama 28: the golem is a PBR hero asset (tools/art/blender/golem.py: baked atlas, no triplanar). Its theme
+	# values at creation: the main menu preview draws it before any apply().
+	golem_mat = pbr_mat("golem")
+	var tm: Dictionary = _json("res://data/themes/world.json")
+	if tm.has("golem"):
+		_apply_grade(golem_mat, tm["golem"], tm["models"])
 
 
 ## PBR family material (Aşama 28): one per family, shared by every model whose glTF surface is named after it
@@ -259,11 +252,7 @@ func apply() -> void:
 	var wc: Color = Color(str(w["color"]))
 	wc.a = float(w["alpha"])
 	water_mat.albedo_color = wc
-	var g: Dictionary = theme["golem"]
-	_apply_grade(golem_mat, theme["models"])
-	golem_mat.set_shader_parameter("art_grime", float(g.get("grime", 0.2)))
-	golem_mat.set_shader_parameter("art_brightness", float(g.get("brightness", 1.0)))
-	golem_mat.set_shader_parameter("art_tint", Color(str(g["tint"])))
+	_apply_grade(golem_mat, theme["golem"])
 	# Readability in the dark (lighting set): rim glow (emission) on enemies, eye brightness (Aşama 27: none on the golem).
 	var rd: Dictionary = theme.get("readability", {})
 	for m: ShaderMaterial in _groups.get("enemy", []):

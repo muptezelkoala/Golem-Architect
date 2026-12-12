@@ -247,12 +247,22 @@ def block_corners(center, size, top=(1.0, 1.0), front=(1.0, 1.0), shear=(0.0, 0.
     return out
 
 
+def activate(ob, others=()):
+    """Make ob the active, selected object (edit-mode and bake operators need a real selection)."""
+    for o in bpy.context.view_layer.objects:
+        o.select_set(False)
+    for o in others:
+        o.select_set(True)
+    ob.select_set(True)
+    bpy.context.view_layer.objects.active = ob
+
+
 def apply_mod(ob, kind, **kw):
     m = ob.modifiers.new(kind.lower(), kind)
     for k, v in kw.items():
         setattr(m, k, v)
-    with bpy.context.temp_override(object=ob, active_object=ob, selected_objects=[ob], selected_editable_objects=[ob]):
-        bpy.ops.object.modifier_apply(modifier=m.name)
+    activate(ob)
+    bpy.ops.object.modifier_apply(modifier=m.name)
     return ob
 
 
@@ -302,8 +312,8 @@ def join(objs, name):
     if len(objs) == 1:
         objs[0].name = name
         return objs[0]
-    with bpy.context.temp_override(active_object=objs[0], selected_editable_objects=objs, selected_objects=objs):
-        bpy.ops.object.join()
+    activate(objs[0], objs[1:])
+    bpy.ops.object.join()
     objs[0].name = name
     objs[0].data.name = name
     return objs[0]
@@ -321,8 +331,8 @@ def shade_smooth(ob, angle=40.0):
     """Smooth normals split at sharp edges (auto smooth by angle, applied as custom normals on export)."""
     me = ob.data
     me.shade_smooth()
-    with bpy.context.temp_override(object=ob, active_object=ob, selected_objects=[ob], selected_editable_objects=[ob]):
-        bpy.ops.object.shade_smooth_by_angle(angle=math.radians(angle))
+    activate(ob)
+    bpy.ops.object.shade_smooth_by_angle(angle=math.radians(angle))
     return ob
 
 
@@ -368,7 +378,8 @@ def uv_box(ob, density, offset=(0.0, 0.0)):
 
 def uv_smart(ob, density, angle=55.0, margin=0.01):
     """Smart UV project, then a uniform scale so `density` texture repeats per metre (tileable family textures)."""
-    with bpy.context.temp_override(object=ob, active_object=ob, selected_objects=[ob], selected_editable_objects=[ob]):
+    activate(ob)
+    if True:
         bpy.ops.object.mode_set(mode="EDIT")
         bpy.ops.mesh.select_all(action="SELECT")
         bpy.ops.uv.smart_project(angle_limit=math.radians(angle), island_margin=margin, area_weight=0.0, scale_to_bounds=False)
@@ -461,8 +472,8 @@ def bake_vertex_ao(ob, samples=48, distance=1.5):
         me.materials.append(bpy.data.materials.new("tmp"))
     sc.render.bake.target = "VERTEX_COLORS"
     sc.render.bake.use_selected_to_active = False
-    with bpy.context.temp_override(object=ob, active_object=ob, selected_objects=[ob], selected_editable_objects=[ob]):
-        bpy.ops.object.bake(type="AO")
+    activate(ob)
+    bpy.ops.object.bake(type="AO")
     c = np.empty(len(me.loops) * 4, np.float32)
     at.data.foreach_get("color", c)
     me.color_attributes.remove(at)
@@ -503,9 +514,8 @@ def bake_image(lo, his, kind, size, samples=32, extrusion=0.04, distance=0.6, cl
     b.use_clear = clear
     b.margin = 6
     b.normal_space = "TANGENT"
-    sel = list(his) + [lo]
-    with bpy.context.temp_override(active_object=lo, object=lo, selected_objects=sel, selected_editable_objects=sel):
-        bpy.ops.object.bake(type=kind)
+    activate(lo, his)
+    bpy.ops.object.bake(type=kind)
     return image
 
 
@@ -542,7 +552,8 @@ def emit_material(name, attr=None, pointiness=None):
 
 def uv_pack(ob, margin=0.006, smart_angle=50.0):
     """Unique UV atlas for a hero asset: smart project per island, then pack into 0..1."""
-    with bpy.context.temp_override(object=ob, active_object=ob, selected_objects=[ob], selected_editable_objects=[ob]):
+    activate(ob)
+    if True:
         bpy.ops.object.mode_set(mode="EDIT")
         bpy.ops.mesh.select_all(action="SELECT")
         bpy.ops.uv.smart_project(angle_limit=math.radians(smart_angle), island_margin=margin, area_weight=0.0)
@@ -562,7 +573,7 @@ def export_glb(objs, name):
     bpy.context.view_layer.objects.active = objs[0]
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_apply=True,
                               export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_tangents=True,
-                              export_materials="PLACEHOLDER", export_yup=True, export_normals=True,
+                              export_materials="EXPORT", export_image_format="NONE", export_yup=True, export_normals=True,
                               export_texcoords=True, export_animations=False, export_skins=False,
                               export_morph=False, export_cameras=False, export_lights=False, export_extras=False)
     tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in objs)
