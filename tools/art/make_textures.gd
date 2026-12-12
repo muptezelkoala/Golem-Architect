@@ -2,7 +2,7 @@ extends SceneTree
 ## Procedural textures (Aşama 23.6; one ground set since Aşama 23.8), seeded and tileable, 512 px:
 ##   godot --headless --path godot -s "$PWD/tools/art/make_textures.gd"
 ## -> godot/assets/gen/tex/ground_{base,earth,path,veg}_{albedo,normal}.png (terrain slots base / earth / path / veg,
-##    data/themes/world.json terrain.layers) and rock_albedo.png (golem, triplanar).
+##    data/themes/world.json terrain.layers) (Aşama 28: the golem's triplanar rock_albedo.png is gone; PBR textures come from tools/art/make-pbr).
 ## One dark gothic-heath language everywhere (Aşama 23.8): every layer is the same grey-brown family and brightness,
 ## so regions differ only softly (density, moisture, corruption). Alpha = dryness (1 dry, 0 wet: puddles / damp mud
 ## -> lower roughness, specular glints in the terrain shader).
@@ -27,7 +27,6 @@ func _init() -> void:
 	_layer("ground_path", "track", [Color("#3e382f"), Color("#544c40"), Color("#6a6050")], 803)
 	_layer("ground_veg", "heath", [Color("#33302a"), Color("#463c36"), Color("#575040")], 804)
 	# Golem stone (triplanar in the golem shader).
-	_layer("rock", "rock", [Color("#4d4a46"), Color("#6f6a63"), Color("#8f897f")], 401)
 	print("make_textures: %d ms" % (Time.get_ticks_msec() - t0))
 	quit()
 

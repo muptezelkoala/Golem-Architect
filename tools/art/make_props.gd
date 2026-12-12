@@ -5,7 +5,7 @@ extends SceneTree
 ## Gothic ruins (ruin_wall, ruin_gate), camp props (palisade, cart, tent, crate, barrel, cage), fire props (brazier,
 ## torch_post, lamp_post: embers / flame cores are fire alpha, flames are particles), Bone Legion banner (red cloth,
 ## bone emblem; the cloth sways in the banner material), village banner, the corrupted tower (unreachable landmark,
-## red glowing slits), autumn trees / bush (rust-red foliage: the one colour accent with the banner red), cliff rocks.
+## red glowing slits), dry grass tuft and heath shrub (Aşama 28; autumn trees removed), cliff rocks (old set; the game uses the PBR ones).
 ## Vertex colours are sRGB; alpha < 1 = fire (model shader emission in the vertex colour).
 
 const OUT: String = "res://assets/gen/models/"
@@ -32,9 +32,10 @@ func _init() -> void:
 	_one("banner_legion", _banner(true))
 	_one("banner_town", _banner(false))
 	_one("tower_corrupt", _tower())
-	_one("tree_autumn", _autumn(0))
-	_one("tree_autumn_b", _autumn(1))
-	_one("bush_autumn", _bush())
+	# Aşama 28: autumn trees / bush removed (user: looked odd); dark spiky heath cones replaced by thin dry grass
+	# tufts and a low twiggy heath shrub (cheap blade geometry, no alpha).
+	_one("grass_dry", _grass_dry())
+	_one("heath_dry", _heath_dry())
 	_one("cliff_rock", _cliff_rock(0))
 	_one("cliff_rock_b", _cliff_rock(1))
 	var f: FileAccess = FileAccess.open(OUT + "props_stats.json", FileAccess.WRITE)
@@ -522,52 +523,56 @@ func _tower() -> RefCounted:
 	return k
 
 
-# --- autumn trees, bush, cliff rocks ---------------------------------------------------------------------------
+# --- dry grass, heath, cliff rocks ---------------------------------------------------------------------------
 
-const AUTUMN: Array = ["#7a2a14", "#8e3a16", "#6a2412", "#9a4a1a", "#5e2414"]
-
-
-## Deciduous tree with rust-red / burnt-orange foliage clumps (faceted), dark bark; two shapes.
-func _autumn(vi: int) -> RefCounted:
+## Dry grass tuft: 14 thin bent blades (2-sided tapering quads), straw tones, darker at the base; normals lean up
+## so the tuft lights like grass, not like cards.
+func _grass_dry() -> RefCounted:
 	var k: RefCounted = _k()
-	var sd: int = 2900 + vi * 41
-	var h: float = 3.8 if vi == 0 else 4.6
-	k.color = _c("#2e2622")
-	var lean: Vector3 = Vector3(0.3 if vi == 0 else -0.2, 0, 0.15)
-	k.sweep([Vector3(0, -0.05, 0), Vector3(0, h * 0.45, 0) + lean * 0.4, Vector3(0, h * 0.7, 0) + lean], [0.2, 0.14, 0.09], 6, false, true)
-	var tips: Array = []
-	for b: int in 5:
-		var a: float = TAU * float(b) / 5.0 + _h(b, sd) * 0.6
-		var p0: Vector3 = Vector3(0, h * (0.45 + 0.08 * float(b % 3)), 0) + lean * 0.5
-		var p1: Vector3 = p0 + Vector3(cos(a) * 1.1, 0.9 + _h(b, sd + 1) * 0.6, sin(a) * 1.1)
-		k.color = _c("#2e2622", 0.95)
-		k.sweep([p0, p1], [0.07, 0.025], 4, false, true)
-		tips.append(p1)
-	tips.append(Vector3(0, h * 0.85, 0) + lean)
-	# Foliage clumps around the branch tips (sparse: some branches bare, autumn).
-	for i: int in tips.size():
-		if i < tips.size() - 1 and _h(i, sd + 2) < 0.2:
-			continue
-		var t: Vector3 = tips[i]
-		for j: int in 2:
-			k.color = _c(AUTUMN[(i + j * 2 + vi) % AUTUMN.size()], 0.85 + 0.3 * _h(i * 3 + j, sd + 3))
-			var o: Vector3 = Vector3((_h(i + j, sd + 4) - 0.5) * 0.8, (_h(i + j, sd + 5) - 0.3) * 0.5, (_h(i + j, sd + 6) - 0.5) * 0.8)
-			var s: float = 1.05 + 0.5 * _h(i * 2 + j, sd + 7)
-			k.rock(t + o, Vector3(s, s * 0.75, s), 2, sd + 30 + i * 3 + j, 0.4, 0.75)
+	var sd: int = 3300
+	for b: int in 14:
+		var a: float = TAU * _h(b, sd)
+		var r: float = 0.05 + 0.18 * _h(b, sd + 1)
+		var base: Vector3 = Vector3(cos(a) * r, -0.02, sin(a) * r)
+		var hgt: float = 0.32 + 0.3 * _h(b, sd + 2)
+		var lean: Vector3 = Vector3(cos(a), 0, sin(a)) * (0.12 + 0.2 * _h(b, sd + 3))
+		var side: Vector3 = Vector3(-sin(a), 0, cos(a)) * 0.022
+		var mid: Vector3 = base + Vector3(0, hgt * 0.55, 0) + lean * 0.4
+		var tip: Vector3 = base + Vector3(0, hgt, 0) + lean
+		var face: Vector3 = Vector3(cos(a), 0, sin(a))
+		var tone: float = 0.8 + 0.4 * _h(b, sd + 4)
+		for s2: float in [1.0, -1.0]:
+			var n: Vector3 = (Vector3.UP * 1.2 + face * s2 * 0.5).normalized()
+			k.color = _c("#4a4232", tone)
+			var i0: int = k.vert(base - side, n)
+			var i1: int = k.vert(base + side, n)
+			k.color = _c("#7a6d4e", tone)
+			var i2: int = k.vert(mid + side * 0.7, n)
+			var i3: int = k.vert(mid - side * 0.7, n)
+			k.color = _c("#93845e", tone)
+			var i4: int = k.vert(tip, n)
+			k.tri(i0, i1, i2)
+			k.tri(i0, i2, i3)
+			k.tri(i3, i2, i4)
 	return k
 
 
-func _bush() -> RefCounted:
+## Low dry heath shrub: thin forked twigs with a few small dark leaf clusters (no cones).
+func _heath_dry() -> RefCounted:
 	var k: RefCounted = _k()
-	var sd: int = 3000
-	for i: int in 4:
-		var a: float = TAU * float(i) / 4.0 + _h(i, sd)
-		k.color = _c(AUTUMN[i % AUTUMN.size()], 0.85 + 0.3 * _h(i, sd + 1))
-		k.rock(Vector3(cos(a) * 0.35, 0.35 + 0.1 * _h(i, sd + 2), sin(a) * 0.35), Vector3(0.75, 0.6, 0.7), 2, sd + 10 + i, 0.4, 0.7)
-	k.color = _c("#2a2420")
-	for i: int in 3:
-		var a2: float = TAU * float(i) / 3.0
-		k.sweep([Vector3(0, 0, 0), Vector3(cos(a2) * 0.5, 0.9, sin(a2) * 0.5)], [0.04, 0.01], 3)
+	var sd: int = 3400
+	for b: int in 7:
+		var a: float = TAU * (float(b) + _h(b, sd) * 0.6) / 7.0
+		var d: Vector3 = Vector3(cos(a), 0, sin(a))
+		var p0: Vector3 = d * 0.06
+		var p1: Vector3 = d * (0.22 + 0.12 * _h(b, sd + 1)) + Vector3(0, 0.28 + 0.15 * _h(b, sd + 2), 0)
+		var p2: Vector3 = p1 + d * 0.12 + Vector3((_h(b, sd + 3) - 0.5) * 0.15, 0.16, (_h(b, sd + 4) - 0.5) * 0.15)
+		k.color = _c("#3a3028", 0.9 + 0.2 * _h(b, sd + 5))
+		k.sweep([p0, p1, p2], [0.018, 0.012, 0.006], 3)
+		k.color = _c("#3e3f2c" if b % 2 == 0 else "#4a3e2c", 0.85 + 0.3 * _h(b, sd + 6))
+		k.ball(p1 + Vector3(0, 0.03, 0), Vector3(0.09, 0.06, 0.09), 5, 3)
+		if _h(b, sd + 7) > 0.4:
+			k.ball(p2, Vector3(0.06, 0.045, 0.06), 4, 2)
 	return k
 
 

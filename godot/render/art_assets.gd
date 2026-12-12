@@ -12,7 +12,7 @@ const GEN: String = "res://assets/gen/models/"
 ## (ArtDirector.pbr_mat by surface material name); listed in data/art/pbr.json "models".
 const PBR: String = "res://assets/gen/pbr/"
 ## Model name prefix -> family (map audit, model sheet).
-const FAMILY: Dictionary = {"tree_": "trees", "rock_": "rocks", "ruin_": "rocks", "house": "house", "fence": "props", "gate": "props", "well": "props", "post": "props", "campfire": "props", "golem": "golem", "villager": "villager", "bridge": "bridge", "tent": "camp", "palisade": "camp", "cart": "camp", "crate": "camp", "barrel": "camp", "cage": "camp", "brazier": "lights", "torch_post": "lights", "lamp_post": "lights", "banner_": "lights", "tower_": "gothic", "bush_": "trees", "cliff_": "rocks"}
+const FAMILY: Dictionary = {"tree_": "trees", "rock_": "rocks", "ruin_": "rocks", "house": "house", "fence": "props", "gate": "props", "well": "props", "post": "props", "campfire": "props", "golem": "golem", "villager": "villager", "bridge": "bridge", "tent": "camp", "palisade": "camp", "cart": "camp", "crate": "camp", "barrel": "camp", "cage": "camp", "brazier": "lights", "torch_post": "lights", "lamp_post": "lights", "banner_": "lights", "tower_": "gothic", "bush_": "trees", "cliff_": "rocks", "grass_": "trees", "heath_": "trees"}
 const HIDE: String = "hide"
 
 static var enabled: bool = true

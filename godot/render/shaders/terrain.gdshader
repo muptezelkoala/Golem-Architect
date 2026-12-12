@@ -29,7 +29,6 @@ uniform vec3 ember_color : source_color = vec3(1.0, 0.42, 0.12);
 uniform float ember_strength = 0.0; // S2 embers: veg layer alpha mask, slow flicker
 uniform float macro = 0.25; // large-scale brightness variation (anti tiling)
 // Aşama 27 relief: rock on steep faces and on the cliff masses (UV.y = cliff factor), triplanar rock texture.
-uniform sampler2D rock_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 rock_tint : source_color = vec3(0.42, 0.4, 0.37);
 uniform vec3 moss_tint : source_color = vec3(0.24, 0.26, 0.18);
 // Aşama 27 paths: broken flagstones in patches (irregular Worley cells, dark earth joints, some missing).

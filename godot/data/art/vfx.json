@@ -738,7 +738,7 @@
   "sources": {
     "campfire": [
       {
-        "rate": 14,
+        "rate": 18,
         "add": true,
         "cell": 4,
         "mode": 3,
@@ -760,7 +760,7 @@
           0.9,
           0.3
         ],
-        "aspect": 1.6,
+        "aspect": 1.25,
         "color": "#ffb070",
         "y": 0.1,
         "spin": false,
@@ -822,7 +822,7 @@
     ],
     "villageFire": [
       {
-        "rate": 18,
+        "rate": 23,
         "add": true,
         "cell": 4,
         "mode": 3,
@@ -844,7 +844,7 @@
           1.3,
           0.4
         ],
-        "aspect": 1.6,
+        "aspect": 1.25,
         "color": "#ffb070",
         "y": 0.1,
         "spin": false,
@@ -906,7 +906,7 @@
     ],
     "brazier": [
       {
-        "rate": 9,
+        "rate": 12,
         "add": true,
         "cell": 4,
         "mode": 3,
@@ -928,7 +928,7 @@
           0.75,
           0.25
         ],
-        "aspect": 1.6,
+        "aspect": 1.25,
         "color": "#ffb070",
         "y": 0.05,
         "spin": false,
@@ -990,7 +990,7 @@
     ],
     "torch": [
       {
-        "rate": 6,
+        "rate": 8,
         "add": true,
         "cell": 4,
         "mode": 3,
@@ -1012,7 +1012,7 @@
           0.42,
           0.14
         ],
-        "aspect": 1.6,
+        "aspect": 1.25,
         "color": "#ffb070",
         "y": 0,
         "spin": false,

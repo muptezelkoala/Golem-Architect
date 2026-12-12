@@ -240,7 +240,6 @@ func apply() -> void:
 	terrain_mat.set_shader_parameter("macro", float(t["macro"]))
 	terrain_mat.set_shader_parameter("path_scale", float(t.get("pathScale", 0.14)))
 	# Aşama 27 relief + paving.
-	terrain_mat.set_shader_parameter("rock_tex", load(TEX + "rock_albedo.png"))
 	for key: String in ["rock", "moss", "stone"]:
 		if t.has(key):
 			terrain_mat.set_shader_parameter(key + "_tint", Color(str(t[key])))

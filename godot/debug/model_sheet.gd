@@ -79,7 +79,7 @@ func _columns() -> Array:
 			for m: String in ["torch_post", "lamp_post", "brazier", "banner_legion", "banner_town"]:
 				cols.append([m, [[m, -35.0, ""]]])
 		"nature":
-			for m: String in ["tree_autumn", "tree_autumn_b", "bush_autumn", "tree_pine", "cliff_rock", "cliff_rock_b"]:
+			for m: String in ["grass_dry", "heath_dry", "tree_pine", "tree_dead", "cliff_rock", "cliff_rock_b"]:
 				cols.append([m, [[m, -35.0, ""]]])
 		"gothic":
 			for m: String in ["ruin_wall", "ruin_wall_b", "ruin_gate", "ruin_column"]:
@@ -321,7 +321,7 @@ func _mi(root: Node3D, mesh: Mesh, xf: Transform3D) -> void:
 	root.add_child(mi)
 
 
-## Pilot row item: old = the Aşama 27 vertex-colour model (assets/gen/models, golem with its triplanar rock shader),
+## Pilot row item: old = the Aşama 27 vertex-colour model (assets/gen/models; while it still exists),
 ## new = the PBR glTF (surface family materials; golem = GolemView).
 func _pilot(root: Node3D, item: String, old: bool) -> void:
 	if item == "golem" and not old:
@@ -332,20 +332,8 @@ func _pilot(root: Node3D, item: String, old: bool) -> void:
 		mi.mesh = ArtAssets.model_mesh(item)
 		root.add_child(mi)
 		return
-	var parts: Dictionary = _parts(GEN + item + ".scn")
-	if item != "golem":
-		_mi(root, parts["mesh"], Transform3D())
+	# The old golem (rock chunks, chains, triplanar shader) was removed in Aşama 28: its cell stays empty
+	# (docs/art/stage-28 keeps the comparison).
+	if item == "golem" or not ResourceLoader.exists(GEN + item + ".scn"):
 		return
-	var gm: ShaderMaterial = ShaderMaterial.new()
-	gm.shader = load("res://render/shaders/golem.gdshader")
-	gm.set_shader_parameter("rock_tex", load("res://assets/gen/tex/rock_albedo.png"))
-	gm.set_shader_parameter("art_brightness", 2.0)
-	gm.set_shader_parameter("art_tint", Color("#9a9ca2"))
-	gm.set_shader_parameter("art_saturation", 0.42)
-	var lay: Array = [["body", Vector3(0, 1.25, 0)], ["head", Vector3(0, 1.91, 0.06)], ["arm", Vector3(-0.9, 1.62, 0)], ["arm", Vector3(0.9, 1.62, 0)], ["leg", Vector3(-0.34, 0.82, 0)], ["leg", Vector3(0.34, 0.82, 0)]]
-	for e: Array in lay:
-		var mi2: MeshInstance3D = MeshInstance3D.new()
-		mi2.mesh = parts[e[0]]
-		mi2.position = e[1]
-		mi2.material_override = gm
-		root.add_child(mi2)
+	_mi(root, _parts(GEN + item + ".scn")["mesh"], Transform3D())

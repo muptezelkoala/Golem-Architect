@@ -92,10 +92,10 @@
         "tree_dead",
         "tree_pine",
         "tree_dead_b",
-        "tree_autumn",
         "tree_pine",
         "tree_dead_c",
-        "tree_autumn_b",
+        "tree_pine",
+        "tree_dead",
         "tree_pine"
       ],
       "tall"
@@ -103,7 +103,7 @@
     "tree_small": [
       [
         "tree_dead_c",
-        "tree_autumn",
+        "tree_pine",
         "tree_dead"
       ],
       "tall"
@@ -126,30 +126,30 @@
     ],
     "pine_round": [
       [
-        "tree_autumn_b",
         "tree_dead",
-        "tree_pine"
+        "tree_pine",
+        "tree_dead_b"
       ],
       "tall"
     ],
     "pine_small": [
       [
-        "tree_heath"
+        "heath_dry"
       ],
       "wide"
     ],
     "bush": [
       [
-        "tree_heath",
-        "bush_autumn",
-        "tree_heath",
-        "tree_heath"
+        "heath_dry",
+        "grass_dry",
+        "heath_dry",
+        "grass_dry"
       ],
       "wide"
     ],
     "grass": [
       [
-        "tree_heath"
+        "grass_dry"
       ],
       "wide"
     ],
@@ -225,7 +225,7 @@
     ],
     "flower": [
       [
-        "tree_heath"
+        "grass_dry"
       ],
       "wide"
     ],

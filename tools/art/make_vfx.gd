@@ -72,14 +72,19 @@ func _dust(u: float, v: float, s: int) -> Color:
 
 
 func _flame(u: float, v: float) -> Color:
-	# Teardrop: wide at the bottom, tip at the top; wavy sides.
+	# Aşama 28: soft licking tongue (was a narrow hard spike that read as a yellow cone): rounded wide base, body
+	# swaying with height, ragged noisy edges that split into small tongues near the top, soft alpha falloff over
+	# the whole width, warm core only in the lower half.
 	var y: float = (v + 1.0) * 0.5
-	var half: float = (0.42 * pow(maxf(0.0, 1.0 - y), 0.7) * smoothstep(0.0, 0.18, y)) * (0.85 + 0.3 * A.noise2(y * 6.0, 2.0, 71))
-	var d: float = absf(u + (A.noise2(y * 4.0, 5.0, 72) - 0.5) * 0.25 * y) / maxf(0.001, half)
-	var a: float = clampf(1.0 - d, 0.0, 1.0)
-	a = smoothstep(0.0, 0.6, a)
-	var core: float = clampf(1.0 - d * 1.4, 0.0, 1.0) * (1.0 - y * 0.6)
-	var col: Color = Color(1.0, 0.55, 0.18).lerp(Color(1.0, 0.86, 0.45), core).lerp(Color(1, 1, 0.92), core * core)
+	var sway: float = (A.noise2(y * 2.6, 1.0, 72) - 0.5) * 0.42 * y + (A.noise2(y * 6.5, 4.0, 73) - 0.5) * 0.14 * y
+	var x: float = u - sway
+	var body: float = 0.78 * pow(maxf(0.0, 1.0 - y), 0.75) * sqrt(smoothstep(-0.02, 0.2, y))
+	var rag: float = 0.72 + 0.56 * A.noise2(x * 3.5 + 7.0, y * 4.0, 74)
+	var half: float = body * lerpf(1.0, rag, smoothstep(0.25, 0.7, y))
+	var d: float = absf(x) / maxf(0.001, half)
+	var a: float = (1.0 - smoothstep(0.15, 1.0, d)) * (1.0 - smoothstep(0.78, 1.0, y)) * 0.92
+	var core: float = clampf(1.0 - d * 1.25, 0.0, 1.0) * (1.0 - smoothstep(0.15, 0.6, y))
+	var col: Color = Color(0.95, 0.42, 0.12).lerp(Color(1.0, 0.72, 0.32), clampf(core * 1.4, 0.0, 1.0)).lerp(Color(1.0, 0.93, 0.75), core * core)
 	col.a = a
 	return col
 

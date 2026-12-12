@@ -1,9 +1,9 @@
 class_name GolemView
 extends Node3D
-## Golem: part model (stone body, head, arms, legs), one MeshInstance per part; parts are rock chunks from
-## assets/gen/models/golem.scn (tools/art/make_golem.gd, one variant)
-## (swing animation). No light of its own and no emission (Aşama 27: matte stone, chains; the main menu uses this same
-## view). Position/facing interpolated between the last two sim ticks (alpha).
+## Golem: part model (stone body, head, arms, legs), one MeshInstance per part (swing animation). Aşama 28: fitted
+## cut-stone blocks and plates from assets/gen/pbr/golem.glb (tools/art/blender/golem.py: own UV atlas, baked normal /
+## AO / tone, PBR "golem" family material; no chains, no triplanar texture). No light of its own and no emission
+## except the hit flash; the main menu uses this same view. Position/facing interpolated between the last two sim ticks (alpha).
 
 
 var _mat: ShaderMaterial

@@ -3,12 +3,13 @@
   "banner_town": 156,
   "barrel": 360,
   "brazier": 672,
-  "bush_autumn": 210,
   "cage": 452,
   "cart": 488,
   "cliff_rock": 372,
   "cliff_rock_b": 480,
   "crate": 204,
+  "grass_dry": 84,
+  "heath_dry": 256,
   "lamp_post": 118,
   "palisade": 364,
   "ruin_gate": 540,
@@ -16,7 +17,5 @@
   "ruin_wall_b": 984,
   "tent": 106,
   "torch_post": 120,
-  "tower_corrupt": 840,
-  "tree_autumn": 692,
-  "tree_autumn_b": 596
+  "tower_corrupt": 840
 }
