@@ -6,6 +6,7 @@
 #   1. hold the joystick toward the camp (motionevent DOWN / MOVE / UP, 2.5 s)
 #   2. tap Attack 6 times and Ground Slam once
 #   (Aşama 24) 5. tap the Bag tab (sim paused, HUD + controls hidden), unequip the head limb, equip it back, close;
+#   7. Village flow (Aşama 25, in-app driver, see debug/smoke_probe.gd): Orin Q1, Merchant sale, map Go walks.
 #   6. Pause -> Save -> slot 1 (smoke runs use their own save folder), restart the app into the main menu
 #      (--smoke --menu), tap Continue: the golem's progress signature must match the saved one.
 # and check: controls visible, size > 0 and on screen; golem moved > 1 u; at least one damage event on an enemy
@@ -146,5 +147,15 @@ echo "save: slot1 sig '$saved_sig'; menu latest '$menu_latest'; Continue -> load
 [ "$head2" = "$head0" ] && [ "$inv2" -eq "$inv0" ] || { echo "FAIL equip back (head '$head2', inv $inv2)"; ok=0; }
 [ "$closed_win" = "" ] && [ "$closed_paused" = false ] && [ "$closed_hud" = true ] || { echo "FAIL close: window / pause / HUD not restored"; ok=0; }
 [ -n "$saved_sig" ] && [ "$menu_latest" = slot1 ] && [ "$cont_slot" = slot1 ] && [ "$cont_sig" = "$saved_sig" ] || { echo "FAIL save -> restart -> Continue"; ok=0; }
+# 7. Village flow (Aşama 25): talk to Orin + take Q1, one sale at the Merchant, pick a map target and walk there.
 adb shell am force-stop "$PKG"
-[ $ok = 1 ] && echo "OK device-smoke: moved $moved u, $(echo "$last" | jq .dmg_enemy) hits on enemies, enemy HP -$hp_drop, $(echo "$last" | jq .kills) kills, loot toasts $(echo "$last" | jq .toasts), items +$(( $(echo "$last" | jq .items) - $(echo "$first" | jq .items) )), hold: $held_hits hits / $held_dash dashes; windows: Bag open + unequip/equip + close; save -> restart -> Continue same progress" || exit 1
+adb shell "run-as $PKG sh -c 'echo --smoke --village invaded --village-flow > files/bench_request'"
+adb logcat -c
+adb shell am start -W --windowingMode 1 -n "$PKG/com.godot.game.GodotAppLauncher" > /dev/null
+flow=""; for _ in $(seq 1 60); do flow=$(adb logcat -d -s godot:I | grep -o 'GOLEM_FLOW .*' | sed 's/^GOLEM_FLOW //' | tail -1); [ -n "$flow" ] && break; sleep 0.5; done
+echo "village flow: $flow" >> "$LOG"; echo "village flow: $flow"
+[ "$(echo "$flow" | jq -r .dialog_open 2>/dev/null)" = true ] && [ "$(echo "$flow" | jq -r .q1 2>/dev/null)" = active ] && [ "$(echo "$flow" | jq -r .dialog_closed 2>/dev/null)" = true ] || { echo "FAIL village flow: Orin dialogue / Q1"; ok=0; }
+[ "$(echo "$flow" | jq -r .trade_open 2>/dev/null)" = true ] && [ "$(echo "$flow" | jq '.gold_gain // 0' 2>/dev/null)" -gt 0 ] || { echo "FAIL village flow: Merchant sale"; ok=0; }
+[ "$(echo "$flow" | jq '.route // 0' 2>/dev/null)" -gt 0 ] && [ "$(echo "$flow" | jq -r .map_closed 2>/dev/null)" = true ] && [ "$(echo "$flow" | jq '(.travel_moved // 0) > 4' 2>/dev/null)" = true ] || { echo "FAIL village flow: map travel did not walk"; ok=0; }
+adb shell am force-stop "$PKG"
+[ $ok = 1 ] && echo "OK device-smoke: moved $moved u, $(echo "$last" | jq .dmg_enemy) hits on enemies, enemy HP -$hp_drop, $(echo "$last" | jq .kills) kills, loot toasts $(echo "$last" | jq .toasts), items +$(( $(echo "$last" | jq .items) - $(echo "$first" | jq .items) )), hold: $held_hits hits / $held_dash dashes; windows: Bag open + unequip/equip + close; save -> restart -> Continue same progress; village flow: Orin Q1, Merchant sale, map travel" || exit 1

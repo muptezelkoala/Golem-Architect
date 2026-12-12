@@ -34,6 +34,86 @@ func _ready() -> void:
 	p.prev_z = p.z
 
 
+## Village flow (Aşama 25, `--smoke --village-flow`): drives the real UI path in the app (interact button handler,
+## dialogue choice buttons, trade window Confirm, map tap + Go) and prints one `GOLEM_FLOW {json}` line at the end.
+## tools/device-smoke reads it. (In-app driver: the window buttons are pressed through their signals, not adb taps.)
+var _flow_started: bool = false
+
+
+func _press(gu: GameUi, name: String) -> bool:
+	var b: Node = gu.window().find_child(name, true, false) if gu.window() != null else null
+	if b is Button and not (b as Button).disabled:
+		(b as Button).pressed.emit()
+		return true
+	return false
+
+
+func _flow() -> void:
+	var gu: GameUi = main.get("game_ui")
+	var p: SimEntity = Sim.player()
+	var out: Dictionary = {}
+	var vd: Dictionary = Sim.data.village
+	Sim.settle()
+	QuestSys.add_flag(p, "escort_go")
+	QuestSys.add_flag(p, "escort_done")
+	# The live escort is over (a loaded game does the same): the elder waits at his welcome spot.
+	Sim.world.escort = {}
+	VillageSys.sync(Sim.world)
+	var el: Dictionary = VillageSys.npc_spot(Sim.data.npcs_by_id["elder"], Sim.world.village_state)
+	p.x = float(vd["x"]) + float(el["x"])
+	p.z = float(vd["z"]) + float(el["z"])
+	p.prev_x = p.x
+	p.prev_z = p.z
+	await get_tree().create_timer(1.0).timeout
+	main.call("_on_interact")
+	await get_tree().create_timer(0.5).timeout
+	out["dialog_open"] = gu.current == "dialog"
+	for i: int in 3:
+		_press(gu, "Choice0")
+		await get_tree().create_timer(0.4).timeout
+	out["q1"] = QuestSys.status(Sim.world, p, "clear_raiders")
+	out["dialog_closed"] = not gu.is_open()
+	# Merchant: sell 4 iron.
+	Sim.settle()
+	VillageSys.force_state(Sim.world, "start", "repaired")
+	p.materials = {"iron": 4}
+	var tr_spot: Dictionary = VillageSys.npc_spot(Sim.data.npcs_by_id["trader"], "repaired")
+	p.x = float(vd["x"]) + float(tr_spot["x"])
+	p.z = float(vd["z"]) + float(tr_spot["z"])
+	p.prev_x = p.x
+	p.prev_z = p.z
+	var gold0: int = p.gold
+	await get_tree().create_timer(1.0).timeout
+	main.call("_on_interact")
+	await get_tree().create_timer(0.5).timeout
+	out["trade_open"] = gu.current == "trade"
+	gu.trade_buy = false
+	gu.sel = "iron"
+	gu.trade_qty = 4
+	gu.refresh()
+	await get_tree().create_timer(0.3).timeout
+	_press(gu, "Confirm")
+	await get_tree().create_timer(0.6).timeout
+	out["gold_gain"] = p.gold - gold0
+	gu.close()
+	await get_tree().create_timer(0.3).timeout
+	# Map: tap a point 20 u away, press Go, the golem must walk.
+	gu.open("map")
+	await get_tree().create_timer(0.6).timeout
+	var m: MapWindow = gu.window() as MapWindow
+	var tgt: Vector2 = Vector2(p.x - 14.0, p.z + 14.0)
+	m._tap(m.to_map(tgt.x, tgt.y))
+	out["route"] = m._route.size()
+	var x0: float = p.x
+	var z0: float = p.z
+	_press(gu, "Go")
+	await get_tree().create_timer(4.0).timeout
+	out["map_closed"] = not gu.is_open()
+	out["travel_moved"] = SimMath.hypot(p.x - x0, p.z - z0)
+	out["travel_left"] = SimMath.hypot(p.x - tgt.x, p.z - tgt.y)
+	print("GOLEM_FLOW ", JSON.stringify(out))
+
+
 var _dashes: int = 0
 var _last_cd: int = 0
 
@@ -42,6 +122,9 @@ func _process(delta: float) -> void:
 	if menu_mode:
 		_menu_line(delta)
 		return
+	if not _flow_started and "--village-flow" in (main.call("launch_args") as PackedStringArray):
+		_flow_started = true
+		_flow()
 	# Real dashes (Aşama 23.8 hold check): the dodge cooldown jumps up when the sim starts a dash.
 	var pd: SimEntity = Sim.player()
 	if pd.dodge_cooldown > _last_cd:
