@@ -8,6 +8,8 @@ const PATH: String = "user://settings.json"
 const UI_SCALES: Array[float] = [0.8, 0.9, 1.0, 1.1, 1.2]
 
 var ui_scale: float = 1.0
+## Debug runs (--ui-scale): the size used now; the file keeps the player's own value (< 0 = no override).
+var _saved_ui_scale: float = -1.0
 ## 0 Low, 1 Medium, 2 High (ArtDirector.setup).
 var quality: int = 1
 var shake: bool = true
@@ -37,11 +39,18 @@ func load_file() -> void:
 	intro_seen = bool(s.get("introSeen", intro_seen))
 
 
+## Debug: use UI size s for this run without writing it to the settings file.
+func override_ui_scale(s: float) -> void:
+	if _saved_ui_scale < 0.0:
+		_saved_ui_scale = ui_scale
+	ui_scale = clampf(s, 0.8, 1.2)
+
+
 func save_file() -> void:
 	var f: FileAccess = FileAccess.open(PATH, FileAccess.WRITE)
 	if f == null:
 		return
-	f.store_string(JSON.stringify({"uiScale": ui_scale, "quality": quality, "shake": shake, "lang": lang, "showFps": show_fps, "introSeen": intro_seen}))
+	f.store_string(JSON.stringify({"uiScale": _saved_ui_scale if _saved_ui_scale > 0.0 else ui_scale, "quality": quality, "shake": shake, "lang": lang, "showFps": show_fps, "introSeen": intro_seen}))
 	f.close()
 
 

@@ -59,6 +59,19 @@ func _ready() -> void:
 	var sti: int = args.find("--sim-thread")
 	if sti >= 0 and sti + 1 < args.size() and args[sti + 1] == "off":
 		Sim.threaded = false
+	# Aşama 28 (debug, UI screenshots): --ui-view WxH [DP] lays the whole game out at that logical screen size
+	# (letterboxed on the tablet) with DP viewport px per dp (phone density); --ui-scale S sets the UI size for
+	# this run only (not saved).
+	var uvi: int = args.find("--ui-view")
+	if uvi >= 0 and uvi + 1 < args.size() and OS.is_debug_build():
+		var wh: PackedStringArray = args[uvi + 1].split("x")
+		get_tree().root.content_scale_size = Vector2i(int(wh[0]), int(wh[1]))
+		get_tree().root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
+		if uvi + 2 < args.size() and args[uvi + 2].is_valid_float():
+			UiTheme.dp_test = float(args[uvi + 2])
+	var usi: int = args.find("--ui-scale")
+	if usi >= 0 and usi + 1 < args.size() and OS.is_debug_build():
+		Settings.override_ui_scale(float(args[usi + 1]))
 	var msi: int = args.find("--model-sheet")
 	if msi >= 0 and msi + 1 < args.size():
 		add_child(ModelSheet.new(args[msi + 1]))

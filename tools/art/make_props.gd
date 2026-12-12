@@ -543,13 +543,13 @@ func _grass_dry() -> RefCounted:
 		var tone: float = 0.8 + 0.4 * _h(b, sd + 4)
 		for s2: float in [1.0, -1.0]:
 			var n: Vector3 = (Vector3.UP * 1.2 + face * s2 * 0.5).normalized()
-			k.color = _c("#4a4232", tone)
+			k.color = _c("#221f1a", tone)
 			var i0: int = k.vert(base - side, n)
 			var i1: int = k.vert(base + side, n)
-			k.color = _c("#7a6d4e", tone)
+			k.color = _c("#3a3428", tone)
 			var i2: int = k.vert(mid + side * 0.7, n)
 			var i3: int = k.vert(mid - side * 0.7, n)
-			k.color = _c("#93845e", tone)
+			k.color = _c("#4a4234", tone)
 			var i4: int = k.vert(tip, n)
 			k.tri(i0, i1, i2)
 			k.tri(i0, i2, i3)
@@ -557,22 +557,25 @@ func _grass_dry() -> RefCounted:
 	return k
 
 
-## Low dry heath shrub: thin forked twigs with a few small dark leaf clusters (no cones).
+## Low dry heath shrub: many thin forked twigs, tiny dark leaf tufts along them (no big clusters, no cones);
+## dark bark / olive-brown tones so it stays a low dark mass at any placement scale.
 func _heath_dry() -> RefCounted:
 	var k: RefCounted = _k()
 	var sd: int = 3400
-	for b: int in 7:
-		var a: float = TAU * (float(b) + _h(b, sd) * 0.6) / 7.0
+	for b: int in 11:
+		var a: float = TAU * (float(b) + _h(b, sd) * 0.7) / 11.0
 		var d: Vector3 = Vector3(cos(a), 0, sin(a))
-		var p0: Vector3 = d * 0.06
-		var p1: Vector3 = d * (0.22 + 0.12 * _h(b, sd + 1)) + Vector3(0, 0.28 + 0.15 * _h(b, sd + 2), 0)
-		var p2: Vector3 = p1 + d * 0.12 + Vector3((_h(b, sd + 3) - 0.5) * 0.15, 0.16, (_h(b, sd + 4) - 0.5) * 0.15)
-		k.color = _c("#3a3028", 0.9 + 0.2 * _h(b, sd + 5))
-		k.sweep([p0, p1, p2], [0.018, 0.012, 0.006], 3)
-		k.color = _c("#3e3f2c" if b % 2 == 0 else "#4a3e2c", 0.85 + 0.3 * _h(b, sd + 6))
-		k.ball(p1 + Vector3(0, 0.03, 0), Vector3(0.09, 0.06, 0.09), 5, 3)
-		if _h(b, sd + 7) > 0.4:
-			k.ball(p2, Vector3(0.06, 0.045, 0.06), 4, 2)
+		var p0: Vector3 = d * 0.03
+		var p1: Vector3 = d * (0.12 + 0.1 * _h(b, sd + 1)) + Vector3(0, 0.16 + 0.12 * _h(b, sd + 2), 0)
+		var p2: Vector3 = p1 + d * (0.08 + 0.06 * _h(b, sd + 8)) + Vector3((_h(b, sd + 3) - 0.5) * 0.1, 0.1 + 0.08 * _h(b, sd + 9), (_h(b, sd + 4) - 0.5) * 0.1)
+		k.color = _c("#2a221c", 0.9 + 0.2 * _h(b, sd + 5))
+		k.sweep([p0, p1, p2], [0.012, 0.008, 0.004], 3)
+		# Side twig.
+		var p3: Vector3 = p1 + Vector3(-d.z, 0.0, d.x) * (0.07 * (1.0 if b % 2 == 0 else -1.0)) + Vector3(0, 0.07, 0)
+		k.sweep([p1, p3], [0.006, 0.003], 3)
+		for t: Vector3 in [p2, p3, p1.lerp(p2, 0.5)]:
+			k.color = _c("#2e3022" if _h(b, sd + 6) < 0.6 else "#3a2e24", 0.8 + 0.3 * _h(b, sd + 7))
+			k.ball(t, Vector3(0.035, 0.022, 0.035), 4, 2)
 	return k
 
 
