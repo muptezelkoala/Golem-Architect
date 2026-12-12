@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # PBR pipeline (Aşama 28): Blender headless + numpy, seeded and reproducible -> godot/assets/gen/pbr/.
-#   tools/art/make-pbr [textures|ruins|cart|rocks|golem|all] [--force]
+#   tools/art/make-pbr [textures|ground|ruins|cart|rocks|golem|all] [--force]
 # Cache: a step reruns only when its inputs changed (sha1 of pbrkit.py + the step script, stamp in
 # godot/assets/gen/pbr/.stamps/<step>); --force reruns anyway. Then run: "$GODOT" --headless --path godot --import
 set -euo pipefail
@@ -12,7 +12,7 @@ for a in "$@"; do [ "$a" = --force ] && force=1; done
 B=tools/art/blender
 ST=godot/assets/gen/pbr/.stamps
 mkdir -p "$ST" logs
-for s in textures ruins cart rocks golem; do
+for s in textures ground ruins cart rocks golem; do
   [ "$want" = all ] || [ "$want" = "$s" ] || continue
   key="$(cat "$B/pbrkit.py" "$B/$s.py" | sha1sum | cut -c1-40)"
   if [ "$force" = 0 ] && [ -f "$ST/$s" ] && [ "$(cat "$ST/$s")" = "$key" ]; then echo "make-pbr: $s önbellekte"; continue; fi

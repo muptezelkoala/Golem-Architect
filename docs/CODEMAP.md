@@ -25,7 +25,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-| map_audit.gd | 122 | MapAudit, region, layer_at, run, markdown | World look consistency audit (Aşama 23.8, debug output + tests/test_map_audit.gd): which ground layers and wh… |
+| map_audit.gd | 114 | MapAudit, region, layer_at, run, markdown | World look consistency audit (Aşama 23.8, debug output + tests/test_map_audit.gd): which ground layers and wh… |
 | map_audit_run.gd | 24 | – | tools/map-audit: builds the starting map, applies the world theme, prints the MapAudit table (MAP_AUDIT lines… |
 | model_sheet.gd | 340 | ModelSheet | Model sheet (Aşama 23.6, debug; Aşama 23.8: one model per family, no variant rows): columns = angles (ön, yan… |
 | play_bot.gd | 465 | PlayBot, make, minute, run, tick | Headless gameplay bot, port of the TS ideal bot (tools/bot/bot.ts, Aşama 26 parity check). |
@@ -37,14 +37,14 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-| main.gd | 543 | launch_args | Main scene: builds the world (Sim), the views, HUD and touch controls. |
+| main.gd | 546 | launch_args | Main scene: builds the world (Sim), the views, HUD and touch controls. |
 
 ## godot/render/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
 | art_assets.gd | 156 | ArtAssets, family_of, path, is_pbr, model_mesh, merged +7 | Decor kind -> generated model (Aşama 23.6; render only, colliders and layout unchanged). |
-| art_director.gd | 301 | ArtDirector, ensure_materials, pbr_mat, register, setup, lighting +6 | Art theme (Aşama 23.5, render only): owns the shared materials (terrain, models, water, golem, enemies), the… |
+| art_director.gd | 292 | ArtDirector, ensure_materials, pbr_mat, register, setup, lighting +6 | Art theme (Aşama 23.5, render only): owns the shared materials (terrain, models, water, golem, enemies), the… |
 | bubbles.gd | 121 | Bubbles, line_index, sync | Speech bubbles (Aşama 25, data/bubbles.json; English lines bubble.<kind>.<i>). |
 | combat_feel.gd | 141 | CombatFeel, setup, on_events, kick, step, hitstop_active +3 | Combat feel (Aşama 23.9; render / animation only — reads sim events, never writes the sim, tick timing unchan… |
 | combat_fx.gd | 171 | CombatFxView, setup, on_events, sync | Simple combat effects + ground loot (lootMode ground only) (render only; reads sim events and SimWorld state,… |
@@ -53,7 +53,8 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 | enemy_view.gd | 311 | EnemyView, create, default_kind, set_camera, prewarm_looks, on_events +1 | Enemy render interface (Aşama 23; swap point for Aşama 23.5 skeletal / VAT animation). |
 | fx_timer.gd | 30 | FxTimer, trigger, update, active | Render-side effect countdown (hit flash, pulses). |
 | golem_view.gd | 160 | GolemView, on_events, sync, pose | Golem: part model (stone body, head, arms, legs), one MeshInstance per part (swing animation). |
-| iso_camera.gd | 45 | IsoCamera, follow | Orthographic isometric camera locked onto a target (port of src/render/IsoCamera.ts): yaw 45°, pitch atan(1/√… |
+| ground_layers.gd | 52 | GroundLayers, weights | Ground layer weights (Aşama 29), render only: terrain.gdshader layers 0 packed earth, 1 mud, 2 moss, 3 rotten… |
+| iso_camera.gd | 47 | IsoCamera, follow | Orthographic isometric camera locked onto a target (port of src/render/IsoCamera.ts): yaw 45°, pitch atan(1/√… |
 | mesh_kit.gd | 100 | MeshKit, box, cyl, ball, roof, is_empty +6 | Builds one ArrayMesh (single surface, vertex colors) from transformed primitives: one draw call per mesh. |
 | prewarm.gd | 82 | Prewarm, active, focus, step | Loading screen + shader / pipeline pre-warm (Aşama 23.8; walkthrough root cause: the first frames and the fir… |
 | scene_lights.gd | 299 | SceneLights, setup, refresh, on_events, sync | Fire light (Aşama 23.7; Aşama 27: camp fires, burning village fires, braziers, torches (camps, village gates,… |
@@ -65,7 +66,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 | village_view.gd | 222 | VillageView, setup, along, sync | Villagers and the named NPCs (Aşama 25; render only, reads the sim). |
 | villager_view.gd | 83 | VillagerView, meshes, pose | Villager rig (Aşama 23.6; render only): parts from assets/gen/models/villager_<variant>.scn (tools/art/make_m… |
 | world_props.gd | 190 | WorldProps, setup, set_village_state, cliff_rocks | Aşama 27 props view (render only, reads WorldGen.props): one MultiMesh per (model, village-state) group, the… |
-| world_view.gd | 523 | WorldView, setup, set_village_stages, rebuild_art, update_focus, inst_transform +5 | Renders the static world from WorldGen (read only): streamed terrain chunks (built on a worker thread, upload… |
+| world_view.gd | 535 | WorldView, setup, set_village_stages, rebuild_art, update_focus, inst_transform +5 | Renders the static world from WorldGen (read only): streamed terrain chunks (built on a worker thread, upload… |
 
 ## godot/sim/
 
@@ -121,7 +122,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 | test_hold_repeat.gd | 38 | test_held_actions_after_delay, test_ready_reads_cooldowns | Hold to use (Aşama 23.8): a tap fires once, a held button repeats after HOLD_DELAY whenever its cooldown ends… |
 | test_loc.gd | 123 | test_every_key_translated, test_missing_turkish_falls_back_to_english, test_default_english_and_switch, test_approved_names, test_no_hardcoded_text_in_ui, test_window_keys_complete | Language (R23): English default, every key has en + tr; approved English names (PORT_SPEC §7). |
 | test_loot_direct.gd | 154 | test_default_mode_is_direct, test_kill_adds_to_inventory_nothing_on_ground, test_same_drop_events_as_ground_mode, test_full_inventory_queues_then_transfers, test_pending_cap_and_limbs, test_gather_overflow_goes_to_pending_in_direct_mode +1 | Aşama 23.7 loot change (data/port/sim.json lootMode "direct"): kill drops go straight into the killer's inven… |
-| test_map_audit.gd | 45 | before_all, test_single_theme_and_ground_set, test_every_decor_kind_mapped, test_no_variant_files | One world look (Aşama 23.8): every decor kind and gathering node maps to a generated model of an allowed fami… |
+| test_map_audit.gd | 44 | before_all, test_single_theme_and_ground_set, test_every_decor_kind_mapped, test_no_variant_files | One world look (Aşama 23.8): every decor kind and gathering node maps to a generated model of an allowed fami… |
 | test_npc_windows.gd | 139 | before_each, after_each, test_direct_npcs_open_their_window, test_elder_dialogue_offers_and_accepts_q1, test_trade_window_sells_through_the_sim, test_forge_crafts_when_affordable +3 | Aşama 25 windows: dialogue / forge / trade / training build and act through sim commands; the dialogue walks… |
 | test_pathfind.gd | 151 | test_route_crosses_the_brook_only_on_the_bridge, test_route_goes_around_houses_and_trees, test_route_is_deterministic, test_unreachable_goal_goes_to_nearest_reachable_point, test_travel_walks_the_golem_to_the_goal, test_input_cancels_travel +1 | Aşama 25 item 5: A* route over the real map (rivers only at the bridge, around trees / houses, deterministic,… |
 | test_pbr_assets.gd | 62 | before_all, test_family_texture_sets, test_models_load_with_uvs_and_family_materials, test_golem_parts_and_material | Aşama 28 PBR pipeline (tools/art/make-pbr): every family has its albedo / normal / ORM set, normal maps are i… |
@@ -184,6 +185,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 |---|---|---|
 | cart.py | 148 | – |
 | golem.py | 275 | Blocks per part: (centre, size, top=(sx,sz), front=(sx,sy), rot=(x,y,z) degrees, tone index). |
+| ground.py | 354 | ---------------------------------------------------------------- layers |
 | pbrkit.py | 590 | ---------------------------------------------------------------- textures (numpy, tileable) |
 | rocks.py | 146 | – |
 | ruins.py | 283 | – |
@@ -203,7 +205,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 | make_textures.gd | 135 | Procedural textures (Aşama 23.6; one ground set since Aşama 23.8), seeded and tileable, 512 px: |
 | make_ui.gd | 338 | UI skin (Aşama 27), drawn procedurally, seeded and reproducible (no ready-made art): |
 | make_vfx.gd | 147 | Effect sprite atlas (Aşama 23.7), seeded: godot --headless --path godot -s "$PWD/tools/art/make_vfx.gd" |
-| pbr-import.mjs | 30 | Import settings for the PBR pipeline textures (Aşama 28; run by tools/art/make-pbr): |
+| pbr-import.mjs | 37 | Import settings for the PBR pipeline textures (Aşama 28; run by tools/art/make-pbr): |
 
 ## tools/
 

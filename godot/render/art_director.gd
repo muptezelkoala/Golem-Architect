@@ -216,35 +216,26 @@ func apply() -> void:
 	var raw: Dictionary = Data.json("themes/" + THEME)
 	theme = mix(raw, raw.get("freed", {}), 1.0 - corruption)
 	var t: Dictionary = theme["terrain"]
-	# Layer slots base / earth / path / veg (shader names sand / earth / gravel / grass), generated textures.
-	var layers: Array = t["layers"]
-	for i: int in 4:
-		var slot: String = ["sand", "earth", "gravel", "grass"][i]
-		terrain_mat.set_shader_parameter(slot + "_tex", load(TEX + str(layers[i]) + "_albedo.png"))
-		terrain_mat.set_shader_parameter(slot + "_nrm", load(TEX + str(layers[i]) + "_normal.png"))
-	for n: String in ["sand", "earth", "gravel", "grass"]:
-		terrain_mat.set_shader_parameter(n + "_tint", Color(str(t[n])))
-	var gb: Array = t["grassBand"]
-	var eb: Array = t["earthBand"]
-	terrain_mat.set_shader_parameter("grass_band", Vector3(float(gb[0]), float(gb[1]), float(gb[2])))
-	terrain_mat.set_shader_parameter("earth_band", Vector3(float(eb[0]), float(eb[1]), float(eb[2])))
-	terrain_mat.set_shader_parameter("uv_scale", float(t["uvScale"]))
+	# Aşama 29: 8-layer ground arrays (tools/art/blender/ground.py) + triplanar rock on steep faces (PBR rock family).
+	terrain_mat.set_shader_parameter("layer_alb", load(PBR_TEX + "ground_albedo.png"))
+	terrain_mat.set_shader_parameter("layer_nrm", load(PBR_TEX + "ground_normal.png"))
+	terrain_mat.set_shader_parameter("rock_alb", load(PBR_TEX + "rock_albedo.png"))
+	terrain_mat.set_shader_parameter("rock_nrm", load(PBR_TEX + "rock_normal.png"))
+	terrain_mat.set_shader_parameter("noise_tex", load(TEX + "terrain_noise.png"))
+	terrain_mat.set_shader_parameter("tile_m", float(t.get("tileM", 4.0)))
+	terrain_mat.set_shader_parameter("rock_tile_m", float(t.get("rockTileM", 3.0)))
 	terrain_mat.set_shader_parameter("saturation", float(t["saturation"]))
 	terrain_mat.set_shader_parameter("brightness", float(t["brightness"]))
-	terrain_mat.set_shader_parameter("normal_depth", float(t["normal"]) if quality > 0 else 0.0)
+	terrain_mat.set_shader_parameter("rock_brightness", float(t.get("rockBrightness", 0.55)))
+	terrain_mat.set_shader_parameter("normal_depth", float(t["normal"]))
+	terrain_mat.set_shader_parameter("macro", float(t["macro"]))
+	if t.has("moss"):
+		terrain_mat.set_shader_parameter("moss_tint", Color(str(t["moss"])))
 	var detail: int = int(quality_settings()["terrainDetail"])
 	for k: int in 3:
 		if ("detail%d" % k) in diag:
 			detail = k
 	terrain_mat.set_shader_parameter("detail", detail)
-	terrain_mat.set_shader_parameter("macro", float(t["macro"]))
-	terrain_mat.set_shader_parameter("path_scale", float(t.get("pathScale", 0.14)))
-	# Aşama 27 relief + paving.
-	for key: String in ["rock", "moss", "stone"]:
-		if t.has(key):
-			terrain_mat.set_shader_parameter(key + "_tint", Color(str(t[key])))
-	terrain_mat.set_shader_parameter("paving", float(t.get("paving", 0.65)))
-	terrain_mat.set_shader_parameter("noise_tex", load(TEX + "terrain_noise.png"))
 	for group: String in _groups:
 		for m: ShaderMaterial in _groups[group]:
 			_apply_grade(m, theme.get(group, theme["models"]))

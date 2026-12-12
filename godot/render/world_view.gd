@@ -26,6 +26,8 @@ var _material: Material
 var _village_groups: Array[Dictionary] = []
 var village_stages: int = -2
 var _ground_mat: Material
+## Ground layer weights (Aşama 29; read by the chunk worker, set once).
+var _layers: GroundLayers
 var _art_root: Node3D
 var _npc_mm: Dictionary = {}
 var _npc_xf: Array[Transform3D] = []
@@ -53,6 +55,7 @@ func setup(gen: WorldGen, theme: Dictionary, p_quality: int) -> void:
 	ArtDirector.ensure_materials()
 	_material = ArtDirector.model_mat
 	_ground_mat = ArtDirector.terrain_mat
+	_layers = GroundLayers.new(gen)
 	_worker_terrain = Terrain.new(gen.terrain.def)
 	_build_water()
 	_build_art()
@@ -198,6 +201,8 @@ func _chunk_arrays(k: Vector2i, terrain: Terrain) -> Array:
 	norms.resize(n * n)
 	var heights: PackedFloat32Array = PackedFloat32Array()
 	heights.resize(n * n)
+	var info: PackedFloat32Array = PackedFloat32Array()
+	info.resize(n * n * 4)
 	for j: int in n:
 		for i: int in n:
 			var x: float = float(k.x) * CHUNK + float(i) * step
@@ -205,11 +210,9 @@ func _chunk_arrays(k: Vector2i, terrain: Terrain) -> Array:
 			terrain.sample(x, z)
 			var h: float = terrain.out_h - terrain.deck_dip(x, z)
 			# Art theme masks (terrain.gdshader): r path, g wet, b / a large noise fields (grass / earth patches).
-			var nv: float = ValueNoise.noise2(x * 0.06, z * 0.06, 91)
-			var nv2: float = ValueNoise.noise2(x * 0.045 + 13.0, z * 0.045 - 7.0, 17)
-			var c: Color = Color(terrain.out_path, terrain.out_wet, nv, nv2)
 			verts[j * n + i] = Vector3(x, h, z)
-			cols[j * n + i] = c
+			info[(j * n + i) * 4] = terrain.out_path
+			info[(j * n + i) * 4 + 1] = terrain.out_wet
 			# UV.x = road distance in half-widths (ruts / middle strip / soft edge in terrain.gdshader).
 			# UV.y = cliff factor (rock mass: rock texture, mossy top).
 			uvs[j * n + i] = Vector2(terrain.out_road_d, terrain.cliff_f(x, z) if not terrain.cliffs.is_empty() else 0.0)
@@ -221,6 +224,14 @@ func _chunk_arrays(k: Vector2i, terrain: Terrain) -> Array:
 			var hd: float = heights[maxi(j - 1, 0) * n + i]
 			var hu: float = heights[mini(j + 1, n - 1) * n + i]
 			norms[j * n + i] = Vector3(hl - hr, 2.0 * step, hd - hu).normalized()
+	# Aşama 29: ground layer weights (terrain.gdshader L0-L7) per vertex, render only.
+	var w8: PackedByteArray = PackedByteArray()
+	w8.resize(n * n * 4)
+	for vi: int in n * n:
+		var lw: PackedFloat32Array = _layers.weights(verts[vi], norms[vi], info[vi * 4], info[vi * 4 + 1], uvs[vi].x, uvs[vi].y)
+		cols[vi] = Color(lw[0], lw[1], lw[2], lw[3])
+		for q: int in 4:
+			w8[vi * 4 + q] = clampi(roundi(lw[4 + q] * 255.0), 0, 255)
 	var idx: PackedInt32Array = PackedInt32Array()
 	for j: int in res:
 		for i: int in res:
@@ -232,6 +243,7 @@ func _chunk_arrays(k: Vector2i, terrain: Terrain) -> Array:
 	arrays[Mesh.ARRAY_NORMAL] = norms
 	arrays[Mesh.ARRAY_COLOR] = cols
 	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_CUSTOM0] = w8
 	arrays[Mesh.ARRAY_INDEX] = idx
 	return arrays
 
@@ -251,7 +263,7 @@ static func _chunk_has_relief(k: Vector2i, terrain: Terrain) -> bool:
 
 func _make_chunk_node(_k: Vector2i, arrays: Array) -> Node3D:
 	var m: ArrayMesh = ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	mi.mesh = m
 	mi.material_override = _ground_mat

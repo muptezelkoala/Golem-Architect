@@ -7,7 +7,14 @@ const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../.
 const dir = path.join(root, "assets/gen/pbr");
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? (e.name.startsWith(".") ? [] : walk(path.join(d, e.name))) : [path.join(d, e.name)]);
 let n = 0;
-for (const f of walk(dir).filter((f) => f.endsWith(".png"))) {
+// Aşama 29: ground layer strips (ground_albedo / ground_normal, 8 slices of 1024) are Texture2DArrays, VRAM
+// compressed, mipmapped, not flagged as normal maps (the normal strip packs AO + height in B / A).
+const ARRAYS = ["ground_albedo.png", "ground_normal.png"];
+for (const f of walk(dir).filter((f) => ARRAYS.includes(path.basename(f)))) {
+  const res = "res://" + path.relative(root, f).split(path.sep).join("/");
+  fs.writeFileSync(f + ".import", `[remap]\n\nimporter="2d_array_texture"\ntype="CompressedTexture2DArray"\n\n[deps]\n\nsource_file="${res}"\n\n[params]\n\ncompress/mode=2\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/hdr_compression=1\ncompress/channel_pack=0\nmipmaps/generate=true\nmipmaps/limit=-1\nslices/horizontal=1\nslices/vertical=8\n`);
+}
+for (const f of walk(dir).filter((f) => f.endsWith(".png") && !ARRAYS.includes(path.basename(f)))) {
   const name = path.basename(f);
   const want = {
     "compress/mode": "2",

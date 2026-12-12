@@ -1,193 +1,197 @@
 shader_type spatial;
 render_mode cull_disabled;
-// Terrain (Aşama 23.5): 4 CC0 textures in world-space UVs. Vertex color = masks (r path, g wet, b and a large
-// noise fields from the sim terrain sampler), the blend and tints come from the art theme.
+// Aşama 29 ground (docs/VISUAL_STANDARD.md): 8 structured layers in two Texture2DArrays (tools/art/blender/ground.py:
+// 0 packed earth, 1 mud, 2 moss, 3 rotten leaves, 4 gravel earth, 5 stone paving, 6 rocky scree, 7 dry grass;
+// albedo + roughness / normal xy + AO + height), per-vertex weights baked by world_view.gd (COLOR = layers 0-3,
+// CUSTOM0 = 4-7: slope, wetness, road, village, camps, cliffs, noise patches). Per pixel: the two strongest layers
+// (noise-broken edges), each sampled with two offset grids of randomly rotated / shifted tiles (stochastic tiling,
+// no visible repeat), height-blended; large-scale wet-dark / dry-light colour field; steep faces (cliffs, ridges,
+// banks) use world-aligned triplanar rock (no stretching), strata follow world Y. detail: 0 = albedo only (Low /
+// Medium), 1 = + normals / AO, 2 = same (High; kept for the quality table).
 
-uniform sampler2D sand_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D earth_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D gravel_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D grass_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D sand_nrm : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D earth_nrm : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D gravel_nrm : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D grass_nrm : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform vec3 sand_tint : source_color = vec3(1.0);
-uniform vec3 earth_tint : source_color = vec3(1.0);
-uniform vec3 gravel_tint : source_color = vec3(1.0);
-uniform vec3 grass_tint : source_color = vec3(1.0);
-uniform float uv_scale = 0.16;
-uniform vec3 grass_band = vec3(0.5, 0.45, 0.75); // amount, lo, hi (on mask b)
-uniform vec3 earth_band = vec3(0.6, 0.4, 0.7);   // amount, lo, hi (on mask a)
+uniform sampler2DArray layer_alb : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray layer_nrm : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+uniform sampler2D rock_alb : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D rock_nrm : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float tile_m = 4.0;      // metres per layer tile
+uniform float rock_tile_m = 3.0; // metres per rock tile
 uniform float saturation = 0.8;
 uniform float brightness = 1.0;
+uniform float rock_brightness = 0.55; // faces take the full sun, flat ground a grazing one
 uniform float normal_depth = 1.0;
-uniform int detail = 2;
-uniform float path_scale = 0.14; // 1 / tile size in m (texture stones ~0.9 m)
-uniform vec2 path_edge = vec2(0.3, 0.7);
-uniform float path_breakup = 0.6;
-uniform vec3 ember_color : source_color = vec3(1.0, 0.42, 0.12);
-uniform float ember_strength = 0.0; // S2 embers: veg layer alpha mask, slow flicker
-uniform float macro = 0.25; // large-scale brightness variation (anti tiling)
-// Aşama 27 relief: rock on steep faces and on the cliff masses (UV.y = cliff factor), triplanar rock texture.
-// Aşama 28: baked procedural detail (tools/art/make_textures.gd terrain_noise.png, 8 cells per tile): R flagstone
-// joint mask, G stone cell id, B rock value noise (2 octaves), A smooth value noise. Replaces per-pixel Worley
-// (9 cells x 3 hashes) and up to 11 value-noise evaluations on cliffs / cloud shadow.
-uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
-uniform vec3 rock_tint : source_color = vec3(0.42, 0.4, 0.37);
+uniform int detail = 1;
+uniform float macro = 0.3;
 uniform vec3 moss_tint : source_color = vec3(0.24, 0.26, 0.18);
-// Aşama 27 paths: broken flagstones in patches (irregular Worley cells, dark earth joints, some missing).
-uniform vec3 stone_tint : source_color = vec3(0.5, 0.48, 0.44);
-uniform float paving = 0.65;
-uniform float stone_size = 0.9;
-// Drifting cloud shadows (Aşama 23.8, DayNight): world-space value noise moved by cloud_offset.
+
 global uniform vec2 cloud_offset;
 global uniform float cloud_shadow;
 
 varying vec3 v_wpos;
-varying vec4 v_mask;
+varying vec4 v_w0;
+varying vec4 v_w1;
 varying float v_road;
 varying float v_cliff;
 varying vec3 v_wn;
 
 void vertex() {
 	v_wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	v_mask = COLOR;
+	v_w0 = COLOR;
+	v_w1 = CUSTOM0;
 	v_road = UV.x;
 	v_cliff = UV.y;
 	v_wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
-	TANGENT = vec3(1.0, 0.0, 0.0);
-	BINORMAL = vec3(0.0, 0.0, 1.0);
 }
 
-// Smooth value noise, 1 unit = 1 lattice cell (baked, tileable every 8 cells).
-float cl_noise(vec2 p) {
-	return texture(noise_tex, p * 0.125).a;
+float hash12(vec2 p) {
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
 }
 
-vec3 tex2(sampler2D t, vec2 a, vec2 b) {
-	return mix(texture(t, a).rgb, texture(t, b).rgb, 0.35);
+mat2 rot4(float h) {
+	float a = floor(h * 4.0) * 1.5707963;
+	float c = cos(a);
+	float s = sin(a);
+	return mat2(vec2(c, s), vec2(-s, c));
 }
 
-float w_sharp(float w, vec3 col) {
-	float h = dot(col, vec3(0.333));
-	return clamp((w - 0.5) * 2.2 + 0.5 + (h - 0.45) * 0.8 * (1.0 - abs(w - 0.5) * 2.0), 0.0, 1.0);
+// Stochastic tile sample of one layer: grid A (cells of 1 tile) and grid B (offset by half a cell), each cell with
+// a random 90° rotation and offset; the grids cross-fade by the distance to the cell edges, weighted by height so
+// stones keep their outline. Returns albedo+rough in a, normal+ao+height in n.
+void layer_sample(float idx, vec2 uv, vec2 dx, vec2 dy, bool nm, out vec4 a, out vec4 n) {
+	vec2 ca = floor(uv);
+	vec2 cb = floor(uv + 0.5);
+	float ha = hash12(ca + idx * 7.31);
+	float hb = hash12(cb + 19.7 + idx * 3.17);
+	mat2 ra = rot4(ha);
+	mat2 rb = rot4(hb);
+	vec2 ua = ra * uv + vec2(ha, fract(ha * 13.7));
+	vec2 ub = rb * uv + vec2(hb, fract(hb * 11.3));
+	vec4 aa = textureGrad(layer_alb, vec3(ua, idx), ra * dx, ra * dy);
+	vec4 ab = textureGrad(layer_alb, vec3(ub, idx), rb * dx, rb * dy);
+	vec2 fa = abs(fract(uv) - 0.5);
+	float wa = 1.0 - smoothstep(0.32, 0.48, max(fa.x, fa.y)); // 1 inside an A cell, 0 at its edges (B centres)
+	if (nm) {
+		vec4 na = textureGrad(layer_nrm, vec3(ua, idx), ra * dx, ra * dy);
+		vec4 nb = textureGrad(layer_nrm, vec3(ub, idx), rb * dx, rb * dy);
+		float t = clamp((wa - 0.5) * 2.0 + (na.a - nb.a) * 1.5 + 0.5, 0.0, 1.0);
+		// rotate the normals back into the world tangent frame
+		vec2 nxa = transpose(ra) * (na.xy * 2.0 - 1.0);
+		vec2 nxb = transpose(rb) * (nb.xy * 2.0 - 1.0);
+		n = vec4(mix(nxb, nxa, t) * 0.5 + 0.5, mix(nb.z, na.z, t), mix(nb.a, na.a, t));
+		a = mix(ab, aa, t);
+	} else {
+		a = mix(ab, aa, wa);
+		n = vec4(0.5, 0.5, 1.0, 0.5);
+	}
 }
 
 void fragment() {
-	// Layers with ~zero weight are skipped (regions are large, so the branches are coherent). detail: 2 = second
-	// anti-tiling sample + normal maps, 1 = normal maps, 0 = albedo only (Low quality).
-	vec2 uv = v_wpos.xz * uv_scale;
-	vec2 uv2 = v_wpos.xz * uv_scale * 0.31 + vec2(0.37, 0.71);
-	float wg0 = smoothstep(grass_band.y, grass_band.z, v_mask.b) * grass_band.x;
-	float we0 = clamp(smoothstep(earth_band.y, earth_band.z, v_mask.a) * earth_band.x + v_mask.g, 0.0, 1.0);
-	bool two = detail >= 2;
-	vec3 sand = (two ? tex2(sand_tex, uv, uv2) : texture(sand_tex, uv).rgb) * sand_tint;
-	vec3 c = sand;
-	vec3 n = vec3(0.5, 0.5, 1.0);
+	vec2 uv = v_wpos.xz / tile_m;
+	vec2 dx = dFdx(uv);
+	vec2 dy = dFdy(uv);
 	bool nm = detail >= 1;
-	if (nm) { n = texture(sand_nrm, uv).rgb; }
-	if (wg0 > 0.002) {
-		vec3 grass = (two ? tex2(grass_tex, uv * 1.1, uv2) : texture(grass_tex, uv * 1.1).rgb) * grass_tint;
-		float wg = w_sharp(wg0, grass);
-		c = mix(c, grass, wg);
-		if (ember_strength > 0.0) {
-			float e = texture(grass_tex, uv * 1.1).a * wg;
-			float fl = 0.65 + 0.35 * sin(TIME * 1.7 + dot(v_wpos.xz, vec2(0.9, 1.3)));
-			EMISSION = ember_color * e * ember_strength * fl;
-		}
-		if (nm) { n = mix(n, texture(grass_nrm, uv * 1.1).rgb, wg); }
+	// Layer weights with noise-broken edges (two noise fetches -> 4 fields, shared by pairs of layers).
+	vec4 nz1 = texture(noise_tex, v_wpos.xz * 0.045);
+	vec4 nz2 = texture(noise_tex, v_wpos.xz * 0.11 + vec2(0.37, 0.61));
+	float e1 = nz1.b * 0.6 + nz2.a * 0.4;
+	float e2 = nz1.a * 0.6 + nz2.b * 0.4;
+	float w[8];
+	w[0] = v_w0.r * (0.55 + 0.9 * e1);
+	w[1] = v_w0.g * (0.55 + 0.9 * e2);
+	w[2] = v_w0.b * (0.45 + 1.1 * (1.0 - e1));
+	w[3] = v_w0.a * (0.45 + 1.1 * e2);
+	w[4] = v_w1.r * (0.55 + 0.9 * (1.0 - e2));
+	w[5] = v_w1.g * (0.8 + 0.4 * e1);
+	w[6] = v_w1.b * (0.55 + 0.9 * e1);
+	w[7] = v_w1.a * (0.45 + 1.1 * (1.0 - e2));
+	// Road middle strip: dry grass creeps in between the ruts.
+	w[7] += (1.0 - smoothstep(0.08, 0.22, v_road)) * smoothstep(0.3, 0.6, v_w1.g + v_w1.r) * 0.6 * e1;
+	int i1 = 0;
+	int i2 = 1;
+	float b1 = -1.0;
+	float b2 = -1.0;
+	for (int i = 0; i < 8; i++) {
+		if (w[i] > b1) { b2 = b1; i2 = i1; b1 = w[i]; i1 = i; }
+		else if (w[i] > b2) { b2 = w[i]; i2 = i; }
 	}
-	if (we0 > 0.002) {
-		vec3 earth = (two ? tex2(earth_tex, uv * 0.8, uv2) : texture(earth_tex, uv * 0.8).rgb) * earth_tint;
-		float we = w_sharp(we0, earth);
-		c = mix(c, earth, we);
-		if (nm) { n = mix(n, texture(earth_nrm, uv * 0.8).rgb, we); }
+	vec4 a1; vec4 n1; vec4 a2; vec4 n2;
+	layer_sample(float(i1), uv, dx, dy, nm, a1, n1);
+	vec4 c = a1;
+	vec4 nn = n1;
+	if (b2 > b1 * 0.08) {
+		layer_sample(float(i2), uv + 0.21, dx, dy, nm, a2, n2);
+		float hb = nm ? (n2.a - n1.a) : dot(a2.rgb - a1.rgb, vec3(0.6));
+		float t = clamp((b2 - b1) / max(b1 + b2, 0.001) * 3.0 + hb * 2.5 + 0.5, 0.0, 1.0);
+		c = mix(a1, a2, t);
+		nn = mix(n1, n2, t);
 	}
-	// Path (road fix, Aşama 23.6): larger tile (path_scale), soft edge broken by a low-frequency macro value instead
-	// of the hard w_sharp step (which made a 1-pixel-wide speckled border), macro brightness variation on the road.
-	// Road (Aşama 23.8): natural worn track. Two samples of the packed-earth layer (second one rotated 37° and
-	// rescaled) blended by a macro field (no visible tiling); wheel ruts and a grassy middle strip follow the road
-	// from v_road (distance to the centreline in half-widths); the edge is broken by the veg texture (moss / grass
-	// creeping in), never a hard line. Same brightness family as the ground.
-	float m = texture(earth_tex, v_wpos.xz * 0.011).r;
-	float dry = 1.0;
-	float pm = clamp(v_mask.r + (m - 0.45) * path_breakup, 0.0, 1.0);
-	if (pm > 0.05) {
-		vec2 puv = v_wpos.xz * path_scale;
-		vec2 puv2 = mat2(vec2(0.799, 0.602), vec2(-0.602, 0.799)) * puv * 0.73 + vec2(0.31, 0.57);
-		float mk = smoothstep(0.35, 0.65, texture(grass_tex, v_wpos.xz * 0.019).g * 1.6);
-		vec4 g1 = texture(gravel_tex, puv);
-		vec4 g2 = texture(gravel_tex, puv2);
-		vec4 gv = mix(g1, g2, mk);
-		float brk = texture(earth_tex, v_wpos.xz * 0.09).r - 0.45;
-		float rd = v_road + brk * 0.12;
-		float rut = smoothstep(0.26, 0.38, rd) * (1.0 - smoothstep(0.5, 0.64, rd));
-		float mid = (1.0 - smoothstep(0.08, 0.2, rd)) * smoothstep(0.42, 0.6, m + brk * 0.8);
-		vec3 gravel = gv.rgb * gravel_tint * (1.0 - rut * 0.16);
-		vec3 tuft = texture(grass_tex, uv * 1.1).rgb * grass_tint;
-		gravel = mix(gravel, mix(c, tuft, 0.6), mid * 0.75);
-		// Soft edge: grass / moss tufts decide the border pixel by pixel (height-blend), not a line.
-		float edge_n = dot(tuft, vec3(0.333)) * 2.2 - 0.35;
-		float wp = smoothstep(path_edge.x, path_edge.y, pm + (edge_n - 0.5) * 0.35 * (1.0 - pm));
-		// Flagstones (Aşama 27): irregular stones set into the packed earth in patches; joints are dark earth, a few
-		// stones missing (cell id), worn toward the edges of the patch; no regular pattern (Worley, two macro fields).
-		if (paving > 0.0 && detail >= 1) {
-			vec2 wc = texture(noise_tex, (v_wpos.xz / stone_size + vec2(brk * 0.6)) * 0.125).rg;
-			float patch = smoothstep(0.42, 0.62, m + texture(grass_tex, v_wpos.xz * 0.031).b * 0.35 - 0.1) * paving;
-			float present = step(0.18, wc.y) * patch * (1.0 - smoothstep(0.55, 0.9, rd));
-			float stone = wc.x * present;
-			vec3 st = stone_tint * (0.78 + 0.4 * wc.y) * (0.85 + 0.3 * gv.r);
-			gravel = mix(gravel * mix(1.0, 0.7, present), st, stone);
-			dry = mix(dry, 0.75, stone);
-		}
-		c = mix(c, gravel, wp);
-		dry = mix(dry, gv.a * (1.0 - rut * 0.45), wp);
-		if (nm) { n = mix(n, mix(texture(gravel_nrm, puv).rgb, texture(gravel_nrm, puv2).rgb, mk), wp * (1.0 - mid * 0.6)); }
+	vec3 col = c.rgb;
+	float rough = c.a;
+	// Road ruts: darker, smoother when damp.
+	float rut = smoothstep(0.26, 0.38, v_road) * (1.0 - smoothstep(0.5, 0.64, v_road)) * smoothstep(0.2, 0.5, v_w0.r + v_w1.r + v_w1.g);
+	col *= 1.0 - rut * 0.18;
+	// Large-scale colour field: wet dark hollows and dry light patches (anti tiling at 30-80 m).
+	float mcr = texture(noise_tex, v_wpos.xz * 0.006).a * 0.6 + texture(noise_tex, v_wpos.xz * 0.017 + 0.5).b * 0.4;
+	float wetf = clamp(v_w0.g * 0.9 + smoothstep(0.55, 0.3, mcr) * 0.35 + rut * 0.4, 0.0, 1.0);
+	col *= 1.0 + (mcr - 0.5) * macro * 2.0;
+	col *= 1.0 - wetf * 0.18;
+	rough = mix(rough, rough * 0.45, wetf * 0.8);
+	col *= brightness;
+	// World-space normal (ground tangent frame: T = +X, B = +Z, OpenGL +v = +Z).
+	vec3 N = v_wn;
+	vec3 nw = N;
+	float ao = 1.0;
+	if (nm) {
+		vec2 t2 = (nn.xy * 2.0 - 1.0) * normal_depth;
+		nw = normalize(vec3(t2.x, 0.0, t2.y) + N * sqrt(max(0.0, 1.0 - dot(t2, t2))));
+		ao = nn.z;
 	}
-	c *= 1.0 + (m - 0.45) * macro;
-	// Rock: steep faces (slope) and the cliff mass (top stays rock with moss / dry grass patches), triplanar so the
-	// faces are not stretched.
-	float slope = 1.0 - clamp(v_wn.y, 0.0, 1.0);
-	// Rock only where the ground is steep (faces); the flat tops stay earth with moss / rock patches.
-	float rk = smoothstep(0.2, 0.42, slope) + smoothstep(0.55, 0.95, v_cliff) * smoothstep(0.55, 0.75, cl_noise(v_wpos.xz * 0.21)) * 0.6;
-	rk = clamp(rk, 0.0, 1.0);
-	c = mix(c, c * moss_tint * 2.2, smoothstep(0.4, 0.9, v_cliff) * (1.0 - rk) * 0.55);
+	// Steep faces: world-aligned triplanar rock (cliffs, ridges, steep banks). Strata are horizontal in the rock
+	// texture rows, sampled with v = world Y on the vertical planes.
+	float slope = 1.0 - clamp(N.y, 0.0, 1.0);
+	float rk = smoothstep(0.28, 0.5, slope + (e1 - 0.5) * 0.12);
 	if (rk > 0.01) {
-		vec3 bw = pow(abs(v_wn), vec3(4.0));
+		vec3 bw = pow(abs(N), vec3(4.0));
 		bw /= (bw.x + bw.y + bw.z);
-		// Procedural rock (no cell pattern): triplanar baked two-octave value noise (3 fetches), sharpened into
-		// ledges; the dominant axis alone when one projection carries nearly all the weight.
-		const float RF = 0.9 * 0.125;
-		float rn;
-		if (max(bw.x, max(bw.y, bw.z)) > 0.92) {
-			vec2 q = bw.x > 0.5 ? v_wpos.zy : (bw.y > 0.5 ? v_wpos.xz : v_wpos.xy);
-			rn = texture(noise_tex, q * RF).b;
-		} else {
-			rn = texture(noise_tex, v_wpos.zy * RF).b * bw.x + texture(noise_tex, v_wpos.xz * RF).b * bw.y + texture(noise_tex, v_wpos.xy * RF).b * bw.z;
+		vec2 px = v_wpos.zy / rock_tile_m;
+		vec2 py = v_wpos.xz / rock_tile_m;
+		vec2 pz = v_wpos.xy / rock_tile_m;
+		vec3 ra = texture(rock_alb, px).rgb * bw.x + texture(rock_alb, py).rgb * bw.y + texture(rock_alb, pz).rgb * bw.z;
+		vec3 r = ra * rock_brightness;
+		// Moss only on ledges facing up.
+		r = mix(r, moss_tint * (0.7 + 0.6 * e2), smoothstep(0.55, 0.85, N.y) * smoothstep(0.45, 0.65, e2) * 0.6);
+		col = mix(col, r, rk);
+		rough = mix(rough, 0.85, rk);
+		if (nm) {
+			vec3 tx = vec3(texture(rock_nrm, px).xy * 2.0 - 1.0, 0.0);
+			vec3 ty = vec3(texture(rock_nrm, py).xy * 2.0 - 1.0, 0.0);
+			vec3 tz = vec3(texture(rock_nrm, pz).xy * 2.0 - 1.0, 0.0);
+			tx.z = sqrt(max(0.0, 1.0 - dot(tx.xy, tx.xy)));
+			ty.z = sqrt(max(0.0, 1.0 - dot(ty.xy, ty.xy)));
+			tz.z = sqrt(max(0.0, 1.0 - dot(tz.xy, tz.xy)));
+			// whiteout blend
+			vec3 wx = vec3(tx.xy + N.zy, abs(tx.z) * N.x).zyx;
+			vec3 wy = vec3(ty.xy + N.xz, abs(ty.z) * N.y).xzy;
+			vec3 wz = vec3(tz.xy + N.xy, abs(tz.z) * N.z);
+			vec3 rn = normalize(wx * bw.x + wy * bw.y + wz * bw.z);
+			nw = normalize(mix(nw, rn, rk));
+			ao = mix(ao, 1.0, rk);
 		}
-		// Faces take the full sun while the flat ground (brightness ~2) gets it at a grazing angle: much darker albedo.
-		vec3 r = rock_tint * (0.11 + 0.17 * smoothstep(0.25, 0.8, rn));
-		// Strata: faint horizontal bands on the faces.
-		r *= 0.86 + 0.14 * sin(v_wpos.y * 5.3 + cl_noise(v_wpos.xz * 0.4) * 3.0);
-		float top = (1.0 - slope) * smoothstep(0.45, 0.9, v_cliff) * smoothstep(0.4, 0.7, cl_noise(v_wpos.xz * 0.35));
-		r = mix(r, moss_tint * (0.8 + 0.4 * m), top * 0.75);
-		c = mix(c, r, rk);
-		if (nm) { n = mix(n, vec3(0.5, 0.5, 1.0), rk * 0.6); }
 	}
 	if (cloud_shadow > 0.0) {
 		vec2 cp = v_wpos.xz * 0.025 + cloud_offset * 40.0;
-		float cn = cl_noise(cp) * 0.65 + cl_noise(cp * 2.1 + 5.3) * 0.35;
-		c *= 1.0 - cloud_shadow * smoothstep(0.45, 0.72, cn);
+		float cn = texture(noise_tex, cp * 0.125).a * 0.65 + texture(noise_tex, cp * 0.26 + 0.66).a * 0.35;
+		col *= 1.0 - cloud_shadow * smoothstep(0.45, 0.72, cn);
 	}
-	float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-	ALBEDO = mix(vec3(l), c, saturation) * brightness;
+	float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+	ALBEDO = mix(vec3(l), col, saturation);
 	if (nm) {
-		NORMAL_MAP = n;
-		NORMAL_MAP_DEPTH = normal_depth;
+		NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
+		AO = ao;
+		AO_LIGHT_AFFECT = 0.3;
 	}
-	// Damp ground (river banks, puddles, ruts) is smoother: moon / low-sun glints on wet earth and stone.
-	float wet = clamp(v_mask.g * 0.8 + (1.0 - dry), 0.0, 1.0);
-	if (we0 > 0.002) { wet = max(wet, (1.0 - texture(earth_tex, uv * 0.8).a) * smoothstep(0.3, 0.8, we0)); }
-	ROUGHNESS = mix(0.95, 0.42, wet);
-	SPECULAR = mix(0.15, 0.5, wet);
+	ROUGHNESS = clamp(rough, 0.2, 1.0);
+	SPECULAR = mix(0.12, 0.45, wetf);
 }

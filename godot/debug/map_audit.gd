@@ -9,6 +9,7 @@ extends RefCounted
 ## fallback) or is hidden, and every region uses the same layer set and model families.
 ## Run: tools/map-audit (headless) -> logs/map-audit.md + the MAP_AUDIT lines.
 
+const LAYERS: Array[String] = ["toprak", "çamur", "yosun", "yaprak", "çakıl", "döşeme", "kayalık", "kuru ot"]
 const REGIONS: PackedStringArray = ["village", "camps", "road", "riverbank", "wild"]
 
 
@@ -27,42 +28,31 @@ static func region(gen: WorldGen, x: float, z: float) -> String:
 	return "wild"
 
 
-## Dominant ground layer at a point (terrain.gdshader weights without the per-pixel texture terms).
-static func layer_at(gen: WorldGen, x: float, z: float) -> int:
-	var t: Dictionary = ArtDirector.theme["terrain"]
-	gen.terrain.sample(x, z)
-	var nv: float = ValueNoise.noise2(x * 0.06, z * 0.06, 91)
-	var nv2: float = ValueNoise.noise2(x * 0.045 + 13.0, z * 0.045 - 7.0, 17)
-	var gb: Array = t["grassBand"]
-	var eb: Array = t["earthBand"]
-	var w: PackedFloat32Array = PackedFloat32Array([1.0, 0.0, 0.0, 0.0])
-	w[3] = smoothstep(float(gb[1]), float(gb[2]), nv) * float(gb[0])
-	w[1] = clampf(smoothstep(float(eb[1]), float(eb[2]), nv2) * float(eb[0]) + gen.terrain.out_wet, 0.0, 1.0)
-	w[2] = smoothstep(0.3, 0.7, gen.terrain.out_path)
-	# Later layers cover earlier ones (shader mix order: base -> veg -> earth -> path).
-	var cov: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
-	var rest: float = 1.0
-	for i: int in [2, 1, 3]:
-		cov[i] = w[i] * rest
-		rest -= cov[i]
-	cov[0] = rest
+## Dominant ground layer at a point (GroundLayers vertex weights, normal from the height field).
+static func layer_at(gen: WorldGen, gl: GroundLayers, x: float, z: float) -> int:
+	var t: Terrain = gen.terrain
+	t.sample(x + 0.5, z)
+	var hx: float = t.out_h
+	t.sample(x, z + 0.5)
+	var hz: float = t.out_h
+	t.sample(x, z)
+	var n: Vector3 = Vector3(t.out_h - hx, 0.5, t.out_h - hz).normalized()
+	var cliff: float = t.cliff_f(x, z) if not t.cliffs.is_empty() else 0.0
+	var w: PackedFloat32Array = gl.weights(Vector3(x, t.out_h, z), n, t.out_path, t.out_wet, t.out_road_d, cliff)
 	var best: int = 0
-	for i: int in 4:
-		if cov[i] > cov[best]:
+	for i: int in 8:
+		if w[i] > w[best]:
 			best = i
 	return best
 
 
-## Full audit: {regions: {name: {samples, layers[4], models{}}}, problems: []}.
+## Full audit: {regions: {name: {samples, layers[8], models{}}}, problems: []}.
 static func run(gen: WorldGen) -> Dictionary:
 	var out: Dictionary = {}
 	for r: String in REGIONS:
-		out[r] = {"samples": 0, "layers": [0, 0, 0, 0], "models": {}}
+		out[r] = {"samples": 0, "layers": [0, 0, 0, 0, 0, 0, 0, 0], "models": {}}
 	var problems: Array[String] = []
-	var t: Dictionary = ArtDirector.theme["terrain"]
-	for l: String in t["layers"]:
-		if not str(l).begins_with("ground_"):
-			problems.append("terrain layer outside the ground set: " + str(l))
+	var gl: GroundLayers = GroundLayers.new(gen)
 	var half: float = gen.half_size
 	var z: float = -half
 	while z < half:
@@ -72,7 +62,7 @@ static func run(gen: WorldGen) -> Dictionary:
 			if true:
 				var rg: String = region(gen, x, z)
 				out[rg]["samples"] += 1
-				var li: int = layer_at(gen, x, z)
+				var li: int = layer_at(gen, gl, x, z)
 				out[rg]["layers"][li] += 1
 			x += 2.0
 		z += 2.0
@@ -106,8 +96,7 @@ static func _count(out: Dictionary, gen: WorldGen, x: float, z: float, rk: Strin
 
 ## Markdown table of an audit.
 static func markdown(a: Dictionary) -> String:
-	var t: Dictionary = ArtDirector.theme["terrain"]
-	var s: String = "| bölge | örnek | %s | %s | %s | %s | modeller (adet) |\n|---|---|---|---|---|---|---|\n" % t["layers"]
+	var s: String = "| bölge | örnek | " + " | ".join(LAYERS) + " | modeller (adet) |\n|---|---|" + "---|".repeat(LAYERS.size() + 1) + "\n"
 	for r: String in REGIONS:
 		var d: Dictionary = a["regions"][r]
 		var n: float = maxf(1.0, float(d["samples"]))
@@ -116,6 +105,9 @@ static func markdown(a: Dictionary) -> String:
 		keys.sort()
 		for k: String in keys:
 			ms.append("%s %d" % [k, int(d["models"][k])])
-		s += "| %s | %d | %d%% | %d%% | %d%% | %d%% | %s |\n" % [r, int(d["samples"]), roundi(100.0 * d["layers"][0] / n), roundi(100.0 * d["layers"][1] / n), roundi(100.0 * d["layers"][2] / n), roundi(100.0 * d["layers"][3] / n), ", ".join(ms)]
+		var row: String = "| %s | %d |" % [r, int(d["samples"])]
+		for i: int in LAYERS.size():
+			row += " %d%% |" % roundi(100.0 * d["layers"][i] / n)
+		s += row + " %s |\n" % ", ".join(ms)
 	s += "\nSorun: %s\n" % ("yok" if (a["problems"] as Array).is_empty() else "; ".join(a["problems"]))
 	return s

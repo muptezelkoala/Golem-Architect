@@ -3,36 +3,15 @@
   "id": "world",
   "name": "Karanlık gotik harabe ve fundalık",
   "terrain": {
-    "layers": [
-      "ground_base",
-      "ground_earth",
-      "ground_path",
-      "ground_veg"
-    ],
-    "uvScale": 0.18,
-    "pathScale": 0.25,
-    "sand": "#8f8571",
-    "earth": "#75644f",
-    "gravel": "#8a8274",
-    "grass": "#666c4c",
-    "grassBand": [
-      0.75,
-      0.4,
-      0.66
-    ],
-    "earthBand": [
-      0.55,
-      0.45,
-      0.72
-    ],
-    "saturation": 0.75,
-    "brightness": 2.1,
+    "_doc": "Aşama 29 zemin: 8 katman dizisi (tools/art/blender/ground.py), tileM = katman karosu (m), rockTileM = dik yüz kaya karosu, brightness düz zemin albedo çarpanı (güneş yatık), rockBrightness dik yüz, macro büyük ölçek renk değişimi, normal = normal derinliği (Düşük/Orta'da detail 0: normal kapalı).",
+    "tileM": 4,
+    "rockTileM": 3,
+    "saturation": 0.85,
+    "brightness": 1.1,
+    "rockBrightness": 0.7,
     "normal": 1,
-    "macro": 0.35,
-    "rock": "#6b665e",
-    "moss": "#3d4430",
-    "stone": "#8a857a",
-    "paving": 0.65
+    "macro": 0.3,
+    "moss": "#3d4430"
   },
   "models": {
     "saturation": 0.42,

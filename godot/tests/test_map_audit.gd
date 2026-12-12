@@ -13,9 +13,8 @@ func before_all() -> void:
 
 func test_single_theme_and_ground_set() -> void:
 	assert_eq(DirAccess.get_files_at("res://data/themes").size(), 1, "one theme file")
-	for l: String in ArtDirector.theme["terrain"]["layers"]:
-		assert_true(str(l).begins_with("ground_"), str(l))
-		assert_true(ResourceLoader.exists("res://assets/gen/tex/%s_albedo.png" % l), str(l))
+	for f: String in ["ground_albedo", "ground_normal"]:
+		assert_true(ResourceLoader.exists("res://assets/gen/pbr/tex/%s.png" % f), f)
 
 
 func test_every_decor_kind_mapped() -> void:

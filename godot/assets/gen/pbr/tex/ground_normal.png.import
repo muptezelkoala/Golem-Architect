@@ -1,0 +1,29 @@
+[remap]
+
+importer="2d_array_texture"
+type="CompressedTexture2DArray"
+uid="uid://bgmkq3qlceahl"
+path.etc2="res://.godot/imported/ground_normal.png-512b4d09fbedbb16576440be1b6d9472.etc2.ctexarray"
+metadata={
+"imported_formats": ["etc2_astc"],
+"vram_texture": true
+}
+
+[deps]
+
+source_file="res://assets/gen/pbr/tex/ground_normal.png"
+dest_files=["res://.godot/imported/ground_normal.png-512b4d09fbedbb16576440be1b6d9472.etc2.ctexarray"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/uastc_level=0
+compress/rdo_quality_loss=0.0
+compress/hdr_compression=1
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+slices/horizontal=1
+slices/vertical=8

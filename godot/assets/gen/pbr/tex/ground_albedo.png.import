@@ -1,0 +1,29 @@
+[remap]
+
+importer="2d_array_texture"
+type="CompressedTexture2DArray"
+uid="uid://bumn1i00vci2r"
+path.etc2="res://.godot/imported/ground_albedo.png-4c81f43f3db8ad9984548a44a9f562b1.etc2.ctexarray"
+metadata={
+"imported_formats": ["etc2_astc"],
+"vram_texture": true
+}
+
+[deps]
+
+source_file="res://assets/gen/pbr/tex/ground_albedo.png"
+dest_files=["res://.godot/imported/ground_albedo.png-4c81f43f3db8ad9984548a44a9f562b1.etc2.ctexarray"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/uastc_level=0
+compress/rdo_quality_loss=0.0
+compress/hdr_compression=1
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+slices/horizontal=1
+slices/vertical=8
