@@ -115,18 +115,31 @@ func _icon(name: String) -> void:
 			_line(x, Vector2(0.69, 0.35), Vector2(0.81, 0.5), 0.045)
 			_line(x, Vector2(0.81, 0.35), Vector2(0.69, 0.5), 0.045)
 		"bag":
-			_poly(_g, [Vector2(0.38, 0.2), Vector2(0.62, 0.2), Vector2(0.58, 0.34), Vector2(0.74, 0.46), Vector2(0.82, 0.68), Vector2(0.72, 0.86), Vector2(0.28, 0.86), Vector2(0.18, 0.68), Vector2(0.26, 0.46), Vector2(0.42, 0.34)])
-			_disc(_g, Vector2(0.5, 0.18), 0.1, 1.0, 1.0, 0.45)
-			_line(_c, Vector2(0.4, 0.33), Vector2(0.6, 0.33), 0.03)
-			_line(_c, Vector2(0.36, 0.2), Vector2(0.64, 0.2), 0.016)
-			# Flap seam and stitches.
-			_arc(_c, Vector2(0.5, 0.42), 0.2, 0.15 * PI, 0.85 * PI, 0.022)
-			for i: int in 6:
-				var a: float = lerpf(0.9 * PI, 0.1 * PI, float(i) / 5.0)
-				_disc(_c, Vector2(0.5, 0.42) + Vector2(cos(a), sin(a)) * 0.27 + Vector2(0, 0.0), 0.011)
+			# Aşama 26: a clear backpack (carry loop, body, front flap + brass buckle, front pocket, side straps).
+			_arc(_g, Vector2(0.5, 0.235), 0.075, PI * 1.05, TAU - PI * 0.05, 0.035)
+			_line(_g, Vector2(0.43, 0.235), Vector2(0.43, 0.27), 0.035)
+			_line(_g, Vector2(0.57, 0.235), Vector2(0.57, 0.27), 0.035)
+			_disc(_g, Vector2(0.5, 0.36), 0.25, 1.0, 1.0, 0.62)
+			_rrect(_g, Vector2(0.25, 0.36), Vector2(0.75, 0.88), 0.08)
+			_rrect(_g, Vector2(0.17, 0.52), Vector2(0.27, 0.80), 0.035)
+			_rrect(_g, Vector2(0.73, 0.52), Vector2(0.83, 0.80), 0.035)
+			# Rounded flap edge with stitches.
+			_arc(_c, Vector2(0.5, 0.30), 0.25, 0.08 * PI, 0.92 * PI, 0.022)
+			for i: int in 7:
+				var sa: float = lerpf(0.18 * PI, 0.82 * PI, float(i) / 6.0)
+				_disc(_c, Vector2(0.5, 0.30) + Vector2(cos(sa), sin(sa)) * 0.205, 0.01)
+			# Front pocket outline.
+			_line(_c, Vector2(0.33, 0.66), Vector2(0.67, 0.66), 0.018)
+			_line(_c, Vector2(0.33, 0.66), Vector2(0.33, 0.82), 0.018)
+			_line(_c, Vector2(0.67, 0.66), Vector2(0.67, 0.82), 0.018)
+			_line(_c, Vector2(0.33, 0.82), Vector2(0.67, 0.82), 0.018)
+			# Side strap seams.
+			_line(_c, Vector2(0.17, 0.62), Vector2(0.25, 0.62), 0.014)
+			_line(_c, Vector2(0.75, 0.62), Vector2(0.83, 0.62), 0.014)
 			var buckle: PackedFloat32Array = _acc_layer(Color("#9a8040"))
-			_rrect(buckle, Vector2(0.44, 0.52), Vector2(0.56, 0.66), 0.02)
-			_rrect(_c, Vector2(0.47, 0.55), Vector2(0.53, 0.63), 0.01)
+			_line(buckle, Vector2(0.5, 0.40), Vector2(0.5, 0.52), 0.045)
+			_rrect(buckle, Vector2(0.44, 0.50), Vector2(0.56, 0.62), 0.02)
+			_rrect(_c, Vector2(0.47, 0.535), Vector2(0.53, 0.59), 0.01)
 		"quests":
 			_rrect(_g, Vector2(0.20, 0.28), Vector2(0.80, 0.72), 0.02)
 			_rrect(_g, Vector2(0.11, 0.22), Vector2(0.27, 0.78), 0.07)
