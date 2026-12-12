@@ -35,6 +35,7 @@ func _ready() -> void:
 	var yaw: float = deg_to_rad(float(cfg.get("yaw", 45.0)))
 	var pitch: float = deg_to_rad(float(cfg.get("pitch", 30.0)))
 	_dir = Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
+	StickMath.pitch_sin = sin(pitch)
 	_tan_half = tan(deg_to_rad(fov) * 0.5)
 	get_viewport().size_changed.connect(_resize)
 	_resize()

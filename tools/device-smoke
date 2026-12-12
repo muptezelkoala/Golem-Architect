@@ -36,6 +36,8 @@ smoke() { adb logcat -d -s godot:I | grep -o 'GOLEM_SMOKE .*' | sed 's/^GOLEM_SM
 first=""
 for _ in $(seq 1 40); do first=$(smoke | tail -1); [ -n "$first" ] && break; sleep 0.5; done
 [ -n "$first" ] || fail "no GOLEM_SMOKE line in 20 s"
+# Aşama 29: wait until the world is built and the controls are shown (the loading screen eats joystick input).
+for _ in $(seq 1 60); do [ "$(smoke | tail -1 | jq -r .warm)" = "false" ] && break; sleep 0.5; done
 sleep 1; first=$(smoke | tail -1)
 echo "$first" > "$LOG"
 rect() { echo "$first" | jq -r ".$1 | map(floor|tostring) | join(\" \")"; }

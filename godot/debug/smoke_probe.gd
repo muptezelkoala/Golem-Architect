@@ -150,6 +150,8 @@ func _process(delta: float) -> void:
 		"touch": c.touch_events, "drag": c.drag_events,
 		"stick": [c.stick.x, c.stick.y],
 		"visible": c.is_visible_in_tree(),
+		# Aşama 29: loading pre-warm still running (it moves the camera around the world).
+		"warm": main.get("prewarm") != null and is_instance_valid(main.get("prewarm")) and (main.get("prewarm") as Prewarm).active(),
 		"size": [c.size.x, c.size.y],
 		"vp": [vp.get_visible_rect().size.x, vp.get_visible_rect().size.y],
 		"win_pos": [win.x, win.y],
@@ -182,7 +184,9 @@ func _process(delta: float) -> void:
 	if _camp != null:
 		var cam: Camera3D = get_viewport().get_camera_3d()
 		var gs: Vector2 = xf * cam.unproject_position(Vector3(p.x, p.y, p.z)) + Vector2(win)
-		var cs: Vector2 = xf * cam.unproject_position(Vector3(_camp.x, p.y, _camp.z)) + Vector2(win)
+		# Aşama 29 perspective camera: project a point 2 u toward the camp (the camp itself can lie behind the camera).
+		var to: Vector2 = Vector2(_camp.x - p.x, _camp.z - p.z).normalized() * 2.0
+		var cs: Vector2 = xf * cam.unproject_position(Vector3(p.x + to.x, p.y, p.z + to.y)) + Vector2(win)
 		info["camp_d"] = SimMath.hypot(p.x - _camp.x, p.z - _camp.z)
 		info["camp_dir"] = [(cs - gs).normalized().x, (cs - gs).normalized().y]
 	print("GOLEM_SMOKE ", JSON.stringify(info))
