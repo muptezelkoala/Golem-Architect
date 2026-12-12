@@ -163,6 +163,9 @@ func _ready() -> void:
 	camera = IsoCamera.new()
 	add_child(camera)
 	camera.current = true
+	var zi: int = args.find("--zoom")
+	if zi >= 0 and zi + 1 < args.size() and OS.is_debug_build():
+		camera.debug_zoom = clampf(float(args[zi + 1]), 0.1, 3.0)
 	enemy_view.set_camera(camera)
 	day_night = DayNight.new()
 	add_child(day_night)

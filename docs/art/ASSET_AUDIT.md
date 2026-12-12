@@ -1,0 +1,65 @@
+# Varlık denetimi (Aşama 29) — 30–33. aşamaların iş listesi
+
+Ölçüt: `docs/VISUAL_STANDARD.md`. Sayılar `assets/gen` taramasından (üçgen = LOD0 toplamı, UV = mesh'te UV dizisi).
+Pilotlar dahil hiçbir varlık otomatik "tamam" değil. Grup: 29 bu aşama (zemin/kaya/su), 30 yapılar, 31 props + golem,
+32 ağaç/bitki, 33 karakterler; "–" = silinecek / kapsam dışı.
+
+**Özet:** 50 kalem, standarda uyan 0, uymayan 45, kapsam dışı/silinecek 5. Sorun türü (bir kalemde birden çok):
+doku 37, modelleme 34, shader 6. Tek tam PBR olanlar Aşama 28 pilotları (9 model); geri kalan
+52 model yalnız vertex rengi (standartta yasak).
+
+| Varlık | Grup | Dosya | Üçgen | UV | Doku | Üretim | Standart | Sorun | Not |
+|---|---|---|---|---|---|---|---|---|---|
+| ruin_wall (PBR) | 30 | ruin_wall.glb | 2716 | var | PBR 512–1024 | yeni (Blender) | uymuyor | model | Pilot tabanı; kırık üst sıra, yosun. Eksik: tuğla yoğunluğu yakında düşük, LOD yok |
+| ruin_wall_b (PBR) | 30 | ruin_wall_b.glb | 2376 | var | PBR 512–1024 | yeni (Blender) | uymuyor | model | Pilot; sivri pencere. LOD yok |
+| ruin_gate (PBR) | 30 | ruin_gate.glb | 4136 | var | PBR 512–1024 | yeni (Blender) | uymuyor | model | Pilot; kemer taşları. 4,1k üçgen (bütçe içi), LOD yok |
+| ruin_column | 30 | ruin_column.scn | 180 | yok | yok (vertex) | eski (GDScript Kit) | uymuyor | doku+model | Düz beyaz sütun, dokusuz, ateş yanında patlıyor |
+| ruin_block | 30 | ruin_block.scn | 96 | yok | yok (vertex) | eski (GDScript Kit) | uymuyor | doku+model | Vertex renkli kutu |
+| ruin_arch | 30 | ruin_arch.scn | 180 | yok | yok (vertex) | eski (GDScript Kit) | uymuyor | doku+model | Kullanılmıyor (sil) |
+| house | 30 | house.scn | 314 | yok | yok (vertex) | eski (GDScript Kit) | uymuyor | doku+model | Vertex renkli kutu ev |
+| house_ruin | 30 | house_ruin.scn | 816 | yok | yok (vertex) | eski (GDScript Kit) | uymuyor | doku+model | Vertex renkli yanık ev |
+| bridge | 30 | bridge.scn | 100 | yok | yok (vertex) | eski (GDScript Kit) | uymuyor | doku+model | Tahta parçalar vertex renkli |
+| fence | 30 | fence.scn | 72 | yok | yok (vertex) | eski (GDScript Kit) | uymuyor | doku+model | Düz çıta |
+| gate | 30 | gate.scn | 180 | yok | yok (vertex) | eski (GDScript Kit) | uymuyor | doku+model | Köy kapısı vertex renkli |
+| well | 30 | well.scn | 484 | yok | yok (vertex) | eski (GDScript Kit) | uymuyor | doku+model | Vertex renkli |
+| palisade | 30 | palisade.scn | 364 | yok | yok (vertex) | eski (GDScript Kit) | uymuyor | doku+model | Düz koyu kazıklar, dokusuz |
+| tower_corrupt | 30 | tower_corrupt.scn | 840 | yok | yok (vertex) | eski (GDScript Kit) | uymuyor | doku | Uzak dekor; vertex renkli |
+| tent | 31 | tent.scn | 106 | yok | yok (vertex) | eski (GDScript Kit) | uymuyor | doku+model | Düz renk kumaş, kıvrım yok |
+| barrel | 31 | barrel.scn | 360 | yok | yok (vertex) | eski (GDScript Kit) | uymuyor | doku+model | Dokusuz silindir |
+| crate | 31 | crate.scn | 204 | yok | yok (vertex) | eski (GDScript Kit) | uymuyor | doku+model | Dokusuz kutu |
+| cart (PBR) | 31 | cart.glb | 3080 | var | PBR 512–1024 | yeni (Blender) | uymuyor | doku | Pilot; trim sheet. Tahta yakında bulanık |
+| cart (eski) | 31 | cart.scn | 488 | yok | yok (vertex) | eski (GDScript Kit) | – | – | Yerini PBR aldı (sil) |
+| cage | 31 | cage.scn | 452 | yok | yok (vertex) | eski (GDScript Kit) | uymuyor | doku+model | Vertex renkli |
+| brazier | 31 | brazier.scn | 672 | yok | yok (vertex) | eski (GDScript Kit) | uymuyor | doku+model | Dokusuz demir |
+| torch_post | 31 | torch_post.scn | 120 | yok | yok (vertex) | eski (GDScript Kit) | uymuyor | doku+model | Dokusuz çubuk |
+| lamp_post | 31 | lamp_post.scn | 118 | yok | yok (vertex) | eski (GDScript Kit) | uymuyor | doku+model | Dokusuz |
+| post | 31 | post.scn | 44 | yok | yok (vertex) | eski (GDScript Kit) | uymuyor | doku+model | Dokusuz direk |
+| campfire | 31 | campfire.scn | 628 | yok | yok (vertex) | eski (GDScript Kit) | uymuyor | doku+model | Taş halka + kütük düz renk |
+| banner_legion | 31 | banner_legion.scn | 304 | yok | yok (vertex) | eski (GDScript Kit) | uymuyor | doku | Düz kırmızı kumaş, amblem vertex |
+| banner_town | 31 | banner_town.scn | 156 | yok | yok (vertex) | eski (GDScript Kit) | uymuyor | doku | Düz kumaş |
+| golem (PBR) | 31 | golem.glb | 1601 | var | PBR 512–1024 | yeni (Blender) | uymuyor | model+shader | 39 blok, kendi bake. Flaş pembe (29'da düzeltildi); son hali 31 |
+| cliff_rock (PBR) | 29 | cliff_rock.glb | 1440 | var | PBR 512–1024 | yeni (Blender) | uymuyor | doku+model | Şişkin, benekli doku → 29'da yeniden |
+| cliff_rock_b (PBR) | 29 | cliff_rock_b.glb | 1500 | var | PBR 512–1024 | yeni (Blender) | uymuyor | doku+model | Aynı → 29 |
+| rock_boulder (PBR) | 29 | rock_boulder.glb | 510 | var | PBR 512–1024 | yeni (Blender) | uymuyor | doku+model | Aynı → 29 |
+| rock_slab (PBR) | 29 | rock_slab.glb | 300 | var | PBR 512–1024 | yeni (Blender) | uymuyor | doku+model | Aynı → 29 |
+| cliff_rock / _b / boulder / slab (eski) | – | cliff_rock.scn | 372 | yok | yok (vertex) | eski (GDScript Kit) | – | – | Yerini PBR aldı (sil) |
+| rock_shard | 29 | rock_shard.scn | 96 | yok | yok (vertex) | eski (GDScript Kit) | uymuyor | doku+model | Vertex renkli → 29 |
+| tree_pine | 32 | tree_pine.scn | 184 | yok | yok (vertex) | eski (GDScript Kit) | uymuyor | doku+model | Düz koni katmanları, dokusuz |
+| tree_dead / _b / _c | 32 | tree_dead.scn | 216 | yok | yok (vertex) | eski (GDScript Kit) | uymuyor | doku+model | Düz dallar, dokusuz kabuk |
+| tree_log / tree_stump | 32 | tree_log.scn | 106 | yok | yok (vertex) | eski (GDScript Kit) | uymuyor | doku+model | Vertex renkli |
+| tree_gnarled / tree_heath | – | tree_gnarled.scn | 468 | yok | yok (vertex) | eski (GDScript Kit) | – | – | Kullanılmıyor (sil) |
+| grass_dry | 32 | grass_dry.scn | 84 | yok | yok (vertex) | eski (GDScript Kit) | uymuyor | doku | İnce yaprak, vertex renkli |
+| heath_dry | 32 | heath_dry.scn | 462 | yok | yok (vertex) | eski (GDScript Kit) | uymuyor | doku | Dallı funda, vertex renkli |
+| İskelet minion/rogue/warrior/mage (×8 görünüm) | 33 | enemy_minion_v1.scn | 2276 | var | yok (vertex) | eski (GDScript Kit) | uymuyor | doku+model | UV yalnız VAT; malzeme vertex renkli |
+| İskelet archer/captain/hound/risen/shieldbearer | 33 | enemy_archer_v1.scn | 2308 | var | yok (vertex) | eski (GDScript Kit) | uymuyor | doku+model | Aynı |
+| Köylü ×11, NPC | 33 | villager_1.scn | 494 | yok | yok (vertex) | eski (GDScript Kit) | uymuyor | doku+model | Vertex renkli parçalar |
+| Arazi zemini | 29 | terrain.gdshader | – | – | shader/doku | shader | uymuyor | doku+shader | Kamuflaj lekesi tekrarı, bulanık, 4 katman |
+| Uçurum/sırt yüzü | 29 | terrain.gdshader | – | – | shader/doku | shader | uymuyor | shader | Dünya-XZ UV: dik yüzde gerilme |
+| Su (nehir, gölet) | 29 | water | – | – | shader/doku | shader | uymuyor | shader | Düz, akış/derinlik zayıf (şelale 29) |
+| Şelale | 29 | waterfall.gdshader | – | – | shader/doku | shader | uymuyor | shader | Gri bulanık leke |
+| Gökyüzü / sis | 29 | day_night | – | – | shader/doku | shader | uymuyor | shader | Mesafe sisi yok (kamera 29) |
+| VFX atlası | – | vfx_atlas.png | – | – | shader/doku | shader | – | – | Aşama 28 alev uygun; standarda ek iş yok |
+| UI (9-slice, ikonlar) | – | assets/gen/ui | – | – | shader/doku | shader | – | – | Standart kapsamı dışı (2B) |
+
+Aşama 29 sonu durumu: kaya/uçurum ve zemin satırları bu aşamada yeniden yapıldı; sonuç ve kalanlar `docs/art/stage-29/README.md`.
+
