@@ -47,7 +47,7 @@ func _init() -> void:
 	_one("well", vi, _well(vi))
 	_one("post", vi, _post(vi))
 	_one("campfire", vi, _campfire(vi))
-	for look: int in 6:
+	for look: int in 11:
 		_parts("villager_%d" % (look + 1), vi, _villager(look))
 	var f: FileAccess = FileAccess.open(OUT + "models_stats.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(_stats, "  ", true) + "\n")
@@ -733,12 +733,20 @@ func _campfire(vi: int) -> RefCounted:
 const VILLAGER_LOOKS: int = 6
 
 
-func _villager(look: int) -> Dictionary:
-	var sd: int = 1000 + look * 13
+## Looks 0-5: villagers (Aşama 23.9). Looks 6-10 (Aşama 25): the named NPCs, built on a villager base with their own
+## cloth and accessories: elder (staff, beard, red robe), smith (apron, hammer), gatherer (basket, straw hat),
+## merchant (pack, wide hat), trainer (cape, shoulder plate, rune circlet).
+func _villager(lk: int) -> Dictionary:
+	var look: int = lk if lk < 6 else [4, 1, 2, 0, 3][lk - 6]
+	var sd: int = 1000 + lk * 13
 	var skin: String = ["#a89280", "#9c8470", "#b09a88", "#a48c7a", "#988878", "#a69484"][look]
 	var cloth: String = ["#4a4238", "#56503f", "#4e4440", "#3e3a36", "#46403a", "#4a443e"][look]
 	var cloth2: String = ["#36302a", "#6e6452", "#605a4e", "#5a4a40", "#3a342e", "#6a6258"][look]
 	var hair: String = ["#3a3028", "#2e2620", "#4a3a2c", "#3a2e26", "#a8a49c", "#9c9890"][look]
+	if lk >= 6:
+		cloth = ["#6a3a34", "#4a3a2c", "#4e5e3a", "#6a5430", "#3e4260"][lk - 6]
+		cloth2 = ["#8a6a3a", "#2e2620", "#7a6a3a", "#2e5a5e", "#2a2c44"][lk - 6]
+		hair = ["#d8d4cc", "#2a2420", "#6a4a2a", "#3a2e26", "#2a2a30"][lk - 6]
 	var female: bool = look == 2 or look == 3 or look == 5
 	var body: RefCounted = _k()
 	# Torso: narrow waist, shoulders wider for men; dress / robe continues below the hip to the ankles.
@@ -812,5 +820,68 @@ func _villager(look: int) -> Dictionary:
 		leg.sweep([Vector3(0, y, 0.005), Vector3(0, y - 0.035, 0.005)], [0.05, 0.048], 6)
 	leg.color = _c("#2a221c")
 	leg.boxs(Vector3(0, -0.83, 0.035), Vector3(0.085, 0.07, 0.2))
+	if lk >= 6:
+		_npc_gear(lk - 6, body, head, cloth, cloth2)
 	return {"body": body, "head": head, "arm": arm, "leg": leg}
+
+
+## Accessories of the named NPCs (local to body / head parts; body pivot at the hip, y up).
+func _npc_gear(n: int, body: RefCounted, head: RefCounted, cloth: String, cloth2: String) -> void:
+	match n:
+		0:
+			# Elder: staff with a carved knob, gold chain, long white beard, thin circlet.
+			body.color = _c("#4a3626")
+			body.sweep([Vector3(0.34, -0.86, 0.1), Vector3(0.34, 0.9, 0.1)], [0.022, 0.026], 6)
+			body.ball(Vector3(0.34, 0.95, 0.1), Vector3(0.05, 0.06, 0.05), 6, 5)
+			body.color = _c("#a88a3a")
+			body.sweep([Vector3(-0.15, 0.55, 0.06), Vector3(0, 0.38, 0.17), Vector3(0.15, 0.55, 0.06)], [0.012, 0.014, 0.012], 5)
+			head.color = _c("#d8d4cc")
+			head.ball(Vector3(0, 0.07, 0.07), Vector3(0.06, 0.12, 0.04), 6, 5)
+			head.color = _c("#a88a3a")
+			head.sweep([Vector3(-0.08, 0.26, 0.0), Vector3(0, 0.27, 0.085), Vector3(0.08, 0.26, 0.0)], [0.01, 0.01, 0.01], 4)
+		1:
+			# Smith: leather apron, hammer on the belt, soot on the forearms (dark head band).
+			body.color = _c("#3a2a1e")
+			body.boxs(Vector3(0, 0.1, 0.17), Vector3(0.28, 0.62, 0.03))
+			body.color = _c("#4a4038")
+			body.sweep([Vector3(0.2, -0.05, 0.05), Vector3(0.24, -0.38, 0.06)], [0.016, 0.016], 5)
+			body.color = _c("#6a6a70")
+			body.boxs(Vector3(0.24, -0.4, 0.06), Vector3(0.1, 0.07, 0.07))
+			head.color = _c("#3a2a1e")
+			head.sweep([Vector3(-0.08, 0.2, 0.0), Vector3(0, 0.21, 0.09), Vector3(0.08, 0.2, 0.0)], [0.014, 0.014, 0.014], 4)
+		2:
+			# Gatherer: wicker basket on the back with kindling, straw hat.
+			body.color = _c("#7a5a34")
+			body.sweep([Vector3(0, 0.0, -0.2), Vector3(0, 0.3, -0.24), Vector3(0, 0.5, -0.27)], [0.13, 0.17, 0.2], 9)
+			body.color = _c("#5a4a2a")
+			for b: int in 3:
+				body.sweep([Vector3(-0.12 + 0.12 * float(b), 0.5, -0.27), Vector3(-0.1 + 0.1 * float(b), 0.78, -0.3)], [0.016, 0.012], 5)
+			head.color = _c("#b09a5a")
+			head.cone(Vector3(0, 0.22, 0.0), Vector3(0, 0.34, 0.0), 0.19, 0.03, 10)
+			head.sweep([Vector3(0, 0.215, 0.0), Vector3(0, 0.23, 0.0)], [0.2, 0.2], 10)
+		3:
+			# Merchant: bulging pack with a blanket roll, coin pouch, wide brimmed hat with a feather.
+			body.color = _c("#5a4630")
+			body.boxs(Vector3(0, 0.18, -0.25), Vector3(0.34, 0.5, 0.2))
+			body.color = _c(cloth2)
+			body.sweep([Vector3(-0.17, 0.5, -0.25), Vector3(0.17, 0.5, -0.25)], [0.07, 0.07], 8)
+			body.color = _c("#7a6a2a")
+			body.ball(Vector3(-0.2, -0.05, 0.1), Vector3(0.05, 0.06, 0.04), 6, 5)
+			head.color = _c("#2e2a26")
+			head.sweep([Vector3(0, 0.22, 0.0), Vector3(0, 0.25, 0.0)], [0.2, 0.2], 10)
+			head.cone(Vector3(0, 0.24, 0.0), Vector3(0, 0.36, 0.0), 0.11, 0.07, 9)
+			head.color = _c("#9a3a2a")
+			head.sweep([Vector3(0.1, 0.3, 0.0), Vector3(0.2, 0.42, -0.04)], [0.012, 0.004], 4)
+		4:
+			# Trainer: long cape, one steel shoulder plate, rune circlet with a blue stone.
+			body.color = _c("#2a2c44")
+			for t: int in 7:
+				var a: float = -0.7 + 0.23 * float(t)
+				_blade(body, Vector3(sin(a) * 0.19, 0.58, -0.14), Vector3(sin(a + 0.23) * 0.19, 0.58, -0.14), Vector3(sin(a + 0.11) * 0.26, -0.7 - 0.05 * _h(t, 77), -0.2))
+			body.color = _c("#7a7e88")
+			body.ball(Vector3(-0.22, 0.56, 0.0), Vector3(0.1, 0.05, 0.09), 7, 4)
+			head.color = _c("#7a7e88")
+			head.sweep([Vector3(-0.085, 0.24, 0.0), Vector3(0, 0.27, 0.09), Vector3(0.085, 0.24, 0.0)], [0.011, 0.011, 0.011], 4)
+			head.color = _c("#5a8ae8")
+			head.ball(Vector3(0, 0.27, 0.095), Vector3(0.018, 0.022, 0.012), 5, 4)
 

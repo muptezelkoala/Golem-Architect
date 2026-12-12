@@ -246,7 +246,7 @@ func sync(world: SimWorld, dt: float, focus: Vector3) -> void:
 		for j: int in list.size():
 			var e: Dictionary = list[j]
 			var key2: String = "%s%d" % [s["id"], j]
-			var acc2: float = float(_acc.get(key2, _h(j))) + float(e["rate"]) * dt
+			var acc2: float = float(_acc.get(key2, _h(j))) + float(e["rate"]) * float(s.get("k", 1.0)) * dt
 			while acc2 >= 1.0:
 				acc2 -= 1.0
 				_burst(e, float(s["x"]), float(s["z"]), float(s["y"]))

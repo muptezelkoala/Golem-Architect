@@ -11,6 +11,7 @@ extends Node3D
 
 var art: ArtDirector
 var world_view: WorldView
+var village_view: VillageView
 var golem_view: GolemView
 var enemy_view: EnemyView
 var fx_view: CombatFxView
@@ -30,6 +31,8 @@ var menu: MainMenu
 ## Normal play (not a bench / smoke / screenshot run): menu, settings quality, automatic saves.
 var plain: bool = false
 var _in_village: bool = false
+var _corruption_manual: bool = false
+var _corr_f: float = 1.0
 ## Debug: window to open once the loading pre-warm is done (--open bag|map|...).
 var _open_at_start: String = ""
 var quality: int = 1
@@ -99,6 +102,10 @@ func _ready() -> void:
 	var ci: int = args.find("--corruption")
 	if ci >= 0 and ci + 1 < args.size():
 		ArtDirector.corruption = clampf(args[ci + 1].to_float(), 0.0, 1.0)
+		_corruption_manual = true
+	if not _corruption_manual and Sim.world.village_state != "invaded":
+		ArtDirector.corruption = 0.0
+	_corr_f = ArtDirector.corruption
 	art.setup(quality)
 	CombatFeel.setup()
 	var tdi: int = args.find("--time")
@@ -111,6 +118,9 @@ func _ready() -> void:
 	add_child(world_view)
 	world_view.setup(Sim.gen, Data.json("themes")[Sim.gen.world_def["theme"]], quality)
 	art.theme_changed.connect(func(_id: String) -> void: world_view.rebuild_art())
+	village_view = VillageView.new()
+	add_child(village_view)
+	village_view.setup(Sim.gen)
 	golem_view = GolemView.new()
 	add_child(golem_view)
 	var evi: int = args.find("--enemy-view")
@@ -369,7 +379,17 @@ func _sync() -> void:
 	if warming and prewarm.step():
 		for fx: String in vfx.effect_names():
 			vfx.play(fx, focus.x + 2.0, focus.z + 2.0)
-	world_view.animate_npcs(float(Time.get_ticks_msec()) * 0.001)
+	village_view.sync(Sim.world, Sim.frame_dt, focus, p)
+	var vsim: SimWorld.VillageSim = Sim.world.villages[0] if not Sim.world.villages.is_empty() else null
+	if vsim != null:
+		world_view.set_village_stages(VillageSys.stages_done(Sim.data.village, vsim.state, vsim.t))
+		# Freed village: corruption eases 1 -> 0 over a minute once the raiders are gone (sky clears, light warms).
+		var want: float = 1.0 if vsim.state == "invaded" else 0.0
+		if not _corruption_manual:
+			_corr_f = move_toward(_corr_f, want, Sim.frame_dt / 45.0)
+			# Applied in 5 % steps (each step re-applies the theme).
+			if absf(_corr_f - ArtDirector.corruption) >= 0.05 or (_corr_f == want and ArtDirector.corruption != want):
+				art.set_corruption(_corr_f)
 
 
 ## HUD + buttons from the sim state (snapshots; UI never reads the sim itself).

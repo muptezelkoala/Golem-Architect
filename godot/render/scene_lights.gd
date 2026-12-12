@@ -26,6 +26,8 @@ var _t: float = 0.0
 var _cfg: Dictionary = {}
 ## Fire light multiplier from the day-night cycle (1 at night, ~0.35 at noon).
 var fire_scale: float = 1.0
+## State / stage / fire-on key of the village sources last built (a change rebuilds them).
+var _village_key: String = ""
 
 
 func setup(gen: WorldGen, vfx: VfxView) -> void:
@@ -64,13 +66,26 @@ func refresh() -> void:
 		var y: float = _gen.terrain.height_at(x, z)
 		sources.append({"id": "c" + str(c["id"]), "kind": "campfire", "x": x, "y": y, "z": z})
 		fire_xf.append(Transform3D(Basis(), Vector3(x, y, z)))
-	if Sim.world != null and Sim.world.village_state == "invaded":
-		var n: int = 0
-		for it: Layout.Inst in _gen.village_looks["ruined"]:
-			if n >= 3 or DecorMeshes.kind_of(it.model) != "house_ruin":
-				continue
-			sources.append({"id": "v%d" % n, "kind": "villageFire", "x": it.x, "y": it.y + 0.6, "z": it.z})
-			n += 1
+	_village_key = ""
+	if Sim.world != null and not Sim.world.villages.is_empty():
+		var def: Dictionary = Sim.data.village
+		var vs: SimWorld.VillageSim = Sim.world.villages[0]
+		var lvl: float = VillageSys.fire_level(def, vs.state, vs.t)
+		var done: int = VillageSys.stages_done(def, vs.state, vs.t)
+		_village_key = "%s%d%d" % [vs.state, done, 1 if lvl > 0.0 else 0]
+		if lvl > 0.0:
+			var n: int = 0
+			for b: Dictionary in def.get("buildings", []):
+				if int(b["stage"]) <= done:
+					continue
+				for it: Layout.Inst in _gen.village_looks["ruined"]:
+					if it.item != int(b["item"]):
+						continue
+					var fires: Array = b.get("fires", [])
+					for fi: int in mini(2, fires.size()):
+						var fo: Array = fires[fi]
+						sources.append({"id": "v%d_%d" % [n, fi], "kind": "villageFire", "x": it.x + float(fo[0]) * 0.5, "y": it.y + float(fo[1]) * 0.55, "z": it.z + float(fo[2]) * 0.5, "k": lvl})
+					n += 1
 	_multi("campfires", _mesh("campfire"), fire_xf)
 	_build_glow()
 	if _vfx != null:
@@ -144,6 +159,24 @@ func _build_glow() -> void:
 	_props.add_child(_glow)
 
 
+## Village fires follow the state: rebuilt when the state / repair stage / fire-on changes, strength fades while
+## the village is cleared (fires die down over extinguishSec).
+func _village_sync() -> void:
+	if Sim.world == null or Sim.world.villages.is_empty():
+		return
+	var def: Dictionary = Sim.data.village
+	var vs: SimWorld.VillageSim = Sim.world.villages[0]
+	var lvl: float = VillageSys.fire_level(def, vs.state, vs.t)
+	var key: String = "%s%d%d" % [vs.state, VillageSys.stages_done(def, vs.state, vs.t), 1 if lvl > 0.0 else 0]
+	if key != _village_key:
+		refresh()
+		return
+	if lvl > 0.0 and lvl < 1.0:
+		for s: Dictionary in sources:
+			if s["kind"] == "villageFire":
+				s["k"] = lvl
+
+
 ## Skill events -> short flash light (theme points.skillFlash, off by default).
 func on_events(events: Array[Dictionary]) -> void:
 	var f: Variant = _cfg.get("points", {}).get("skillFlash")
@@ -167,6 +200,7 @@ func on_events(events: Array[Dictionary]) -> void:
 ## Per frame: nearest sources get the light pool; fade with distance from the focus, flicker; flash lights decay.
 func sync(dt: float, focus: Vector3) -> void:
 	_t += dt
+	_village_sync()
 	if _glow_mat != null:
 		_glow_mat.set_shader_parameter("fx_time", _t)
 	var pts: Dictionary = _cfg.get("points", {})
@@ -202,7 +236,7 @@ func sync(dt: float, focus: Vector3) -> void:
 		var fade: float = 1.0 - smoothstep(fb, reach, sqrt(best_d))
 		var fk: float = float(pts.get("flicker", 0.0))
 		var wob: float = 0.5 + 0.5 * sin(_t * 7.3 + float(best) * 1.7) * sin(_t * 11.9 + float(best) * 0.9)
-		l.light_energy = float(p["energy"]) * fade * (1.0 - fk * wob) * fire_scale
+		l.light_energy = float(p["energy"]) * fade * (1.0 - fk * wob) * fire_scale * float(s2.get("k", 1.0))
 		l.visible = true
 		light_count += 1
 	for k: int in range(light_count, POOL):

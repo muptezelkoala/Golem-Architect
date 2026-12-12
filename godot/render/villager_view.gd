@@ -12,9 +12,12 @@ static var _meshes: Dictionary = {}
 
 
 ## Looks (Aşama 23.9): villager_1..6 (man, labourer, woman, woman with shawl, old man, old woman).
-const LOOKS: int = 6
+const LOOKS: int = 11
+## Looks 6-10 (Aşama 25): the named NPCs (elder, smith, gatherer, merchant, trainer); body base look for the
+## animation (elders hunched, old gait).
+const BASE: Array[int] = [0, 1, 2, 3, 4, 5, 4, 1, 2, 0, 3]
 ## Forward lean per look (the elders are hunched).
-const LEAN: Array[float] = [0.0, 0.02, 0.0, 0.0, 0.24, 0.18]
+const LEAN: Array[float] = [0.0, 0.02, 0.0, 0.0, 0.24, 0.18, 0.2, 0.03, 0.0, 0.02, 0.0]
 
 
 static func meshes(look: int = 0) -> Dictionary:
@@ -37,7 +40,7 @@ static func pose(clip: String, t: float, seed_phase: float = 0.0, look: int = 0)
 	var bob: float = 0.0
 	var head_yaw: float = 0.0
 	var lean: float = 0.0
-	var old: bool = look % LOOKS >= 4
+	var old: bool = BASE[look % LOOKS] == 4 or BASE[look % LOOKS] == 5
 	var sway: float = 0.0
 	if clip == "walk":
 		var ph: float = t * (5.5 if old else 6.6) + seed_phase

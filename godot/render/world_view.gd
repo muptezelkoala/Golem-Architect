@@ -23,6 +23,8 @@ var decor_range: float = 80.0
 var _gen: WorldGen
 var _ground: Dictionary = {}
 var _material: Material
+var _village_groups: Array[Dictionary] = []
+var village_stages: int = -2
 var _ground_mat: Material
 var _art_root: Node3D
 var _npc_mm: Dictionary = {}
@@ -67,10 +69,41 @@ func _build_art() -> void:
 	_node_inst.clear()
 	_build_bridges()
 	_build_decor(_gen.layout.instances, "decor")
-	var ruined: Array[Layout.Inst] = _gen.village_looks["ruined"]
-	_build_decor(ruined, "village")
+	_build_village()
 	_build_nodes()
 	_build_npcs()
+
+
+## Village decor (Aşama 25): every village.json item as ruined and as clean, grouped by the repair stage it is
+## repaired at (VillageSys.item_stages), so the stages show / hide whole groups without rebuilding anything:
+## ruined group k is visible while fewer than k stages are done, clean group k from stage k on.
+func _build_village() -> void:
+	_village_groups.clear()
+	var stage_of: PackedInt32Array = VillageSys.item_stages(Sim.world, Sim.data.village) if Sim.world != null else PackedInt32Array()
+	for state: String in ["ruined", "clean"]:
+		var list: Array[Layout.Inst] = _gen.village_looks[state]
+		var by: Dictionary = {}
+		for it: Layout.Inst in list:
+			var k: int = stage_of[it.item] if it.item >= 0 and it.item < stage_of.size() else 1
+			if not by.has(k):
+				by[k] = [] as Array[Layout.Inst]
+			(by[k] as Array[Layout.Inst]).append(it)
+		for k: int in by:
+			var made: Array[Node] = _build_decor(by[k], "village_%s_%d" % [state, k])
+			_village_groups.append({"state": state, "stage": k, "nodes": made})
+	village_stages = -2
+	set_village_stages(0)
+
+
+## Stages done (0 = none, N = all): shows the matching groups.
+func set_village_stages(done: int) -> void:
+	if done == village_stages:
+		return
+	village_stages = done
+	for g: Dictionary in _village_groups:
+		var on: bool = (done < int(g["stage"])) if g["state"] == "ruined" else (done >= int(g["stage"]))
+		for n: Node in g["nodes"]:
+			(n as MultiMeshInstance3D).visible = on
 
 
 func rebuild_art() -> void:
@@ -325,9 +358,10 @@ func _build_bridges_procedural() -> void:
 
 
 ## Instances -> one MultiMeshInstance3D per (block, kind).
-func _build_decor(list: Array[Layout.Inst], tag: String) -> void:
+func _build_decor(list: Array[Layout.Inst], tag: String) -> Array[Node]:
+	var made: Array[Node] = []
 	if "nodecor" in ArtDirector.diag:
-		return
+		return made
 	var groups: Dictionary = {}
 	for it: Layout.Inst in list:
 		var rk: String = ArtAssets.kind_for(DecorMeshes.kind_of(it.model), it.x, it.z)
@@ -361,7 +395,9 @@ func _build_decor(list: Array[Layout.Inst], tag: String) -> void:
 		mmi.visibility_range_end_margin = 6.0
 		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 		_art_root.add_child(mmi)
+		made.append(mmi)
 		stats_draw_blocks += 1
+	return made
 
 
 static func inst_transform(it: Layout.Inst) -> Transform3D:
@@ -440,33 +476,9 @@ func set_node_ready(i: int, ready: bool) -> void:
 
 ## Villagers (generated model, VillagerView parts): one MultiMesh per part, idle clip animated in animate_npcs().
 func _build_npcs() -> void:
+	# Aşama 25: villagers and NPCs are drawn by VillageView (they follow the village state).
 	_npc_mm.clear()
 	_npc_xf.clear()
-	if _gen.npcs.is_empty():
-		return
-	# One MultiMesh per (look, part) (Aşama 23.9: 6 looks; villager i -> look i % 6).
-	for i: int in _gen.npcs.size():
-		var n: Dictionary = _gen.npcs[i]
-		var x: float = n["x"]
-		var z: float = n["z"]
-		_npc_xf.append(Transform3D(Basis(Vector3.UP, float(i) * 2.39), Vector3(x, _gen.terrain.height_at(x, z), z)))
-	for look: int in mini(VillagerView.LOOKS, _npc_xf.size()):
-		var parts: Dictionary = VillagerView.meshes(look)
-		var n: int = 0
-		for i: int in _npc_xf.size():
-			n += int(i % VillagerView.LOOKS == look)
-		for part: String in ["body", "head", "arm", "leg"]:
-			var mm: MultiMesh = MultiMesh.new()
-			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.mesh = parts[part]
-			mm.instance_count = n * (2 if part == "arm" or part == "leg" else 1)
-			var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
-			mmi.name = "npc_%d_%s" % [look, part]
-			mmi.multimesh = mm
-			mmi.material_override = _material
-			_art_root.add_child(mmi)
-			_npc_mm["%d%s" % [look, part]] = mm
-	animate_npcs(0.0)
 
 
 ## Idle animation of the villagers (render time; 6 transforms per villager).
