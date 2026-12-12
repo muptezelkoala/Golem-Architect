@@ -794,7 +794,7 @@ func collision_system() -> void:
 func _slide_assist(e: SimEntity, sx: float, sz: float, x: float, z: float, rs: float) -> bool:
 	if (e.dir_x == 0.0 and e.dir_z == 0.0) or e.dodge_active > 0 or e.windup_ticks > 0 or e.spawn_ticks > 0:
 		return false
-	var step_len: float = e.move_speed * DT
+	var step_len: float = move_speed_of(e) * DT
 	var memo: PackedFloat64Array = _slide_memo.get(e.id, PackedFloat64Array())
 	if memo.size() == 3 and float(tick) - memo[2] > float(_slide_memory):
 		_slide_memo.erase(e.id)
@@ -822,7 +822,23 @@ func _slide_assist(e: SimEntity, sx: float, sz: float, x: float, z: float, rs: f
 		else:
 			side = grid.side
 	else:
-		return false
+		# NPC bodies (TS slideAssist, Aşama 26 parity): go around a villager / NPC like a round obstacle.
+		var hit: bool = false
+		var bi: int = 0
+		while bi < npc_blockers.size():
+			var bdx: float = qx - npc_blockers[bi]
+			var bdz: float = qz - npc_blockers[bi + 1]
+			var bd: float = SimMath.hyp(bdx, bdz)
+			if bd < npc_blockers[bi + 2] + rs:
+				nx = bdx / bd if bd > 1e-6 else 1.0
+				nz = bdz / bd if bd > 1e-6 else 0.0
+				cx0 = npc_blockers[bi]
+				cz0 = npc_blockers[bi + 1]
+				hit = true
+				break
+			bi += 3
+		if not hit:
+			return false
 	if side == 0.0:
 		var lateral: float = (sx - cx0) * -e.dir_z + (sz - cz0) * e.dir_x
 		var t_side: float = -nz * -e.dir_z + nx * e.dir_x
@@ -842,6 +858,11 @@ func _slide_assist(e: SimEntity, sx: float, sz: float, x: float, z: float, rs: f
 		cz = grid.pz
 	if grid.hits(cx, cz, rs - _slack) or terrain.is_water(cx, cz):
 		return false
+	var bj: int = 0
+	while bj < npc_blockers.size():
+		if SimMath.hyp(cx - npc_blockers[bj], cz - npc_blockers[bj + 1]) < npc_blockers[bj + 2] + rs - _slack:
+			return false
+		bj += 3
 	if SimMath.hyp(cx - sx, cz - sz) < _blocked * step_len:
 		return false
 	var m: float = walk_half - e.radius
