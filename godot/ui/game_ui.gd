@@ -22,6 +22,7 @@ var dlg_node: String = ""
 var sel: String = ""
 var trade_buy: bool = true
 var trade_qty: int = 1
+var _last_kill: String = ""
 var k: float = 1.0
 var touch: float = 48.0
 var tabs: Array = []
@@ -361,18 +362,18 @@ func _make(id: String) -> Control:
 func on_events(events: Array[Dictionary], player_id: int) -> void:
 	for ev: Dictionary in events:
 		var t: String = ev["type"]
-		if t == "damage":
-			for key: String in ["target", "source"]:
-				var e: SimEntity = Sim.world.get_entity(int(ev.get(key, 0)))
-				if e != null and e.kind == "enemy":
-					var en: Dictionary = Save.codex["enemies"]
-					if not en.has(e.def_id):
-						en[e.def_id] = 0
-		elif t == "death" and int(ev.get("by", 0)) == player_id:
+		# Codex rules (TS codex.ts): an enemy type is discovered by KILLING one; drops are what was observed falling.
+		if t == "death" and int(ev.get("by", 0)) == player_id:
 			var d: SimEntity = Sim.world.get_entity(int(ev["id"]))
 			if d != null and d.kind == "enemy":
 				var en2: Dictionary = Save.codex["enemies"]
 				en2[d.def_id] = int(en2.get(d.def_id, 0)) + 1
+				_last_kill = d.def_id
+		elif t == "drop" and _last_kill != "":
+			var dr: Dictionary = Save.codex["drops"]
+			var row: Dictionary = dr.get(_last_kill, {})
+			row[str(ev["material"])] = int(row.get(str(ev["material"]), 0)) + int(ev["count"])
+			dr[_last_kill] = row
 		elif t == "lootGain" and int(ev.get("id", 0)) == player_id:
 			var lo: Dictionary = Save.codex["loot"]
 			var m: String = str(ev["material"])

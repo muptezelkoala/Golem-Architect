@@ -54,7 +54,7 @@ func _bar(k: float, p: SimEntity, w: SimWorld) -> Control:
 	for m: String in r["cost"]:
 		parts.append("%s %d/%d" % [tr("material." + m), int(p.materials.get(m, 0)), int(r["cost"][m])])
 	var res: String = EconOps.can_craft(w, p, _sel)
-	info.text = "%s: %s%s" % [tr("limb." + _sel), ", ".join(parts), ("  ·  " + tr("craft.inv_full")) if res == "inventoryFull" else ""]
+	info.text = tr("craft.line") % [tr("limb." + _sel), ", ".join(parts), ("  ·  " + tr("craft.inv_full")) if res == "inventoryFull" else ""]
 	var b: Button = UiKit.button(tr("craft.make"), k, ui.touch, _craft, ui.touch * 2.4)
 	b.name = "Make"
 	b.disabled = res != "ok"

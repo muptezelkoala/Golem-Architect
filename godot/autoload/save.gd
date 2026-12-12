@@ -21,7 +21,7 @@ var menu_done: bool = false
 var pending_slot: String = ""
 ## Render-side progress saved with the slot: map discovery (camp ids), codex (enemy kills, loot gained by id).
 var discovered: PackedStringArray = PackedStringArray()
-var codex: Dictionary = {"enemies": {}, "loot": {}}
+var codex: Dictionary = {"enemies": {}, "loot": {}, "drops": {}}
 ## Aşama 25: speech bubbles already said ("<speaker>:<state>" -> true), saved with the slot.
 var bubbles: Dictionary = {}
 ## Play time before this world was built (the rest is Sim.world.tick).
@@ -60,7 +60,7 @@ func play_sec() -> float:
 func reset_progress() -> void:
 	loaded_slot = ""
 	discovered = PackedStringArray()
-	codex = {"enemies": {}, "loot": {}}
+	codex = {"enemies": {}, "loot": {}, "drops": {}}
 	bubbles = {}
 	play_base = 0.0
 	last_village_auto = -1.0e9
@@ -170,9 +170,9 @@ func apply(slot: String) -> Error:
 	VillageSys.apply_trade(Sim.world, d.get("trade", {}))
 	VillageSys.escort_skip(p)
 	discovered = PackedStringArray(w.get("discovered", []))
-	codex = {"enemies": {}, "loot": {}}
+	codex = {"enemies": {}, "loot": {}, "drops": {}}
 	var cx: Dictionary = w.get("codex", {})
-	for key: String in ["enemies", "loot"]:
+	for key: String in ["enemies", "loot", "drops"]:
 		codex[key] = (cx.get(key, {}) as Dictionary).duplicate()
 	bubbles = (w.get("bubbles", {}) as Dictionary).duplicate()
 	play_base = float((d.get("meta", {}) as Dictionary).get("playSec", 0.0))

@@ -110,7 +110,6 @@ map.camp_unknown,Unknown camp,Bilinmeyen kamp
 map.loot,Loot: %s,Loot: %s
 map.hint,"Pinch to zoom, drag to move","İki parmakla yakınlaştır, sürükleyerek kaydır"
 map.alliance,Allied village,Müttefik köy
-quests.note,Quests are given in the village (coming soon).,Görevler köyde verilir (yakında).
 quests.state,Not started,Başlamadı
 quests.rewards,Rewards: %s,Ödül: %s
 quests.giver,From: %s,Veren: %s
@@ -138,7 +137,7 @@ skills.rank,Rank %d/%d,Kademe %d/%d
 skills.unlock,Unlocks at level %d,%d. seviyede açılır
 skills.cooldown,Cooldown %.1f s,Bekleme %.1f sn
 skills.locked,Locked,Kilitli
-skills.note,Ranks are raised by the Master in the village (coming soon).,Kademeleri köydeki Usta yükseltir (yakında).
+skills.note,Raise ranks with Trainer Kaelen in the village.,Kademeleri köydeki Usta yükseltir.
 skill.groundSlam.desc,Strikes the ground: damages nearby enemies and throws them up. A sure crit on enemies lying down.,Yere vurur: çevredeki düşmanlara hasar verir ve onları havaya zıplatır. Yerde yatan düşmana kesin kritik vurur.
 skill.stoneDust.desc,A stone dust field around the golem: it takes 50% less damage; enemies inside are hurt every second and may be blinded.,Golemin çevresinde taş tozu alanı: içinde golem %50 az hasar alır; alandaki düşmanlar her saniye hasar alır ve kör olabilir.
 skill.headbutt.desc,"A hard headbutt in a cone ahead. Launches airborne enemies forward, pushes the rest back.","Önündeki koniye sert kafa darbesi. Havaya zıplamış düşmanları ileri fırlatır, diğerlerini geri iter."
@@ -368,3 +367,5 @@ toast.combat_blocked,No fighting in the village,
 toast.rank_up,%s is now rank %d,
 toast.crafted,Crafted: %s,
 toast.escort_done,Orin waits at the village gate,
+quests.available,Available,
+craft.line,%s: %s%s,

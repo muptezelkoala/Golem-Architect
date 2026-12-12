@@ -15,7 +15,6 @@ func build() -> void:
 	add_theme_constant_override("separation", int(14.0 * k))
 	var en: Dictionary = Save.codex["enemies"]
 	var lo: Dictionary = Save.codex["loot"]
-	var drops: Dictionary = Sim.data.loot.get("drops", {})
 	var left: VBoxContainer = WinLists.column(k)
 	left.name = "Enemies"
 	left.add_child(UiTheme.label(tr("codex.enemies"), UiTheme.TITLE, k))
@@ -25,10 +24,14 @@ func build() -> void:
 		if not en.has(e):
 			left.add_child(WinLists.card(k, [[tr("enemy." + e), UiTheme.TEXT_DIM], [tr("codex.unknown"), UiTheme.TEXT_DIM, UiTheme.LABEL]]))
 			continue
+		if int(en[e]) <= 0:
+			left.add_child(WinLists.card(k, [[tr("enemy." + e), UiTheme.TEXT_DIM], [tr("codex.unknown"), UiTheme.TEXT_DIM, UiTheme.LABEL]]))
+			continue
 		var names: PackedStringArray = PackedStringArray()
-		for d: Dictionary in drops.get(e, []):
-			names.append(tr("material." + str(d["material"])))
-		left.add_child(WinLists.card(k, [[tr("enemy." + e), UiTheme.TEXT], [tr("codex.kills") % int(en[e]), UiTheme.TEXT_DIM, UiTheme.LABEL], [tr("codex.drops") % ", ".join(names), UiTheme.TEXT_DIM, UiTheme.LABEL]]))
+		for m: String in (Save.codex["drops"].get(e, {}) as Dictionary):
+			names.append("%s ×%d" % [tr("material." + m) if Sim.data.materials.has(m) else tr("limb." + m), int(Save.codex["drops"][e][m])])
+		var lvl: int = int(Sim.data.enemies.get(e, {}).get("level", 1))
+		left.add_child(WinLists.card(k, [[tr("enemy." + e) + "  " + tr("ui.level_short") % lvl, UiTheme.TEXT], [tr("codex.kills") % int(en[e]), UiTheme.TEXT_DIM, UiTheme.LABEL], [tr("codex.drops") % (", ".join(names) if not names.is_empty() else "?"), UiTheme.TEXT_DIM, UiTheme.LABEL]]))
 	var right: VBoxContainer = WinLists.column(k)
 	right.name = "Loot"
 	right.add_child(UiTheme.label(tr("codex.loot"), UiTheme.TITLE, k))
