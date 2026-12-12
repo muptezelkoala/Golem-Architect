@@ -9,7 +9,7 @@ extends RefCounted
 ## fallback) or is hidden, and every region uses the same layer set and model families.
 ## Run: tools/map-audit (headless) -> logs/map-audit.md + the MAP_AUDIT lines.
 
-const LAYERS: Array[String] = ["toprak", "çamur", "yeşil çimen", "yaprak", "çakıl", "döşeme", "kayalık", "kuru ot", "seyrek çimen"]
+## Aşama 30.5+31: ground layers = the default biome's layers (data/biomes.json), names = library material names.
 const REGIONS: PackedStringArray = ["village", "camps", "road", "riverbank", "wild"]
 
 
@@ -41,7 +41,7 @@ static func layer_at(gen: WorldGen, gl: GroundLayers, x: float, z: float) -> int
 	var cliff: float = t.cliff_f(x, z) if not t.cliffs.is_empty() else 0.0
 	var w: PackedFloat32Array = gl.weights(Vector3(x, t.out_h, z), n, t.out_path, t.out_wet, t.out_road_d, cliff, conc)
 	var best: int = 0
-	for i: int in 9:
+	for i: int in w.size():
 		if w[i] > w[best]:
 			best = i
 	return best
@@ -50,10 +50,13 @@ static func layer_at(gen: WorldGen, gl: GroundLayers, x: float, z: float) -> int
 ## Full audit: {regions: {name: {samples, layers[8], models{}}}, problems: []}.
 static func run(gen: WorldGen) -> Dictionary:
 	var out: Dictionary = {}
-	for r: String in REGIONS:
-		out[r] = {"samples": 0, "layers": [0, 0, 0, 0, 0, 0, 0, 0, 0], "models": {}}
-	var problems: Array[String] = []
 	var gl: GroundLayers = GroundLayers.new(gen)
+	for r: String in REGIONS:
+		var zeros: Array = []
+		zeros.resize(gl.layer_count())
+		zeros.fill(0)
+		out[r] = {"samples": 0, "layers": zeros, "models": {}}
+	var problems: Array[String] = []
 	var half: float = gen.half_size
 	var z: float = -half
 	while z < half:
@@ -77,7 +80,37 @@ static func run(gen: WorldGen) -> Dictionary:
 		var td: Dictionary = Data.json("nodes")["types"][n["type"]]
 		var rk2: String = ArtAssets.node_kind(DecorMeshes.kind_of(str(td["model"])))
 		_count(out, gen, float(n["x"]), float(n["z"]), rk2, "node", problems)
-	return {"regions": out, "problems": problems}
+	var screens: Dictionary = {}
+	for spot: String in SCREEN_SPOTS:
+		var xz: Vector2 = SCREEN_SPOTS[spot]
+		if spot == "village":
+			xz = Vector2(float(gen.world_def["village"]["x"]), float(gen.world_def["village"]["z"]))
+		screens[spot] = screen_layers(gen, gl, xz.x, xz.y)
+	return {"regions": out, "problems": problems, "layers": gl.layer_names, "screens": screens}
+
+
+## Aşama 30.5+31 (A2: 5-7 layers on one game screen in sensible places): screen-sized windows (36 x 22 m, the game
+## camera's ground footprint) around fixed spots; a layer counts when it is dominant on >= 3 % of the samples.
+const SCREEN_SPOTS: Dictionary = {"bridge": Vector2(-2, -40), "village": Vector2(17, -17), "wild": Vector2(-55, 40), "water": Vector2(47, -64), "forest": Vector2(-70, -20), "west_camp": Vector2(-21, 16), "east_camp": Vector2(23, 21)}
+
+
+static func screen_layers(gen: WorldGen, gl: GroundLayers, cx: float, cz: float) -> Dictionary:
+	var cnt: PackedInt32Array = PackedInt32Array()
+	cnt.resize(gl.layer_count())
+	var total: int = 0
+	var z: float = cz - 11.0
+	while z <= cz + 11.0:
+		var x: float = cx - 18.0
+		while x <= cx + 18.0:
+			cnt[layer_at(gen, gl, x, z)] += 1
+			total += 1
+			x += 1.0
+		z += 1.0
+	var names: Array[String] = []
+	for i: int in cnt.size():
+		if cnt[i] >= total * 0.03:
+			names.append("%s %d%%" % [gl.layer_names[i], roundi(100.0 * cnt[i] / total)])
+	return {"count": names.size(), "layers": names}
 
 
 static func _count(out: Dictionary, gen: WorldGen, x: float, z: float, rk: String, kind: String, problems: Array[String]) -> void:
@@ -97,6 +130,7 @@ static func _count(out: Dictionary, gen: WorldGen, x: float, z: float, rk: Strin
 
 ## Markdown table of an audit.
 static func markdown(a: Dictionary) -> String:
+	var LAYERS: PackedStringArray = a["layers"]
 	var s: String = "| bölge | örnek | " + " | ".join(LAYERS) + " | modeller (adet) |\n|---|---|" + "---|".repeat(LAYERS.size() + 1) + "\n"
 	for r: String in REGIONS:
 		var d: Dictionary = a["regions"][r]
@@ -110,5 +144,9 @@ static func markdown(a: Dictionary) -> String:
 		for i: int in LAYERS.size():
 			row += " %d%% |" % roundi(100.0 * d["layers"][i] / n)
 		s += row + " %s |\n" % ", ".join(ms)
+	s += "\nEkran (36 x 22 m, baskın katman >= %3): \n"
+	for spot: String in (a.get("screens", {}) as Dictionary):
+		var sc: Dictionary = a["screens"][spot]
+		s += "- %s: %d katman (%s)\n" % [spot, int(sc["count"]), ", ".join(sc["layers"])]
 	s += "\nSorun: %s\n" % ("yok" if (a["problems"] as Array).is_empty() else "; ".join(a["problems"]))
 	return s

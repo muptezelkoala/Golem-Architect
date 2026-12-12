@@ -186,7 +186,7 @@ func _setup_clutter() -> void:
 	var tex: String = "res://assets/gen/pbr/tex/"
 	var st: ShaderMaterial = ShaderMaterial.new()
 	st.shader = load("res://render/shaders/clutter_stone.gdshader")
-	st.set_shader_parameter("rock_alb", load(tex + "rock_albedo.png"))
+	st.set_shader_parameter("rock_alb", load(ArtDirector.LIB + "rock/albedo.webp"))
 	var cd: ShaderMaterial = ShaderMaterial.new()
 	cd.shader = load("res://render/shaders/clutter_card.gdshader")
 	cd.set_shader_parameter("atlas", load(tex + "ground_clutter.png"))
@@ -269,7 +269,11 @@ func _chunk_arrays(k: Vector2i, terrain: Terrain) -> Array:
 		for li: int in 5:
 			var c0: int = (lj + 1) * 7 + li + 1
 			lap[lj * 5 + li] = clampf(((cg[c0 - 1] + cg[c0 + 1] + cg[c0 - 7] + cg[c0 + 7]) * 0.25 - cg[c0]) * 1.2, -1.0, 1.0)
-	# Aşama 29/30: ground layer weights (terrain.gdshader L0-L8) per vertex, render only.
+	# Aşama 30.5+31: biome ground layer weights (data/biomes.json, up to 12 slots) per vertex, render only:
+	# COLOR = slots 0-3, CUSTOM0 = 4-7, CUSTOM1 = 8-11 (terrain.gdshader); lws keeps the floats for the clutter.
+	var nl: int = _layers.layer_count()
+	var lws: PackedFloat32Array = PackedFloat32Array()
+	lws.resize(n * n * nl)
 	var w8: PackedByteArray = PackedByteArray()
 	w8.resize(n * n * 4)
 	var w9: PackedByteArray = PackedByteArray()
@@ -283,10 +287,15 @@ func _chunk_arrays(k: Vector2i, terrain: Terrain) -> Array:
 		var tz: float = fz - float(iz)
 		var conc: float = lerpf(lerpf(lap[iz * 5 + ix], lap[iz * 5 + ix + 1], tx), lerpf(lap[(iz + 1) * 5 + ix], lap[(iz + 1) * 5 + ix + 1], tx), tz)
 		var lw: PackedFloat32Array = _layers.weights(verts[vi], norms[vi], info[vi * 4], info[vi * 4 + 1], uvs[vi].x, uvs[vi].y, conc)
-		cols[vi] = Color(lw[0], lw[1], lw[2], lw[3])
+		for q: int in nl:
+			lws[vi * nl + q] = lw[q]
+		var c4: PackedFloat32Array = PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+		for q: int in mini(nl, 12):
+			c4[q] = lw[q]
+		cols[vi] = Color(c4[0], c4[1], c4[2], c4[3])
 		for q: int in 4:
-			w8[vi * 4 + q] = clampi(roundi(lw[4 + q] * 255.0), 0, 255)
-		w9[vi * 4] = clampi(roundi(lw[8] * 255.0), 0, 255)
+			w8[vi * 4 + q] = clampi(roundi(c4[4 + q] * 255.0), 0, 255)
+			w9[vi * 4 + q] = clampi(roundi(c4[8 + q] * 255.0), 0, 255)
 	var idx: PackedInt32Array = PackedInt32Array()
 	for j: int in res:
 		for i: int in res:
@@ -294,7 +303,7 @@ func _chunk_arrays(k: Vector2i, terrain: Terrain) -> Array:
 			idx.append_array([a, a + 1, a + n, a + 1, a + n + 1, a + n])
 	var clutter: Array = [[], []]
 	if _clutter_density > 0.0:
-		clutter = GroundClutter.build(k, CHUNK, n, verts, norms, cols, w8, w9, uvs, _clutter_density)
+		clutter = GroundClutter.build(k, CHUNK, n, verts, norms, _layers, lws, uvs, _clutter_density)
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts

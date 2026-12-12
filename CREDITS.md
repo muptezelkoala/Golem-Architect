@@ -1,27 +1,41 @@
-# Asset Credits
+# Credits
 
-**Godot oyunu (godot/, Aşama 26'dan beri tek sürüm):** üçüncü taraf model, doku, ikon yok; hepsi `tools/art/` betikleriyle üretilir. Motor: Godot Engine (MIT), test: GUT (MIT, `godot/addons/gut`). Aşağıdaki varlıklar yalnız dondurulmuş TypeScript sürümüne (`legacy-ts/`) aittir.
+Third-party assets used in Golem Architect. Only CC0 and CC BY are allowed (CLAUDE.md rule 4).
 
-All third-party 3D assets are **CC0 1.0 (public domain)**. Attribution is not
-required, but we credit the authors anyway.
+## Textures (CC0 photogrammetry PBR sets)
 
-| Pack | Author | License | Used for | Source |
-|---|---|---|---|---|
-| KayKit Character Pack: Skeletons 1.0 | Kay Lousberg | CC0 | Enemies + animations | https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0 |
-| Nature Kit 2.1 | Kenney (kenney.nl) | CC0 | Trees, bushes, flowers, rocks, logs, mushrooms | https://opengameart.org/content/nature-kit |
-| Fantasy Town Kit 2.0 | Kenney (kenney.nl) | CC0 | Houses (4 variants), well, fences, lantern, cart, stalls | https://opengameart.org/content/fantasy-town-kit |
+Changes for every texture: downscaled to 1024 px (ground layers of debug-only biomes 512 px), common colour grade (tools/assets/grade.json: target luma, saturation, cool shift, large-scale drift removal), roughness clamped, maps repacked (albedo + roughness, normal xy + AO + height, ORM), lossy WebP (tools/assets/process.py).
 
-Font: **Cinzel** by Natanael Gama, SIL Open Font License 1.1 (bundled via `@fontsource/cinzel`).
+| In game | Group | Source asset | Author | Licence | Use |
+|---|---|---|---|---|---|
+| forest_soil | ground | [Poly Haven: forest_ground_04](https://polyhaven.com/a/forest_ground_04) | Rob Tuytel, Rico Cilliers | CC0 | dark forest soil with small stones and twigs |
+| packed_earth | ground | [Poly Haven: stony_dirt_path](https://polyhaven.com/a/stony_dirt_path) | eye-candy.xyz | CC0 | trodden road / yard earth |
+| mud | ground | [Poly Haven: brown_mud_02](https://polyhaven.com/a/brown_mud_02) | Rob Tuytel | CC0 | wet mud, banks and hollows |
+| moss | ground | [ambientCG: Ground037](https://ambientcg.com/view?id=Ground037) | ambientCG (Lennart Demes) | CC0 | damp mossy ground under trees / north banks |
+| leaf_litter | ground | [Poly Haven: dry_decay_leaves](https://polyhaven.com/a/dry_decay_leaves) | Amal Kumar | CC0 | rotten leaf litter, forest floor |
+| dry_heath | ground | [Poly Haven: withered_grass](https://polyhaven.com/a/withered_grass) | Charlotte Baglioni | CC0 | dry grass / heath |
+| grass | ground | [Poly Haven: sparse_grass](https://polyhaven.com/a/sparse_grass) | Amal Kumar | CC0 | short dark grass, meadows |
+| gravel | ground | [Poly Haven: rocks_ground_01](https://polyhaven.com/a/rocks_ground_01) | Rob Tuytel | CC0 | angular gravel in soil |
+| paving | ground | [Poly Haven: grey_stone_path](https://polyhaven.com/a/grey_stone_path) | Amal Kumar | CC0 | old flagstone paving (village) |
+| scree | ground | [Poly Haven: rocks_ground_05](https://polyhaven.com/a/rocks_ground_05) | Rob Tuytel | CC0 | rocky scree with embedded stones, ridges and cliff feet |
+| pebbles | ground | [Poly Haven: river_small_rocks](https://polyhaven.com/a/river_small_rocks) | Rob Tuytel, Rico Cilliers | CC0 | rounded pebbles at the water edge |
+| snow | climate | [Poly Haven: snow_01](https://polyhaven.com/a/snow_01) | Rob Tuytel | CC0 | wind-drifted snow |
+| frozen_soil | climate | [ambientCG: Snow015](https://ambientcg.com/view?id=Snow015) | ambientCG (Lennart Demes) | CC0 | frozen ground with patchy snow |
+| bog_mud | climate | [Poly Haven: brown_mud_03](https://polyhaven.com/a/brown_mud_03) | Rob Tuytel | CC0 | glossy bog mud |
+| reeds | climate | [ambientCG: ThatchedRoof001A](https://ambientcg.com/view?id=ThatchedRoof001A) | ambientCG (Lennart Demes) | CC0 | flattened dry reed litter (thatch scan used as reed bed) |
+| ash | climate | [Poly Haven: dirt](https://polyhaven.com/a/dirt) | Charlotte Baglioni | CC0 | ash (fine dirt scan graded to ash grey) |
+| burnt_soil | climate | [Poly Haven: burned_ground_01](https://polyhaven.com/a/burned_ground_01) | Rob Tuytel | CC0 | burnt soil |
+| stone_brick | object | [Poly Haven: stone_wall_04](https://polyhaven.com/a/stone_wall_04) | Amal Kumar | CC0 | cut stone blocks |
+| plaster | object | [Poly Haven: white_plaster_rough_01](https://polyhaven.com/a/white_plaster_rough_01) | Rob Tuytel | CC0 | rough lime plaster |
+| planks | object | [Poly Haven: weathered_brown_planks](https://polyhaven.com/a/weathered_brown_planks) | Dimitrios Savva, Rico Cilliers | CC0 | weathered planks |
+| old_wood | object | [Poly Haven: rough_wood](https://polyhaven.com/a/rough_wood) | Rob Tuytel | CC0 | old split wood |
+| bark | object | [Poly Haven: pine_bark](https://polyhaven.com/a/pine_bark) | Dimitrios Savva | CC0 | pine bark |
+| fabric | object | [ambientCG: Fabric061](https://ambientcg.com/view?id=Fabric061) | ambientCG (Lennart Demes) | CC0 | rough canvas / linen |
+| leather | object | [ambientCG: Leather030](https://ambientcg.com/view?id=Leather030) | ambientCG (Lennart Demes) | CC0 | dark worn leather |
+| rusty_metal | object | [Poly Haven: rust_coarse_01](https://polyhaven.com/a/rust_coarse_01) | Dimitrios Savva, Rico Cilliers | CC0 | coarse rusted iron |
+| bone | object | [Poly Haven: dry_ground_01](https://polyhaven.com/a/dry_ground_01) | Rob Tuytel | CC0 | bone (fine cracked dry clay scan graded to old bone) |
+| rock | rock | [Poly Haven: rock_wall_08](https://polyhaven.com/a/rock_wall_08) | Amal Kumar | CC0 | dark layered rock face |
 
-The golem itself was generated procedurally in code (`legacy-ts/src/render/golem/`).
+## Code
 
-Kenney models are recolored to the game's pastel palette and baked to vertex
-colors by `tools/assets/kenney.mjs` + `tools/assets/palette.mjs`.
-
-The optimized files in `public/models/` are produced by `npm run assets`
-(`tools/assets/build.mjs` + `tools/assets/manifest.json`).
-
-## Simgeler (Aşama 20, yalnız TS sürümü; Aşama 26'dan beri `legacy-ts/`)
-- Alt sekme çubuğu ve pencere şeridi simgeleri: [Phosphor Icons](https://phosphoricons.com) 2.1.1, duotone ağırlığı (`map-trifold`, `backpack`, `scroll`, `book-open`, `lightning`), © 2023 Phosphor Icons, MIT Lisansı. SVG dosyaları `legacy-ts/src/assets/icons/phosphor/`, lisans metni `legacy-ts/LICENSE-phosphor-icons.txt`. Ayarlar → "Hakkında / Atıflar" satırında anılır.
-
-Godot (Aşama 23.6+): üçüncü taraf model/doku/ikon yok; tüm varlıklar (Aşama 25'ten beri sekme ikonları dahil: `tools/art/make_icons.gd`) `tools/art/` betikleriyle üretilir (`docs/CREDITS.md`). Phosphor yalnız dondurulmuş TS sürümünde kalır (yukarıdaki bölüm).
+- GUT (Godot Unit Test) 9.7.1, MIT, `godot/addons/gut/` (tests only, not exported).

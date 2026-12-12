@@ -62,11 +62,12 @@ Kullanıcı istekleri, kimlikleriyle olduğu gibi. Durum: **yapıldı** / **kıs
 | 28 | PBR üretim hattı pilotu (Blender + numpy, seed'li: aile dokuları albedo/normal/ORM, bake, glb; pilotlar harabe duvarı/kemer, araba, uçurum kayaları, golem 39 blok + kendi bake, zincir yok) + güz ağaçları/koni alev/koni ot kalktı + Arayüz boyutu ekrana sığar (2400×1080, 1600×720) + perf (pişmiş arazi gürültüsü, props hücreleri, sim tahmini) + kamp/kapı çarpıştırıcıları (bot golden yeniden) — yapıldı |
 | 29 | Görsel standart (`docs/VISUAL_STANDARD.md`) + varlık denetimi (`docs/art/ASSET_AUDIT.md`) + zemin 8 katman/örtü/birikinti + uçurum triplanar + kaya yeniden + perspektif kamera/derinlik sisi/dither + görüntü kalıntıları (parlama, kırmızı alan, sayılar, debug satırı, şelale, açık albedo) — model: Opus: **yapıldı** |
 | 30 | Arayüz düzeltmeleri (tek ölçü tablosu, sekme = düğme boyu, %100 = ekrana sığan, tek sayı) + arayüz düzenleyici + zemin geçişleri (yeşil -> seyrek -> kuru ot -> toprak) + su + atmosfer ilkesi — model: Opus |
-| 31 | Karakterler (öne alındı): iskeletler, köylüler, NPC'ler (ASSET_AUDIT + VISUAL_STANDARD; kullanıcı onayı olmadan sonraki gruba geçilmez) — model: Opus |
-| 32 | Yapılar: ev, harabe, sütun, köprü, çit, kapı, kuyu (aynı kural) — model: Opus |
-| 33 | Props + golem son hali: çadır, fıçı, sandık, araba, mangal, meşale, sancak, kamp ateşi (aynı kural) — model: Opus |
-| 34 | Ağaçlar ve bitki örtüsü (aynı kural) — model: Opus |
-| 35 | Ses efektleri + ortam sesi (savaş, adım, UI, köy/doğa ambiyansı; sentezlenmiş, hazır ses yok) — model: Opus |
+| 30.5+31 | Varlık kuralı (CC0 doku kütüphanesi, projeye özgü modeller) + kütüphane (27 malzeme) + veri odaklı biyom sistemi (ekolojik dağılım, yükseklik tabanlı geçiş, kar/bataklık/kül yalnız debug) + ışık/render yükseltmesi (renderer denemesi, gölge, ortam/yansıma, AO, ton eşleme/LUT, sis, glow) + birleşik ince ayar — model: Opus |
+| 32 | Karakterler: iskeletler, köylüler, NPC'ler (ASSET_AUDIT + VISUAL_STANDARD; dokular kütüphaneden, geometri projeye özgü; kullanıcı onayı olmadan sonraki gruba geçilmez) — model: Opus |
+| 33 | Yapılar: ev, harabe, sütun, köprü, çit, kapı, kuyu (aynı kural) — model: Opus |
+| 34 | Props + golem son hali: çadır, fıçı, sandık, araba, mangal, meşale, sancak, kamp ateşi (aynı kural) — model: Opus |
+| 35 | Ağaçlar ve bitki örtüsü (aynı kural) — model: Opus |
+| 36 | Ses efektleri + ortam sesi (savaş, adım, UI, köy/doğa ambiyansı; sentezlenmiş, hazır ses yok) — model: Opus |
 | 36 | Çoklu harita / bölge altyapısı + hızlı yolculuk (R10, R16, R27) — model: Opus |
 | 37 | İttifak sistemi: kurtarılan köyler, seviyeler, kaynak üretimi (R26) — model: Sonnet |
 | 38 | Dikey kesit: başlangıç bölgesi (3 köy + in + zindan + patron + savunma olayları) (R17, R27) — model: Opus |

@@ -1,0 +1,29 @@
+[remap]
+
+importer="2d_array_texture"
+type="CompressedTexture2DArray"
+uid="uid://d4f5agb4t5bq8"
+path.etc2="res://.godot/imported/ash_nrm.webp-5bcf21ff11f208e89b102f300fd64e8f.etc2.ctexarray"
+metadata={
+"imported_formats": ["etc2_astc"],
+"vram_texture": true
+}
+
+[deps]
+
+source_file="res://assets/materials/biomes/ash_nrm.webp"
+dest_files=["res://.godot/imported/ash_nrm.webp-5bcf21ff11f208e89b102f300fd64e8f.etc2.ctexarray"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/uastc_level=0
+compress/rdo_quality_loss=0.0
+compress/hdr_compression=1
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+slices/horizontal=1
+slices/vertical=5

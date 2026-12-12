@@ -31,7 +31,15 @@ TypeScript sürümü Aşama 26'da kapandı: `legacy-ts/` altında donduruldu (et
    Girdi → komut → `Sim`. Sim'de motor rastgeleliği yasak (seed'li RNG); sim'de Vector2/3 yok, JS yuvarlama `I32.js_round`.
 3. **Mobil performans önce:** hedef 60 FPS; az draw call, MultiMesh/pooling, kare bütçeli yükleme, shader ön ısıtma. Her özellikte Düşük/Orta/Yüksek davranışı.
 4. **Görsel tarz:** karanlık fantezi (`docs/ART_DIRECTION.md`): düşük ortam ışığı, sis, sınırlı doygunluk, sıcak vurgu yalnız ateşte, golemin mavi enerji çizgileri imza.
-   **Hazır varlık yok:** tüm model, doku ve arayüz ikonları `tools/art/` betikleriyle seed'li ve tekrar üretilebilir üretilir (istisna yok).
+   Görsel yön (Aşama 30.5+31): **gerçekçi karanlık fantezi** (Kenshi, Wartales, KCD); stilize/düşük poligon/oyuncak görünüm yok.
+   **Varlık kuralı (Aşama 30.5+31):**
+   - **Dokular:** CC0 fotogrametri PBR setleri serbest (Poly Haven, ambientCG); hepsi ortak renk düzeltmesinden geçer (`tools/assets/process.py`).
+   - **Zemin dolgusu** (çakıl, kök, dal, yaprak): CC0 fotogrametri küçük nesneler serbest, mobil için sadeleştirilir.
+   - **Karakter, NPC, iskelet, golem, yapı, props, ağaç:** YALNIZ projeye özgü modeller (geometri Claude Code'un, `tools/art/`); dokuları
+     kütüphaneden (`godot/assets/materials/`). Ağaçta hazır taban yalnız kullanıcı onayıyla. Arayüz ikonları `tools/art/` betikleriyle.
+   - **Lisans:** yalnız CC0 ve CC BY (`CREDITS.md`: kaynak, yazar, lisans, değişiklik). NC/SA/ND, ücretli ve açık depoda tutulamayan dosya yasak.
+   - Depoya yalnız oyunda kullanılan küçültülmüş sürüm (1K, zeminde gerekirse 2K). Kaynak adresi + sha256 `tools/assets/sources.json`,
+     indirme `tools/assets/fetch.sh` (önbellek git dışı). Ayrıntı `docs/art/MATERIALS.md`.
 5. Tek dokunmatik arayüz; klavye/fare yok. Safe-area ve yatay ekran korunur. Ayarlar'daki Arayüz boyutu pencereleri ve HUD'u ölçekler.
 6. Oturumda tek aşama. `godot-dev-latest` APK'sı `main`'e her godot/ değişikliğinde CI'da yenilenir (`[apk]`/`[skip apk]` etkisiz); belge commit'leri derleme tetiklemez.
 7. Gizli bilgi (imza anahtarı, şifre) repoya girmez; test anahtarı yalnızca `android/keystores/test.jks`.

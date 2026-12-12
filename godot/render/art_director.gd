@@ -14,6 +14,8 @@ const TEX: String = "res://assets/gen/tex/"
 ## Aşama 28 PBR families (tools/art/make-pbr -> assets/gen/pbr; data/art/pbr.json).
 const PBR_SHADER: Shader = preload("res://render/shaders/pbr.gdshader")
 const PBR_TEX: String = "res://assets/gen/pbr/tex/"
+## Aşama 30.5+31 CC0 material library (tools/assets/process.py, docs/art/MATERIALS.md).
+const LIB: String = "res://assets/materials/"
 
 static var terrain_mat: ShaderMaterial
 static var model_mat: ShaderMaterial
@@ -76,8 +78,10 @@ static func pbr_mat(family: String) -> ShaderMaterial:
 	var m: ShaderMaterial = ShaderMaterial.new()
 	m.shader = PBR_SHADER
 	var t: String = str(f.get("tex", family))
+	var lib: String = str(f.get("lib", ""))
 	for k: String in ["albedo", "normal", "orm"]:
-		var path: String = PBR_TEX + t + "_" + k + ".png"
+		# Aşama 30.5+31: "lib" = CC0 library material (assets/materials/<lib>/), else the generated family set.
+		var path: String = (LIB + lib + "/" + k + ".webp") if lib != "" else PBR_TEX + t + "_" + k + ".png"
 		if ResourceLoader.exists(path):
 			m.set_shader_parameter(k + "_tex", load(path))
 	var uvs: float = float(f.get("uvScale", 1.0))
@@ -209,6 +213,29 @@ static func mix(raw: Dictionary, freed: Dictionary, k: float) -> Dictionary:
 	return out
 
 
+## Sets a terrain material's biome inputs (layer arrays, metres per tile, wet slots); returns the biome's grade.
+## biome "" = the default (placed) biome. Used by the world terrain and the debug biome test area.
+static func apply_biome(m: ShaderMaterial, biome: String) -> Dictionary:
+	var all: Dictionary = DataStore.load_json("biomes")
+	var id: String = biome if biome != "" else str(all.get("default", "temperate"))
+	var b: Dictionary = (all["biomes"] as Dictionary)[id]
+	m.set_shader_parameter("layer_alb", load(LIB + "biomes/" + id + "_alb.webp"))
+	m.set_shader_parameter("layer_nrm", load(LIB + "biomes/" + id + "_nrm.webp"))
+	var tiles: PackedFloat32Array = PackedFloat32Array()
+	tiles.resize(12)
+	var wet: PackedFloat32Array = PackedFloat32Array()
+	wet.resize(12)
+	var layers: Array = b["layers"]
+	for i: int in mini(layers.size(), 12):
+		tiles[i] = float((layers[i] as Dictionary).get("tile", 2.5))
+		wet[i] = float((layers[i] as Dictionary).get("wet", 0.0))
+	m.set_shader_parameter("layer_tile", tiles)
+	m.set_shader_parameter("wet_mask0", Vector4(wet[0], wet[1], wet[2], wet[3]))
+	m.set_shader_parameter("wet_mask1", Vector4(wet[4], wet[5], wet[6], wet[7]))
+	m.set_shader_parameter("wet_mask2", Vector4(wet[8], wet[9], wet[10], wet[11]))
+	return b.get("grade", {})
+
+
 func set_corruption(c: float) -> void:
 	corruption = clampf(c, 0.0, 1.0)
 	apply()
@@ -219,19 +246,18 @@ func apply() -> void:
 	var raw: Dictionary = Data.json("themes/" + THEME)
 	theme = mix(raw, raw.get("freed", {}), 1.0 - corruption)
 	var t: Dictionary = theme["terrain"]
-	# Aşama 29: 8-layer ground arrays (tools/art/blender/ground.py) + triplanar rock on steep faces (PBR rock family).
-	terrain_mat.set_shader_parameter("layer_alb", load(PBR_TEX + "ground_albedo.png"))
-	terrain_mat.set_shader_parameter("layer_nrm", load(PBR_TEX + "ground_normal.png"))
-	terrain_mat.set_shader_parameter("rock_alb", load(PBR_TEX + "rock_albedo.png"))
-	terrain_mat.set_shader_parameter("rock_nrm", load(PBR_TEX + "rock_normal.png"))
+	# Aşama 30.5+31: biome ground layer arrays (CC0 library, data/biomes.json) + triplanar library rock on steep faces.
+	var bgrade: Dictionary = apply_biome(terrain_mat, "")
+	terrain_mat.set_shader_parameter("rock_alb", load(LIB + "rock/albedo.webp"))
+	terrain_mat.set_shader_parameter("rock_nrm", load(LIB + "rock/normal.webp"))
 	terrain_mat.set_shader_parameter("noise_tex", load(TEX + "terrain_noise.png"))
 	terrain_mat.set_shader_parameter("tile_m", float(t.get("tileM", 4.0)))
 	terrain_mat.set_shader_parameter("rock_tile_m", float(t.get("rockTileM", 3.0)))
-	terrain_mat.set_shader_parameter("saturation", float(t["saturation"]))
-	terrain_mat.set_shader_parameter("brightness", float(t["brightness"]))
+	terrain_mat.set_shader_parameter("saturation", float(bgrade.get("saturation", t["saturation"])))
+	terrain_mat.set_shader_parameter("brightness", float(t["brightness"]) * float(bgrade.get("brightness", 1.0)))
 	terrain_mat.set_shader_parameter("rock_brightness", float(t.get("rockBrightness", 0.55)))
 	terrain_mat.set_shader_parameter("normal_depth", float(t["normal"]))
-	terrain_mat.set_shader_parameter("macro", float(t["macro"]))
+	terrain_mat.set_shader_parameter("macro", float(bgrade.get("macro", t["macro"])))
 	if t.has("moss"):
 		terrain_mat.set_shader_parameter("moss_tint", Color(str(t["moss"])))
 	var detail: int = int(quality_settings()["terrainDetail"])

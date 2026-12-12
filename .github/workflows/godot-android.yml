@@ -72,10 +72,13 @@ jobs:
           EOT
           ls "$ANDROID_HOME/build-tools" | tail -3
 
+      # Aşama 30.5+31: hard 10 min cap (a hung test used to hold the runner) and unbuffered output (the log
+      # shows the test in progress, not only the tail after the end).
       - name: Import + tests (GUT, headless)
+        timeout-minutes: 10
         run: |
           ~/godot/godot --headless --path godot --import > import.log 2>&1 || (tail -40 import.log; exit 1)
-          ~/godot/godot --headless --path godot -s addons/gut/gut_cmdln.gd -gdir=res://tests -ginclude_subdirs -gexit -glog=1 | tee test.log | tail -25
+          stdbuf -oL -eL ~/godot/godot --headless --path godot -s addons/gut/gut_cmdln.gd -gdir=res://tests -ginclude_subdirs -gexit -glog=1 2>&1 | stdbuf -oL tee test.log
           grep -o "GOLDEN world: .*" test.log || true
           ! grep -q "SCRIPT ERROR\|Parse Error\|\[Failed\]" test.log
 

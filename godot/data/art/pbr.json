@@ -1,8 +1,8 @@
 {
-  "_doc": "Aşama 28 PBR hattı (tools/art/make-pbr, Blender + numpy; ART_DIRECTION). families: glTF yüzey malzeme adı -> doku seti (assets/gen/pbr/tex/<tex>_{albedo,normal,orm}.png) ve shader ayarları (render/shaders/pbr.gdshader; uvScale doku tekrarı çarpanı, normal derinliği, roughMul/roughAdd, metalMul, aoAlbedo = AO'nun albedoyu karartma payı, specular, moss rengi, group = tema derecelendirme grubu; golem grubu ArtDirector'da ayrı). models: oyunda assets/gen/pbr/<ad>.glb ile değişen modeller (ArtAssets.path).",
+  "_doc": "Aşama 28 PBR hattı (tools/art/make-pbr, Blender + numpy; ART_DIRECTION). families: glTF yüzey malzeme adı -> doku seti (assets/gen/pbr/tex/<tex>_{albedo,normal,orm}.png) ve shader ayarları (render/shaders/pbr.gdshader; uvScale doku tekrarı çarpanı, lib = Aşama 30.5+31 CC0 kütüphane malzemesi (assets/materials/<lib>/{albedo,normal,orm}.webp; tex yerine), normal derinliği, roughMul/roughAdd, metalMul, aoAlbedo = AO'nun albedoyu karartma payı, specular, moss rengi, group = tema derecelendirme grubu; golem grubu ArtDirector'da ayrı). models: oyunda assets/gen/pbr/<ad>.glb ile değişen modeller (ArtAssets.path).",
   "families": {
     "stone_brick": {"tex": "stone_brick", "normal": 1.0, "aoAlbedo": 0.7, "specular": 0.3, "moss": "#2b3220"},
-    "rock": {"tex": "rock", "normal": 1.0, "aoAlbedo": 0.6, "specular": 0.3, "moss": "#2b3220"},
+    "rock": {"tex": "rock", "lib": "rock", "uvScale": 1.0, "normal": 1.0, "aoAlbedo": 0.6, "specular": 0.3, "moss": "#2b3220"},
     "wood": {"tex": "wood", "normal": 1.0, "aoAlbedo": 0.6, "specular": 0.3},
     "metal": {"tex": "metal", "normal": 0.8, "aoAlbedo": 0.5, "specular": 0.5},
     "props_trim": {"tex": "props_trim", "normal": 1.0, "aoAlbedo": 0.6, "specular": 0.4},

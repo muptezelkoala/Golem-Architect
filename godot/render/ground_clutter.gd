@@ -5,8 +5,9 @@ extends RefCounted
 ## stones / pebbles (triplanar rock texture, base buried, darker underside = baked contact AO) and one merged
 ## alpha-card surface (atlas tools/art/blender/ground.py ground_clutter.png: dry grass tufts and withered weeds as
 ## crossed vertical cards, rotten-leaf clumps and fallen twigs as flat cards on the ground). Placement follows the
-## per-vertex ground layer weights (GroundLayers): stones on gravel / scree, grass on dry grass, leaves on rotten
-## leaves, little on mud / paving / roads. UV2 = the piece's XZ anchor (distance thinning in the shaders: the
+## per-vertex ground layer weights (GroundLayers; Aşama 30.5+31: biome layers by material name, so cover follows the
+## same ecological distribution): stones on gravel / scree / pebbles, dry tufts on dry heath, green tufts on grass /
+## moss, leaves and twigs on leaf litter / forest soil, little on mud / paving / roads. UV2 = the piece's XZ anchor (distance thinning in the shaders: the
 ## whole piece stays or goes, its hash comes from the anchor).
 
 ## Jittered candidate grid spacing (m).
@@ -14,7 +15,19 @@ const CELL: float = 0.5
 
 
 ## Returns [stone_arrays, card_arrays]; an entry is an empty Array when the chunk has no piece of that kind.
-static func build(k: Vector2i, chunk: float, n: int, verts: PackedVector3Array, norms: PackedVector3Array, cols: PackedColorArray, w8: PackedByteArray, w9: PackedByteArray, road: PackedVector2Array, density: float) -> Array:
+static func build(k: Vector2i, chunk: float, n: int, verts: PackedVector3Array, norms: PackedVector3Array, gl: GroundLayers, lws: PackedFloat32Array, road: PackedVector2Array, density: float) -> Array:
+	var nl: int = gl.layer_count()
+	var i_earth: int = gl.index_of("packed_earth")
+	var i_soil: int = gl.index_of("forest_soil")
+	var i_mud: int = gl.index_of("mud")
+	var i_moss: int = gl.index_of("moss")
+	var i_leaf: int = gl.index_of("leaf_litter")
+	var i_heath: int = gl.index_of("dry_heath")
+	var i_grass: int = gl.index_of("grass")
+	var i_grav: int = gl.index_of("gravel")
+	var i_peb: int = gl.index_of("pebbles")
+	var i_pave: int = gl.index_of("paving")
+	var i_scree: int = gl.index_of("scree")
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = hash(Vector2i(k.x * 7919 + 13, k.y * 104729 + 7))
 	var sv: PackedVector3Array = PackedVector3Array()
@@ -46,16 +59,16 @@ static func build(k: Vector2i, chunk: float, n: int, verts: PackedVector3Array, 
 			var nrm: Vector3 = norms[vi]
 			if nrm.y < 0.8:
 				continue
-			var c: Color = cols[vi]
-			var w_earth: float = c.r
-			var w_mud: float = c.g
-			var w_moss: float = c.b
-			var w_sparse: float = float(w9[vi * 4]) / 255.0
-			var w_leaf: float = c.a
-			var w_grav: float = float(w8[vi * 4]) / 255.0
-			var w_pave: float = float(w8[vi * 4 + 1]) / 255.0
-			var w_scree: float = float(w8[vi * 4 + 2]) / 255.0
-			var w_grass: float = float(w8[vi * 4 + 3]) / 255.0
+			var o: int = vi * nl
+			var w_earth: float = (lws[o + i_earth] if i_earth >= 0 else 0.0) + (lws[o + i_soil] * 0.6 if i_soil >= 0 else 0.0)
+			var w_mud: float = lws[o + i_mud] if i_mud >= 0 else 0.0
+			var w_moss: float = lws[o + i_moss] if i_moss >= 0 else 0.0
+			var w_sparse: float = lws[o + i_grass] if i_grass >= 0 else 0.0
+			var w_leaf: float = (lws[o + i_leaf] if i_leaf >= 0 else 0.0) + (lws[o + i_soil] * 0.3 if i_soil >= 0 else 0.0)
+			var w_grav: float = (lws[o + i_grav] if i_grav >= 0 else 0.0) + (lws[o + i_peb] * 0.8 if i_peb >= 0 else 0.0)
+			var w_pave: float = lws[o + i_pave] if i_pave >= 0 else 0.0
+			var w_scree: float = lws[o + i_scree] if i_scree >= 0 else 0.0
+			var w_grass: float = lws[o + i_heath] if i_heath >= 0 else 0.0
 			# road surface (ruts) stays clean, the middle strip keeps a little grass
 			var rd: float = road[vi].x
 			var on_road: float = (1.0 - smoothstep(0.9, 1.3, rd)) * (1.0 - w_pave)

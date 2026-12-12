@@ -2,8 +2,8 @@
 
 importer="2d_array_texture"
 type="CompressedTexture2DArray"
-uid="uid://bmfbu512vemkh"
-path.etc2="res://.godot/imported/ground_albedo.png-4c81f43f3db8ad9984548a44a9f562b1.etc2.ctexarray"
+uid="uid://ud0415eaevel"
+path.etc2="res://.godot/imported/ash_alb.webp-f13af8f73f04d8221e4ca3e8f1c124c9.etc2.ctexarray"
 metadata={
 "imported_formats": ["etc2_astc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/gen/pbr/tex/ground_albedo.png"
-dest_files=["res://.godot/imported/ground_albedo.png-4c81f43f3db8ad9984548a44a9f562b1.etc2.ctexarray"]
+source_file="res://assets/materials/biomes/ash_alb.webp"
+dest_files=["res://.godot/imported/ash_alb.webp-f13af8f73f04d8221e4ca3e8f1c124c9.etc2.ctexarray"]
 
 [params]
 
@@ -26,4 +26,4 @@ compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
 slices/horizontal=1
-slices/vertical=9
+slices/vertical=5

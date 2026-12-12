@@ -1,21 +1,26 @@
 shader_type spatial;
 render_mode cull_disabled;
-// Aşama 29 ground (docs/VISUAL_STANDARD.md): 8 structured layers in two Texture2DArrays (tools/art/blender/ground.py:
-// 0 packed earth, 1 mud, 2 green grass, 3 rotten leaves, 4 gravel earth, 5 stone paving, 6 rocky scree, 7 dry grass,
-// 8 sparse grass (Aşama 30, CUSTOM1.r);
-// albedo + roughness / normal xy + AO + height), per-vertex weights baked by world_view.gd (COLOR = layers 0-3,
-// CUSTOM0 = 4-7: slope, wetness, road, village, camps, cliffs, noise patches). Per pixel: the two strongest layers
-// (noise-broken edges), each sampled with two offset grids of randomly rotated / shifted tiles (stochastic tiling,
-// no visible repeat), height-blended; large-scale wet-dark / dry-light colour field; steep faces (cliffs, ridges,
-// banks) use world-aligned triplanar rock (no stretching), strata follow world Y. detail: 0 = albedo only (Low /
-// Medium), 1 = + normals / AO, 2 = same (High; kept for the quality table).
+// Aşama 30.5+31 ground (docs/art/MATERIALS.md, data/biomes.json): up to 12 biome layers (CC0 photogrammetry library,
+// two Texture2DArrays: albedo + roughness / normal xy + AO + height; tools/assets/process.py), per-vertex weights from
+// render/ground_layers.gd (COLOR = slots 0-3, CUSTOM0 = 4-7, CUSTOM1 = 8-11). Per pixel: weights broken by noise at
+// region edges, the two strongest layers, each sampled at its own metres-per-tile with two offset grids of randomly
+// rotated / shifted tiles (stochastic tiling), height-based blend (grass rises out of soil cracks, soil shows between
+// gravel stones) with weights relative to the third strongest (no seam where the 2nd / 3rd layers swap rank);
+// large-scale wet-dark / dry-light colour field; steep faces (cliffs, ridges, banks) use world-aligned triplanar rock
+// (library rock), strata follow world Y. detail: 0 = albedo only (Low / Medium), 1 = + normals / AO, 2 = same (High).
 
 uniform sampler2DArray layer_alb : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2DArray layer_nrm : filter_linear_mipmap, repeat_enable;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D rock_alb : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D rock_nrm : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform float tile_m = 4.0;      // metres per layer tile
+uniform float tile_m = 4.0;      // fallback metres per layer tile
+uniform float layer_tile[12];    // metres per tile of each biome slot (data/biomes.json "tile")
+uniform vec4 wet_mask0 = vec4(0.0); // how "wet" each slot is (mud, bog: 1): darkening, low roughness, puddles
+uniform vec4 wet_mask1 = vec4(0.0);
+uniform vec4 wet_mask2 = vec4(0.0);
+uniform float blend_depth = 0.22;   // height blend softness (wider = softer transitions)
+uniform float height_mix = 0.6;     // how much the layer height maps decide the blend
 uniform float rock_tile_m = 3.0; // metres per rock tile
 uniform float saturation = 0.8;
 uniform float brightness = 1.0;
@@ -31,7 +36,7 @@ global uniform float cloud_shadow;
 varying vec3 v_wpos;
 varying vec4 v_w0;
 varying vec4 v_w1;
-varying float v_w2;
+varying vec4 v_w2;
 varying float v_road;
 varying float v_cliff;
 varying vec3 v_wn;
@@ -40,7 +45,7 @@ void vertex() {
 	v_wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_w0 = COLOR;
 	v_w1 = CUSTOM0;
-	v_w2 = CUSTOM1.r;
+	v_w2 = CUSTOM1;
 	v_road = UV.x;
 	v_cliff = UV.y;
 	v_wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
@@ -102,67 +107,69 @@ void layer_sample(float idx, vec2 uv, vec2 dx, vec2 dy, bool nm, out vec4 a, out
 }
 
 void fragment() {
-	vec2 uv = v_wpos.xz / tile_m;
-	vec2 dx = dFdx(uv);
-	vec2 dy = dFdy(uv);
+	vec2 wp = v_wpos.xz;
+	vec2 dwx = dFdx(wp);
+	vec2 dwy = dFdy(wp);
 	bool nm = detail >= 1;
-	if (detail < 0) { // perf diagnosis (--art-diag terrainflat): one fetch
-		ALBEDO = texture(layer_alb, vec3(uv, 0.0)).rgb;
-		ROUGHNESS = 0.9;
-	} else {
-	// Layer weights with noise-broken edges (one noise fetch -> 2 fields, shared by pairs of layers).
 	vec4 nz1 = texture(noise_tex, v_wpos.xz * 0.06);
 	float e1 = nz1.b;
 	float e2 = nz1.a;
-	// Weights as two vec4s (no array / dynamic indexing: register-friendly on mobile GPUs).
-	vec4 A = v_w0 * vec4(0.55 + 0.9 * e1, 0.55 + 0.9 * e2, 0.45 + 1.1 * (1.0 - e1), 0.45 + 1.1 * e2);
-	vec4 B = v_w1 * vec4(0.55 + 0.9 * (1.0 - e2), 0.8 + 0.4 * e1, 0.55 + 0.9 * e1, 0.45 + 1.1 * (1.0 - e2));
-	// Road middle strip: dry grass creeps in between the ruts.
-	B.w += (1.0 - smoothstep(0.08, 0.22, v_road)) * smoothstep(0.3, 0.6, v_w1.g + v_w1.r) * 0.6 * e1;
-	// Aşama 30: layer 8 (sparse grass) as a third weight.
-	float C = v_w2 * (0.55 + 0.9 * (1.0 - e1));
-	const vec4 IDX = vec4(0.0, 1.0, 2.0, 3.0);
-	float mA = max(max(A.x, A.y), max(A.z, A.w));
-	float mB = max(max(B.x, B.y), max(B.z, B.w));
-	float b1 = max(max(mA, mB), C);
-	vec4 eA = step(b1, A);
-	vec4 eB = step(b1, B) * (1.0 - step(0.5, dot(eA, vec4(1.0))));
-	eA *= 1.0 - step(1.5, dot(eA, vec4(1.0))) * vec4(0.0, 1.0, 1.0, 1.0); // ties: keep the first
-	float eC = step(b1, C) * (1.0 - step(0.5, dot(eA, vec4(1.0)) + dot(eB, vec4(1.0))));
-	float i1 = dot(eA, IDX) + dot(eB, IDX + 4.0) + eC * 8.0;
-	vec4 A2 = A * (1.0 - eA);
-	vec4 B2 = B * (1.0 - eB);
-	float C2 = C * (1.0 - eC);
-	float b2 = max(max(max(max(A2.x, A2.y), max(A2.z, A2.w)), max(max(B2.x, B2.y), max(B2.z, B2.w))), C2);
-	vec4 fA = step(b2, A2);
-	vec4 fB = step(b2, B2) * (1.0 - step(0.5, dot(fA, vec4(1.0))));
-	float fC = step(b2, C2) * (1.0 - step(0.5, dot(fA, vec4(1.0)) + dot(fB, vec4(1.0))));
-	float i2 = min(dot(fA, IDX), 3.0) * step(0.5, dot(fA, vec4(1.0))) + min(dot(fB, IDX + 4.0), 7.0) + fC * 8.0;
+	if (detail < 0) { // perf diagnosis (--art-diag terrainflat): one fetch
+		ALBEDO = texture(layer_alb, vec3(wp / tile_m, 0.0)).rgb;
+		ROUGHNESS = 0.9;
+	} else {
+	// Weights broken by noise at region edges (each slot follows one of four noise fields).
+	float wt[12];
+	wt[0] = v_w0.x; wt[1] = v_w0.y; wt[2] = v_w0.z; wt[3] = v_w0.w;
+	wt[4] = v_w1.x; wt[5] = v_w1.y; wt[6] = v_w1.z; wt[7] = v_w1.w;
+	wt[8] = v_w2.x; wt[9] = v_w2.y; wt[10] = v_w2.z; wt[11] = v_w2.w;
+	float b1 = -1.0; float b2 = -1.0; float b3 = 0.0;
+	int i1 = 0; int i2 = 0;
+	// smooth noise only (B / A; R / G hold Worley cells, which would draw polygons): four fields e1, e2, 1-e1, 1-e2
+	vec4 en = vec4(e1, e2, 1.0 - e1, 1.0 - e2);
+	for (int i = 0; i < 12; i++) {
+		float x = wt[i] * (0.6 + 0.8 * en[i & 3]);
+		if (x > b1) { b3 = max(b2, 0.0); b2 = b1; i2 = i1; b1 = x; i1 = i; }
+		else if (x > b2) { b3 = max(b2, 0.0); b2 = x; i2 = i; }
+		else if (x > b3) { b3 = x; }
+	}
+	float wa = b1 - b3;
+	float wb = max(b2 - b3, 0.0);
+	float t1 = layer_tile[i1] > 0.01 ? layer_tile[i1] : tile_m;
 	vec4 a1; vec4 n1; vec4 a2; vec4 n2;
-	layer_sample(i1, uv, dx, dy, nm, a1, n1);
+	layer_sample(float(i1), wp / t1, dwx / t1, dwy / t1, nm, a1, n1);
 	vec4 c = a1;
 	vec4 nn = n1;
-	if (b2 > b1 * 0.2) {
-		layer_sample(i2, uv + 0.21, dx, dy, nm, a2, n2);
-		float hb = nm ? (n2.a - n1.a) : dot(a2.rgb - a1.rgb, vec3(0.6));
-		// Aşama 30: softer weight term (wider transitions), height term keeps the structure (tufts over soil).
-		float t = clamp((b2 - b1) / max(b1 + b2, 0.001) * 2.0 + hb * 2.5 + 0.5, 0.0, 1.0);
+	float wsum = wa + wb;
+	if (wb > wsum * 0.02) {
+		float t2 = layer_tile[i2] > 0.01 ? layer_tile[i2] : tile_m;
+		layer_sample(float(i2), wp / t2 + 0.21, dwx / t2, dwy / t2, nm, a2, n2);
+		float h1 = nm ? n1.a : dot(a1.rgb, vec3(1.2));
+		float h2 = nm ? n2.a : dot(a2.rgb, vec3(1.2));
+		// height blend: the layer whose (height + weight) stands higher shows; ties fade over blend_depth
+		float ha = h1 * height_mix + wa / wsum;
+		float hb = h2 * height_mix + wb / wsum;
+		float ma = max(ha, hb) - blend_depth;
+		float ba = max(ha - ma, 0.0);
+		float bb = max(hb - ma, 0.0);
+		float t = bb / max(ba + bb, 0.0001);
 		c = mix(a1, a2, t);
 		nn = mix(n1, n2, t);
 	}
 	vec3 col = c.rgb;
 	float rough = c.a;
+	float wetl = dot(v_w0, wet_mask0) + dot(v_w1, wet_mask1) + dot(v_w2, wet_mask2);
 	// Road ruts: darker, smoother when damp.
-	float rut = smoothstep(0.26, 0.38, v_road) * (1.0 - smoothstep(0.5, 0.64, v_road)) * smoothstep(0.2, 0.5, v_w0.r + v_w1.r + v_w1.g);
+	float rut = smoothstep(0.26, 0.38, v_road) * (1.0 - smoothstep(0.5, 0.64, v_road)) * (1.0 - smoothstep(0.9, 1.2, v_road));
 	col *= 1.0 - rut * 0.18;
 	// Large-scale colour field: wet dark hollows and dry light patches (anti tiling at 30-80 m).
 	float mcr = texture(noise_tex, v_wpos.xz * 0.008).a;
-	float wetf = clamp(v_w0.g * 0.9 + smoothstep(0.55, 0.3, mcr) * 0.35 + rut * 0.4, 0.0, 1.0);
+	float wetf = clamp(wetl * 0.9 + smoothstep(0.55, 0.3, mcr) * 0.35 + rut * 0.4, 0.0, 1.0);
 	col *= 1.0 + (mcr - 0.5) * macro * 2.0;
 	col *= 1.0 - wetf * 0.18;
 	rough = mix(rough, rough * 0.45, wetf * 0.8);
 	// Puddles: standing water in wet hollows and damp ruts (flat, dark, mirror-smooth; the ground shows through edges).
-	float pud = smoothstep(0.5, 0.62, (v_w0.g * 0.8 + rut * 0.35) * (0.55 + 0.9 * nz1.g) * (0.7 + 0.6 * (1.0 - mcr)));
+	float pud = smoothstep(0.5, 0.62, (wetl * 0.8 + rut * 0.35) * (0.55 + 0.9 * nz1.g) * (0.7 + 0.6 * (1.0 - mcr)));
 	col *= 1.0 - pud * 0.5;
 	rough = mix(rough, 0.05, pud);
 	col *= brightness;
@@ -181,7 +188,7 @@ void fragment() {
 	float slope = 1.0 - clamp(N.y, 0.0, 1.0);
 	float rk = smoothstep(0.28, 0.5, slope + (e1 - 0.5) * 0.12);
 	// Aşama 30: river / pond banks stay wet soil (no dark rock band at the waterline).
-	rk *= 1.0 - smoothstep(0.25, 0.6, v_w0.g + v_w1.r * 0.5) * 0.85;
+	rk *= 1.0 - smoothstep(0.25, 0.6, wetl) * 0.85;
 	if (rk > 0.01) {
 		vec3 bw = pow(abs(N), vec3(4.0));
 		bw /= (bw.x + bw.y + bw.z);

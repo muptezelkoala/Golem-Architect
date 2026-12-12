@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Fixed before/after camera set (Aşama 30.5+31): bridge, camp, village, wild, waterside; game distance + close-up
+# (--zoom 0.4); day (11), night (23), dusk (18.5). Usage: tools/art/stage-shots OUTDIR TAG [day night dusk]
+# Writes OUTDIR/<place>_<dist>_<time>_<TAG>.jpg (1600 px). Extra ARGS for every shot: SHOT_ARGS env.
+set -uo pipefail
+OUT="$1"; TAG="$2"; shift 2
+TIMES="${*:-day night}"
+[ -f "$HOME/.local/golem-env.sh" ] && source "$HOME/.local/golem-env.sh"
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+mkdir -p "$OUT"; TMP="$(mktemp -d)"
+declare -A PLACE=( [bridge]="--shot bridge" [camp]="--shot camp" [village]="--shot village" [wild]="--shot at:-55,40" [water]="--shot at:47,-64" )
+declare -A HOUR=( [day]=11 [night]=23 [dusk]=18.5 )
+for t in $TIMES; do
+  for p in bridge camp village wild water; do
+    for d in far near; do
+      z=""; [ "$d" = near ] && z="--zoom 0.4"
+      f="$OUT/${p}_${d}_${t}_${TAG}.jpg"
+      if "$ROOT/tools/art/device-shot" "$TMP/s.png" "${PLACE[$p]} $z --time ${HOUR[$t]} --time-scale 0 ${SHOT_ARGS:-}" 10 > /dev/null; then
+        "$GODOT" --headless --path "$ROOT/godot" -s "$ROOT/tools/art/img.gd" -- jpg "$TMP/s.png" "$f" 1600 0.85 > /dev/null 2>&1
+        echo "ok $f"
+      else echo "FAIL $f"; fi
+    done
+  done
+done
+rm -rf "$TMP"

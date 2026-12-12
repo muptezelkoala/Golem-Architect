@@ -4,6 +4,27 @@ Golem, Bone Lord'un işgal ettiği krallıklarda yağmalanmış köyleri kurtar�
 kurtarılan yerler ısınır ve açılır. **Aşama 23.8'den itibaren tek dil:** tek tema (`godot/data/themes/world.json`), her model
 tek dosya, seçim tablosu yok; kararları Claude verir ve gerekçesini yazar (`godot/data/art/choices.json` tek değerli kayıt).
 
+## Görsel yön: gerçekçi karanlık fantezi (Aşama 30.5+31, kullanıcı kararı; çelişen eski maddelerin önüne geçer)
+Referans: Kenshi, Wartales, Kingdom Come: Deliverance. Gerçek ölçekli, gerçek malzemeli, ağır ve yıpranmış bir dünya;
+stilize, düşük poligon, oyuncak/kil görünümü, düz renkli yüzey ve abartılı oran YOK. Platform yalnız Android (Tab S10 FE ana cihaz).
+- **Malzeme gerçekliği:** zemin, kaya, ahşap, taş, metal, kumaş, deri, kemik CC0 fotogrametri PBR dokularından
+  (`godot/assets/materials/`, `docs/art/MATERIALS.md`); hepsi tek renk düzeltmesinden geçer (palet: soğuk, az doygun, toprak
+  tonları; VISUAL_STANDARD albedo aralıkları). Prosedürel "benek" doku kalmaz.
+- **Işık gerçekliği:** fiziksel tabanlı ışık (ton eşleme, pozlama, ortam/yansıma, AO, kademeli gölge); karanlık ama okunur.
+- **Zemin = ekoloji:** dağılım nem, eğim, yükseklik, suya/yola/yerleşime uzaklık ve büyük bölgelerden gelir (`data/biomes.json`);
+  rastgele yama yok, geçişler yükseklik tabanlı ve geniş (ot toprak çatlağından, toprak çakıl arasından çıkar).
+
+## Özgün stil katmanı (gerçekçi tabanın üstünde oyunun kendi imzası; tüm projeye özgü modeller buna uyar)
+- **Ortak şekil dili:** köşeli, ağır, aşınmış. Kalın kütleler, pahlı ve kırık kenarlar, yontulmuş yüzeyler; ince, zarif, yuvarlak
+  "sevimli" form yok. Ahşap kaba yontulmuş, taş kesme ve çatlak, metal dövme ve paslı; her nesnede kullanım izi (aşınma, kir, onarım).
+- **Bone Legion sembolleri:** üçlü kaburga yayı + dikey omurga çizgisi amblemi (sancak, kalkan, kamp direği); kemik kakma, ham
+  demir perçin, kan kırmızısı kumaş (tek doygun vurgu). Lejyon yapıları kazık, kemik ve paslı demirden; insan yapısının
+  üstüne çakılmış, köşeli ve düzensiz.
+- **Golem rün motifleri:** köşeli, düz çizgili kazıma rünler (yuvarlak hat yok), blok derzlerini izler; yalnız golem ve onun
+  etkilerinde soğuk mavi (enerji kapalıyken oyuk ve gölge olarak okunur). Köydeki onarılmış yapılarda aynı rün dili küçük
+  taş işaretlerde (golemin dokunduğu yer) tekrar eder.
+- **Köy/insan yapısı:** ahşap iskelet + sıva/taş dolgu, saz/tahta çatı, kaba demir bağlantılar; savaş hasarı (yanık, kırık, eksik).
+
 ## Atmosfer ilkesi (Aşama 30, kullanıcı tanımı; sonraki tüm görsel kararlar buna göre)
 "İç karartıcı ama içine çeken, sürükleyici, derinliği yüksek atmosfer."
 - **Karanlık sabit, dünya yer yer aydınlanır:** işgal altındaki taban karanlık, soğuk ve sislidir; oyuncu ilerledikçe ve köy
@@ -117,11 +138,12 @@ aile), tek ağaç ailesi (budaklı, ölü, fundalık; kütük/devrik gövde), te
 çıkıntılı kaş, derin göz oyukları, çene kayası; ağız/burun yok), düşman türü başına 1–2 görünüm, ortak kemik/metal/kumaş paleti.
 Bölgeler arasında yalnız yumuşak fark (köyde biraz daha fazla taş). Denetim: `tools/map-audit` (bölge × doku katmanı × model).
 
-## Varlık kuralı
-Hazır (indirilmiş) model ve doku yok. Her model ve doku `tools/art/*.gd` betiğiyle, seed'li ve tekrar üretilebilir üretilir
-(çıktılar `godot/assets/gen/`, yeniden üretim `tools/art/make-all`). İstisna: Phosphor arayüz ikonları (MIT).
-Bütçe: karakter ≤ 5k üçgen, bina ≤ 3k, doku 512 px, içe aktarma mipmap + VRAM sıkıştırma (ETC2/ASTC; `project.godot`
-importer_defaults). Dokular kodla atanır: Godot'un 3B algılaması çalışmaz, bu yüzden varsayılanlar zorunlu (Aşama 23.6 yol hatası).
+## Varlık kuralı (Aşama 30.5+31; eski "hazır varlık yok" kuralının yerine, CLAUDE.md kural 4)
+- Dokular: CC0 fotogrametri PBR (Poly Haven, ambientCG) serbest; `tools/assets/sources.json` + `fetch.sh` + `process.py`
+  (ortak renk düzeltmesi, Godot normal yönü, ORM) → `godot/assets/materials/<ad>/`. Zemin dolgusu için CC0 küçük nesne serbest.
+- Model geometrisi (karakter, NPC, iskelet, golem, yapı, props, ağaç) yalnız projeye özgü (`tools/art/`); ağaçta hazır taban kullanıcı onayıyla.
+- Lisans yalnız CC0 / CC BY (`CREDITS.md`); NC/SA/ND, ücretli yasak. Depoda yalnız oyunda kullanılan küçültülmüş sürüm (1K, zemin 2K'ya kadar).
+- Bütçe ve içe aktarma: VISUAL_STANDARD; mipmap + VRAM sıkıştırma (ETC2/ASTC), normal haritası `normal_map=1`.
 
 ## Bone Legion (adlar yer tutucu)
 Bone Lord'un ordusu: komutanlar (her bölgede bir) ve iskelet askerleri. Asker türleri ve rütbeler Aşama 23.7'de üreteçle

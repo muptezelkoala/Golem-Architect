@@ -528,6 +528,12 @@ def clutter_atlas():
 
 
 def main():
+    # Aşama 30.5+31: the ground layers come from the CC0 library (tools/assets/process.py, biome arrays); this
+    # script now only makes the clutter atlas. Set GROUND_LAYERS=1 to rebuild the old procedural arrays (reference).
+    if os.environ.get("GROUND_LAYERS") != "1":
+        clutter_atlas()
+        print("pbr_ ground done")
+        return
     alb = np.zeros((N * len(LAYERS), N, 4), np.float32)
     nrm = np.zeros((N * len(LAYERS), N, 4), np.float32)
     for i, fn in enumerate(LAYERS):

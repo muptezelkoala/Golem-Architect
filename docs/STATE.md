@@ -2,7 +2,15 @@
 Son güncelleme: 2026-12-12 · son aşama: 30 (arayüz ölçeği + düzenleyici, zemin geçişleri, su, atmosfer ilkesi) · 29 (görsel standart + 8 katman zemin/örtü + triplanar uçurum + kaya + perspektif kamera/dither + kalıntılar) · 28 (PBR hattı pilotu: aile malzemeleri + pilotlar + kesme taş golem; güz/koni alev/koni ot kalktı; Arayüz boyutu ekrana sığar; perf; kamp/kapı çarpıştırıcıları) · 27 (görsel yeniden yapım: ışık havuzları, uçurum/şelale, props; oyun içi diyalog; arayüz kaplaması) · 26 (TS eşitliği + kapanış) · 25 (köy/NPC/ekonomi/görev/diyalog + haritadan hareket + sekme ikonları) · 24 (UI pencereleri, kayıt yuvaları) · 23.x (savaş, karanlık fantezi görünüm, gece-gündüz). Tek sürüm Godot; TS `legacy-ts/` (etiket `ts-final`).
 
 ## Çalışan aşama
-Aşama 30: tamamlandı (madde 1-6 bitti). Sıradaki aşama 31 (karakterler) kullanıcı onayıyla.
+Aşama 30.5+31 (A varlık kuralı + kütüphane + biyom; B ışık/render; C ince ayar). Durum:
+- A0 bitti: CI test adımı 10 dk sınır + tamponsuz çıktı; CLAUDE.md varlık kuralı; ART_DIRECTION görsel yön + özgün stil katmanı.
+- A1 bitti (görüntü/MATERIALS.md hariç): `tools/assets/{resolve.py,sources.json,fetch.sh,process.py,grade.json,credits.py}`, 27 CC0 malzeme
+  (Poly Haven + ambientCG) → `godot/assets/materials/` (nesne/kaya klasörleri, zemin/iklim yalnız `biomes/<biyom>_{alb,nrm}.webp`), CREDITS.md.
+- A2 yarım: `data/biomes.json` + `render/ground_layers.gd` (alanlar: wet, slope, height, conc, road, village, camp, forest, built, settle,
+  damp, zone...) + terrain.gdshader 12 katman / katman ölçeği / sürekli yükseklik karışımı + örtü ada göre + map-audit ekran sayımı. Kalan:
+  `--biome-test` debug alanı (kar/bataklık/kül), görsel ince ayar.
+- A3 kısmen: uçurum triplanar + PBR kaya ailesi + örtü taşı kütüphane kayasında (`pbr.json` "lib"). A4, B, C başlanmadı.
+- Aşama başı görüntüleri: `docs/art/stage-30.5-31/base/` (tools/art/stage-shots). Sıradaki: biyom test alanı, kütüphane sayfası, A4 görüntüleri.
 
 ## Oyun (godot/; ayrıntı CODEMAP, PORT_SPEC §1 ve §9)
 - Godot 4.7.2 Mobile, GDScript statik tip (untyped = hata), autoload Data/Loc/Save/Sim/Settings, `sim/` saf (RefCounted), `render/`, `ui/`, `tests/` (GUT 9.7.1, MIT). Paket com.golemarchitect.godot.

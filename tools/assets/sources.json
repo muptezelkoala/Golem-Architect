@@ -1,0 +1,728 @@
+{
+  "comment": "Aşama 30.5+31 material library sources (CC0). tools/assets/fetch.sh downloads to the cache (outside git) and checks sha256; tools/assets/process.py writes godot/assets/materials/.",
+  "materials": [
+    {
+      "name": "forest_soil",
+      "group": "ground",
+      "source": "polyhaven",
+      "asset": "forest_ground_04",
+      "page": "https://polyhaven.com/a/forest_ground_04",
+      "author": "Rob Tuytel, Rico Cilliers",
+      "license": "CC0",
+      "size_m": 3.15,
+      "note": "dark forest soil with small stones and twigs",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forest_ground_04/forest_ground_04_diff_1k.jpg",
+          "sha256": "50a4dda30875020c64385261aa7e00e2155b592302fa6794165f58fae73cbd2c"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forest_ground_04/forest_ground_04_nor_gl_1k.jpg",
+          "sha256": "9c3a0200e02ce40edffbbf9f5f623ef08ea9b1b7812b556182ec978f88887151"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forest_ground_04/forest_ground_04_arm_1k.jpg",
+          "sha256": "1dea651a5626530a08544804a616847bfb47b97bb93ecb8c84f13c4f1d498d83"
+        },
+        "height": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/forest_ground_04/forest_ground_04_disp_1k.png",
+          "sha256": "d96e043c2b97120897b53414be520fd6a1ac6dcbb29b06f90ac4acff9c1e85df"
+        }
+      }
+    },
+    {
+      "name": "packed_earth",
+      "group": "ground",
+      "source": "polyhaven",
+      "asset": "stony_dirt_path",
+      "page": "https://polyhaven.com/a/stony_dirt_path",
+      "author": "eye-candy.xyz",
+      "license": "CC0",
+      "size_m": 2.17,
+      "note": "trodden road / yard earth",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stony_dirt_path/stony_dirt_path_diff_1k.jpg",
+          "sha256": "a662000ff3f7f64e23c25d2b8cd5947b9c8fd893510c5ed49c0daa2847004758"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stony_dirt_path/stony_dirt_path_nor_gl_1k.jpg",
+          "sha256": "2866303f71066f42bd218410bf6d38d9a21cda34c6e3543a8ac92900b7a09c75"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stony_dirt_path/stony_dirt_path_arm_1k.jpg",
+          "sha256": "e38820894100350df10c2490dbe8a1b4c31dc523266a84c6c7a1a829d2792502"
+        },
+        "height": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/stony_dirt_path/stony_dirt_path_disp_1k.png",
+          "sha256": "8819f306eb872c9fb333c0131fa85a4d23dab7c798ea2ee5c79292ce6bffa67c"
+        }
+      }
+    },
+    {
+      "name": "mud",
+      "group": "ground",
+      "source": "polyhaven",
+      "asset": "brown_mud_02",
+      "page": "https://polyhaven.com/a/brown_mud_02",
+      "author": "Rob Tuytel",
+      "license": "CC0",
+      "size_m": 1.3,
+      "note": "wet mud, banks and hollows",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_02/brown_mud_02_diff_1k.jpg",
+          "sha256": "058b6f12493305ec6b47cb5ea77f013c9e7e58216b34af3700a3d3d7d821732d"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_02/brown_mud_02_nor_gl_1k.jpg",
+          "sha256": "9ca6f68d25599c98ba5e594df221f5653d93faceda1ba26a0babb1143e8c615f"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_02/brown_mud_02_arm_1k.jpg",
+          "sha256": "e747ee8ea4e3ca38aaa20acea1524b242c0b500abb93772c5a31aca112259f09"
+        },
+        "height": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/brown_mud_02/brown_mud_02_disp_1k.png",
+          "sha256": "01e010e2d230f93ab4686b52d588bb74837f4e97d5dfae49f910225bfe57d7bb"
+        }
+      }
+    },
+    {
+      "name": "moss",
+      "group": "ground",
+      "source": "ambientcg",
+      "asset": "Ground037",
+      "page": "https://ambientcg.com/view?id=Ground037",
+      "author": "ambientCG (Lennart Demes)",
+      "license": "CC0",
+      "size_m": 2.1,
+      "note": "damp mossy ground under trees / north banks",
+      "files": {
+        "zip": {
+          "url": "https://ambientcg.com/get?file=Ground037_1K-JPG.zip",
+          "sha256": "4e69db2b7251b1736fa70fe6fe4ab80d64bd220117dd5dd4c7caaead51c2574e"
+        }
+      }
+    },
+    {
+      "name": "leaf_litter",
+      "group": "ground",
+      "source": "polyhaven",
+      "asset": "dry_decay_leaves",
+      "page": "https://polyhaven.com/a/dry_decay_leaves",
+      "author": "Amal Kumar",
+      "license": "CC0",
+      "size_m": 2.0,
+      "note": "rotten leaf litter, forest floor",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dry_decay_leaves/dry_decay_leaves_diff_1k.jpg",
+          "sha256": "0dfdb176dff08d921391852ac150da7ddc82920035914fd667b3cab456fdf7a0"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dry_decay_leaves/dry_decay_leaves_nor_gl_1k.jpg",
+          "sha256": "836a3a8c6d885e16b42c8d270235481ebea166e024941e81931ee8a7b7485c83"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dry_decay_leaves/dry_decay_leaves_arm_1k.jpg",
+          "sha256": "acd21b76be41b9bd0a692487a7688a4056cc56f9991b07901de26c0726c4c8c2"
+        },
+        "height": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/dry_decay_leaves/dry_decay_leaves_disp_1k.png",
+          "sha256": "2509dab4c800f37c29dce8d728cbe33b197e7b77b54acfc1da3190eae78c0115"
+        }
+      }
+    },
+    {
+      "name": "dry_heath",
+      "group": "ground",
+      "source": "polyhaven",
+      "asset": "withered_grass",
+      "page": "https://polyhaven.com/a/withered_grass",
+      "author": "Charlotte Baglioni",
+      "license": "CC0",
+      "size_m": 2.0,
+      "note": "dry grass / heath",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/withered_grass/withered_grass_diff_1k.jpg",
+          "sha256": "8bebfb639ef74f651bc445526c46c845beee52a86d831848b82eb2bbbf2d98ee"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/withered_grass/withered_grass_nor_gl_1k.jpg",
+          "sha256": "5afc122862b4c91fa5fc4d4290e1b61d5abfdfa36a2ae05b754b5a8e32e9a110"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/withered_grass/withered_grass_arm_1k.jpg",
+          "sha256": "94107e39002fd6de0c9993107b50e5a4379db15144a90009e3d4da2d11ab94d3"
+        },
+        "height": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/withered_grass/withered_grass_disp_1k.png",
+          "sha256": "681c1d5af85df99d5f27cde8fdac40ecce51dbbe7cfc567daeb0e59cb448bd1d"
+        }
+      }
+    },
+    {
+      "name": "grass",
+      "group": "ground",
+      "source": "polyhaven",
+      "asset": "sparse_grass",
+      "page": "https://polyhaven.com/a/sparse_grass",
+      "author": "Amal Kumar",
+      "license": "CC0",
+      "size_m": 2.0,
+      "note": "short dark grass, meadows",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sparse_grass/sparse_grass_diff_1k.jpg",
+          "sha256": "ae94f2b34597b9108eefd88217f55eccaec6d6b382e858a478ee92df90e66617"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sparse_grass/sparse_grass_nor_gl_1k.jpg",
+          "sha256": "1c840a24807346ddaaf94a5057aee4078fcec3a4cd84bfe45da7d3b480ef460b"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sparse_grass/sparse_grass_arm_1k.jpg",
+          "sha256": "209f6793060a176272ace42cabab21fdf21fe963f79267988320614b374414a8"
+        },
+        "height": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/sparse_grass/sparse_grass_disp_1k.png",
+          "sha256": "5922c7018521317c5b5ba6875431baf8578d11165662acd76e718015554d5364"
+        }
+      }
+    },
+    {
+      "name": "gravel",
+      "group": "ground",
+      "source": "polyhaven",
+      "asset": "rocks_ground_01",
+      "page": "https://polyhaven.com/a/rocks_ground_01",
+      "author": "Rob Tuytel",
+      "license": "CC0",
+      "size_m": 2.0,
+      "note": "angular gravel in soil",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocks_ground_01/rocks_ground_01_diff_1k.jpg",
+          "sha256": "294214908cbb1785125954ac5e631cb12ad05f2c2960458cf5fc485799841294"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocks_ground_01/rocks_ground_01_nor_gl_1k.jpg",
+          "sha256": "3e4b405b57d3515169e585e005a0b8d6155a169350e6190124669ca6ed334c51"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocks_ground_01/rocks_ground_01_arm_1k.jpg",
+          "sha256": "4cc15989f2110511ee06aea1386c4b0e56e65a03eab4782d2a1c677fae34c5fc"
+        },
+        "height": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/rocks_ground_01/rocks_ground_01_disp_1k.png",
+          "sha256": "dda5ed0351a22441114be5b0ed2fa4444d598573df8913c98de6848f21bd5449"
+        }
+      }
+    },
+    {
+      "name": "paving",
+      "group": "ground",
+      "source": "polyhaven",
+      "asset": "grey_stone_path",
+      "page": "https://polyhaven.com/a/grey_stone_path",
+      "author": "Amal Kumar",
+      "license": "CC0",
+      "size_m": 1.8,
+      "note": "old flagstone paving (village)",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grey_stone_path/grey_stone_path_diff_1k.jpg",
+          "sha256": "9b98572f768a5ca2a050f060807c737e640da303eb1700383bf4d549def2835c"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grey_stone_path/grey_stone_path_nor_gl_1k.jpg",
+          "sha256": "a48a14b446ab1e9968e4a21b5a5e48b3de634680f988c9af26d1759a500e2d1c"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grey_stone_path/grey_stone_path_arm_1k.jpg",
+          "sha256": "6c9e906cf7176079765f193b14712315e6e33ff58e4e232aa2a4e9a0554a59b6"
+        },
+        "height": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/grey_stone_path/grey_stone_path_disp_1k.png",
+          "sha256": "942c9eaf9bfa9c8d5a4d6f32b10dd1efe0590de4b09b48f3aee90610d243189a"
+        }
+      }
+    },
+    {
+      "name": "scree",
+      "group": "ground",
+      "source": "polyhaven",
+      "asset": "rocks_ground_05",
+      "page": "https://polyhaven.com/a/rocks_ground_05",
+      "author": "Rob Tuytel",
+      "license": "CC0",
+      "size_m": 3.0,
+      "note": "rocky scree with embedded stones, ridges and cliff feet",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocks_ground_05/rocks_ground_05_diff_1k.jpg",
+          "sha256": "7dc4eb1e511588238368c5af73cd38bba528f02f4dff941da8282963c15b325d"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocks_ground_05/rocks_ground_05_nor_gl_1k.jpg",
+          "sha256": "5ee17fa20945e535e748b8ed9a9239d940644aec4b5421340c8bfb58537c7210"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocks_ground_05/rocks_ground_05_arm_1k.jpg",
+          "sha256": "27dd58035d27cc9e97e1eeefbcba78dec327ae0793969982ef4218419b2182e8"
+        },
+        "height": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/rocks_ground_05/rocks_ground_05_disp_1k.png",
+          "sha256": "395c77308fe893be55abc97cbe3f5b4f628eac2a4f872e22a43d01110895a2e3"
+        }
+      }
+    },
+    {
+      "name": "pebbles",
+      "group": "ground",
+      "source": "polyhaven",
+      "asset": "river_small_rocks",
+      "page": "https://polyhaven.com/a/river_small_rocks",
+      "author": "Rob Tuytel, Rico Cilliers",
+      "license": "CC0",
+      "size_m": 2.9,
+      "note": "rounded pebbles at the water edge",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/river_small_rocks/river_small_rocks_diff_1k.jpg",
+          "sha256": "adbcaae1f1445d5b49797c71ea2c3f43ccaf7b109f933a427f0d0993d1dbbc51"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/river_small_rocks/river_small_rocks_nor_gl_1k.jpg",
+          "sha256": "983f99bd61cdcdeb3d2ebe0cbba851fd58f249d38f9e76a25084a558ee56e8e6"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/river_small_rocks/river_small_rocks_arm_1k.jpg",
+          "sha256": "af3438a86857c15bf9efcc6abbbef0648d586312271540c34dc86b64901c8f66"
+        },
+        "height": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/river_small_rocks/river_small_rocks_disp_1k.png",
+          "sha256": "a50ac47aea8f9c7cac4c55c3e66c41d6b2ed2fc3cd205d644e2eb7261ff9dab8"
+        }
+      }
+    },
+    {
+      "name": "snow",
+      "group": "climate",
+      "source": "polyhaven",
+      "asset": "snow_01",
+      "page": "https://polyhaven.com/a/snow_01",
+      "author": "Rob Tuytel",
+      "license": "CC0",
+      "size_m": 2.0,
+      "note": "wind-drifted snow",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/snow_01/snow_01_diff_1k.jpg",
+          "sha256": "bf71d93b7e47fe29bfb6ae11626439535b647da041b979ba5303ce8b0a862d53"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/snow_01/snow_01_nor_gl_1k.jpg",
+          "sha256": "ce806bc45cae729a211b16c94239018d58570b9a796a8cc890cf8cbce2c8f050"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/snow_01/snow_01_arm_1k.jpg",
+          "sha256": "6e25d932538b97dbccf3c6f267588cc59cb749e6845dcde74441a9c58fd615ce"
+        },
+        "height": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/snow_01/snow_01_disp_1k.png",
+          "sha256": "0a6abd83f03fe1de7da9e1a5e3da359cbfbe83bafefc16d474b57543bff2049d"
+        }
+      }
+    },
+    {
+      "name": "frozen_soil",
+      "group": "climate",
+      "source": "ambientcg",
+      "asset": "Snow015",
+      "page": "https://ambientcg.com/view?id=Snow015",
+      "author": "ambientCG (Lennart Demes)",
+      "license": "CC0",
+      "size_m": 0.02,
+      "note": "frozen ground with patchy snow",
+      "files": {
+        "zip": {
+          "url": "https://ambientcg.com/get?file=Snow015_1K-JPG.zip",
+          "sha256": "fec69366eff0ac88bd5b7477119771599c4d376192e25a57e2d6540784d48bb4"
+        }
+      }
+    },
+    {
+      "name": "bog_mud",
+      "group": "climate",
+      "source": "polyhaven",
+      "asset": "brown_mud_03",
+      "page": "https://polyhaven.com/a/brown_mud_03",
+      "author": "Rob Tuytel",
+      "license": "CC0",
+      "size_m": 1.3,
+      "note": "glossy bog mud",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_03/brown_mud_03_diff_1k.jpg",
+          "sha256": "6da4fbd6fc5d21044dcbdbd96e098fb464ed544b42c982e72ce8ccd1d53686c5"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_03/brown_mud_03_nor_gl_1k.jpg",
+          "sha256": "b53758dbc93f1ab3ad2884ca07a217dd90450e6a70d055f34573573668812a2a"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_03/brown_mud_03_arm_1k.jpg",
+          "sha256": "5ccf63481d1e10893d389a55280c764034e218de173dd6a40610f1b111e06249"
+        },
+        "height": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/brown_mud_03/brown_mud_03_disp_1k.png",
+          "sha256": "f2809248e8e11a6a43f89570732396e0c47be4d0b471312c400dfd19447bfcce"
+        }
+      }
+    },
+    {
+      "name": "reeds",
+      "group": "climate",
+      "source": "ambientcg",
+      "asset": "ThatchedRoof001A",
+      "page": "https://ambientcg.com/view?id=ThatchedRoof001A",
+      "author": "ambientCG (Lennart Demes)",
+      "license": "CC0",
+      "size_m": 0.02,
+      "note": "flattened dry reed litter (thatch scan used as reed bed)",
+      "files": {
+        "zip": {
+          "url": "https://ambientcg.com/get?file=ThatchedRoof001A_1K-JPG.zip",
+          "sha256": "b5a4f98009ee7df8c180cb0d969f1243704354ab43b72452bd36b1756121d2c3"
+        }
+      }
+    },
+    {
+      "name": "ash",
+      "group": "climate",
+      "source": "polyhaven",
+      "asset": "dirt",
+      "page": "https://polyhaven.com/a/dirt",
+      "author": "Charlotte Baglioni",
+      "license": "CC0",
+      "size_m": 2.0,
+      "note": "ash (fine dirt scan graded to ash grey)",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dirt/dirt_diff_1k.jpg",
+          "sha256": "6ce6ca7e28ed046f7f93fa60dcb29f8cf42cd5a539adc5676675acccfa34efd3"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dirt/dirt_nor_gl_1k.jpg",
+          "sha256": "5a5f97d920fdcdf352b350b95558bf48bb306be1fe61a47418aadc60b7deb0ce"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dirt/dirt_arm_1k.jpg",
+          "sha256": "54bd300ba53a3bcc4772e4b5bdab7670bf52e23cc698b628c2b38315c5a9bae8"
+        },
+        "height": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/dirt/dirt_disp_1k.png",
+          "sha256": "5d2efddb7561e4686bef559348df0d4f28f6fbe7648a96ba8293fed05e5008dd"
+        }
+      }
+    },
+    {
+      "name": "burnt_soil",
+      "group": "climate",
+      "source": "polyhaven",
+      "asset": "burned_ground_01",
+      "page": "https://polyhaven.com/a/burned_ground_01",
+      "author": "Rob Tuytel",
+      "license": "CC0",
+      "size_m": 1.0,
+      "note": "burnt soil",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/burned_ground_01/burned_ground_01_diff_1k.jpg",
+          "sha256": "be83310cad64d23539e628f14525af651a03646f5a1cc6029bd19a9446ea72f9"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/burned_ground_01/burned_ground_01_nor_gl_1k.jpg",
+          "sha256": "86125af02b64b05b0079dd6fa08ffae11878a3f9f50326a265e94c7a64cba865"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/burned_ground_01/burned_ground_01_arm_1k.jpg",
+          "sha256": "fb7f6cd3a2f240712bf6cb21ca2a54072da5a8a4a0cba897f93c3b435a2a8caa"
+        },
+        "height": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/burned_ground_01/burned_ground_01_disp_1k.png",
+          "sha256": "d0b7efd09b1f7f8790532d48b2ec3b9e59c4e3a30e71cafe93bbd0654a180fe9"
+        }
+      }
+    },
+    {
+      "name": "stone_brick",
+      "group": "object",
+      "source": "polyhaven",
+      "asset": "stone_wall_04",
+      "page": "https://polyhaven.com/a/stone_wall_04",
+      "author": "Amal Kumar",
+      "license": "CC0",
+      "size_m": 1.7,
+      "note": "cut stone blocks",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stone_wall_04/stone_wall_04_diff_1k.jpg",
+          "sha256": "613f08ad506e0aba1cda2b78d2f46902902e928537708c5576ce728d26cf0309"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stone_wall_04/stone_wall_04_nor_gl_1k.jpg",
+          "sha256": "2ec2de8ae3b2c3859a1f6498622130024a8e5c841a716d958d0dfdcf3d9d9dbf"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stone_wall_04/stone_wall_04_arm_1k.jpg",
+          "sha256": "a80fffdeeec1d11f2129dc3a439924d4f6bd52443d5abb49f94ff6c94549f968"
+        },
+        "height": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/stone_wall_04/stone_wall_04_disp_1k.png",
+          "sha256": "89ee15c2100b894e0aec145e1be707f4207c5f565bf6f5f23346e8207c9196c8"
+        }
+      }
+    },
+    {
+      "name": "plaster",
+      "group": "object",
+      "source": "polyhaven",
+      "asset": "white_plaster_rough_01",
+      "page": "https://polyhaven.com/a/white_plaster_rough_01",
+      "author": "Rob Tuytel",
+      "license": "CC0",
+      "size_m": 1.0,
+      "note": "rough lime plaster",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_plaster_rough_01/white_plaster_rough_01_diff_1k.jpg",
+          "sha256": "8d3b209ec5bbcee3db7a883c6c2eee982b7c18a268e6f43766ee540c7c28ebcb"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_plaster_rough_01/white_plaster_rough_01_nor_gl_1k.jpg",
+          "sha256": "f9d15f0adb27a3cbcffe11bea7a14d486d036b0251e01ec24c3ca0ae05aef54b"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_plaster_rough_01/white_plaster_rough_01_arm_1k.jpg",
+          "sha256": "a9097eddee7fa503f8baa0f19406a67796d1b9ef6ca4e33d5f4d49298ae48c5f"
+        },
+        "height": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/white_plaster_rough_01/white_plaster_rough_01_disp_1k.png",
+          "sha256": "707722c72a0cdbfa66908c79cc4e456c1ea72e45794ce232ee874a7fa623bb1f"
+        }
+      }
+    },
+    {
+      "name": "planks",
+      "group": "object",
+      "source": "polyhaven",
+      "asset": "weathered_brown_planks",
+      "page": "https://polyhaven.com/a/weathered_brown_planks",
+      "author": "Dimitrios Savva, Rico Cilliers",
+      "license": "CC0",
+      "size_m": 1.8,
+      "note": "weathered planks",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/weathered_brown_planks/weathered_brown_planks_diff_1k.jpg",
+          "sha256": "94833feda44e025a9139f7b5723ea84e4f0258d3b54939a79e1013c133085e29"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/weathered_brown_planks/weathered_brown_planks_nor_gl_1k.jpg",
+          "sha256": "8d38f02f121c0e58eaedc19cd668faea21381ae3ff4d5332cd90de75e6683393"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/weathered_brown_planks/weathered_brown_planks_arm_1k.jpg",
+          "sha256": "a428a3a6f89f7bb5c945c9668f2ac6ec268736fda7a4a421fd3ec80d3946929c"
+        },
+        "height": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/weathered_brown_planks/weathered_brown_planks_disp_1k.png",
+          "sha256": "b42ba4cef1115a20a6dd41a366f735c194d1aa68843e90003894414c12cc3f17"
+        }
+      }
+    },
+    {
+      "name": "old_wood",
+      "group": "object",
+      "source": "polyhaven",
+      "asset": "rough_wood",
+      "page": "https://polyhaven.com/a/rough_wood",
+      "author": "Rob Tuytel",
+      "license": "CC0",
+      "size_m": 0.5,
+      "note": "old split wood",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_wood/rough_wood_diff_1k.jpg",
+          "sha256": "abc46d8e3163d911220f4ec3a4043b68d2b0c6d750513f80871211acfefb2a98"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_wood/rough_wood_nor_gl_1k.jpg",
+          "sha256": "3d1c6f098b66d93e52071b41834dd14a424d8cd2f7c4130c62dc062acfa65011"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_wood/rough_wood_arm_1k.jpg",
+          "sha256": "3d64915bf2898e6068fa4a55f9ffdd3361170265b47e145852eb3ef5e6196560"
+        },
+        "height": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/rough_wood/rough_wood_disp_1k.png",
+          "sha256": "1baffcfcf71ea1975a6aefb21a144c49c035c5bf21946fb2bb6bf1036047efec"
+        }
+      }
+    },
+    {
+      "name": "bark",
+      "group": "object",
+      "source": "polyhaven",
+      "asset": "pine_bark",
+      "page": "https://polyhaven.com/a/pine_bark",
+      "author": "Dimitrios Savva",
+      "license": "CC0",
+      "size_m": 2.0,
+      "note": "pine bark",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pine_bark/pine_bark_diff_1k.jpg",
+          "sha256": "89ddfbff0388d30caff902ba600cdf75eb1e651ca71ece6594b5a9b27abb47ab"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pine_bark/pine_bark_nor_gl_1k.jpg",
+          "sha256": "666e5f175a010f12577687dd8029125bff99110e6a97958afb295b34266437db"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pine_bark/pine_bark_arm_1k.jpg",
+          "sha256": "1ba20ec25c9f43327d6aa0ea809917854cff553ad7f21fb548e853a5b5ec701a"
+        },
+        "height": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/pine_bark/pine_bark_disp_1k.png",
+          "sha256": "7b8b947aa14d02078f1bed46f7bed43a137345193e55c5403ac834870a0a5879"
+        }
+      }
+    },
+    {
+      "name": "fabric",
+      "group": "object",
+      "source": "ambientcg",
+      "asset": "Fabric061",
+      "page": "https://ambientcg.com/view?id=Fabric061",
+      "author": "ambientCG (Lennart Demes)",
+      "license": "CC0",
+      "size_m": 0.4,
+      "note": "rough canvas / linen",
+      "files": {
+        "zip": {
+          "url": "https://ambientcg.com/get?file=Fabric061_1K-JPG.zip",
+          "sha256": "537a84d3a91d50bc907d2e86f4f024041643eb6a04c10b115cdf308f29508eb2"
+        }
+      }
+    },
+    {
+      "name": "leather",
+      "group": "object",
+      "source": "ambientcg",
+      "asset": "Leather030",
+      "page": "https://ambientcg.com/view?id=Leather030",
+      "author": "ambientCG (Lennart Demes)",
+      "license": "CC0",
+      "size_m": 0.45,
+      "note": "dark worn leather",
+      "files": {
+        "zip": {
+          "url": "https://ambientcg.com/get?file=Leather030_1K-JPG.zip",
+          "sha256": "0cdd772843bcaefb15fcec99b49c8d6436ab2f1535f39bf3a00ae65bc1e2aa06"
+        }
+      }
+    },
+    {
+      "name": "rusty_metal",
+      "group": "object",
+      "source": "polyhaven",
+      "asset": "rust_coarse_01",
+      "page": "https://polyhaven.com/a/rust_coarse_01",
+      "author": "Dimitrios Savva, Rico Cilliers",
+      "license": "CC0",
+      "size_m": 2.2,
+      "note": "coarse rusted iron",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rust_coarse_01/rust_coarse_01_diff_1k.jpg",
+          "sha256": "369f69eb86a7dcc4e5b6e30b1f3a4da5ce6ba50cf417de937efb4f09101f88d4"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rust_coarse_01/rust_coarse_01_nor_gl_1k.jpg",
+          "sha256": "08ae69576b453b0970f5982d359897f09aae41c7cb18c19c02de37324160625c"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rust_coarse_01/rust_coarse_01_arm_1k.jpg",
+          "sha256": "a1843634545090d8b89052f0369a7d015d18758ff3e133d1b52487b4c5344dab"
+        },
+        "height": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/rust_coarse_01/rust_coarse_01_disp_1k.png",
+          "sha256": "752094663b9deebec91645acd1db1b7d0beb38d2df0c914d343b952f09954848"
+        }
+      }
+    },
+    {
+      "name": "bone",
+      "group": "object",
+      "source": "polyhaven",
+      "asset": "dry_ground_01",
+      "page": "https://polyhaven.com/a/dry_ground_01",
+      "author": "Rob Tuytel",
+      "license": "CC0",
+      "size_m": 4.0,
+      "note": "bone (fine cracked dry clay scan graded to old bone)",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dry_ground_01/dry_ground_01_diff_1k.jpg",
+          "sha256": "75222fc97a82b635a09cf8f2891dd58bc42e49599b9fda920b2c50193fe85e9f"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dry_ground_01/dry_ground_01_nor_gl_1k.jpg",
+          "sha256": "8faf30f0656721f861dba573006c3f90e38fcda8dad481d2369145b114c6b45e"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dry_ground_01/dry_ground_01_arm_1k.jpg",
+          "sha256": "e6627e56850bf5021162081bbd886fbb38465850dbcee854b9b5deedfb2c3fed"
+        },
+        "height": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/dry_ground_01/dry_ground_01_disp_1k.png",
+          "sha256": "a358ed2abd39eba28bdc52ee9674ac3935f8a72d5826ca7cf10e03cf9b8ebe76"
+        }
+      }
+    },
+    {
+      "name": "rock",
+      "group": "rock",
+      "source": "polyhaven",
+      "asset": "rock_wall_08",
+      "page": "https://polyhaven.com/a/rock_wall_08",
+      "author": "Amal Kumar",
+      "license": "CC0",
+      "size_m": 1.8,
+      "note": "dark layered rock face",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_wall_08/rock_wall_08_diff_1k.jpg",
+          "sha256": "9cd907e8d8ce9317bc51a840a9e87b547fdf768aa61f5288aaee0f6fbcaac2ac"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_wall_08/rock_wall_08_nor_gl_1k.jpg",
+          "sha256": "862f7ed95069bc629d63d0dc18c6c2ad7a96c7c9534b7629e9e90e3896793168"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_wall_08/rock_wall_08_arm_1k.jpg",
+          "sha256": "c53192d14045adae2f29eea048b58f30c74cfd935b268ab352b79f8c0c3bd403"
+        },
+        "height": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/rock_wall_08/rock_wall_08_disp_1k.png",
+          "sha256": "586b8db090ac2dc20aa340a7bd490566d41ce26eef68695040d30fcca8a8f2f5"
+        }
+      }
+    }
+  ]
+}

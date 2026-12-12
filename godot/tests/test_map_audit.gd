@@ -13,8 +13,11 @@ func before_all() -> void:
 
 func test_single_theme_and_ground_set() -> void:
 	assert_eq(DirAccess.get_files_at("res://data/themes").size(), 1, "one theme file")
-	for f: String in ["ground_albedo", "ground_normal"]:
-		assert_true(ResourceLoader.exists("res://assets/gen/pbr/tex/%s.png" % f), f)
+	# Aşama 30.5+31: ground = the biome layer arrays of the CC0 library (data/biomes.json).
+	var b: Dictionary = DataStore.load_json("biomes")
+	for id: String in b["biomes"]:
+		for m: String in ["alb", "nrm"]:
+			assert_true(ResourceLoader.exists("res://assets/materials/biomes/%s_%s.webp" % [id, m]), id + " " + m)
 
 
 func test_every_decor_kind_mapped() -> void:

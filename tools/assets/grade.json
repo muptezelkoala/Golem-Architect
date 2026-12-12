@@ -1,0 +1,193 @@
+{
+ "comment": "Aşama 30.5+31 common colour grade for the CC0 library (tools/assets/process.py). Targets are sRGB luma (docs/VISUAL_STANDARD.md §1). mean = target mean luma, sat = saturation kept (linear), contrast = luma exponent around the mean, tint = optional colourise (hex, amount), flatten = how much of the large-scale brightness drift is removed (anti tiling), rough = clamp range, metal = scale. Global: cool shift (palette: cold, low saturation, earth tones).",
+ "global": {
+  "cool": 0.035,
+  "sat": 0.78,
+  "flatten": 0.55,
+  "size": 1024
+ },
+ "groups": {
+  "ground": {
+   "luma": [
+    0.06,
+    0.3
+   ],
+   "rough": [
+    0.55,
+    1.0
+   ]
+  },
+  "climate": {
+   "luma": [
+    0.05,
+    0.6
+   ],
+   "rough": [
+    0.3,
+    1.0
+   ]
+  },
+  "object": {
+   "luma": [
+    0.08,
+    0.55
+   ],
+   "rough": [
+    0.45,
+    1.0
+   ]
+  },
+  "rock": {
+   "luma": [
+    0.1,
+    0.38
+   ],
+   "rough": [
+    0.7,
+    0.95
+   ]
+  }
+ },
+ "materials": {
+  "forest_soil": {
+   "mean": 0.115,
+   "sat": 0.75
+  },
+  "packed_earth": {
+   "mean": 0.165,
+   "sat": 0.7
+  },
+  "mud": {
+   "mean": 0.09,
+   "sat": 0.7,
+   "rough": [
+    0.3,
+    0.75
+   ]
+  },
+  "moss": {
+   "mean": 0.13,
+   "sat": 0.62
+  },
+  "leaf_litter": {
+   "mean": 0.125,
+   "sat": 0.55
+  },
+  "dry_heath": {
+   "mean": 0.2,
+   "sat": 0.55
+  },
+  "grass": {
+   "mean": 0.14,
+   "sat": 0.75
+  },
+  "gravel": {
+   "mean": 0.175,
+   "sat": 0.6
+  },
+  "paving": {
+   "mean": 0.19,
+   "sat": 0.55,
+   "flatten": 0.3
+  },
+  "scree": {
+   "mean": 0.18,
+   "sat": 0.55
+  },
+  "pebbles": {
+   "mean": 0.17,
+   "sat": 0.6
+  },
+  "snow": {
+   "mean": 0.5,
+   "sat": 0.5,
+   "luma": [
+    0.2,
+    0.6
+   ],
+   "rough": [
+    0.35,
+    0.8
+   ]
+  },
+  "frozen_soil": {
+   "mean": 0.3,
+   "sat": 0.55
+  },
+  "bog_mud": {
+   "mean": 0.07,
+   "sat": 0.65,
+   "rough": [
+    0.25,
+    0.6
+   ]
+  },
+  "reeds": {
+   "mean": 0.19,
+   "sat": 0.55
+  },
+  "ash": {
+   "mean": 0.17,
+   "sat": 0.06,
+   "tint": [
+    "#77736e",
+    0.5
+   ]
+  },
+  "burnt_soil": {
+   "mean": 0.075,
+   "sat": 0.5
+  },
+  "stone_brick": {
+   "mean": 0.2,
+   "sat": 0.5,
+   "flatten": 0.3
+  },
+  "plaster": {
+   "mean": 0.38,
+   "sat": 0.45
+  },
+  "planks": {
+   "mean": 0.16,
+   "sat": 0.6,
+   "flatten": 0.3
+  },
+  "old_wood": {
+   "mean": 0.18,
+   "sat": 0.5,
+   "flatten": 0.3
+  },
+  "bark": {
+   "mean": 0.13,
+   "sat": 0.6
+  },
+  "fabric": {
+   "mean": 0.3,
+   "sat": 0.55
+  },
+  "leather": {
+   "mean": 0.12,
+   "sat": 0.7
+  },
+  "rusty_metal": {
+   "mean": 0.17,
+   "sat": 0.75,
+   "rough": [
+    0.45,
+    0.85
+   ]
+  },
+  "bone": {
+   "mean": 0.42,
+   "sat": 0.2,
+   "tint": [
+    "#b9ae97",
+    0.6
+   ]
+  },
+  "rock": {
+   "mean": 0.2,
+   "sat": 0.5
+  }
+ }
+}
