@@ -57,10 +57,10 @@ func weights(v: Vector3, nrm: Vector3, path: float, wet: float, road_d: float, c
 	var green: float = smoothstep(0.58, 0.84, g)
 	var w: PackedFloat32Array = PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0, 0])
 	w[0] = 0.08 + 0.8 * bare + path * 0.9 + vil * 0.35 + camp * 0.45
-	w[1] = wet * 1.5 + camp * 0.35 * na + path * 0.25 * smoothstep(0.55, 0.75, nc)
+	w[1] = smoothstep(0.45, 0.95, wet) * 1.5 + camp * 0.35 * na + path * 0.25 * smoothstep(0.55, 0.75, nc)
 	w[2] = green * (1.0 - path) * (1.0 - smoothstep(0.6, 0.9, wet) * 0.5)
 	w[3] = smoothstep(0.45, 0.65, nc) * (1.0 - path) * (1.0 - vil) * (1.0 - camp) * (0.35 + 0.65 * (1.0 - bare))
-	w[4] = edge * 1.1 + smoothstep(0.55, 0.75, nb) * smoothstep(0.5, 0.3, na) * 0.6 * bare + smoothstep(0.15, 0.5, wet) * (1.0 - smoothstep(0.6, 0.9, wet)) * 0.5 + camp * 0.35
+	w[4] = edge * 1.1 + smoothstep(0.55, 0.75, nb) * smoothstep(0.5, 0.3, na) * 0.6 * bare + smoothstep(0.12, 0.4, wet) * (1.0 - smoothstep(0.65, 0.92, wet)) * (0.6 + 0.5 * nb) + camp * 0.35
 	w[5] = path * (vil * 1.8 + smoothstep(0.62, 0.8, nb) * 0.9) * (1.0 - smoothstep(1.2, 2.0, road_d) * 0.5)
 	w[6] = smoothstep(0.15, 0.45, slope) * 1.6 + cliff * 0.45 + smoothstep(0.78, 0.92, na) * 0.35
 	w[7] = dry * 0.95 * (1.0 - path) * (1.0 - cliff * 0.6)

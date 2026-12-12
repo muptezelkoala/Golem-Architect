@@ -22,8 +22,16 @@
     "dustAmount": 0.18
   },
   "water": {
+    "_doc": "Aşama 30: water.gdshader. deep orta (derin), shallow kıyı (bulanık sığ), sky eğik açıda gök tonu, alpha, speed akış, wave dalga normali, gloss pürüzlülük (yüksek = yumuşak parlama), spec yansıma miktarı (patlama yok).",
     "color": "#1c232a",
-    "alpha": 0.9
+    "deep": "#121a1e",
+    "shallow": "#2e2d24",
+    "sky": "#57616b",
+    "alpha": 0.92,
+    "speed": 0.7,
+    "wave": 0.55,
+    "gloss": 0.42,
+    "spec": 0.22
   },
   "sun": {
     "elevation": 16,

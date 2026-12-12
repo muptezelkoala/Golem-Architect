@@ -19,7 +19,8 @@ static var terrain_mat: ShaderMaterial
 static var model_mat: ShaderMaterial
 ## Aşama 29: model material with the foreground dither around the golem (trees, houses only).
 static var occluder_mat: ShaderMaterial
-static var water_mat: StandardMaterial3D
+## Aşama 30: river / pond surface shader (render/shaders/water.gdshader).
+static var water_mat: ShaderMaterial
 static var golem_mat: ShaderMaterial
 ## Aşama 27: model shader with the cloth sway on (Legion / village banners).
 static var banner_mat: ShaderMaterial
@@ -55,11 +56,8 @@ static func ensure_materials() -> void:
 	banner_mat.shader = MODEL_SHADER
 	banner_mat.set_shader_parameter("sway", 1.0)
 	register(banner_mat, "models")
-	water_mat = StandardMaterial3D.new()
-	water_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	water_mat.roughness = 0.7
-	water_mat.metallic_specular = 0.2
-	water_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	water_mat = ShaderMaterial.new()
+	water_mat.shader = load("res://render/shaders/water.gdshader")
 	# Aşama 28: the golem is a PBR hero asset (tools/art/blender/golem.py: baked atlas, no triplanar). Its theme
 	# values at creation: the main menu preview draws it before any apply().
 	golem_mat = pbr_mat("golem")
@@ -247,9 +245,14 @@ func apply() -> void:
 		for m: ShaderMaterial in _groups[group]:
 			_apply_grade(m, theme.get(group, theme["models"]))
 	var w: Dictionary = theme["water"]
-	var wc: Color = Color(str(w["color"]))
-	wc.a = float(w["alpha"])
-	water_mat.albedo_color = wc
+	water_mat.set_shader_parameter("noise_tex", load(TEX + "terrain_noise.png"))
+	water_mat.set_shader_parameter("deep", Color(str(w.get("deep", w["color"]))))
+	water_mat.set_shader_parameter("shallow", Color(str(w.get("shallow", "#2b2a22"))))
+	water_mat.set_shader_parameter("sky_tint", Color(str(w.get("sky", "#525c66"))))
+	water_mat.set_shader_parameter("alpha", float(w["alpha"]))
+	for key: String in ["speed", "wave", "gloss", "spec"]:
+		if w.has(key):
+			water_mat.set_shader_parameter(key, float(w[key]))
 	_apply_grade(golem_mat, theme["golem"])
 	# Readability in the dark (lighting set): rim glow (emission) on enemies, eye brightness (Aşama 27: none on the golem).
 	var rd: Dictionary = theme.get("readability", {})

@@ -354,9 +354,15 @@ func _build_water() -> void:
 			var b: Vector3 = _river_pt(t, river, i, 1.0)
 			var c: Vector3 = _river_pt(t, river, i + 1, -1.0)
 			var d: Vector3 = _river_pt(t, river, i + 1, 1.0)
-			for v: Vector3 in [a, c, b, b, c, d]:
+			# Aşama 30: UV.x across (-1 .. 1), UV.y along (m), UV2 = (flow 1, half width) for water.gdshader.
+			var s0: float = river.s[i]
+			var s1: float = river.s[i + 1]
+			var hw: float = river.half_w * 1.08
+			for q: Array in [[a, -1.0, s0], [c, -1.0, s1], [b, 1.0, s0], [b, 1.0, s0], [c, -1.0, s1], [d, 1.0, s1]]:
 				st.set_normal(Vector3.UP)
-				st.add_vertex(v)
+				st.set_uv(Vector2(float(q[1]), float(q[2])))
+				st.set_uv2(Vector2(1.0, hw))
+				st.add_vertex(q[0])
 	for p: Dictionary in t.def["ponds"]:
 		var cx: float = p["x"]
 		var cz: float = p["z"]
@@ -367,16 +373,18 @@ func _build_water() -> void:
 			var a1: float = float(s + 1) / float(segs) * TAU
 			var r0: float = Terrain.pond_radius(p, a0) * 1.04
 			var r1: float = Terrain.pond_radius(p, a1) * 1.04
-			for v: Vector3 in [Vector3(cx, lvl, cz), Vector3(cx + cos(a1) * r1, lvl, cz + sin(a1) * r1), Vector3(cx + cos(a0) * r0, lvl, cz + sin(a0) * r0)]:
+			for q2: Array in [[Vector3(cx, lvl, cz), 0.0], [Vector3(cx + cos(a1) * r1, lvl, cz + sin(a1) * r1), 1.0], [Vector3(cx + cos(a0) * r0, lvl, cz + sin(a0) * r0), 1.0]]:
 				st.set_normal(Vector3.UP)
-				st.add_vertex(v)
-	var mat: StandardMaterial3D = ArtDirector.water_mat
+				st.set_uv(Vector2(float(q2[1]), 0.0))
+				st.set_uv2(Vector2(0.0, r0))
+				st.add_vertex(q2[0])
+	var mat: Material = ArtDirector.water_mat
 	if mat == null:
-		mat = StandardMaterial3D.new()
-		mat.albedo_color = WATER_COLOR
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.roughness = 0.3
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var sm: StandardMaterial3D = StandardMaterial3D.new()
+		sm.albedo_color = WATER_COLOR
+		sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		sm.roughness = 0.6
+		mat = sm
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.material_override = mat
