@@ -26,6 +26,12 @@ tek dosya, seçim tablosu yok; kararları Claude verir ve gerekçesini yazar (`g
   kumaş, kemik, props trim sheet) döşenebilir 1024 albedo / normal (OpenGL) / ORM, oyunda 512 (golem 1024), ETC2/ASTC + mipmap;
   aile başına tek malzeme (`render/shaders/pbr.gdshader`, Düşük'te normal kapalı). Pilotlar: harabe duvarı/kemer, araba, uçurum
   kayaları, golem. Hiçbir modelde triplanar çizgi/çatlak deseni yok.
+- **Zemin, kaya, kamera (Aşama 29; ölçülebilir kurallar `docs/VISUAL_STANDARD.md`):** zemin 8 yapılı katman (toprak, çamur,
+  yosun, çürük yaprak, çakıl, taş döşeme, kayalık, kuru ot; `tools/art/blender/ground.py`, benek yok, öğe damgası), köşe ağırlıkları
+  (eğim/ıslaklık/yol/köy/kamp/uçurum), stokastik döşeme + yükseklik karışımı, ıslakta düşük pürüzlülük ve birikinti; kameraya yakın örtü
+  (fasetli taş + kuru ot/yaprak/dal kartları). Dik yüz dünya hizalı triplanar tabakalı kaya (yatay tabaka, eklem, kırık yüz; gerilme
+  yok), kaya modelleri köşeli. Kamera dar FOV perspektif, 30°; uzak silüetler siste söner; golemi örten ağaç/ev dither ile açılır.
+  Vuruş parlaması nötr ve kısa; açık albedo tavanı (sRGB 0,55 → 0,62 yumuşak) ateş yanında patlamayı önler.
 - **Golem (Aşama 28):** kaslara uyan kesme taş blok ve plakalar (39), derin derzler, iri omuz/ön kol, büyük yumruklar, öne eğik
   duruş, aşınmış kenarlar, blok başına ton, derzde kir/yosun, insan dışı taş yüz; ZİNCİR YOK. Kendi UV atlası + yüksek -> düşük
   normal / AO / ton bake (`tools/art/blender/golem.py`), triplanar yok. Mat taş: parlama kaynağı (albedo

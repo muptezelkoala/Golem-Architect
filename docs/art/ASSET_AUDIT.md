@@ -4,7 +4,9 @@
 Pilotlar dahil hiçbir varlık otomatik "tamam" değil. Grup: 29 bu aşama (zemin/kaya/su), 30 yapılar, 31 props + golem,
 32 ağaç/bitki, 33 karakterler; "–" = silinecek / kapsam dışı.
 
-**Özet:** 50 kalem, standarda uyan 0, uymayan 45, kapsam dışı/silinecek 5. Sorun türü (bir kalemde birden çok):
+**Aşama 29 sonrası:** zemin, uçurum yüzü ve 4 PBR kaya uyuyor; şelale ve sis kısmen; rock_shard ve su yüzeyi (nehir/gölet) uymuyor (31 / sonraki su işi). Diğer gruplar 30–33.
+
+**Özet (Aşama 29 öncesi):** 50 kalem, standarda uyan 0, uymayan 45, kapsam dışı/silinecek 5. Sorun türü (bir kalemde birden çok):
 doku 37, modelleme 34, shader 6. Tek tam PBR olanlar Aşama 28 pilotları (9 model); geri kalan
 52 model yalnız vertex rengi (standartta yasak).
 
@@ -38,10 +40,10 @@ doku 37, modelleme 34, shader 6. Tek tam PBR olanlar Aşama 28 pilotları (9 mod
 | banner_legion | 31 | banner_legion.scn | 304 | yok | yok (vertex) | eski (GDScript Kit) | uymuyor | doku | Düz kırmızı kumaş, amblem vertex |
 | banner_town | 31 | banner_town.scn | 156 | yok | yok (vertex) | eski (GDScript Kit) | uymuyor | doku | Düz kumaş |
 | golem (PBR) | 31 | golem.glb | 1601 | var | PBR 512–1024 | yeni (Blender) | uymuyor | model+shader | 39 blok, kendi bake. Flaş pembe (29'da düzeltildi); son hali 31 |
-| cliff_rock (PBR) | 29 | cliff_rock.glb | 1440 | var | PBR 512–1024 | yeni (Blender) | uymuyor | doku+model | Şişkin, benekli doku → 29'da yeniden |
-| cliff_rock_b (PBR) | 29 | cliff_rock_b.glb | 1500 | var | PBR 512–1024 | yeni (Blender) | uymuyor | doku+model | Aynı → 29 |
-| rock_boulder (PBR) | 29 | rock_boulder.glb | 510 | var | PBR 512–1024 | yeni (Blender) | uymuyor | doku+model | Aynı → 29 |
-| rock_slab (PBR) | 29 | rock_slab.glb | 300 | var | PBR 512–1024 | yeni (Blender) | uymuyor | doku+model | Aynı → 29 |
+| cliff_rock (PBR) | 29 | cliff_rock.glb | 1440 | var | PBR 512–1024 | yeni (Blender) | uyuyor (29) | – | Tabakalı kaya dokusu, 14 kırık düzlemi, şişkinlik yok |
+| cliff_rock_b (PBR) | 29 | cliff_rock_b.glb | 1500 | var | PBR 512–1024 | yeni (Blender) | uyuyor (29) | – | Aynı |
+| rock_boulder (PBR) | 29 | rock_boulder.glb | 510 | var | PBR 512–1024 | yeni (Blender) | uyuyor (29) | – | Aynı |
+| rock_slab (PBR) | 29 | rock_slab.glb | 300 | var | PBR 512–1024 | yeni (Blender) | uyuyor (29) | – | Aynı |
 | cliff_rock / _b / boulder / slab (eski) | – | cliff_rock.scn | 372 | yok | yok (vertex) | eski (GDScript Kit) | – | – | Yerini PBR aldı (sil) |
 | rock_shard | 29 | rock_shard.scn | 96 | yok | yok (vertex) | eski (GDScript Kit) | uymuyor | doku+model | Vertex renkli → 29 |
 | tree_pine | 32 | tree_pine.scn | 184 | yok | yok (vertex) | eski (GDScript Kit) | uymuyor | doku+model | Düz koni katmanları, dokusuz |
@@ -53,11 +55,11 @@ doku 37, modelleme 34, shader 6. Tek tam PBR olanlar Aşama 28 pilotları (9 mod
 | İskelet minion/rogue/warrior/mage (×8 görünüm) | 33 | enemy_minion_v1.scn | 2276 | var | yok (vertex) | eski (GDScript Kit) | uymuyor | doku+model | UV yalnız VAT; malzeme vertex renkli |
 | İskelet archer/captain/hound/risen/shieldbearer | 33 | enemy_archer_v1.scn | 2308 | var | yok (vertex) | eski (GDScript Kit) | uymuyor | doku+model | Aynı |
 | Köylü ×11, NPC | 33 | villager_1.scn | 494 | yok | yok (vertex) | eski (GDScript Kit) | uymuyor | doku+model | Vertex renkli parçalar |
-| Arazi zemini | 29 | terrain.gdshader | – | – | shader/doku | shader | uymuyor | doku+shader | Kamuflaj lekesi tekrarı, bulanık, 4 katman |
-| Uçurum/sırt yüzü | 29 | terrain.gdshader | – | – | shader/doku | shader | uymuyor | shader | Dünya-XZ UV: dik yüzde gerilme |
+| Arazi zemini | 29 | terrain.gdshader | – | – | shader/doku | shader | uyuyor (29) | – | 8 katman dizi dokusu, stokastik döşeme, yükseklik karışımı, örtü + birikinti |
+| Uçurum/sırt yüzü | 29 | terrain.gdshader | – | – | shader/doku | shader | uyuyor (29) | – | Dik yüzde dünya hizalı triplanar kaya (gerilme yok) |
 | Su (nehir, gölet) | 29 | water | – | – | shader/doku | shader | uymuyor | shader | Düz, akış/derinlik zayıf (şelale 29) |
-| Şelale | 29 | waterfall.gdshader | – | – | shader/doku | shader | uymuyor | shader | Gri bulanık leke |
-| Gökyüzü / sis | 29 | day_night | – | – | shader/doku | shader | uymuyor | shader | Mesafe sisi yok (kamera 29) |
+| Şelale | 29 | waterfall.gdshader | – | – | shader/doku | shader | kısmen (29) | shader | Akan perde + köpük + sis; arkadaki kaya yüzü eski |
+| Gökyüzü / sis | 29 | day_night | – | – | shader/doku | shader | kısmen (29) | shader | Perspektif + gerçek mesafe sisi; katmanlı yükseklik sisi 27'den |
 | VFX atlası | – | vfx_atlas.png | – | – | shader/doku | shader | – | – | Aşama 28 alev uygun; standarda ek iş yok |
 | UI (9-slice, ikonlar) | – | assets/gen/ui | – | – | shader/doku | shader | – | – | Standart kapsamı dışı (2B) |
 

@@ -97,3 +97,7 @@ Aşama 17 (demir madeni beneği, XP yazısı/altın satırı, doğma noktası, k
   Güz ağaçları/çalısı, sarı koni alev, koyu koni ot kümeleri kalktı (kuru ot + funda, yumuşak alev). Arayüz boyutu ekrana sığar (`UiTheme.fit_scale`; 2400×1080 %120 → %110), test 5 ekran × 3 boyut tüm pencereler 0 taşma.
   Perf: pişmiş arazi gürültüsü, props hücreleri, sim tahmini; bench 64 GPU 11,9 → 10,1 ms, %1 düşük 31–36 (hedef 40 tutmadı). Kamp/kapı çarpıştırıcıları, bot golden yeniden (seed 2: 1,81 → 2,44 dk).
   Godot test 130; yürüyüş gündüz 60,0 / %1 57,4, gece 60,0 / 54,9; stres 88/88 eşit. Görüntüler `docs/art/stage-28/`.
+- **Aşama 29 (görsel standart + zemin/uçurum/kaya + kamera + kalıntılar):** `docs/VISUAL_STANDARD.md` (70 satır, ölçülebilir kurallar), `docs/art/ASSET_AUDIT.md` (50 kalem; 30 yapılar, 31 props + golem, 32 ağaçlar, 33 karakterler; ses 34'e).
+  Zemin 8 yapılı katman (Blender, dizi doku), köşe ağırlıkları, 2 katman yükseklik karışımı, stokastik döşeme, birikinti, kameraya yakın taş/ot/yaprak/dal örtüsü; dik yüzde triplanar tabakalı kaya, köşeli kaya modelleri.
+  Kamera perspektif FOV 28 / 30°, mesafe sisi, golemi örten ağaç/ev dither'ı (yalnız onlarda: her malzemede discard 2,4 ms + %1 düşük 23,5'e mal oluyordu). Parlama nötr, uyarı ince kenar, sayılar birleşik, debug satırı kapalı, şelale perdesi, açık albedo tavanı.
+  Godot test 130 + goldenlar; device-smoke OK (ön ısıtmayı bekler, joystick pitch'i kameradan); yürüyüş gündüz 60,0 / %1 55,6, gece 60,0 / 56,7; bench 64: 57,8 FPS / %1 33,0, GPU 11,5 ms. Görüntüler `docs/art/stage-29/`.
