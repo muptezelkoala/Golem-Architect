@@ -1,13 +1,24 @@
 #!/usr/bin/env bash
-# Sim thread stress test (Aşama 23.7): same seed + bot inputs, synchronous vs worker-thread tick, jittered frames,
-# saves during worker ticks; per-tick consistency asserts; state hash must match. Usage: tools/sim-thread-stress [TICKS] [SEED]
-# Full output: logs/sim-thread-stress.log; prints the GOLEM_STRESS lines.
+# Sim thread stress test (Aşama 23.7; Aşama 26 summary): same seed + bot inputs, synchronous vs worker-thread tick,
+# jittered frames, saves during worker ticks; per-tick consistency asserts; state hash must match.
+#   tools/sim-thread-stress [TICKS] [SEED]      (default 18000 ticks, seed 7)
+#   tools/sim-thread-stress --min M [SEED]      (ticks for about M minutes wall time on this machine, both runs)
+# Prints the GOLEM_STRESS lines and, last, one summary line:
+#   GOLEM_STRESS SUMMARY seed S ticks T hash equal|DIFFERENT errors N time S s
+# Exit code 0 = equal and no errors, 1 = failure, 124 = timeout. Full output: logs/sim-thread-stress-<seed>.log.
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 source ~/.local/golem-env.sh 2>/dev/null || true
 export GODOT_SILENCE_ROOT_WARNING=1
 mkdir -p "$ROOT/logs"
-timeout 1800 "${GODOT:-godot}" --headless --path "$ROOT/godot" -s res://debug/thread_stress.gd -- ticks "${1:-18000}" seed "${2:-7}" > "$ROOT/logs/sim-thread-stress.log" 2>&1
+# Measured on the tablet (proot, Aşama 26): about TPM ticks per minute for the two runs together.
+TPM=${STRESS_TPM:-80000}
+if [ "${1:-}" = "--min" ]; then TICKS=$(( ${2:-2} * TPM )); SEED="${3:-7}"; else TICKS="${1:-18000}"; SEED="${2:-7}"; fi
+LOG="$ROOT/logs/sim-thread-stress-$SEED.log"
+timeout 3600 "${GODOT:-godot}" --headless --path "$ROOT/godot" -s res://debug/thread_stress.gd -- ticks "$TICKS" seed "$SEED" > "$LOG" 2>&1
 rc=$?
-grep -E "GOLEM_STRESS|SCRIPT ERROR|Parse Error" "$ROOT/logs/sim-thread-stress.log" | head -20
+grep -E "GOLEM_STRESS (sync|thread|FAIL|OK|FAIL)|SCRIPT ERROR|Parse Error" "$LOG" | head -14
+sum=$(grep -E "GOLEM_STRESS SUMMARY" "$LOG" | tail -1)
+[ -n "$sum" ] && echo "$sum" || echo "GOLEM_STRESS SUMMARY seed $SEED ticks $TICKS hash unknown errors 1 (no summary, exit $rc)"
+[ $rc -eq 0 ] && [ -z "$sum" ] && rc=1
 exit $rc

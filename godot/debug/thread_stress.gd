@@ -47,6 +47,8 @@ func _initialize() -> void:
 	for f: String in _fails.slice(0, 10):
 		print("GOLEM_STRESS FAIL ", f)
 	print("GOLEM_STRESS %s: %d checkpoints equal, %d failures" % ["OK" if _fails.is_empty() else "FAIL", mini(cp_a.size(), cp_b.size()), _fails.size()])
+	# One-line summary (tools/sim-thread-stress prints it last; no log reading needed).
+	print("GOLEM_STRESS SUMMARY seed %d ticks %d hash %s errors %d time %d s" % [_seed, _ticks, "equal" if a[0] == b[0] else "DIFFERENT", _fails.size(), (t2 - t0) / 1000])
 	quit(0 if _fails.is_empty() else 1)
 
 
