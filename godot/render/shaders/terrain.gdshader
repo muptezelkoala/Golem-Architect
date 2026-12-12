@@ -138,6 +138,10 @@ void fragment() {
 	col *= 1.0 + (mcr - 0.5) * macro * 2.0;
 	col *= 1.0 - wetf * 0.18;
 	rough = mix(rough, rough * 0.45, wetf * 0.8);
+	// Puddles: standing water in wet hollows and damp ruts (flat, dark, mirror-smooth; the ground shows through edges).
+	float pud = smoothstep(0.5, 0.62, (v_w0.g * 0.8 + rut * 0.35) * (0.55 + 0.9 * nz2.a) * (0.7 + 0.6 * (1.0 - mcr)));
+	col *= 1.0 - pud * 0.5;
+	rough = mix(rough, 0.05, pud);
 	col *= brightness;
 	// World-space normal (ground tangent frame: T = +X, B = +Z, OpenGL +v = +Z).
 	vec3 N = v_wn;
@@ -147,6 +151,7 @@ void fragment() {
 		vec2 t2 = (nn.xy * 2.0 - 1.0) * normal_depth;
 		nw = normalize(vec3(t2.x, 0.0, t2.y) + N * sqrt(max(0.0, 1.0 - dot(t2, t2))));
 		ao = nn.z;
+		nw = normalize(mix(nw, N, pud));
 	}
 	// Steep faces: world-aligned triplanar rock (cliffs, ridges, steep banks). Strata are horizontal in the rock
 	// texture rows, sampled with v = world Y on the vertical planes.
@@ -193,5 +198,5 @@ void fragment() {
 		AO_LIGHT_AFFECT = 0.3;
 	}
 	ROUGHNESS = clamp(rough, 0.2, 1.0);
-	SPECULAR = mix(0.12, 0.45, wetf);
+	SPECULAR = mix(mix(0.12, 0.45, wetf), 0.5, pud);
 }

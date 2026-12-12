@@ -12,6 +12,7 @@ let n = 0;
 const ARRAYS = ["ground_albedo.png", "ground_normal.png"];
 for (const f of walk(dir).filter((f) => ARRAYS.includes(path.basename(f)))) {
   const res = "res://" + path.relative(root, f).split(path.sep).join("/");
+  if (fs.existsSync(f + ".import") && fs.readFileSync(f + ".import", "utf8").includes("importer=\"2d_array_texture\"")) continue; // keep Godot uid
   fs.writeFileSync(f + ".import", `[remap]\n\nimporter="2d_array_texture"\ntype="CompressedTexture2DArray"\n\n[deps]\n\nsource_file="${res}"\n\n[params]\n\ncompress/mode=2\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/hdr_compression=1\ncompress/channel_pack=0\nmipmaps/generate=true\nmipmaps/limit=-1\nslices/horizontal=1\nslices/vertical=8\n`);
 }
 for (const f of walk(dir).filter((f) => f.endsWith(".png") && !ARRAYS.includes(path.basename(f)))) {

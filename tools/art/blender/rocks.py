@@ -68,20 +68,21 @@ def cut(ob, seed, n, depth):
     bm.free()
 
 
-def rock(center, size, seed, layer=0.32, top=(0.75, 0.8), tris=500, cuts=9):
+def rock(center, size, seed, layer=0.32, top=(0.75, 0.8), tris=500, cuts=14):
     ob = K.hexa("r%d" % seed, K.block_corners(center, size, top=top, shear=((K.hrand(seed, 1) - 0.5) * 0.2, (K.hrand(seed, 2) - 0.5) * 0.2),
                                               rot=(0, K.hrand(seed, 3) * 360, 0)))
     K.apply_mod(ob, "SUBSURF", levels=2, render_levels=2)
     s = max(size)
-    K.displace(ob, s * 0.12, 0.9 / s, seed, octaves=3)
-    cut(ob, seed + 11, cuts, 0.45)
+    # Aşama 29: less bulge (0.12 -> 0.06), more and deeper fracture planes: angular, not bloated
+    K.displace(ob, s * 0.06, 0.9 / s, seed, octaves=3)
+    cut(ob, seed + 11, cuts, 0.55)
     # re-mesh the flat cuts densely enough for strata and the fine noise
     K.apply_mod(ob, "REMESH", mode="SHARP", octree_depth=6, use_remove_disconnected=True)
-    K.displace(ob, s * 0.025, 3.0 / s, seed + 7, octaves=3)
+    K.displace(ob, s * 0.015, 3.0 / s, seed + 7, octaves=3)
     strata_cracks(ob, s, seed, layer, s * 0.04, 0.0)
     faces = len(ob.data.polygons) * 2
     K.apply_mod(ob, "DECIMATE", ratio=min(1.0, tris / max(faces, 1)))
-    K.shade_smooth(ob, 45)
+    K.shade_smooth(ob, 32)
     K.uv_smart(ob, DENSITY, angle=50)
     K.set_material(ob, "rock")
     return ob

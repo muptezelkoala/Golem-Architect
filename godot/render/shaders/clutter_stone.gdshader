@@ -6,7 +6,7 @@ render_mode cull_back;
 
 uniform sampler2D rock_alb : source_color, filter_linear_mipmap, repeat_enable;
 uniform float tile_m = 0.8;
-uniform float brightness = 0.8;
+uniform float brightness = 0.5;
 uniform float fade_near = 16.0;
 uniform float fade_far = 26.0;
 
