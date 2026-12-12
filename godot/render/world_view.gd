@@ -28,6 +28,10 @@ var village_stages: int = -2
 var _ground_mat: Material
 ## Ground layer weights (Aşama 29; read by the chunk worker, set once).
 var _layers: GroundLayers
+## Ground cover (Aşama 29): density (view.json quality.*.clutter, 0 = off), materials [stones, cards], radius (m).
+var _clutter_density: float = 0.0
+var _clutter_mats: Array[ShaderMaterial] = []
+var _clutter_r: float = 30.0
 var _art_root: Node3D
 var _npc_mm: Dictionary = {}
 var _npc_xf: Array[Transform3D] = []
@@ -56,6 +60,7 @@ func setup(gen: WorldGen, theme: Dictionary, p_quality: int) -> void:
 	_material = ArtDirector.model_mat
 	_ground_mat = ArtDirector.terrain_mat
 	_layers = GroundLayers.new(gen)
+	_setup_clutter()
 	_worker_terrain = Terrain.new(gen.terrain.def)
 	_build_water()
 	_build_art()
@@ -130,6 +135,8 @@ func _exit_tree() -> void:
 func update_focus(x: float, z: float, build_now: bool = false) -> void:
 	var cx: int = floori(x / CHUNK)
 	var cz: int = floori(z / CHUNK)
+	_gen.terrain.sample(x, z)
+	RenderingServer.global_shader_parameter_set("focus_pos", Vector3(x, _gen.terrain.out_h, z))
 	var want: Dictionary = {}
 	for dz: int in range(-load_radius, load_radius + 1):
 		for dx: int in range(-load_radius, load_radius + 1):
@@ -146,8 +153,12 @@ func update_focus(x: float, z: float, build_now: bool = false) -> void:
 					_jobs.append(k)
 					_mutex.unlock()
 					_sem.post()
-	# Drop far chunks (one ring of slack).
+	# Drop far chunks (one ring of slack); ground cover only within _clutter_r of the focus.
 	for k: Vector2i in _chunks.keys():
+		var cn: Node3D = _chunks[k]
+		if cn != null and cn.get_child_count() > 0:
+			var d: float = Vector2((float(k.x) + 0.5) * CHUNK - x, (float(k.y) + 0.5) * CHUNK - z).length()
+			(cn.get_child(0) as Node3D).visible = d < _clutter_r + CHUNK * 0.71
 		if absi(k.x - cx) > load_radius + 1 or absi(k.y - cz) > load_radius + 1:
 			var n: Node3D = _chunks[k]
 			if n != null:
@@ -165,6 +176,24 @@ func update_focus(x: float, z: float, build_now: bool = false) -> void:
 			_chunks[k] = _make_chunk_node(k, item[1])
 
 
+func _setup_clutter() -> void:
+	var view: Dictionary = Data.json("art/view")
+	var cfg: Dictionary = view["clutter"]
+	_clutter_density = float(view["quality"][["low", "medium", "high"][quality]].get("clutter", 0.0))
+	_clutter_r = float(cfg["radius"])
+	var tex: String = "res://assets/gen/pbr/tex/"
+	var st: ShaderMaterial = ShaderMaterial.new()
+	st.shader = load("res://render/shaders/clutter_stone.gdshader")
+	st.set_shader_parameter("rock_alb", load(tex + "rock_albedo.png"))
+	var cd: ShaderMaterial = ShaderMaterial.new()
+	cd.shader = load("res://render/shaders/clutter_card.gdshader")
+	cd.set_shader_parameter("atlas", load(tex + "ground_clutter.png"))
+	for m: ShaderMaterial in [st, cd]:
+		m.set_shader_parameter("fade_near", float(cfg["fadeNear"]))
+		m.set_shader_parameter("fade_far", float(cfg["fadeFar"]))
+	_clutter_mats = [st, cd]
+
+
 func _worker() -> void:
 	while true:
 		_sem.wait()
@@ -179,9 +208,9 @@ func _worker() -> void:
 		_mutex.unlock()
 		if not has:
 			continue
-		var arrays: Array = _chunk_arrays(k, _worker_terrain)
+		var data: Array = _chunk_arrays(k, _worker_terrain)
 		_mutex.lock()
-		_ready_q.append([k, arrays])
+		_ready_q.append([k, data])
 		_mutex.unlock()
 
 
@@ -237,6 +266,9 @@ func _chunk_arrays(k: Vector2i, terrain: Terrain) -> Array:
 		for i: int in res:
 			var a: int = j * n + i
 			idx.append_array([a, a + 1, a + n, a + 1, a + n + 1, a + n])
+	var clutter: Array = [[], []]
+	if _clutter_density > 0.0:
+		clutter = GroundClutter.build(k, CHUNK, n, verts, norms, cols, w8, uvs, _clutter_density)
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
@@ -245,7 +277,7 @@ func _chunk_arrays(k: Vector2i, terrain: Terrain) -> Array:
 	arrays[Mesh.ARRAY_TEX_UV] = uvs
 	arrays[Mesh.ARRAY_CUSTOM0] = w8
 	arrays[Mesh.ARRAY_INDEX] = idx
-	return arrays
+	return [arrays, clutter]
 
 
 static func _chunk_has_relief(k: Vector2i, terrain: Terrain) -> bool:
@@ -261,14 +293,27 @@ static func _chunk_has_relief(k: Vector2i, terrain: Terrain) -> bool:
 	return false
 
 
-func _make_chunk_node(_k: Vector2i, arrays: Array) -> Node3D:
+func _make_chunk_node(_k: Vector2i, data: Array) -> Node3D:
 	var m: ArrayMesh = ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data[0], [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	mi.mesh = m
 	mi.material_override = _ground_mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+	# Aşama 29 ground cover: one child, up to two surfaces (stones, cards), no shadows.
+	var cl: Array = data[1]
+	if not (cl[0] as Array).is_empty() or not (cl[1] as Array).is_empty():
+		var cm: ArrayMesh = ArrayMesh.new()
+		for s: int in 2:
+			if not (cl[s] as Array).is_empty():
+				cm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, cl[s])
+				cm.surface_set_material(cm.get_surface_count() - 1, _clutter_mats[s])
+		var ci: MeshInstance3D = MeshInstance3D.new()
+		ci.name = "Clutter"
+		ci.mesh = cm
+		ci.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.add_child(ci)
 	return mi
 
 

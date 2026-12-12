@@ -38,21 +38,24 @@
       "scale": 0.67,
       "terrainDetail": 0,
       "shadowSplits": 1,
-      "shadowSize": 2048
+      "shadowSize": 2048,
+      "clutter": 0
     },
     "medium": {
       "msaa": 0,
       "scale": 0.75,
       "terrainDetail": 0,
       "shadowSplits": 1,
-      "shadowSize": 2048
+      "shadowSize": 2048,
+      "clutter": 0.7
     },
     "high": {
       "msaa": 2,
       "scale": 1,
       "terrainDetail": 2,
       "shadowSplits": 2,
-      "shadowSize": 4096
+      "shadowSize": 4096,
+      "clutter": 1
     }
   },
   "eyes": {
@@ -70,5 +73,11 @@
       "epic": "#b65cff",
       "legendary": "#ffae3a"
     }
+  },
+  "clutter": {
+    "_doc": "Aşama 29 zemin örtüsü (render/ground_clutter.gd): quality.*.clutter yoğunluk çarpanı (0 = yok), fadeNear/fadeFar golemden incelme mesafesi (m), radius bu mesafe içindeki chunk'larda örtü gösterilir.",
+    "fadeNear": 16,
+    "fadeFar": 26,
+    "radius": 30
   }
 }

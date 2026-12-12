@@ -1,0 +1,194 @@
+class_name GroundClutter
+extends RefCounted
+## Ground cover near the camera (Aşama 29, docs/VISUAL_STANDARD.md: ground clutter ≤ 60 triangles a piece), render only,
+## built per terrain chunk in the chunk worker (pure, thread-safe): one merged opaque surface of faceted low-poly
+## stones / pebbles (triplanar rock texture, base buried, darker underside = baked contact AO) and one merged
+## alpha-card surface (atlas tools/art/blender/ground.py ground_clutter.png: dry grass tufts and withered weeds as
+## crossed vertical cards, rotten-leaf clumps and fallen twigs as flat cards on the ground). Placement follows the
+## per-vertex ground layer weights (GroundLayers): stones on gravel / scree, grass on dry grass, leaves on rotten
+## leaves, little on mud / paving / roads. UV2.x = per-piece hash (distance thinning in the shaders).
+
+## Jittered candidate grid spacing (m).
+const CELL: float = 0.5
+
+
+## Returns [stone_arrays, card_arrays]; an entry is an empty Array when the chunk has no piece of that kind.
+static func build(k: Vector2i, chunk: float, n: int, verts: PackedVector3Array, norms: PackedVector3Array, cols: PackedColorArray, w8: PackedByteArray, road: PackedVector2Array, density: float) -> Array:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = hash(Vector2i(k.x * 7919 + 13, k.y * 104729 + 7))
+	var sv: PackedVector3Array = PackedVector3Array()
+	var sn: PackedVector3Array = PackedVector3Array()
+	var sc: PackedColorArray = PackedColorArray()
+	var s2: PackedVector2Array = PackedVector2Array()
+	var cv: PackedVector3Array = PackedVector3Array()
+	var cn: PackedVector3Array = PackedVector3Array()
+	var cc: PackedColorArray = PackedColorArray()
+	var cu: PackedVector2Array = PackedVector2Array()
+	var c2: PackedVector2Array = PackedVector2Array()
+	var step: float = chunk / float(n - 1)
+	var cells: int = int(chunk / CELL)
+	var x0: float = verts[0].x
+	var z0: float = verts[0].z
+	for cj: int in cells:
+		for ci: int in cells:
+			var lx: float = (float(ci) + rng.randf()) * CELL
+			var lz: float = (float(cj) + rng.randf()) * CELL
+			var fi: float = lx / step
+			var fj: float = lz / step
+			var i0: int = mini(int(fi), n - 2)
+			var j0: int = mini(int(fj), n - 2)
+			var tx: float = fi - float(i0)
+			var tz: float = fj - float(j0)
+			var a: int = j0 * n + i0
+			var y: float = lerpf(lerpf(verts[a].y, verts[a + 1].y, tx), lerpf(verts[a + n].y, verts[a + n + 1].y, tx), tz)
+			var vi: int = (j0 + int(tz + 0.5)) * n + i0 + int(tx + 0.5)
+			var nrm: Vector3 = norms[vi]
+			if nrm.y < 0.8:
+				continue
+			var c: Color = cols[vi]
+			var w_earth: float = c.r
+			var w_mud: float = c.g
+			var w_moss: float = c.b
+			var w_leaf: float = c.a
+			var w_grav: float = float(w8[vi * 4]) / 255.0
+			var w_pave: float = float(w8[vi * 4 + 1]) / 255.0
+			var w_scree: float = float(w8[vi * 4 + 2]) / 255.0
+			var w_grass: float = float(w8[vi * 4 + 3]) / 255.0
+			# road surface (ruts) stays clean, the middle strip keeps a little grass
+			var rd: float = road[vi].x
+			var on_road: float = (1.0 - smoothstep(0.9, 1.3, rd)) * (1.0 - w_pave)
+			var p_stone: float = (0.02 + 0.09 * w_earth + 0.3 * w_grav + 0.4 * w_scree + 0.02 * w_moss + 0.02 * w_pave) * (1.0 - on_road * 0.7)
+			var p_grass: float = (0.34 * w_grass + 0.04 * w_earth + 0.05 * w_moss) * (1.0 - on_road * 0.8)
+			var p_weed: float = (0.035 * w_grass + 0.012 * w_earth + 0.02 * w_moss) * (1.0 - on_road)
+			var p_leaf: float = (0.16 * w_leaf + 0.03 * w_moss + 0.01 * w_earth) * (1.0 - on_road * 0.8) * (1.0 - w_mud)
+			var p_twig: float = (0.012 + 0.05 * w_leaf + 0.015 * w_grass) * (1.0 - on_road * 0.8) * (1.0 - w_mud * 0.7)
+			var r: float = rng.randf() / maxf(density, 0.01)
+			var p: Vector3 = Vector3(x0 + lx, y, z0 + lz)
+			var hsh: float = rng.randf()
+			if r < p_stone:
+				var big: float = pow(rng.randf(), 3.0)
+				var rad: float = 0.06 + big * (0.2 + 0.25 * w_scree)
+				_stone(rng, p, nrm, rad, hsh, sv, sn, sc, s2)
+				continue
+			r -= p_stone
+			if r < p_grass:
+				_cross(rng, p, rng.randf_range(0.35, 0.6), rng.randf_range(0.22, 0.42), 0.0, hsh, cv, cn, cc, cu, c2)
+				continue
+			r -= p_grass
+			if r < p_weed:
+				_cross(rng, p, rng.randf_range(0.35, 0.55), rng.randf_range(0.35, 0.6), 0.5, hsh, cv, cn, cc, cu, c2)
+				continue
+			r -= p_weed
+			if r < p_leaf:
+				_flat(rng, p, nrm, rng.randf_range(0.45, 0.85), 0.0, hsh, cv, cn, cc, cu, c2)
+				continue
+			r -= p_leaf
+			if r < p_twig:
+				_flat(rng, p, nrm, rng.randf_range(0.5, 0.95), 0.5, hsh, cv, cn, cc, cu, c2)
+	var out: Array = [[], []]
+	if not sv.is_empty():
+		var sa: Array = []
+		sa.resize(Mesh.ARRAY_MAX)
+		sa[Mesh.ARRAY_VERTEX] = sv
+		sa[Mesh.ARRAY_NORMAL] = sn
+		sa[Mesh.ARRAY_COLOR] = sc
+		sa[Mesh.ARRAY_TEX_UV2] = s2
+		out[0] = sa
+	if not cv.is_empty():
+		var ca: Array = []
+		ca.resize(Mesh.ARRAY_MAX)
+		ca[Mesh.ARRAY_VERTEX] = cv
+		ca[Mesh.ARRAY_NORMAL] = cn
+		ca[Mesh.ARRAY_COLOR] = cc
+		ca[Mesh.ARRAY_TEX_UV] = cu
+		ca[Mesh.ARRAY_TEX_UV2] = c2
+		out[1] = ca
+	return out
+
+
+## Faceted stone: buried base ring, jittered shoulder ring, top ring, cap (6 sides = 30 triangles, flat normals).
+static func _stone(rng: RandomNumberGenerator, p: Vector3, up: Vector3, rad: float, hsh: float, v: PackedVector3Array, nn: PackedVector3Array, c: PackedColorArray, u2: PackedVector2Array) -> void:
+	var sides: int = rng.randi_range(5, 7)
+	var hgt: float = rad * rng.randf_range(0.5, 0.95)
+	var squash: float = rng.randf_range(0.6, 1.0)
+	var rot: float = rng.randf() * TAU
+	var tilt: Basis = Basis(Vector3(0, 1, 0).cross(up).normalized(), acos(clampf(up.y, -1.0, 1.0)) * 0.7) if up.y < 0.999 else Basis.IDENTITY
+	var rb: Basis = tilt * Basis(Vector3.UP, rot)
+	var base: PackedVector3Array = PackedVector3Array()
+	var mid: PackedVector3Array = PackedVector3Array()
+	var top: PackedVector3Array = PackedVector3Array()
+	for s: int in sides:
+		var a: float = TAU * (float(s) + rng.randf_range(-0.25, 0.25)) / float(sides)
+		var rr: float = rad * rng.randf_range(0.8, 1.1)
+		var ca: float = cos(a)
+		var sa: float = sin(a)
+		base.append(p + rb * Vector3(ca * rr * 0.92, -0.35 * hgt, sa * rr * 0.92 * squash))
+		mid.append(p + rb * Vector3(ca * rr, hgt * rng.randf_range(0.2, 0.45), sa * rr * squash))
+		var tr: float = rr * rng.randf_range(0.35, 0.6)
+		top.append(p + rb * Vector3(ca * tr, hgt * rng.randf_range(0.75, 0.95), sa * tr * squash))
+	var cap: Vector3 = p + rb * Vector3(rng.randf_range(-0.15, 0.15) * rad, hgt, rng.randf_range(-0.15, 0.15) * rad)
+	var g: float = rng.randf_range(0.8, 1.15)
+	var tint: Color = Color(g * rng.randf_range(0.97, 1.04), g, g * rng.randf_range(0.92, 1.0))
+	var mossy: bool = rng.randf() < 0.25
+	for s: int in sides:
+		var s1: int = (s + 1) % sides
+		_tri(base[s], base[s1], mid[s1], tint * 0.55, tint * 0.55, tint * 0.9, hsh, v, nn, c, u2)
+		_tri(base[s], mid[s1], mid[s], tint * 0.55, tint * 0.9, tint * 0.9, hsh, v, nn, c, u2)
+		_tri(mid[s], mid[s1], top[s1], tint * 0.9, tint * 0.9, tint, hsh, v, nn, c, u2)
+		_tri(mid[s], top[s1], top[s], tint * 0.9, tint, tint, hsh, v, nn, c, u2)
+		var ct: Color = Color(0.62, 0.72, 0.42) * tint if mossy else tint
+		_tri(top[s], top[s1], cap, ct, ct, ct, hsh, v, nn, c, u2)
+
+
+static func _tri(a: Vector3, b: Vector3, d: Vector3, ca: Color, cb: Color, cd: Color, hsh: float, v: PackedVector3Array, nn: PackedVector3Array, c: PackedColorArray, u2: PackedVector2Array) -> void:
+	# Godot front faces wind clockwise seen from outside: (a, d, b) for counter-clockwise input.
+	var fn: Vector3 = (d - a).cross(b - a).normalized()
+	v.append_array([a, d, b])
+	nn.append_array([fn, fn, fn])
+	c.append_array([ca, cd, cb])
+	u2.append_array([Vector2(hsh, 0), Vector2(hsh, 0), Vector2(hsh, 0)])
+
+
+## Two crossed vertical cards (grass tuft / weed); u0 = atlas column (0 or 0.5), top row of the atlas.
+static func _cross(rng: RandomNumberGenerator, p: Vector3, w: float, h: float, u0: float, hsh: float, v: PackedVector3Array, nn: PackedVector3Array, c: PackedColorArray, uv: PackedVector2Array, u2: PackedVector2Array) -> void:
+	var rot: float = rng.randf() * TAU
+	var g: float = rng.randf_range(0.8, 1.15)
+	var tint: Color = Color(g, g, g * rng.randf_range(0.9, 1.0))
+	var lean: Vector3 = Vector3(rng.randf_range(-0.12, 0.12), 0.0, rng.randf_range(-0.12, 0.12)) * h
+	for q: int in 2:
+		var a: float = rot + float(q) * PI * 0.5
+		var d: Vector3 = Vector3(cos(a), 0, sin(a)) * w * 0.5
+		var b0: Vector3 = p - d + Vector3(0, -0.03, 0)
+		var b1: Vector3 = p + d + Vector3(0, -0.03, 0)
+		var t0: Vector3 = b0 + Vector3(0, h, 0) + lean
+		var t1: Vector3 = b1 + Vector3(0, h, 0) + lean
+		_quad(b0, b1, t1, t0, Vector2(u0, 0.5), Vector2(u0 + 0.5, 0.0), tint, 0.5, hsh, Vector3.UP, v, nn, c, uv, u2)
+
+
+## Flat card on the ground (leaf clump / twigs); u0 = atlas column, bottom row of the atlas.
+static func _flat(rng: RandomNumberGenerator, p: Vector3, up: Vector3, s: float, u0: float, hsh: float, v: PackedVector3Array, nn: PackedVector3Array, c: PackedColorArray, uv: PackedVector2Array, u2: PackedVector2Array) -> void:
+	var rot: float = rng.randf() * TAU
+	var t: Vector3 = Vector3(cos(rot), 0, sin(rot))
+	t = (t - up * t.dot(up)).normalized() * s * 0.5
+	var b: Vector3 = up.cross(t).normalized() * s * 0.5
+	var o: Vector3 = p + up * 0.015
+	var g: float = rng.randf_range(0.85, 1.12)
+	_quad(o - t - b, o + t - b, o + t + b, o - t + b, Vector2(u0, 1.0), Vector2(u0 + 0.5, 0.5), Color(g, g, g), 1.0, hsh, up, v, nn, c, uv, u2)
+
+
+## Quad b0-b1-t1-t0 (double-sided material); uv_lo at b0, uv_hi at t1; bottom edge AO (0.55) on vertical cards.
+static func _quad(b0: Vector3, b1: Vector3, t1: Vector3, t0: Vector3, uv_lo: Vector2, uv_hi: Vector2, tint: Color, ao_top: float, hsh: float, nrm: Vector3, v: PackedVector3Array, nn: PackedVector3Array, c: PackedColorArray, uv: PackedVector2Array, u2: PackedVector2Array) -> void:
+	var cb: Color = tint * (0.55 if ao_top < 1.0 else 1.0)
+	cb.a = 1.0
+	var ct: Color = tint
+	ct.a = 1.0
+	var ub0: Vector2 = uv_lo
+	var ub1: Vector2 = Vector2(uv_hi.x, uv_lo.y)
+	var ut1: Vector2 = uv_hi
+	var ut0: Vector2 = Vector2(uv_lo.x, uv_hi.y)
+	v.append_array([b0, t1, b1, b0, t0, t1])
+	nn.append_array([nrm, nrm, nrm, nrm, nrm, nrm])
+	c.append_array([cb, ct, cb, cb, ct, ct])
+	uv.append_array([ub0, ut1, ub1, ub0, ut0, ut1])
+	var hv: Vector2 = Vector2(hsh, 0)
+	u2.append_array([hv, hv, hv, hv, hv, hv])

@@ -132,7 +132,7 @@ def mud_polygons(L, cells, amount, seed):
     f1, f2, cid = voronoi(cells, seed, 0.85)
     wob = (K.fbm(N, 12, 3, seed + 3) - 0.5) * 3.0
     edge = (f2 - f1) * 0.5 + wob
-    crack = (1.0 - K.sstep(0.4, 1.6, edge)) * K.sstep(0.55, 0.7, K.fbm(N, 3, 2, seed + 1))
+    crack = (1.0 - K.sstep(0.4, 1.4, edge)) * K.sstep(0.62, 0.74, K.fbm(N, 4, 2, seed + 1))
     plate = ((cid * 29 % 61) / 61.0 - 0.5) * 0.03
     L.h += plate * (1 - crack) - crack * 0.1 * amount
     L.col *= (1.0 - crack * 0.45 * amount)[..., None]
@@ -187,13 +187,18 @@ def finish(L, ao_depth=3.0):
 def packed_earth():
     L = Layer(301, "#2e2821", "#4c4235", 0.9)
     # clods: soft raised lumps 4-12 cm
-    for _ in range(160):
+    # fine granular soil: two grain octaves of tone + height, a few low clods in the base tone, sparse cracks
+    gr = K.fbm(N, 160, 2, 305)
+    gr2 = K.fbm(N, 64, 2, 306)
+    L.h += (gr - 0.5) * 0.025 + (gr2 - 0.5) * 0.03
+    L.col *= (0.88 + 0.16 * gr + 0.1 * gr2)[..., None]
+    for _ in range(50):
         cx, cy = L.rpos()
-        r = L.g.uniform(0.04, 0.1) * PX_M
-        L.blob(cx, cy, r, r * L.g.uniform(0.6, 1.0), L.g.uniform(0, 6.28), 0.06, L.tone(K.srgb("#2c261f"), K.srgb("#4a4033")), rough=0.92, sharp=1.0, top=L.h[int(cy) % N, int(cx) % N])
-    mud_polygons(L, 12, 0.5, 311)
-    pebbles(L, 120, 0.015, 0.035, "#36302a", "#4a4339", 0.4)
-    pebbles(L, 26, 0.04, 0.08, "#3a352e", "#4f483e", 0.5)
+        r = L.g.uniform(0.04, 0.09) * PX_M
+        b = L.col[int(cy) % N, int(cx) % N].copy()
+        L.blob(cx, cy, r, r * L.g.uniform(0.6, 1.0), L.g.uniform(0, 6.28), 0.035, b * L.g.uniform(0.92, 1.04), rough=0.92, sharp=1.0, top=L.h[int(cy) % N, int(cx) % N])
+    mud_polygons(L, 10, 0.3, 311)
+    pebbles(L, 40, 0.015, 0.03, "#332e28", "#433c33", 0.4)
     # compressed tracks: faint long dents
     L.h -= K.sstep(0.6, 0.8, K.fbm(N, 2, 2, 315)) * 0.04
     return finish(L)
@@ -248,8 +253,11 @@ def leaves():
 
 def gravel():
     L = Layer(351, "#2a251f", "#3e362c", 0.85)
-    pebbles(L, 900, 0.012, 0.03, "#37332d", "#524c43", 0.5)
-    pebbles(L, 260, 0.03, 0.06, "#403b34", "#625b50", 0.6)
+    gg = K.fbm(N, 200, 2, 405)
+    L.col *= (0.85 + 0.25 * gg)[..., None]
+    L.h += (gg - 0.5) * 0.03
+    pebbles(L, 700, 0.01, 0.025, "#35312b", "#4a453d", 0.5)
+    pebbles(L, 140, 0.025, 0.05, "#3a362f", "#524c43", 0.6)
     return finish(L)
 
 
@@ -334,6 +342,158 @@ def dry_grass():
 LAYERS = [packed_earth, mud, moss, leaves, gravel, paving, scree, dry_grass]
 
 
+class Card:
+    """Alpha card painter (top-down image rows) for the ground clutter atlas."""
+    def __init__(self, size, seed):
+        self.S = size
+        self.g = K.rng(seed)
+        self.rgb = np.zeros((size, size, 3), np.float32)
+        self.a = np.zeros((size, size), np.float32)
+
+    def seg(self, x0, y0, x1, y1, w0, w1, c0, c1):
+        pad = int(max(w0, w1)) + 2
+        xa, xb = int(max(0, min(x0, x1) - pad)), int(min(self.S, max(x0, x1) + pad + 1))
+        ya, yb = int(max(0, min(y0, y1) - pad)), int(min(self.S, max(y0, y1) + pad + 1))
+        if xa >= xb or ya >= yb:
+            return
+        yy, xx = np.mgrid[ya:yb, xa:xb].astype(np.float32)
+        dx, dy = x1 - x0, y1 - y0
+        L2 = max(dx * dx + dy * dy, 1e-6)
+        t = np.clip(((xx - x0) * dx + (yy - y0) * dy) / L2, 0, 1)
+        d = np.hypot(xx - (x0 + t * dx), yy - (y0 + t * dy))
+        w = w0 + (w1 - w0) * t
+        cov = np.clip(w - d + 0.5, 0, 1)
+        col = c0[None, None] * (1 - t[..., None]) + c1[None, None] * t[..., None]
+        # across-blade shading (rounded)
+        col = col * (0.8 + 0.25 * np.clip(1 - d / np.maximum(w, 0.5), 0, 1))[..., None]
+        sub = self.a[ya:yb, xa:xb]
+        self.rgb[ya:yb, xa:xb] = self.rgb[ya:yb, xa:xb] * (1 - cov[..., None]) + col * cov[..., None]
+        self.a[ya:yb, xa:xb] = np.maximum(sub, cov)
+
+    def poly(self, pts, w0, w1, c0, c1):
+        n = len(pts) - 1
+        for i in range(n):
+            f0, f1 = i / n, (i + 1) / n
+            self.seg(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], w0 + (w1 - w0) * f0, w0 + (w1 - w0) * f1,
+                     c0 + (c1 - c0) * f0, c0 + (c1 - c0) * f1)
+
+    def leaf(self, cx, cy, size, rot, col):
+        s = int(size * 1.3) + 2
+        xa, xb = int(max(0, cx - s)), int(min(self.S, cx + s + 1))
+        ya, yb = int(max(0, cy - s)), int(min(self.S, cy + s + 1))
+        if xa >= xb or ya >= yb:
+            return
+        yy, xx = np.mgrid[ya:yb, xa:xb].astype(np.float32)
+        c, sn = math.cos(rot), math.sin(rot)
+        u = ((xx - cx) * c + (yy - cy) * sn) / size
+        v = (-(xx - cx) * sn + (yy - cy) * c) / (size * 0.42)
+        d = u * u + v * v * (1.0 + 0.6 * u)
+        cov = np.clip((1.0 - d) * size * 0.5, 0, 1)
+        vein = 1.0 - 0.3 * np.exp(-(v * v) * 50)
+        shade = (0.75 + 0.35 * np.clip(1 - d, 0, 1))
+        cc = col[None, None] * (vein * shade)[..., None]
+        self.rgb[ya:yb, xa:xb] = self.rgb[ya:yb, xa:xb] * (1 - cov[..., None]) + cc * cov[..., None]
+        self.a[ya:yb, xa:xb] = np.maximum(self.a[ya:yb, xa:xb], cov)
+
+    def tone(self, lo, hi):
+        return K.lerp3(K.srgb(lo), K.srgb(hi), self.g.uniform(0, 1))
+
+    def done(self):
+        m = self.a > 0.5
+        mean = self.rgb[m].mean(0) if m.any() else np.array([0.2, 0.2, 0.2], np.float32)
+        rgb = np.where(self.a[..., None] > 0.02, self.rgb / np.maximum(self.a[..., None], 0.02) * (self.a[..., None] > 0.02), mean[None, None])
+        rgb = np.where(self.a[..., None] > 0.02, np.minimum(rgb, 1.0), mean[None, None])
+        return np.concatenate([rgb, self.a[..., None]], -1)
+
+
+def card_grass(S):
+    """Dry grass tuft, vertical card, base at the bottom middle."""
+    C = Card(S, 501)
+    for _ in range(46):
+        bx = S * 0.5 + C.g.normal(0, S * 0.06)
+        ang = C.g.normal(0, 0.38)
+        ln = C.g.uniform(0.45, 0.95) * S
+        bend = C.g.normal(0, 0.25)
+        pts = []
+        for k in range(6):
+            f = k / 5
+            a = ang + bend * f * f
+            pts.append((bx + math.sin(a) * ln * f, S - 2 - math.cos(a) * ln * f))
+        base = C.tone("#2e281d", "#3a3224")
+        tip = C.tone("#6a5c40", "#8a7a56")
+        C.poly(pts, C.g.uniform(4.0, 6.5), 1.2, base, tip)
+    return C.done()
+
+
+def card_weed(S):
+    """Dead sprigs / small withered weed with seed heads, vertical card."""
+    C = Card(S, 502)
+    for _ in range(9):
+        bx = S * 0.5 + C.g.normal(0, S * 0.08)
+        ang = C.g.normal(0, 0.3)
+        ln = C.g.uniform(0.5, 0.9) * S
+        pts = [(bx, S - 2)]
+        x, y = bx, S - 2.0
+        for k in range(5):
+            ang += C.g.normal(0, 0.15)
+            x += math.sin(ang) * ln / 5
+            y -= math.cos(ang) * ln / 5
+            pts.append((x, y))
+            if k >= 1 and C.g.uniform() < 0.7:
+                sa = ang + C.g.choice([-1, 1]) * C.g.uniform(0.5, 1.0)
+                sl = ln * C.g.uniform(0.1, 0.22)
+                C.poly([(x, y), (x + math.sin(sa) * sl, y - math.cos(sa) * sl)], 1.8, 0.7, K.srgb("#2c2419"), K.srgb("#4a3e2c"))
+                C.leaf(x + math.sin(sa) * sl, y - math.cos(sa) * sl, C.g.uniform(5, 9), sa + 1.57, C.tone("#3a2e20", "#5a4a32"))
+        C.poly(pts, 3.0, 1.0, K.srgb("#2a2218"), K.srgb("#4e4230"))
+    return C.done()
+
+
+def card_leaves(S):
+    """Rotten leaf clump, flat card lying on the ground."""
+    C = Card(S, 503)
+    pal = [("#3a2616", "#5a3a1e"), ("#2e2416", "#4a3a22"), ("#40301a", "#64482a"), ("#2a2a18", "#424026")]
+    for i in range(55):
+        r = S * 0.36 * math.sqrt(C.g.uniform(0, 1))
+        a = C.g.uniform(0, 6.28)
+        lo, hi = pal[i % 4]
+        C.leaf(S / 2 + math.cos(a) * r, S / 2 + math.sin(a) * r, C.g.uniform(0.07, 0.13) * S, C.g.uniform(0, 6.28), C.tone(lo, hi))
+    return C.done()
+
+
+def card_twigs(S):
+    """Fallen twigs and a few needles, flat card."""
+    C = Card(S, 504)
+    for _ in range(7):
+        x, y = C.g.uniform(0.3, 0.7) * S, C.g.uniform(0.3, 0.7) * S
+        ang = C.g.uniform(0, 6.28)
+        ln = C.g.uniform(0.25, 0.45) * S
+        pts = [(x, y)]
+        for k in range(4):
+            ang += C.g.normal(0, 0.25)
+            x += math.cos(ang) * ln / 4
+            y += math.sin(ang) * ln / 4
+            pts.append((x, y))
+            if C.g.uniform() < 0.5:
+                sa = ang + C.g.choice([-1, 1]) * C.g.uniform(0.4, 0.9)
+                C.poly([(x, y), (x + math.cos(sa) * ln * 0.18, y + math.sin(sa) * ln * 0.18)], 2.5, 1.0, K.srgb("#2e2519"), K.srgb("#3e3222"))
+        C.poly(pts, C.g.uniform(4, 7), 2.0, C.tone("#2a2117", "#3e3122"), C.tone("#3a2e20", "#4e3e2a"))
+    for _ in range(40):
+        x, y = C.g.uniform(0.1, 0.9) * S, C.g.uniform(0.1, 0.9) * S
+        a = C.g.uniform(0, 6.28)
+        C.seg(x, y, x + math.cos(a) * 14, y + math.sin(a) * 14, 1.2, 1.0, K.srgb("#3a2e1c"), K.srgb("#4a3a24"))
+    return C.done()
+
+
+def clutter_atlas():
+    """ground_clutter.png 1024: TL grass tuft, TR weed (vertical cards, base at the quadrant bottom), BL leaf clump,
+    BR twigs (flat cards). RGB sRGB albedo (bled into empty texels for clean mips), A coverage."""
+    S = 512
+    top = np.concatenate([card_grass(S), card_weed(S)], 1)
+    bot = np.concatenate([card_leaves(S), card_twigs(S)], 1)
+    img = np.concatenate([top, bot], 0)
+    K.save_png(img[::-1].copy(), os.path.join(K.TEX, "ground_clutter.png"))
+
+
 def main():
     alb = np.zeros((N * len(LAYERS), N, 4), np.float32)
     nrm = np.zeros((N * len(LAYERS), N, 4), np.float32)
@@ -347,6 +507,7 @@ def main():
         nrm[r0:r0 + N] = np.stack([n[..., 0], n[..., 1], ao, h], -1)
     K.save_png(alb, os.path.join(K.TEX, "ground_albedo.png"))
     K.save_png(nrm, os.path.join(K.TEX, "ground_normal.png"))
+    clutter_atlas()
     print("pbr_ ground done")
 
 

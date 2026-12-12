@@ -1,0 +1,30 @@
+shader_type spatial;
+render_mode cull_disabled;
+// Ground clutter cards (Aşama 29, render/ground_clutter.gd): dry grass tufts / weeds (crossed vertical cards, up
+// normal so they shade like the ground under them) and rotten-leaf clumps / twigs (flat cards), alpha-tested atlas
+// (tools/art/blender/ground.py ground_clutter.png), COLOR = tint x baked base AO. Thinned with the distance to the
+// golem (focus_pos, per-piece hash in UV2.x).
+
+uniform sampler2D atlas : source_color, filter_linear_mipmap, repeat_disable;
+uniform float brightness = 1.0;
+uniform float fade_near = 16.0;
+uniform float fade_far = 26.0;
+
+global uniform vec3 focus_pos;
+
+void vertex() {
+	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float keep = 1.0 - smoothstep(fade_near, fade_far, length(wp.xz - focus_pos.xz));
+	POSITION = UV2.x < keep ? PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)) : vec4(2.0, 2.0, 2.0, 1.0);
+}
+
+void fragment() {
+	vec4 t = texture(atlas, UV);
+	ALBEDO = t.rgb * COLOR.rgb * brightness;
+	ALPHA = t.a;
+	ALPHA_SCISSOR_THRESHOLD = 0.45;
+	// both faces shade with the ground normal (the vertex normal is up / the ground normal; back faces would flip it)
+	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+	ROUGHNESS = 0.92;
+	SPECULAR = 0.2;
+}
