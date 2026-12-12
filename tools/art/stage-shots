@@ -2,6 +2,7 @@
 # Fixed before/after camera set (Aşama 30.5+31): bridge, camp, village, wild, waterside; game distance + close-up
 # (--zoom 0.4); day (11), night (23), dusk (18.5). Usage: tools/art/stage-shots OUTDIR TAG [day night dusk]
 # Writes OUTDIR/<place>_<dist>_<time>_<TAG>.jpg (1600 px). Extra ARGS for every shot: SHOT_ARGS env.
+# Existing files are kept (resume after an interrupted run); SHOTS_FORCE=1 re-shoots all.
 set -uo pipefail
 OUT="$1"; TAG="$2"; shift 2
 TIMES="${*:-day night}"
@@ -15,6 +16,7 @@ for t in $TIMES; do
     for d in far near; do
       z=""; [ "$d" = near ] && z="--zoom 0.4"
       f="$OUT/${p}_${d}_${t}_${TAG}.jpg"
+      [ -s "$f" ] && [ -z "${SHOTS_FORCE:-}" ] && { echo "have $f"; continue; }
       if "$ROOT/tools/art/device-shot" "$TMP/s.png" "${PLACE[$p]} $z --time ${HOUR[$t]} --time-scale 0 ${SHOT_ARGS:-}" 10 > /dev/null; then
         "$GODOT" --headless --path "$ROOT/godot" -s "$ROOT/tools/art/img.gd" -- jpg "$TMP/s.png" "$f" 1600 0.85 > /dev/null 2>&1
         if [ -s "$f" ]; then echo "ok $f"; else echo "FAIL (jpg) $f"; fi

@@ -68,9 +68,9 @@ Kullanıcı istekleri, kimlikleriyle olduğu gibi. Durum: **yapıldı** / **kıs
 | 34 | Props + golem son hali: çadır, fıçı, sandık, araba, mangal, meşale, sancak, kamp ateşi (aynı kural) — model: Opus |
 | 35 | Ağaçlar ve bitki örtüsü (aynı kural) — model: Opus |
 | 36 | Ses efektleri + ortam sesi (savaş, adım, UI, köy/doğa ambiyansı; sentezlenmiş, hazır ses yok) — model: Opus |
-| 36 | Çoklu harita / bölge altyapısı + hızlı yolculuk (R10, R16, R27) — model: Opus |
-| 37 | İttifak sistemi: kurtarılan köyler, seviyeler, kaynak üretimi (R26) — model: Sonnet |
-| 38 | Dikey kesit: başlangıç bölgesi (3 köy + in + zindan + patron + savunma olayları) (R17, R27) — model: Opus |
-| 39 | İçerik üretim hattı: şablon + seed (R28) — model: Sonnet |
-| 40 | Golem ilerlemesi: kademeler, setler, rünler (R29) — model: Sonnet |
+| 37 | Çoklu harita / bölge altyapısı + hızlı yolculuk (R10, R16, R27) — model: Opus |
+| 38 | İttifak sistemi: kurtarılan köyler, seviyeler, kaynak üretimi (R26) — model: Sonnet |
+| 39 | Dikey kesit: başlangıç bölgesi (3 köy + in + zindan + patron + savunma olayları) (R17, R27) — model: Opus |
+| 40 | İçerik üretim hattı: şablon + seed (R28) — model: Sonnet |
+| 41 | Golem ilerlemesi: kademeler, setler, rünler (R29) — model: Sonnet |
 | 41+ | Grafik yenileme (R20), yeni bölgeler, hikâye perdeleri, şehir/krallık, denge (R18), Türkçe toplu çeviri |
