@@ -4,6 +4,30 @@ Golem, Bone Lord'un işgal ettiği krallıklarda yağmalanmış köyleri kurtar�
 kurtarılan yerler ısınır ve açılır. **Aşama 23.8'den itibaren tek dil:** tek tema (`godot/data/themes/world.json`), her model
 tek dosya, seçim tablosu yok; kararları Claude verir ve gerekçesini yazar (`godot/data/art/choices.json` tek değerli kayıt).
 
+## Aşama 27: referans yönü (geçerli kurallar; aşağıdaki eski maddelerle çelişirse bu bölüm geçer)
+- **Işık havuzları + soğuk sis:** okunabilirlik genel ışıktan değil, yerel sıcak ışık havuzlarından ve silüet kontrastından gelir.
+  Gece: soğuk mavi-gri ay (`daynight.json` ışık #93acd8 3,0, ortam #4e5c7c 3,2, `readabilityFloor` 0,9). Gündüz de kasvetli ve
+  az doygun. Doygun renk yalnız güz kırmızı-turuncusu ve sancak kırmızısı (`art_common` vurgu koruması: gerçek kırmızı/pas
+  turuncusu doygunluğunu korur, soğuk tona ve toza girmez); ateş tek sıcak ışık.
+- **Ateş kaynakları (`render/scene_lights.gd`):** kamp ateşi, yanan harabe, mangal (kamp, köy), meşale (köy kapıları, köprü
+  uçları, yol kenarı her 24 u), fener (onarılan köy). Gölgesiz nokta ışık en çok 8 (mesafe / öncelik: ateş 1,4 > mangal 1,2 >
+  meşale/fener 1); kalanı alev + kor + duman parçacığı ve yer parıltısı (sahte). Yükseklik sisi vadide yoğun (`heightFog`).
+- **Ölçü (yeni hedef, `docs/art/stage-27/README.md`):** 3B alanın lüma yüzdelikleri (HUD hariç). Gece: karanlık p25 0,03–0,08,
+  havuz/karanlık p98/p25 ≥ 6, yanık piksel (> 0,35) %0,5–10. Gündüz: p50 0,15–0,25, oran 2–6. Eski "ortalama lüma" hedefi kalktı.
+- **Arazi:** uçurum/sırt (`world.json terrain.cliffs`, sim'de geçilmez), nehir kanyonu, şelale (`rivers[].falls`; perde
+  gölgelendiricisi + köpük/sis), taş döşeli toprak yol (Worley, düzensiz, eksik taşlar), dik yüz prosedürel kaya (hücre deseni
+  yok), düz tepeler yosunlu toprak, uçurum eteğinde kaya blokları.
+- **Props (`tools/art/make_props.gd`, `data/props.json`):** gotik harabe (duvar, sivri kemer, sütun), çadır, çit, araba,
+  sandık, fıçı, kafes, mangal, meşale, fener, Legion sancağı (kırmızı, kemik amblem, rüzgarda salınır), köy sancağı, uzak
+  bozulmuş kule (kırmızı yarıklar, yaylada, ulaşılmaz), güz ağaçları/çalıları. Ağaç ailesi: koyu çam + çıplak kuru + güz.
+- **Golem:** daha iri, kaba kaya kütlesi, göğüste ve bilekte zincir (V1 taş yüz korunur). Mat taş: parlama kaynağı (albedo
+  ×1,45 + fresnel rim emisyonu + göz parıltısı + enerji çizgisi, bloom'a taşıyordu) kaldırıldı; ROUGHNESS 1, speküler 0,04.
+  Menü önizlemesi oyundaki malzemenin aynısı (tema değerleri malzeme oluşturulurken uygulanır).
+- **Arayüz dili (Aşama 24'ün yerine):** koyu taş / dövme demir 9-slice paneller, oyma iç kenar, bakır köşe süsleri ve perçin,
+  bakır ve kan kırmızısı vurgular (`tools/art/make_ui.gd` → `assets/gen/ui/`). Taş halka + rün ikonlu düğmeler, bakır bekleme
+  halkası, demir joystick. Sekme çubuğu yarım boy (dokunma alanı 48 dp). NPC diyaloğu tam ekran değil: altta yarı saydam
+  çerçeveli panel, daktilo metni, kamera NPC'ye yaklaşır. Varsayılan Godot fontu.
+
 ## Ortak ilkeler
 - **Gece-gündüz (Aşama 23.8, `render/day_night.gd`, `data/art/daynight.json`):** 24 dk döngü (10 gündüz / 2 alacakaranlık /
   10 gece / 2 şafak), yeni oyun alacakaranlıkta (17:00), saat kayda girer, oynanışa etkisi yok. Tek DirectionalLight: gündüz güneş

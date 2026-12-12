@@ -70,10 +70,7 @@ func _flow() -> void:
 	out["dialog_open"] = gu.current == "dialog"
 	# Aşama 27 flow: bottom talk panel over the visible world (no full-screen window), sim paused.
 	out["dialog_panel"] = gu.find_child("TalkPanel", true, false) != null
-	var world_on: bool = true
-	for n3: Node3D in gu.world_nodes:
-		world_on = world_on and n3.visible
-	out["dialog_world_visible"] = world_on
+	out["dialog_world_visible"] = (main.get("world_view") as Node3D).is_visible_in_tree()
 	out["dialog_paused"] = Sim.paused
 	for i: int in 3:
 		_press(gu, "Choice0")

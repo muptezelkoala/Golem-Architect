@@ -906,7 +906,7 @@
     ],
     "brazier": [
       {
-        "rate": 12,
+        "rate": 9,
         "add": true,
         "cell": 4,
         "mode": 3,
@@ -962,7 +962,7 @@
         "hdr": 2.4
       },
       {
-        "rate": 2,
+        "rate": 1.2,
         "cell": 13,
         "count": 1,
         "radius": 0.2,
@@ -990,7 +990,7 @@
     ],
     "torch": [
       {
-        "rate": 9,
+        "rate": 6,
         "add": true,
         "cell": 4,
         "mode": 3,
@@ -1019,7 +1019,7 @@
         "hdr": 1.7
       },
       {
-        "rate": 2,
+        "rate": 1,
         "add": true,
         "cell": 11,
         "count": 1,
