@@ -1,5 +1,7 @@
 extends GutTest
-## World generation equals the TS one (docs/golden/world.json from tools/dev/world-golden.ts), tolerance 1e-4.
+## World generation equals docs/golden/world.json (tolerance 1e-4). Until Aşama 26 the fixture came from the TS port
+## (tools/dev/world-golden.ts); Aşama 27 (cliffs, falls, new terrain) retook it from Godot on purpose: run once with
+## GOLEM_RETAKE=world (test_retake_world rewrites every compared value in place, same layout), then run normally.
 ## Prints "GOLDEN world: <matched> matched, <mismatched> mismatched" (report line).
 
 const TOL: float = 1e-4
@@ -187,3 +189,99 @@ func _check_world(w: WorldGen, wg: Dictionary) -> void:
 			_same(sw[j]["enemy"], sg[j]["enemy"], tag + "slot enemy")
 			_num(sw[j]["x"], float(sg[j]["x"]), tag + "slot %s/%d x" % [cg["id"], j])
 			_num(sw[j]["z"], float(sg[j]["z"]), tag + "slot %s/%d z" % [cg["id"], j])
+
+
+## GOLEM_RETAKE=world: rewrites docs/golden/world.json from this build (every field the test compares; same layout).
+func test_retake_world() -> void:
+	if OS.get_environment("GOLEM_RETAKE") != "world":
+		pass_test("retake off")
+		return
+	var base: WorldGen = WorldGen.new().build(DataStore.load_json)
+	var t: Terrain = base.terrain
+	for i: int in (g["bridges"] as Array).size():
+		var o: Terrain.Bridge = t.bridges[i]
+		g["bridges"][i] = {"x": o.x, "z": o.z, "dx": o.dx, "dz": o.dz, "halfLen": o.half_len, "halfWid": o.half_wid, "deckY": o.deck_y}
+	for r: Dictionary in g["roads"]:
+		for pl: Terrain.Polyline in t.roads:
+			if pl.id == r["id"]:
+				r["points"] = pl.xs.size()
+				r["length"] = pl.length
+	for r: Dictionary in g["rivers"]:
+		for pl: Terrain.Polyline in t.rivers:
+			if pl.id == r["id"]:
+				r["points"] = pl.xs.size()
+				r["length"] = pl.length
+	for h: Array in g["heights"]:
+		t.sample(float(h[0]), float(h[1]))
+		h[2] = t.out_h
+		h[3] = t.out_path
+		h[4] = t.out_wet
+	var nodes: Array = []
+	for o: Dictionary in base.nodes:
+		nodes.append([o["id"], o["type"], o["x"], o["z"], o["rot"]])
+	g["nodes"] = nodes
+	var npcs: Array = []
+	for o: Dictionary in base.npcs:
+		npcs.append([o["id"], o["x"], o["z"]])
+	g["npcs"] = npcs
+	g["well"] = {"x": base.well["x"], "z": base.well["z"]}
+	g["spawn"] = {"x": base.spawn["x"], "z": base.spawn["z"]}
+	for wg: Dictionary in g["worlds"]:
+		var seed: int = int(wg["seed"])
+		var w: WorldGen = base if seed == WorldGen.LAYOUT_SEED else WorldGen.new().build(DataStore.load_json, seed)
+		_retake_world(w, wg)
+	var fa: FileAccess = FileAccess.open(GoldenIO.repo_path("docs/golden/world.json"), FileAccess.WRITE)
+	fa.store_string(JSON.stringify(g, "", false, true))
+	fa.close()
+	print("GOLDEN world retaken")
+	pass_test("retaken")
+
+
+func _retake_world(w: WorldGen, wg: Dictionary) -> void:
+	var inst: Array[Layout.Inst] = w.layout.instances
+	var clean: Array[Layout.Inst] = w.village_looks["clean"]
+	var ruined: Array[Layout.Inst] = w.village_looks["ruined"]
+	var trees: Array = []
+	var sums: Dictionary = {}
+	for it: Layout.Inst in inst:
+		if Layout.is_tree_id(it.model):
+			trees.append([it.model, it.x, it.z, it.y, it.rot_y, it.scale])
+		if not sums.has(it.model):
+			sums[it.model] = {"n": 0, "x": 0.0, "z": 0.0, "y": 0.0, "rot": 0.0, "scale": 0.0, "rank": 0.0}
+		var s: Dictionary = sums[it.model]
+		s["n"] = int(s["n"]) + 1
+		s["x"] = float(s["x"]) + it.x
+		s["z"] = float(s["z"]) + it.z
+		s["y"] = float(s["y"]) + it.y
+		s["rot"] = float(s["rot"]) + it.rot_y
+		s["scale"] = float(s["scale"]) + it.scale
+		s["rank"] = float(s["rank"]) + it.rank
+	wg["counts"] = {"instances": inst.size(), "trees": trees.size(), "glows": w.layout.glows.size(),
+		"circles": w.colliders.circles.size() / 3, "boxes": w.colliders.boxes.size() / 6, "villageClean": clean.size(),
+		"villageRuined": ruined.size(), "ruinedCircles": w.ruined_colliders.circles.size() / 3,
+		"ruinedBoxes": w.ruined_colliders.boxes.size() / 6}
+	wg["models"] = sums
+	wg["trees"] = trees
+	var first: Array = []
+	for i: int in mini((wg["first"] as Array).size(), inst.size()):
+		var o: Layout.Inst = inst[i]
+		first.append([o.model, o.x, o.z, o.y, o.rot_y, o.tilt_x, o.tilt_z, o.scale, o.bright, o.warm, o.shadow, o.rank])
+	wg["first"] = first
+	var vil: Array = []
+	for o: Layout.Inst in ruined:
+		vil.append([o.model, o.x, o.z, o.y, o.rot_y, o.scale])
+	wg["village"] = vil
+	var csum: float = 0.0
+	for v: float in w.colliders.circles:
+		csum += v
+	var bsum: float = 0.0
+	for v: float in w.colliders.boxes:
+		bsum += v
+	wg["collidersSum"] = {"circles": csum, "boxes": bsum}
+	var camps: Array = []
+	for cw: Dictionary in w.camps:
+		var slots: Array = []
+		for sl: Dictionary in cw["slots"]:
+			slots.append({"enemy": sl["enemy"], "x": sl["x"], "z": sl["z"]})
+		camps.append({"id": cw["id"], "x": cw["x"], "z": cw["z"], "slots": slots})
+	wg["camps"] = camps
