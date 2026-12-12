@@ -16,11 +16,23 @@ func _rows() -> Array[PackedStringArray]:
 
 func test_every_key_translated() -> void:
 	var seen: Dictionary = {}
+	var missing_tr: int = 0
 	for row: PackedStringArray in _rows():
 		assert_false(seen.has(row[0]), "duplicate key " + row[0])
 		seen[row[0]] = true
 		assert_ne(row[1].strip_edges(), "", "en missing: " + row[0])
-		assert_ne(row[2].strip_edges(), "", "tr missing: " + row[0])
+		# Turkish is frozen (Aşama 25): a missing tr is a warning; the game shows the English text.
+		if row[2].strip_edges() == "":
+			missing_tr += 1
+	if missing_tr > 0:
+		push_warning("%d keys have no Turkish text yet (English is shown)" % missing_tr)
+
+
+## An empty Turkish cell falls back to the English text (Turkish is frozen).
+func test_missing_turkish_falls_back_to_english() -> void:
+	Loc.set_lang("tr")
+	assert_eq(tr("dlg.elder.offer.c1"), "Let me prepare first.")
+	Loc.set_lang("en")
 
 
 func test_default_english_and_switch() -> void:

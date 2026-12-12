@@ -12,6 +12,7 @@ extends Node3D
 var art: ArtDirector
 var world_view: WorldView
 var village_view: VillageView
+var bubbles: Bubbles
 var golem_view: GolemView
 var enemy_view: EnemyView
 var fx_view: CombatFxView
@@ -25,6 +26,7 @@ var controls: TouchControls
 var hud: Hud
 var numbers: DamageNumbers
 var toast: LootToast
+var notice: Notice
 var debug_label: Label
 var game_ui: GameUi
 var menu: MainMenu
@@ -121,6 +123,8 @@ func _ready() -> void:
 	village_view = VillageView.new()
 	add_child(village_view)
 	village_view.setup(Sim.gen)
+	bubbles = Bubbles.new()
+	add_child(bubbles)
 	golem_view = GolemView.new()
 	add_child(golem_view)
 	var evi: int = args.find("--enemy-view")
@@ -153,18 +157,21 @@ func _ready() -> void:
 	ui.add_child(hud)
 	toast = LootToast.new()
 	ui.add_child(toast)
+	notice = Notice.new()
+	ui.add_child(notice)
 	controls = TouchControls.new()
 	ui.add_child(controls)
 	controls.dodge_pressed.connect(Sim.dodge)
 	controls.attack_pressed.connect(Sim.attack)
 	controls.skill_pressed.connect(Sim.use_skill)
 	controls.gather_pressed.connect(_on_gather)
+	controls.interact_pressed.connect(_on_interact)
 	game_ui = GameUi.new()
 	game_ui.controls = controls
 	for ch: Node in get_children():
 		if ch is Node3D:
 			game_ui.world_nodes.append(ch)
-	game_ui.hide_nodes = [hud, toast, numbers] as Array[CanvasItem]
+	game_ui.hide_nodes = [hud, toast, numbers, notice] as Array[CanvasItem]
 	ui.add_child(game_ui)
 	for d: Dictionary in Sim.data.skills:
 		_cstate.skill_icons.append(str(d["id"]))
@@ -251,6 +258,43 @@ func _on_gather() -> void:
 		Sim.gather(i)
 
 
+## Village / quest / forge announcements from sim events (one line at a time, English keys via tr()).
+func _notices(events: Array[Dictionary]) -> void:
+	for ev: Dictionary in events:
+		match str(ev["type"]):
+			"villageState":
+				if ev["state"] == "cleared":
+					notice.push(tr("toast.village_freed"))
+				elif ev["state"] == "repaired":
+					notice.push(tr("toast.village_repaired"))
+			"villageStage":
+				notice.push(tr("toast.stage") % [int(ev["stage"]), int(Sim.data.village["repair"]["stages"])])
+			"quest":
+				if int(ev["id"]) != Sim.player_id:
+					continue
+				var key: String = "quest." + str(ev["quest"])
+				match str(ev["what"]):
+					"start":
+						notice.push(tr("toast.quest_start") % tr(key))
+					"done":
+						notice.push(tr("toast.quest_done") % tr(key))
+					"ready":
+						notice.push(tr("toast.quest_ready") % tr(key))
+			"combatBlocked":
+				if int(ev["id"]) == Sim.player_id:
+					notice.push(tr("toast.combat_blocked"))
+			"escortDone":
+				notice.push(tr("toast.escort_done"))
+
+
+func _on_interact() -> void:
+	assert(Sim.readable(), "sim tick in flight: world not readable")
+	var p: SimEntity = Sim.player()
+	var it: Dictionary = VillageSys.nearest_interactable(Sim.world, p.x, p.z)
+	if not it.is_empty() and p.dead_ticks == 0:
+		game_ui.open_npc(str(it["npc"]))
+
+
 func _on_ticked(events: Array[Dictionary]) -> void:
 	for ev: Dictionary in events:
 		if ev["type"] == "damage":
@@ -269,6 +313,7 @@ func _on_ticked(events: Array[Dictionary]) -> void:
 	world_view.on_events(events)
 	numbers.on_events(events, Sim.world)
 	toast.on_events(events, Sim.player_id)
+	_notices(events)
 
 
 func _process(delta: float) -> void:
@@ -380,6 +425,7 @@ func _sync() -> void:
 		for fx: String in vfx.effect_names():
 			vfx.play(fx, focus.x + 2.0, focus.z + 2.0)
 	village_view.sync(Sim.world, Sim.frame_dt, focus, p)
+	bubbles.sync(Sim.world, Sim.frame_dt, village_view, p, game_ui.is_open())
 	var vsim: SimWorld.VillageSim = Sim.world.villages[0] if not Sim.world.villages.is_empty() else null
 	if vsim != null:
 		world_view.set_village_stages(VillageSys.stages_done(Sim.data.village, vsim.state, vsim.t))
@@ -403,6 +449,8 @@ func _ui(delta: float) -> void:
 	_cstate.attack_cd = float(p.cooldown_ticks) / float(maxi(1, p.cooldown_total))
 	_cstate.dodge_cd = float(p.dodge_cooldown) / float(maxi(1, p.dodge_cooldown_total))
 	_cstate.gather = p.dead_ticks == 0 and p.gather_node < 0 and ProgressSys.nearest_node(w, p.x, p.z, 0.5) >= 0
+	var near_npc: Dictionary = VillageSys.nearest_interactable(w, p.x, p.z) if p.dead_ticks == 0 else {}
+	_cstate.interact = tr("npc.prompt." + str(w.data.npcs_by_id[near_npc["npc"]]["role"])) if not near_npc.is_empty() else ""
 	controls.set_state(_cstate)
 	_hstate.hp = p.hp
 	_hstate.max_hp = p.max_hp
@@ -436,3 +484,6 @@ func _ui(delta: float) -> void:
 	hud.set_state(_hstate)
 	toast.place(hud.pending_pos() + Vector2(0, hud.xp_rect().size.y * 0.6), hud.xp_rect().size.y * 1.15)
 	toast.tick(delta)
+	notice.tick(delta)
+	notice.place(get_viewport().get_visible_rect().size, game_ui.pause_button().end.y + 6.0)
+	notice.set_quests(w, p)

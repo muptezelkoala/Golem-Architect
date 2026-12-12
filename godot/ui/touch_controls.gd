@@ -9,6 +9,8 @@ signal dodge_pressed
 signal attack_pressed
 signal skill_pressed(slot: int)
 signal gather_pressed
+## Aşama 25: the gather button doubles as the NPC button (Talk / Craft / Trade / Train) while one is in reach.
+signal interact_pressed
 
 const DEAD: float = 0.12
 const FULL: float = 0.85
@@ -29,6 +31,7 @@ class ControlsState:
 	var attack_cd: float = 0.0
 	var dodge_cd: float = 0.0
 	var gather: bool = false
+	var interact: String = ""
 
 
 var stick: Vector2 = Vector2.ZERO
@@ -170,7 +173,10 @@ func _press(b: int) -> void:
 		B_DODGE:
 			dodge_pressed.emit()
 		B_GATHER:
-			gather_pressed.emit()
+			if state.interact != "":
+				interact_pressed.emit()
+			else:
+				gather_pressed.emit()
 		_:
 			skill_pressed.emit(b - B_SKILL0)
 	queue_redraw()
@@ -180,7 +186,7 @@ func _button_at(p: Vector2) -> int:
 	var best: int = -1
 	var bd: float = INF
 	for b: int in _buttons:
-		if b == B_GATHER and not state.gather:
+		if b == B_GATHER and not state.gather and state.interact == "":
 			continue
 		var c: Vector2 = _buttons[b][0]
 		var r: float = _buttons[b][1]
@@ -225,7 +231,9 @@ func _draw() -> void:
 		if locked:
 			label = tr("ui.level_short") % state.skill_unlock[i]
 		_button(B_SKILL0 + i, label, state.skill_cd[i] if i < state.skill_cd.size() else 0.0, locked)
-	if state.gather:
+	if state.interact != "":
+		_button(B_GATHER, state.interact, 0.0, false)
+	elif state.gather:
 		_button(B_GATHER, tr("ui.gather"), 0.0, false)
 
 

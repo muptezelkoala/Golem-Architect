@@ -22,6 +22,8 @@ var pending_slot: String = ""
 ## Render-side progress saved with the slot: map discovery (camp ids), codex (enemy kills, loot gained by id).
 var discovered: PackedStringArray = PackedStringArray()
 var codex: Dictionary = {"enemies": {}, "loot": {}}
+## Aşama 25: speech bubbles already said ("<speaker>:<state>" -> true), saved with the slot.
+var bubbles: Dictionary = {}
 ## Play time before this world was built (the rest is Sim.world.tick).
 var play_base: float = 0.0
 ## Play time of the last automatic village save (-1e9 = none).
@@ -59,6 +61,7 @@ func reset_progress() -> void:
 	loaded_slot = ""
 	discovered = PackedStringArray()
 	codex = {"enemies": {}, "loot": {}}
+	bubbles = {}
 	play_base = 0.0
 	last_village_auto = -1.0e9
 
@@ -74,7 +77,7 @@ func to_dict(slot: String) -> Dictionary:
 		"tick": Sim.world.tick,
 		"timeOfDay": DayNight.hour,
 		"world": {"x": p.x, "z": p.z, "villageState": Sim.world.village_state, "villageRepaired": Sim.village_repaired, "villages": VillageSys.save_villages(Sim.world),
-			"discovered": Array(discovered), "codex": codex.duplicate(true)},
+			"discovered": Array(discovered), "codex": codex.duplicate(true), "bubbles": bubbles.duplicate()},
 		"golem": SaveModel.golem_to_dict(p),
 		# Aşama 25: quests live in the golem block (log + NPC / dialog flags + escort flags); the villages are in
 		# world.villages (state, seconds in it, killed raiders); the traders' stock here.
@@ -171,6 +174,7 @@ func apply(slot: String) -> Error:
 	var cx: Dictionary = w.get("codex", {})
 	for key: String in ["enemies", "loot"]:
 		codex[key] = (cx.get(key, {}) as Dictionary).duplicate()
+	bubbles = (w.get("bubbles", {}) as Dictionary).duplicate()
 	play_base = float((d.get("meta", {}) as Dictionary).get("playSec", 0.0))
 	last_village_auto = -1.0e9
 	loaded_slot = slot

@@ -16,6 +16,12 @@ var hide_nodes: Array[CanvasItem] = []
 ## viewport's disable_3d blanked the whole screen on the Mobile renderer).
 var world_nodes: Array[Node3D] = []
 var current: String = ""
+## NPC window context (Aşama 25): the NPC, the dialogue node, the selected row, the trade mode / amount.
+var npc_id: String = ""
+var dlg_node: String = ""
+var sel: String = ""
+var trade_buy: bool = true
+var trade_qty: int = 1
 var k: float = 1.0
 var touch: float = 48.0
 var tabs: Array = []
@@ -186,6 +192,26 @@ func open(id: String) -> void:
 	window_changed.emit(id)
 
 
+## Talk to an NPC (dialogue window) or open its window directly (direct NPCs).
+func open_npc(npc: String) -> void:
+	var n: Dictionary = Sim.data.npcs_by_id.get(npc, {})
+	if n.is_empty():
+		return
+	npc_id = npc
+	dlg_node = ""
+	sel = ""
+	if VillageSys.npc_direct(Sim.world, n) and str(n.get("open", "")) != "":
+		open_npc_window(str(n["open"]))
+	else:
+		open("dialog")
+
+
+func open_npc_window(kind: String) -> void:
+	sel = ""
+	trade_qty = 1
+	open({"craft": "craft", "trade": "trade", "master": "master"}.get(kind, "dialog"))
+
+
 func close() -> void:
 	if _frame != null:
 		_frame.queue_free()
@@ -228,7 +254,9 @@ func refresh() -> void:
 
 func _build() -> void:
 	if _frame != null:
-		_frame.free()
+		# Not freed at once: a button of this window may be running its handler (refresh from a press).
+		remove_child(_frame)
+		_frame.queue_free()
 	_frame = Control.new()
 	_frame.name = "Window"
 	_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -287,6 +315,10 @@ func _title() -> String:
 			return tr("pause.title")
 		"settings":
 			return tr("settings.title")
+		"dialog":
+			return tr("npc." + npc_id)
+		"craft", "trade", "master":
+			return tr("win." + current)
 		"saves_save":
 			return tr("saves.title_save")
 		"saves_load":
@@ -302,6 +334,14 @@ func _make(id: String) -> Control:
 			return MapWindow.new(self)
 		"quests":
 			return QuestsWindow.new(self)
+		"dialog":
+			return DialogWindow.new(self)
+		"craft":
+			return CraftWindow.new(self)
+		"trade":
+			return TradeWindow.new(self)
+		"master":
+			return MasterWindow.new(self)
 		"codex":
 			return CodexWindow.new(self)
 		"skills":
