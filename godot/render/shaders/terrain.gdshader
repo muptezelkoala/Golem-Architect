@@ -1,7 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled;
 // Aşama 29 ground (docs/VISUAL_STANDARD.md): 8 structured layers in two Texture2DArrays (tools/art/blender/ground.py:
-// 0 packed earth, 1 mud, 2 moss, 3 rotten leaves, 4 gravel earth, 5 stone paving, 6 rocky scree, 7 dry grass;
+// 0 packed earth, 1 mud, 2 green grass, 3 rotten leaves, 4 gravel earth, 5 stone paving, 6 rocky scree, 7 dry grass,
+// 8 sparse grass (Aşama 30, CUSTOM1.r);
 // albedo + roughness / normal xy + AO + height), per-vertex weights baked by world_view.gd (COLOR = layers 0-3,
 // CUSTOM0 = 4-7: slope, wetness, road, village, camps, cliffs, noise patches). Per pixel: the two strongest layers
 // (noise-broken edges), each sampled with two offset grids of randomly rotated / shifted tiles (stochastic tiling,
@@ -30,6 +31,7 @@ global uniform float cloud_shadow;
 varying vec3 v_wpos;
 varying vec4 v_w0;
 varying vec4 v_w1;
+varying float v_w2;
 varying float v_road;
 varying float v_cliff;
 varying vec3 v_wn;
@@ -38,6 +40,7 @@ void vertex() {
 	v_wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_w0 = COLOR;
 	v_w1 = CUSTOM0;
+	v_w2 = CUSTOM1.r;
 	v_road = UV.x;
 	v_cliff = UV.y;
 	v_wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
@@ -116,20 +119,25 @@ void fragment() {
 	vec4 B = v_w1 * vec4(0.55 + 0.9 * (1.0 - e2), 0.8 + 0.4 * e1, 0.55 + 0.9 * e1, 0.45 + 1.1 * (1.0 - e2));
 	// Road middle strip: dry grass creeps in between the ruts.
 	B.w += (1.0 - smoothstep(0.08, 0.22, v_road)) * smoothstep(0.3, 0.6, v_w1.g + v_w1.r) * 0.6 * e1;
+	// Aşama 30: layer 8 (sparse grass) as a third weight.
+	float C = v_w2 * (0.55 + 0.9 * (1.0 - e1));
 	const vec4 IDX = vec4(0.0, 1.0, 2.0, 3.0);
 	float mA = max(max(A.x, A.y), max(A.z, A.w));
 	float mB = max(max(B.x, B.y), max(B.z, B.w));
-	float b1 = max(mA, mB);
+	float b1 = max(max(mA, mB), C);
 	vec4 eA = step(b1, A);
 	vec4 eB = step(b1, B) * (1.0 - step(0.5, dot(eA, vec4(1.0))));
 	eA *= 1.0 - step(1.5, dot(eA, vec4(1.0))) * vec4(0.0, 1.0, 1.0, 1.0); // ties: keep the first
-	float i1 = dot(eA, IDX) + dot(eB, IDX + 4.0);
+	float eC = step(b1, C) * (1.0 - step(0.5, dot(eA, vec4(1.0)) + dot(eB, vec4(1.0))));
+	float i1 = dot(eA, IDX) + dot(eB, IDX + 4.0) + eC * 8.0;
 	vec4 A2 = A * (1.0 - eA);
 	vec4 B2 = B * (1.0 - eB);
-	float b2 = max(max(max(A2.x, A2.y), max(A2.z, A2.w)), max(max(B2.x, B2.y), max(B2.z, B2.w)));
+	float C2 = C * (1.0 - eC);
+	float b2 = max(max(max(max(A2.x, A2.y), max(A2.z, A2.w)), max(max(B2.x, B2.y), max(B2.z, B2.w))), C2);
 	vec4 fA = step(b2, A2);
 	vec4 fB = step(b2, B2) * (1.0 - step(0.5, dot(fA, vec4(1.0))));
-	float i2 = min(dot(fA, IDX), 3.0) * step(0.5, dot(fA, vec4(1.0))) + dot(fB, IDX + 4.0);
+	float fC = step(b2, C2) * (1.0 - step(0.5, dot(fA, vec4(1.0)) + dot(fB, vec4(1.0))));
+	float i2 = min(dot(fA, IDX), 3.0) * step(0.5, dot(fA, vec4(1.0))) + min(dot(fB, IDX + 4.0), 7.0) + fC * 8.0;
 	vec4 a1; vec4 n1; vec4 a2; vec4 n2;
 	layer_sample(i1, uv, dx, dy, nm, a1, n1);
 	vec4 c = a1;
@@ -137,7 +145,8 @@ void fragment() {
 	if (b2 > b1 * 0.2) {
 		layer_sample(i2, uv + 0.21, dx, dy, nm, a2, n2);
 		float hb = nm ? (n2.a - n1.a) : dot(a2.rgb - a1.rgb, vec3(0.6));
-		float t = clamp((b2 - b1) / max(b1 + b2, 0.001) * 3.0 + hb * 2.5 + 0.5, 0.0, 1.0);
+		// Aşama 30: softer weight term (wider transitions), height term keeps the structure (tufts over soil).
+		float t = clamp((b2 - b1) / max(b1 + b2, 0.001) * 2.0 + hb * 2.5 + 0.5, 0.0, 1.0);
 		c = mix(a1, a2, t);
 		nn = mix(n1, n2, t);
 	}

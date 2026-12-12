@@ -255,14 +255,38 @@ func _chunk_arrays(k: Vector2i, terrain: Terrain) -> Array:
 			var hd: float = heights[maxi(j - 1, 0) * n + i]
 			var hu: float = heights[mini(j + 1, n - 1) * n + i]
 			norms[j * n + i] = Vector3(hl - hr, 2.0 * step, hd - hu).normalized()
-	# Aşama 29: ground layer weights (terrain.gdshader L0-L7) per vertex, render only.
+	# Aşama 30: hollows / ridges on a coarse 4 m grid around the chunk (7 x 7 samples), Laplacian at the inner
+	# nodes, bilinear per vertex (GroundLayers greenness).
+	var cg: PackedFloat32Array = PackedFloat32Array()
+	cg.resize(49)
+	for gj: int in 7:
+		for gi: int in 7:
+			terrain.sample(float(k.x) * CHUNK + float(gi - 1) * 4.0, float(k.y) * CHUNK + float(gj - 1) * 4.0)
+			cg[gj * 7 + gi] = terrain.out_h
+	var lap: PackedFloat32Array = PackedFloat32Array()
+	lap.resize(25)
+	for lj: int in 5:
+		for li: int in 5:
+			var c0: int = (lj + 1) * 7 + li + 1
+			lap[lj * 5 + li] = clampf(((cg[c0 - 1] + cg[c0 + 1] + cg[c0 - 7] + cg[c0 + 7]) * 0.25 - cg[c0]) * 1.2, -1.0, 1.0)
+	# Aşama 29/30: ground layer weights (terrain.gdshader L0-L8) per vertex, render only.
 	var w8: PackedByteArray = PackedByteArray()
 	w8.resize(n * n * 4)
+	var w9: PackedByteArray = PackedByteArray()
+	w9.resize(n * n * 4)
 	for vi: int in n * n:
-		var lw: PackedFloat32Array = _layers.weights(verts[vi], norms[vi], info[vi * 4], info[vi * 4 + 1], uvs[vi].x, uvs[vi].y)
+		var fx: float = clampf((verts[vi].x - float(k.x) * CHUNK) / 4.0, 0.0, 3.999)
+		var fz: float = clampf((verts[vi].z - float(k.y) * CHUNK) / 4.0, 0.0, 3.999)
+		var ix: int = int(fx)
+		var iz: int = int(fz)
+		var tx: float = fx - float(ix)
+		var tz: float = fz - float(iz)
+		var conc: float = lerpf(lerpf(lap[iz * 5 + ix], lap[iz * 5 + ix + 1], tx), lerpf(lap[(iz + 1) * 5 + ix], lap[(iz + 1) * 5 + ix + 1], tx), tz)
+		var lw: PackedFloat32Array = _layers.weights(verts[vi], norms[vi], info[vi * 4], info[vi * 4 + 1], uvs[vi].x, uvs[vi].y, conc)
 		cols[vi] = Color(lw[0], lw[1], lw[2], lw[3])
 		for q: int in 4:
 			w8[vi * 4 + q] = clampi(roundi(lw[4 + q] * 255.0), 0, 255)
+		w9[vi * 4] = clampi(roundi(lw[8] * 255.0), 0, 255)
 	var idx: PackedInt32Array = PackedInt32Array()
 	for j: int in res:
 		for i: int in res:
@@ -270,7 +294,7 @@ func _chunk_arrays(k: Vector2i, terrain: Terrain) -> Array:
 			idx.append_array([a, a + 1, a + n, a + 1, a + n + 1, a + n])
 	var clutter: Array = [[], []]
 	if _clutter_density > 0.0:
-		clutter = GroundClutter.build(k, CHUNK, n, verts, norms, cols, w8, uvs, _clutter_density)
+		clutter = GroundClutter.build(k, CHUNK, n, verts, norms, cols, w8, w9, uvs, _clutter_density)
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
@@ -278,6 +302,7 @@ func _chunk_arrays(k: Vector2i, terrain: Terrain) -> Array:
 	arrays[Mesh.ARRAY_COLOR] = cols
 	arrays[Mesh.ARRAY_TEX_UV] = uvs
 	arrays[Mesh.ARRAY_CUSTOM0] = w8
+	arrays[Mesh.ARRAY_CUSTOM1] = w9
 	arrays[Mesh.ARRAY_INDEX] = idx
 	return [arrays, clutter]
 
@@ -297,7 +322,7 @@ static func _chunk_has_relief(k: Vector2i, terrain: Terrain) -> bool:
 
 func _make_chunk_node(_k: Vector2i, data: Array) -> Node3D:
 	var m: ArrayMesh = ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data[0], [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data[0], [], {}, (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT))
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	mi.mesh = m
 	mi.material_override = _ground_mat

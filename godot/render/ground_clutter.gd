@@ -14,7 +14,7 @@ const CELL: float = 0.5
 
 
 ## Returns [stone_arrays, card_arrays]; an entry is an empty Array when the chunk has no piece of that kind.
-static func build(k: Vector2i, chunk: float, n: int, verts: PackedVector3Array, norms: PackedVector3Array, cols: PackedColorArray, w8: PackedByteArray, road: PackedVector2Array, density: float) -> Array:
+static func build(k: Vector2i, chunk: float, n: int, verts: PackedVector3Array, norms: PackedVector3Array, cols: PackedColorArray, w8: PackedByteArray, w9: PackedByteArray, road: PackedVector2Array, density: float) -> Array:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = hash(Vector2i(k.x * 7919 + 13, k.y * 104729 + 7))
 	var sv: PackedVector3Array = PackedVector3Array()
@@ -50,6 +50,7 @@ static func build(k: Vector2i, chunk: float, n: int, verts: PackedVector3Array, 
 			var w_earth: float = c.r
 			var w_mud: float = c.g
 			var w_moss: float = c.b
+			var w_sparse: float = float(w9[vi * 4]) / 255.0
 			var w_leaf: float = c.a
 			var w_grav: float = float(w8[vi * 4]) / 255.0
 			var w_pave: float = float(w8[vi * 4 + 1]) / 255.0
@@ -59,9 +60,11 @@ static func build(k: Vector2i, chunk: float, n: int, verts: PackedVector3Array, 
 			var rd: float = road[vi].x
 			var on_road: float = (1.0 - smoothstep(0.9, 1.3, rd)) * (1.0 - w_pave)
 			var p_stone: float = (0.02 + 0.09 * w_earth + 0.3 * w_grav + 0.4 * w_scree + 0.02 * w_moss + 0.02 * w_pave) * (1.0 - on_road * 0.7)
-			var p_grass: float = (0.34 * w_grass + 0.04 * w_earth + 0.05 * w_moss) * (1.0 - on_road * 0.8)
+			# Aşama 30: dry tufts on dry grass, fewer on sparse grass; green (tinted) tufts on green / sparse grass
+			var p_grass: float = (0.34 * w_grass + 0.12 * w_sparse + 0.03 * w_earth) * (1.0 - on_road * 0.8)
+			var p_green: float = (0.3 * w_moss + 0.1 * w_sparse) * (1.0 - on_road * 0.8)
 			var p_weed: float = (0.035 * w_grass + 0.012 * w_earth + 0.02 * w_moss) * (1.0 - on_road)
-			var p_leaf: float = (0.16 * w_leaf + 0.03 * w_moss + 0.01 * w_earth) * (1.0 - on_road * 0.8) * (1.0 - w_mud)
+			var p_leaf: float = (0.16 * w_leaf + 0.02 * w_moss + 0.01 * w_earth) * (1.0 - on_road * 0.8) * (1.0 - w_mud)
 			var p_twig: float = (0.012 + 0.05 * w_leaf + 0.015 * w_grass) * (1.0 - on_road * 0.8) * (1.0 - w_mud * 0.7)
 			var r: float = rng.randf() / maxf(density, 0.01)
 			var p: Vector3 = Vector3(x0 + lx, y, z0 + lz)
@@ -76,6 +79,15 @@ static func build(k: Vector2i, chunk: float, n: int, verts: PackedVector3Array, 
 				_cross(rng, p, rng.randf_range(0.35, 0.6), rng.randf_range(0.22, 0.42), 0.0, hsh, cv, cn, cc, cu, c2)
 				continue
 			r -= p_grass
+			if r < p_green:
+				var c0: int = cc.size()
+				_cross(rng, p, rng.randf_range(0.3, 0.5), rng.randf_range(0.18, 0.34), 0.0, hsh, cv, cn, cc, cu, c2)
+				# olive-green tint over the dry tuft card (same season: muted, not summer green)
+				var gt: Color = Color(0.62, 0.8, 0.48) * rng.randf_range(0.85, 1.05)
+				for q: int in range(c0, cc.size()):
+					cc[q] = Color(cc[q].r * gt.r, cc[q].g * gt.g, cc[q].b * gt.b, cc[q].a)
+				continue
+			r -= p_green
 			if r < p_weed:
 				_cross(rng, p, rng.randf_range(0.35, 0.55), rng.randf_range(0.35, 0.6), 0.5, hsh, cv, cn, cc, cu, c2)
 				continue

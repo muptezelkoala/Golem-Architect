@@ -9,7 +9,7 @@ extends RefCounted
 ## fallback) or is hidden, and every region uses the same layer set and model families.
 ## Run: tools/map-audit (headless) -> logs/map-audit.md + the MAP_AUDIT lines.
 
-const LAYERS: Array[String] = ["toprak", "çamur", "yosun", "yaprak", "çakıl", "döşeme", "kayalık", "kuru ot"]
+const LAYERS: Array[String] = ["toprak", "çamur", "yeşil çimen", "yaprak", "çakıl", "döşeme", "kayalık", "kuru ot", "seyrek çimen"]
 const REGIONS: PackedStringArray = ["village", "camps", "road", "riverbank", "wild"]
 
 
@@ -31,6 +31,7 @@ static func region(gen: WorldGen, x: float, z: float) -> String:
 ## Dominant ground layer at a point (GroundLayers vertex weights, normal from the height field).
 static func layer_at(gen: WorldGen, gl: GroundLayers, x: float, z: float) -> int:
 	var t: Terrain = gen.terrain
+	var conc: float = GroundLayers.concavity(t, x, z)
 	t.sample(x + 0.5, z)
 	var hx: float = t.out_h
 	t.sample(x, z + 0.5)
@@ -38,9 +39,9 @@ static func layer_at(gen: WorldGen, gl: GroundLayers, x: float, z: float) -> int
 	t.sample(x, z)
 	var n: Vector3 = Vector3(t.out_h - hx, 0.5, t.out_h - hz).normalized()
 	var cliff: float = t.cliff_f(x, z) if not t.cliffs.is_empty() else 0.0
-	var w: PackedFloat32Array = gl.weights(Vector3(x, t.out_h, z), n, t.out_path, t.out_wet, t.out_road_d, cliff)
+	var w: PackedFloat32Array = gl.weights(Vector3(x, t.out_h, z), n, t.out_path, t.out_wet, t.out_road_d, cliff, conc)
 	var best: int = 0
-	for i: int in 8:
+	for i: int in 9:
 		if w[i] > w[best]:
 			best = i
 	return best
@@ -50,7 +51,7 @@ static func layer_at(gen: WorldGen, gl: GroundLayers, x: float, z: float) -> int
 static func run(gen: WorldGen) -> Dictionary:
 	var out: Dictionary = {}
 	for r: String in REGIONS:
-		out[r] = {"samples": 0, "layers": [0, 0, 0, 0, 0, 0, 0, 0], "models": {}}
+		out[r] = {"samples": 0, "layers": [0, 0, 0, 0, 0, 0, 0, 0, 0], "models": {}}
 	var problems: Array[String] = []
 	var gl: GroundLayers = GroundLayers.new(gen)
 	var half: float = gen.half_size

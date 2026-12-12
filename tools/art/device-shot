@@ -24,5 +24,10 @@ if [ -n "${r:-}" ] && [ $((r - l)) -lt "$sw" ]; then
   sleep 2; read -r l t r b <<< "$(bounds)"
 fi
 sleep "$WAIT"
+# Aşama 30: never keep a capture of anything but the game (the tablet may be in use): check the focused window
+# before and after the capture; otherwise drop the image and fail.
+focused() { adb shell dumpsys window 2>/dev/null | grep -m1 "mCurrentFocus" | grep -q "$PKG"; }
+if ! focused; then echo "skip $OUT: game not in the foreground (device in use?)" >&2; exit 3; fi
 adb exec-out screencap -p > "$OUT"
+if ! focused; then rm -f "$OUT"; echo "skip $OUT: focus changed during the capture" >&2; exit 3; fi
 echo "shot $OUT window ${l:-?},${t:-?}-${r:-?},${b:-?} screen ${sw}x${sh}"

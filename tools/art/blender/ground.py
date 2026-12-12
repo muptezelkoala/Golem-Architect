@@ -1,9 +1,9 @@
-"""Ground layer textures (Aşama 29): 8 structured, tileable layers (4 m per tile, 1024 px = 256 texel/m) stacked into
-two Texture2DArray strips (1024 x 8192, layer 0 at the top):
+"""Ground layer textures (Aşama 29; 30: 9 layers): structured, tileable layers (4 m per tile, 1024 px = 256 texel/m)
+stacked into two Texture2DArray strips (1024 x 9216, layer 0 at the top):
   godot/assets/gen/pbr/tex/ground_albedo.png   RGB albedo (sRGB) + A roughness
   godot/assets/gen/pbr/tex/ground_normal.png   RG tangent normal (OpenGL) + B AO + A height (height-blend in terrain.gdshader)
-Layers (render/shaders/terrain.gdshader L_*): 0 packed earth, 1 mud, 2 moss, 3 rotten leaves, 4 gravel earth,
-5 stone paving, 6 rocky scree, 7 dry grass ground.
+Layers (render/shaders/terrain.gdshader L_*): 0 packed earth, 1 mud, 2 green grass (was moss), 3 rotten leaves,
+4 gravel earth, 5 stone paving, 6 rocky scree, 7 dry grass ground, 8 sparse grass (transition).
 Structure, not speckle (docs/VISUAL_STANDARD.md): every layer is built from stamped elements (pebbles, stones,
 flagstones, leaves, roots, twigs, grass blades, dry-mud cracks) over a soft soil base; noise only modulates them.
 Seeded numpy only. Run: tools/art/make-pbr ground
@@ -223,20 +223,53 @@ def mud():
     return col, r, n, ao, np.clip(h, 0, 1)
 
 
-def moss():
-    L = Layer(331, "#232619", "#3a3f29", 0.92)
-    # organic cushions (thresholded warped field: lobed shapes 5-30 cm), domed edges, fibrous top, soil gaps
+def grass_blades(L, tufts, count, lo_hex, hi_hex, len_cm=(5, 13), width_cm=(0.45, 0.8), spread=0.035):
+    """Short grass blades around tuft centres (curved strokes, raised)."""
+    for k in range(count):
+        tx, ty = tufts[k % len(tufts)]
+        x = tx + L.g.normal(0, spread) * PX_M
+        y = ty + L.g.normal(0, spread) * PX_M
+        ang = L.g.uniform(0, 6.28)
+        ln = L.g.uniform(len_cm[0], len_cm[1]) / 100 * PX_M
+        bend = L.g.uniform(-0.5, 0.5)
+        pts = [(x, y)]
+        for _ in range(3):
+            ang += bend * 0.5
+            x += math.cos(ang) * ln / 3
+            y += math.sin(ang) * ln / 3
+            pts.append((x, y))
+        L.stroke(pts, L.g.uniform(width_cm[0], width_cm[1]) / 100 * PX_M, 0.09, L.tone(K.srgb(lo_hex), K.srgb(hi_hex)), rough=0.9)
+
+
+def green_grass():
+    """Aşama 30 (was moss): dense short late-season grass, muted olive (same palette family as the dry grass),
+    moss and soil showing through in small gaps; the greenest ground (water edges, hollows, shade)."""
+    L = Layer(331, "#1f1f17", "#2b2b1f", 0.92)
     f = K.fbm(N, 10, 4, 333)
-    m = K.sstep(0.46, 0.56, f)
-    dome = K.blur(m, 4.0)
-    fib = K.fbm(N, 128, 2, 334)
-    clump = K.fbm(N, 40, 3, 335)
-    L.h = L.h * (1 - m) + (0.28 + dome * 0.16 + (clump - 0.5) * 0.08 + (fib - 0.5) * 0.05) * m
-    tone = K.lerp3(K.srgb("#232818"), K.srgb("#414a2e"), np.clip(clump * 1.2 - 0.1, 0, 1))
-    L.col = K.lerp3(L.col, tone * (0.8 + 0.4 * fib)[..., None], m)
-    L.rough = np.where(m > 0.5, 0.95, L.rough)
-    roots(L, 5, "#2a2219", (0.4, 0.8))
-    pebbles(L, 30, 0.015, 0.04, "#3a3830", "#55524a", 0.5)
+    under = K.sstep(0.35, 0.6, f)
+    L.col = K.lerp3(L.col, K.srgb("#262b1c"), under * 0.8)
+    L.h += (K.fbm(N, 96, 2, 334) - 0.5) * 0.03
+    roots(L, 4, "#2a2219", (0.4, 0.8))
+    tufts = [L.rpos() for _ in range(700)]
+    grass_blades(L, tufts, 7000, "#262c1b", "#363f26", (4, 9), (0.5, 0.8), 0.05)
+    grass_blades(L, tufts[::2], 4200, "#323a23", "#48512f", (4, 10), (0.45, 0.75), 0.045)
+    # a few straw blades: same season as the dry grass next to it
+    grass_blades(L, tufts[::9], 350, "#433d2c", "#585038", (5, 11), (0.4, 0.65), 0.04)
+    pebbles(L, 20, 0.015, 0.035, "#3a3830", "#55524a", 0.5)
+    return finish(L, 2.5)
+
+
+def sparse_grass():
+    """Aşama 30: transition layer: bare packed soil with scattered olive tufts and straw (green grass -> dry grass
+    -> bare earth chain); about a third of the ground covered."""
+    L = Layer(391, "#2c271f", "#433a2e", 0.9)
+    gr = K.fbm(N, 140, 2, 392)
+    L.col *= (0.9 + 0.14 * gr)[..., None]
+    L.h += (gr - 0.5) * 0.025
+    pebbles(L, 30, 0.015, 0.03, "#332e28", "#433c33", 0.4)
+    tufts = [L.rpos() for _ in range(140)]
+    grass_blades(L, tufts, 2200, "#363c26", "#4f5636", (4, 11), (0.4, 0.7), 0.03)
+    grass_blades(L, tufts[::2], 900, "#43392a", "#5e5340", (5, 13), (0.45, 0.8), 0.035)
     return finish(L, 2.5)
 
 
@@ -335,11 +368,11 @@ def dry_grass():
             x += math.cos(ang) * ln / 3
             y += math.sin(ang) * ln / 3
             pts.append((x, y))
-        L.stroke(pts, L.g.uniform(0.5, 0.9) / 100 * PX_M, 0.08, L.tone(K.srgb("#3c3428"), K.srgb("#5a4f3a")), rough=0.9)
+        L.stroke(pts, L.g.uniform(0.5, 0.9) / 100 * PX_M, 0.08, L.tone(K.srgb("#3d3628"), K.srgb("#5c533a")), rough=0.9)
     return finish(L, 2.5)
 
 
-LAYERS = [packed_earth, mud, moss, leaves, gravel, paving, scree, dry_grass]
+LAYERS = [packed_earth, mud, green_grass, leaves, gravel, paving, scree, dry_grass, sparse_grass]
 
 
 class Card:

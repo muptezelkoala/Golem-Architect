@@ -65,5 +65,9 @@ Prompt açıkça daha fazlasını istemedikçe budur. Raporda tek satır: "Doğr
 ## Oturum kuralları
 - Aşama sonunda politika v2 madde 2 doğrulaması, `docs/STATE.md` ve `docs/PROGRESS.md` güncelle, git commit ve push.
 - **Ara commit + push zorunlu:** her ana madde (prompttaki numaralı madde / A-B-C bölümü) bitince commit + push, uzun maddede aşama ortasında da. Ortam (Termux) kaybında push edilmemiş iş kaybolur (Aşama 21 spike kaybı). Ara commit'lerde `[skip apk]`.
+- **İlerleme kaydı (Aşama 30'dan beri):** her madde bitince commit + push'tan ÖNCE `docs/STATE.md` "Çalışan aşama" bölümünü güncelle:
+  aşama no, her madde için durum (bitti / yarım / başlanmadı), yarım maddede nerede kalındığı (1-2 satır), son SHA, sıradaki adım.
+  Bağlam/kullanım sınırına yaklaşıldığı uyarısı gelirse yeni maddeye başlama: işi commit + push et, STATE'i güncelle, kısa özet yaz, dur.
+- Cihaz ekran görüntüsü yalnız oyun ön plandayken alınır (`device-shot` odak kontrolü); tablet kullanımdaysa görüntü işini ertele.
 - Başka uygulamaların verisine, hesaplara, ödemelere, sistem ayarlarına dokunma.
 - Silme işlemi yalnızca repo içinde.
