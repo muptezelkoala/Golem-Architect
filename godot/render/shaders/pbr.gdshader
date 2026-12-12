@@ -4,7 +4,7 @@ shader_type spatial;
 // (R ambient occlusion, G roughness, B metallic). Real UVs (tileable families repeat; the golem has its own baked
 // atlas). Vertex colour (linear): rgb = per-part tone * baked vertex AO, alpha = 1 - moss. art_grade keeps the
 // models in the world's palette (dark fantasy: limited saturation, cold tint). Matte stone: no rim, no emission
-// except the golem's short hit flash.
+// except the golem's short neutral hit flash.
 #include "res://render/shaders/art_common.gdshaderinc"
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
@@ -51,7 +51,8 @@ void fragment() {
 	METALLIC = orm.b * metal_mul;
 	SPECULAR = specular;
 	if (flash > 0.0) {
-		EMISSION = vec3(0.9, 0.22, 0.12) * flash * 0.45;
-		ALBEDO = mix(ALBEDO, vec3(0.8, 0.3, 0.25), flash * 0.2);
+		// Aşama 29 (VISUAL_STANDARD flash rule): neutral, light, edge-weighted; no colour shift of the albedo.
+		float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
+		EMISSION = vec3(0.5, 0.52, 0.55) * flash * (0.1 + 0.9 * fr) * 0.2;
 	}
 }

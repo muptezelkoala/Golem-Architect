@@ -15,7 +15,7 @@ var _leg_l: Node3D
 var _leg_r: Node3D
 var _phase: float = 0.0
 ## Hit flash (unused until combat, Aşama 23): reset on dt = 0 frames (FxTimer).
-var flash: FxTimer = FxTimer.new(0.18)
+var flash: FxTimer = FxTimer.new(0.1)
 var _flash_on: bool = false
 
 

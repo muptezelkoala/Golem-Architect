@@ -202,12 +202,14 @@ func _ready() -> void:
 		_cstate.skill_cd.append(0.0)
 	Sim.ticked.connect(_on_ticked)
 	if OS.is_debug_build():
-		debug_label = Label.new()
-		debug_label.position = Vector2(16, hud.top_inset() + hud.xp_rect().size.y * 2.0 + 70.0)
-		debug_label.add_theme_color_override("font_color", Color("#aab4c0"))
-		debug_label.add_theme_font_size_override("font_size", 16)
-		ui.add_child(debug_label)
-		game_ui.hide_nodes.append(debug_label)
+		# Aşama 29: the stats line is opt-in (--stats) and sits bottom-left above the joystick, away from the loot toast.
+		if "--stats" in bench_args:
+			debug_label = Label.new()
+			debug_label.add_theme_color_override("font_color", Color("#aab4c0"))
+			debug_label.add_theme_font_size_override("font_size", 16)
+			debug_label.position = Vector2(16, get_viewport().get_visible_rect().size.y * 0.62)
+			ui.add_child(debug_label)
+			game_ui.hide_nodes.append(debug_label)
 		# Debug: time of day slider + speed (Aşama 23.8), top right.
 		var dbg: Control = Control.new()
 		dbg.mouse_filter = Control.MOUSE_FILTER_IGNORE

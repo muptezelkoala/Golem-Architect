@@ -44,8 +44,10 @@ func setup(terrain: Terrain) -> void:
 	fx_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	fx_mat.no_depth_test = false
 	fx_mat.render_priority = 1
-	_disc = _multi("fx_disc", _fan(360.0, 40), fx_mat, POOL)
-	_wedge = _multi("fx_wedge", _fan(_wedge_angle, 14), fx_mat, POOL)
+	# Aşama 29: thin outline (arc band + cone edges, full alpha) over a faint fill (vertex alpha 0.1): a telegraph
+	# under the golem reads as a ring, not a flat red area.
+	_disc = _multi("fx_disc", _fan(360.0, 40, 0.07), fx_mat, POOL)
+	_wedge = _multi("fx_wedge", _fan(_wedge_angle, 14, 0.07), fx_mat, POOL)
 	# Ground stacks only in the legacy lootMode "ground" (Aşama 23.7: loot is not shown on the ground by default):
 	# plain boxes in the material color.
 	var lk: MeshKit = MeshKit.new()
@@ -56,19 +58,41 @@ func setup(terrain: Terrain) -> void:
 	_loot = _multi("loot", lk.commit(), lmat, 32)
 
 
-## Flat fan of unit radius (angle in degrees, centred on +Z), y = 0.
-func _fan(angle_deg: float, segs: int) -> ArrayMesh:
+## Flat fan of unit radius (angle in degrees, centred on +Z), y = 0: faint fill (vertex alpha FILL_A) inside an
+## outline of width w (outer arc band; a cone also gets its two straight edges).
+const FILL_A: float = 0.1
+
+
+func _fan(angle_deg: float, segs: int, w: float) -> ArrayMesh:
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var a0: float = -deg_to_rad(angle_deg) * 0.5
 	var da: float = deg_to_rad(angle_deg) / float(segs)
+	var fill: Color = Color(1, 1, 1, FILL_A)
+	var line: Color = Color(1, 1, 1, 1)
+	var ri: float = 1.0 - w
 	for i: int in segs:
 		var a: float = a0 + da * float(i)
-		for v: Vector3 in [Vector3.ZERO, Vector3(sin(a), 0, cos(a)), Vector3(sin(a + da), 0, cos(a + da))]:
-			st.set_normal(Vector3.UP)
-			st.set_color(Color(1, 1, 1, 1))
-			st.add_vertex(v)
+		var d0: Vector3 = Vector3(sin(a), 0, cos(a))
+		var d1: Vector3 = Vector3(sin(a + da), 0, cos(a + da))
+		_tri(st, [Vector3.ZERO, d0 * ri, d1 * ri], [fill, fill, fill])
+		_tri(st, [d0 * ri, d0, d1], [line, line, line])
+		_tri(st, [d0 * ri, d1, d1 * ri], [line, line, line])
+	if angle_deg < 359.0:
+		for side: float in [-1.0, 1.0]:
+			var a: float = side * deg_to_rad(angle_deg) * 0.5
+			var d: Vector3 = Vector3(sin(a), 0, cos(a))
+			var n: Vector3 = Vector3(cos(a), 0, -sin(a)) * w * 0.6 * -side
+			_tri(st, [Vector3.ZERO, d, d + n], [line, line, line])
+			_tri(st, [Vector3.ZERO, d + n, n], [line, line, line])
 	return st.commit()
+
+
+func _tri(st: SurfaceTool, vs: Array[Vector3], cs: Array[Color]) -> void:
+	for k: int in 3:
+		st.set_normal(Vector3.UP)
+		st.set_color(cs[k])
+		st.add_vertex(vs[k])
 
 
 func _multi(n: String, mesh: Mesh, mat: Material, cap: int) -> MultiMeshInstance3D:
@@ -115,7 +139,7 @@ func on_events(events: Array[Dictionary]) -> void:
 			"windup":
 				if ev.has("cone"):
 					var c: Array = ev["cone"]
-					_add("wedge", ev["x"], ev["z"], float(c[0]), float(ev["ticks"]) / float(SimWorld.TICK_RATE), Color(0.95, 0.45, 0.35, 0.35), ev["facing"], float(c[1]))
+					_add("wedge", ev["x"], ev["z"], float(c[0]), float(ev["ticks"]) / float(SimWorld.TICK_RATE), Color(0.9, 0.42, 0.32, 0.6), ev["facing"], float(c[1]))
 			"land":
 				_add("ring", ev["x"], ev["z"], 0.9, 0.3, Color(0.9, 0.85, 0.75, 0.5))
 
