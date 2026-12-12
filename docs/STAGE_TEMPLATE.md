@@ -4,7 +4,7 @@
 Kalıcı kurallar (doğrulama politikası, rapor biçimi) CLAUDE.md'de; promptta tekrarlanmaz.
 
 ```
-Aşama N: R<x>[, R<y>] (ROADMAP). Oku: CLAUDE.md, docs/STATE.md, ROADMAP R<x>. CODEMAP ile ilgili dosyaları bul.
+MODEL: <Opus|Sonnet>. Aşama N: R<x>[, R<y>] (ROADMAP). Oku: CLAUDE.md, docs/STATE.md, ROADMAP R<x>. CODEMAP ile ilgili dosyaları bul.
 Tasarım özeti (≤ 15 satır) yaz, onay bekleme, uygula.
 
 GÖREV:
@@ -18,5 +18,5 @@ RAPOR: ≤ 25 satır; görüntüler docs/art/stage-N/ (sayı serbest, seçim tab
   APK: https://github.com/muptezelkoala/Golem-Architect/releases/download/godot-dev-latest/golem-architect-godot.apk
 ```
 
-Aşama sonu: politika v2 madde 2 (Godot: `tools/godot-check`, `tools/device-smoke`, `tools/walkthrough`; TS: `npm run check`), `docs/STATE.md` + `docs/PROGRESS.md` (≤ 5 satır) + ROADMAP durum sütunu, gerekiyorsa
-`npm run codemap`, commit, push.
+Aşama sonu: politika v2 madde 2 (`tools/godot-check`, `tools/device-smoke`, `tools/walkthrough`; sim/thread değiştiyse `tools/sim-thread-stress --min 2`), `docs/STATE.md` + `docs/PROGRESS.md` (≤ 5 satır) + ROADMAP durum sütunu, gerekiyorsa
+`node tools/codemap.mjs`, commit, push. TypeScript sürümü `legacy-ts/` altında dondu (Aşama 26); TS komutu yok.

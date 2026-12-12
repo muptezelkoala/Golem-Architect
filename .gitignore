@@ -3,19 +3,19 @@ dist/
 *.log
 .DS_Store
 # Android
-android/.gradle/
-android/build/
-android/app/build/
-android/local.properties
-android/app/src/main/assets/public/
-android/capacitor-cordova-android-plugins/
-android/app/src/main/assets/capacitor.config.json
-android/app/src/main/assets/capacitor.plugins.json
-android/app/src/main/res/xml/config.xml
+legacy-ts/android/.gradle/
+legacy-ts/android/build/
+legacy-ts/android/app/build/
+legacy-ts/android/local.properties
+legacy-ts/android/app/src/main/assets/public/
+legacy-ts/android/capacitor-cordova-android-plugins/
+legacy-ts/android/app/src/main/assets/capacitor.config.json
+legacy-ts/android/app/src/main/assets/capacitor.plugins.json
+legacy-ts/android/app/src/main/res/xml/config.xml
 *.jks
 *.keystore
 # Public TEST key (never used for Play Store uploads) - see docs/ANDROID_SIGNING.md
 !android/keystores/test.jks
 .asset-cache/
-public/world/
+legacy-ts/public/world/
 logs/

@@ -19,7 +19,7 @@ Kaynak yapısı için `docs/CODEMAP.md`, kurallar için `CLAUDE.md`. Godot'ta GD
 | Dünya | `world/terrain.ts`, `layout.ts`, `collision.ts`, `colliders.ts`, `tools/world/bake.ts` | arazi yükseklik modeli sim ile paylaşılır; bake çıktısı `public/world/*.json` (sim yalnız colliders okur) | **yapıldı** (22): `terrain.gd`, `layout.gd`, `colliders.gd`, `static_grid.gd`, `world_gen.gd` (bake çalışma anında, 0,6 sn); golden 32303/0 |
 | UI/render (taşınmaz, yeniden yazılır) | `render/`, `ui/`, `game/Game.ts` | sekme çubuğu yerleşimi saf: `ui/tabBar.ts` | kısmen (22–24): render 22–23.9; UI 24: sekme çubuğu (`ui/game_ui.gd` bar_rects, test), Çanta/Harita/Görevler/Kodeks/Yetenekler/Duraklat/Ayarlar/kayıt/ana menü; köy pencereleri (ticaret/üretim/diyalog) 25 |
 
-## 2. JSON şemaları envanteri (`src/data/*.json`; alan açıklamaları dosyaların `_doc` alanında)
+## 2. JSON şemaları envanteri (`godot/data/*.json`, Aşama 26'ya dek `src/data` kopyası, TS kaynağı artık `legacy-ts/src/data`; alan açıklamaları dosyaların `_doc` alanında)
 activation · bubbles · camps · colliders · dialogs · economy · enemies · intro · levels (`enemyBalance`) · limbs · loot · map · materials · nodes (`types`, `placement.extra`) ·
 npcs (`roles[].prompt/direct`) · quests · recipes · render · skills (`ranks[].cost`) · status · themes · village (görünüm ögeleri) · villages (`outsideSpawn`, `insideSpawn`, `well`, `escort`, `safeZoneFrom`) · world.
 Kural: içerik JSON'da; kod yalnız okur. Tür tanımları `sim/data.ts`'tedir (alan adları aynen korunmalı).
@@ -110,3 +110,8 @@ Okuma engeli: `docs/golden/**` (CLAUDE.md); gerekirse `jq` ile özetle.
 | Dinamik çözünürlük | yok | Tab'de gereksiz (Kalite ön ayarı var) |
 | Loot izi (?debugloot), düzen editörü, stres sahnesi | yok | geliştirici aracı; Godot'ta bench/walkthrough/stress |
 Sayılar: oynanışı etkileyen eksik 4 (hepsi 26'da tamamlandı), bilinçli sapma 6, küçük görsel/araç farkı 5.
+
+### 9.1 Bot eşitliği ve kapanış (Aşama 26)
+- TS ideal botu → `godot/debug/play_bot.gd`; TS kurallarıyla (lootMode ground, campKeepHp false, dropWhenFull false) seed 1/2 `docs/golden/bot-ideal.json` ile bit düzeyinde eşit (son tick 2215/3261, konum, öldürme, düşüş, altın, toplama). İlk fark (seed 2, tick 694): Godot kayma yardımı NPC gövdelerini engel saymıyordu (TS slideAssist); düzeltildi.
+- Port kurallarıyla (direct loot, campKeepHp, dropWhenFull): seed 1 1,21 dk / 37 altın, seed 2 1,81 dk / 56 altın, zincir tamam.
+- Kapanış: TS kaynakları `legacy-ts/` (etiket `ts-final`), TS iş akışları devre dışı, GitHub Pages kapalı, veri sahipliği `godot/data` (`tools/sync-data` ve bayatlık testi kaldırıldı). Goldenlar sabit fikstür olarak kalır.

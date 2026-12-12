@@ -1,16 +1,14 @@
 name: Godot Android
 
-# Godot port (Aşama 22+): on changes under godot/ (or the shared data / golden files):
-# data staleness check, headless GUT tests, debug APK export (Gradle-less) signed with the public TEST key,
+# Godot game (Aşama 22+; the only build since Aşama 26): on every push that changes godot/ or the golden fixtures:
+# headless GUT tests, debug APK export (Gradle-less) signed with the public TEST key,
 # and the "godot-dev-latest" pre-release (never touches the TS "dev-latest").
 on:
   push:
     branches: ['**']
     paths:
       - 'godot/**'
-      - 'src/data/**'
       - 'docs/golden/**'
-      - 'tools/sync-data'
       - '.github/workflows/godot-android.yml'
   workflow_dispatch:
 
@@ -31,8 +29,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Data in sync (src/data -> godot/data)
-        run: tools/sync-data --check
 
       - uses: actions/setup-java@v4
         with:

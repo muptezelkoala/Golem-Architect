@@ -22,7 +22,7 @@ Kullanıcı istekleri, kimlikleriyle olduğu gibi. Durum: **yapıldı** / **kıs
 | R16 | Haritalar arası geçiş teleport / scroll ile. | planlı (Aşama 28, Godot; hızlı yolculuk dahil) |
 | R17 | Başlangıç haritası öğretici, kolay bitmeyecek; zindan / haydut ini bölgeleri eklenecek. | planlı (Aşama 30, Godot: dikey kesit) |
 | R18 | Yaratık, XP, görev, NPC, skill dahil her şey zamanla dengelenecek. | planlı (Aşama 33+, denge/ses) |
-| R19 | Motor Godot. Ortam: tablette Termux + Ubuntu/Debian proot, kablosuz adb sürekli bağlı. | kısmen (Aşama 21 deneme: **GO**, varyant A, `docs/perf/godot-spike.md`; Aşama 22: iskelet + sim çekirdeği + dünya (golden birebir); 23–25 taşıma, 26 eşitlik) |
+| R19 | Motor Godot. Ortam: tablette Termux + Ubuntu/Debian proot, kablosuz adb sürekli bağlı. | **yapıldı** (Aşama 21–26: Godot taşıması tamam, TS `legacy-ts/` altında dondu, etiket `ts-final`) |
 | R20 | Grafik yenileme: model değişimi, palet yeşilden sarı/gri tonlara. | değişti: karanlık fantezi (Aşama 23.6–23.7, `docs/ART_DIRECTION.md`); Aşama 33+ cila |
 | R21 | Alt sekme çubuğu (Harita, Çanta, Görevler, Codex, Yetenekler). | yapıldı (Aşama 18) |
 | R22 | Üretim yalnız Demirci'den (tarif defteri ve Atölye istasyonu etkileşimi yok). | yapıldı (Aşama 18) |
@@ -57,11 +57,11 @@ Kullanıcı istekleri, kimlikleriyle olduğu gibi. Durum: **yapıldı** / **kıs
 | 24 | UI pencereleri (Godot): sekme çubuğu (Harita/Çanta/Görevler/Kodeks/Yetenekler), Çanta (önizleme + 6 slot + liste + Tak/Çıkar + Altın + bekleyen), Harita (keşif), Görevler, Kodeks, Yetenekler, Duraklat, Ayarlar, ana menü, 1 oto + 5 elle kayıt yuvası: **yapıldı** |
 | — | Düşük seviye cihaz optimizasyonu (Realme 8 sınıfı; 26–33 FPS görüldü): ana hedef Tab S10 FE, sonra ele alınacak (kalite Düşük ön ayarı, gölge/dekor/VFX ölçeği, 3B çözünürlük) |
 | 25 | Köy durumları + yağmacılar, NPC'ler + diyalog + Muhtar eşliği + balonlar, Tüccar/Demirci/Usta/Toplayıcı, görevler + izleyici, Kodeks TS kuralları, haritadan hareket (A* + Travel), elle çizilmiş sekme ikonları (Phosphor Godot'tan kalktı), kayıt şeması 3 (köy/NPC bayrakları/eşlik/görev/stok/Kodeks): **yapıldı** (Türkçe donduruldu: yeni metinler yalnız İngilizce, `tr` boş = İngilizce; toplu çeviri sonra) |
-| 26 | Eşitlik: `docs/golden/` ile TS ↔ Godot karşılaştırma + TypeScript sürümünün kapanışı. Veri sahipliği `godot/data`'ya geçer (o zamana dek `src/data` tek kaynak, `tools/sync-data`) |
-| 27 | Ses efektleri + ortam sesi (savaş, adım, UI, köy/doğa ambiyansı; sentezlenmiş, hazır ses yok) |
-| 28 | Çoklu harita / bölge altyapısı + hızlı yolculuk (R10, R16, R27) |
-| 29 | İttifak sistemi: kurtarılan köyler, seviyeler, kaynak üretimi (R26) |
-| 30 | Dikey kesit: başlangıç bölgesi (3 köy + in + zindan + patron + savunma olayları) (R17, R27) |
-| 31 | İçerik üretim hattı: şablon + seed (R28) |
-| 32 | Golem ilerlemesi: kademeler, setler, rünler (R29) |
+| 26 | Küçük düzeltmeler (Orin yürüyüşü, HUD Slots, büyük kontroller + HUD Arayüz boyutu, Çanta ikonu) + eşitlik (özellik denetimi PORT_SPEC §9, 4 eksik tamamlandı; TS ideal botu Godot'ta seed 1/2 bit düzeyinde eşit) + TS kapanışı (`legacy-ts/`, etiket `ts-final`, TS iş akışları ve GitHub Pages kapalı, veri sahipliği `godot/data`): **yapıldı — taşıma tamam** |
+| 27 | Ses efektleri + ortam sesi (savaş, adım, UI, köy/doğa ambiyansı; sentezlenmiş, hazır ses yok) — model: Opus |
+| 28 | Çoklu harita / bölge altyapısı + hızlı yolculuk (R10, R16, R27) — model: Opus |
+| 29 | İttifak sistemi: kurtarılan köyler, seviyeler, kaynak üretimi (R26) — model: Sonnet |
+| 30 | Dikey kesit: başlangıç bölgesi (3 köy + in + zindan + patron + savunma olayları) (R17, R27) — model: Opus |
+| 31 | İçerik üretim hattı: şablon + seed (R28) — model: Sonnet |
+| 32 | Golem ilerlemesi: kademeler, setler, rünler (R29) — model: Sonnet |
 | 33+ | Grafik yenileme (R20), yeni bölgeler, hikâye perdeleri, şehir/krallık, denge (R18), Türkçe toplu çeviri |

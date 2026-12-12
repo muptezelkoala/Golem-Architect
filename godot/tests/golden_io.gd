@@ -1,6 +1,6 @@
 class_name GoldenIO
 extends RefCounted
-## Reads repo files outside res:// (docs/golden, src/data) for headless tests (editor/CLI only, not in exports).
+## Reads repo files outside res:// (docs/golden fixtures) for headless tests (editor/CLI only, not in exports).
 
 
 static func repo_path(rel: String) -> String:
