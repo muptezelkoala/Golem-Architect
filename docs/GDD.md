@@ -12,6 +12,7 @@ Golem Architect, izometrik bakış açılı, açık dünyada geçen, RPG öğele
 - Uygulama arka plana alınınca oyun durur.
 
 ## Görsel tarz ve atmosfer
+- **Atmosfer ilkesi (Aşama 30):** "iç karartıcı ama içine çeken, sürükleyici, derinliği yüksek atmosfer". Karanlık sabit; ilerledikçe dünya yer yer aydınlanır (kurtarılan köyde sis açılır, ışık ısınır). Sıcak ışık havuzları umut ve hedef hissi verir; çevre anlatımı (harabeler, kalıntılar); merak uyandıran uzak silüetler. Ayrıntı `docs/ART_DIRECTION.md` "Atmosfer ilkesi".
 - Karanlık fantezi dünyası (Aşama 23.6'dan itibaren; ayrıntı `docs/ART_DIRECTION.md`). Düşük ortam ışığı, sis, sınırlı doygunluk; sıcak vurgu yalnız ateş/meşale/pencere.
 - Işık sahneden gelir (Aşama 23.7: ay/güneş + meşale, kamp ateşi, pencere, yetenek flaşı; S3 ışık kurguları L1–L3). Golem ışık kaynağı değil; mavi enerji çizgileri parametre (varsayılan kapalı). Okunabilirlik: düşman göz parıltısı rütbe rengi, kenar ışığı.
 - corruption (0..1): işgal altındaki bölge karanlık/sisli/soğuk, kurtarılan bölge açık/sıcak (oynanış bağı Aşama 28).

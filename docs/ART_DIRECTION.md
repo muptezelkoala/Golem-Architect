@@ -4,6 +4,18 @@ Golem, Bone Lord'un işgal ettiği krallıklarda yağmalanmış köyleri kurtar�
 kurtarılan yerler ısınır ve açılır. **Aşama 23.8'den itibaren tek dil:** tek tema (`godot/data/themes/world.json`), her model
 tek dosya, seçim tablosu yok; kararları Claude verir ve gerekçesini yazar (`godot/data/art/choices.json` tek değerli kayıt).
 
+## Atmosfer ilkesi (Aşama 30, kullanıcı tanımı; sonraki tüm görsel kararlar buna göre)
+"İç karartıcı ama içine çeken, sürükleyici, derinliği yüksek atmosfer."
+- **Karanlık sabit, dünya yer yer aydınlanır:** işgal altındaki taban karanlık, soğuk ve sislidir; oyuncu ilerledikçe ve köy
+  kurtardıkça yerel olarak açılır (kurtarılan köyde sis çekilir, ışık ısınır, renk biraz canlanır). Aydınlanma ödüldür, varsayılan değil.
+- **Sıcak ışık havuzları = umut ve hedef:** ateş, meşale, pencere ışığı karanlıkta yön gösterir; oyuncunun gözü ve adımı onlara çekilir.
+  Sıcak renk yalnız ateşte ve kurtarılmış yerde.
+- **Çevre anlatımı:** harabeler, yıkık çitler, terk edilmiş arabalar, kemik ve kalıntılar ne olduğunu sözsüz anlatır; boş alan bırakılmaz,
+  her kümede bir "olmuş olay" izi bulunur.
+- **Merak uyandıran uzak silüetler:** sisin içinde kule, sırt, dev ağaç, yıkık kale gibi okunur biçimler; derinlik katmanları
+  (ön plan koyu, orta plan okunur, uzak plan siste söner) her kadrajda korunur.
+- **Okunabilirlik bozulmaz:** karanlık atmosfer golem, düşman ve arayüzü gizlemez (kenar ışığı, silüet kontrastı, ışık havuzu).
+
 ## Aşama 27: referans yönü (geçerli kurallar; aşağıdaki eski maddelerle çelişirse bu bölüm geçer)
 - **Işık havuzları + soğuk sis:** okunabilirlik genel ışıktan değil, yerel sıcak ışık havuzlarından ve silüet kontrastından gelir.
   Gece: soğuk mavi-gri ay (`daynight.json` ışık #93acd8 3,0, ortam #4e5c7c 3,2, `readabilityFloor` 0,9). Gündüz de kasvetli ve

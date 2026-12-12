@@ -2,11 +2,11 @@
 Son güncelleme: 2026-12-12 · son aşama: 29 (görsel standart + 8 katman zemin/örtü + triplanar uçurum + kaya + perspektif kamera/dither + kalıntılar) · 28 (PBR hattı pilotu: aile malzemeleri + pilotlar + kesme taş golem; güz/koni alev/koni ot kalktı; Arayüz boyutu ekrana sığar; perf; kamp/kapı çarpıştırıcıları) · 27 (görsel yeniden yapım: ışık havuzları, uçurum/şelale, props; oyun içi diyalog; arayüz kaplaması) · 26 (TS eşitliği + kapanış) · 25 (köy/NPC/ekonomi/görev/diyalog + haritadan hareket + sekme ikonları) · 24 (UI pencereleri, kayıt yuvaları) · 23.x (savaş, karanlık fantezi görünüm, gece-gündüz). Tek sürüm Godot; TS `legacy-ts/` (etiket `ts-final`).
 
 ## Çalışan aşama
-Aşama 30 (arayüz + düzenleyici + zemin geçişleri + su). Son SHA: 0303b2d (+ bu commit).
+Aşama 30 (arayüz + düzenleyici + zemin geçişleri + su). Son SHA: cf2e2e6 (+ bu commit).
 - 1 arayüz ölçeği/boyutlar: bitti · 2 joystick + arayüz düzenleyici: bitti
 - 3 zemin geçişleri: yarım: 9 katman (yeşil çimen, seyrek çimen), yeşillik alanı (ıslak/çukur/gölge), örtü izler; cihaz önce/sonra görüntüsü alınmadı (tablet kullanımdaydı)
-- 4 su: yarım: water.gdshader (akış yönünde 2 dalga katmanı, kırık/yumuşak parlama, derinlik rengi, kıyıda solan kenar + köpük; kıyıda ıslak çakıl bandı) yazıldı; cihazda görülmedi · 5 atmosfer ilkesi belgesi: başlanmadı · 6 görüntüler: başlanmadı
-- Sıradaki: madde 5 belge; tablet boşalınca zemin + su cihaz görüntüleri (önce/sonra, gündüz/gece, tablet/telefon) ve ayar turu.
+- 4 su: yarım: water.gdshader (akış yönünde 2 dalga katmanı, kırık/yumuşak parlama, derinlik rengi, kıyıda solan kenar + köpük; kıyıda ıslak çakıl bandı) yazıldı; cihazda görülmedi · 5 atmosfer ilkesi belgesi: bitti (ART_DIRECTION, GDD; ROADMAP 30–41) · 6 görüntüler: başlanmadı
+- Sıradaki: tablet boşalınca zemin + su cihaz görüntüleri (önce/sonra, gündüz/gece, tablet/telefon) ve ayar turu.
 
 ## Oyun (godot/; ayrıntı CODEMAP, PORT_SPEC §1 ve §9)
 - Godot 4.7.2 Mobile, GDScript statik tip (untyped = hata), autoload Data/Loc/Save/Sim/Settings, `sim/` saf (RefCounted), `render/`, `ui/`, `tests/` (GUT 9.7.1, MIT). Paket com.golemarchitect.godot.

@@ -55,20 +55,21 @@ Kullanıcı istekleri, kimlikleriyle olduğu gibi. Durum: **yapıldı** / **kıs
 | 23.8 | Tek tutarlı karanlık görünüm (tek tema/model ailesi, varyantlar kaldırıldı, yeni yol, harita denetimi), gece-gündüz döngüsü + mobil aydınlatma (güneş/ay, gök, bloom, PCF, bulut gölgesi, huzme, lens), golem taş yüzü, düşman tek dil, basılı tutarak kullanım, HUD'dan altın, yürüyüş bench'i + yükleme ekranı/ön ısıtma: **yapıldı** |
 | 23.9 | Görsel ve savaş hissi: huzme/sis paneli kaldırıldı, gölge kararlılığı + yumuşak saat geçişleri + glow eşiği, gece kasvetli ama okunur (luma gece 57–68 / alacakaranlık 65–74 / gündüz 91–115), VFX (depth fade, HDR kıvılcım/kor, mermi izi, kemik parçaları), golem mat/kirli taş, hit-stop + sarsıntı + 3'lü saldırı zinciri + sendeleme/devrilme/çökme + telegraph, iskelet 4 × 8 görünüm, köylü 6 görünüm, kuru ağaç ailesi: **yapıldı** |
 | 24 | UI pencereleri (Godot): sekme çubuğu (Harita/Çanta/Görevler/Kodeks/Yetenekler), Çanta (önizleme + 6 slot + liste + Tak/Çıkar + Altın + bekleyen), Harita (keşif), Görevler, Kodeks, Yetenekler, Duraklat, Ayarlar, ana menü, 1 oto + 5 elle kayıt yuvası: **yapıldı** |
-| — | Düşük seviye cihaz optimizasyonu (Realme 8 sınıfı; 26–33 FPS görüldü): ana hedef Tab S10 FE, sonra ele alınacak (kalite Düşük ön ayarı, gölge/dekor/VFX ölçeği, 3B çözünürlük) |
+| — | Düşük seviye telefon optimizasyonu (Realme 8: her kalitede ~20 FPS; önce 26–33 görüldü): ileride ayrı madde (kalite Düşük ön ayarı, gölge/dekor/VFX ölçeği, 3B çözünürlük) |
 | 25 | Köy durumları + yağmacılar, NPC'ler + diyalog + Muhtar eşliği + balonlar, Tüccar/Demirci/Usta/Toplayıcı, görevler + izleyici, Kodeks TS kuralları, haritadan hareket (A* + Travel), elle çizilmiş sekme ikonları (Phosphor Godot'tan kalktı), kayıt şeması 3 (köy/NPC bayrakları/eşlik/görev/stok/Kodeks): **yapıldı** (Türkçe donduruldu: yeni metinler yalnız İngilizce, `tr` boş = İngilizce; toplu çeviri sonra) |
 | 26 | Küçük düzeltmeler (Orin yürüyüşü, HUD Slots, büyük kontroller + HUD Arayüz boyutu, Çanta ikonu) + eşitlik (özellik denetimi PORT_SPEC §9, 4 eksik tamamlandı; TS ideal botu Godot'ta seed 1/2 bit düzeyinde eşit) + TS kapanışı (`legacy-ts/`, etiket `ts-final`, TS iş akışları ve GitHub Pages kapalı, veri sahipliği `godot/data`): **yapıldı — taşıma tamam** |
 | 27 | Görsel yeniden yapım (referans yönü: sıcak ışık havuzları + soğuk sis, yükselti/uçurum/şelale, gotik harabe, kamp props, Legion sancağı, bozulmuş kule, güz vurgusu, zincirli golem, mat golem) + oyun içi diyalog paneli + arayüz kaplaması (taş/demir 9-slice, yarım sekme çubuğu) — model: Opus: **yapıldı** |
 | 28 | PBR üretim hattı pilotu (Blender + numpy, seed'li: aile dokuları albedo/normal/ORM, bake, glb; pilotlar harabe duvarı/kemer, araba, uçurum kayaları, golem 39 blok + kendi bake, zincir yok) + güz ağaçları/koni alev/koni ot kalktı + Arayüz boyutu ekrana sığar (2400×1080, 1600×720) + perf (pişmiş arazi gürültüsü, props hücreleri, sim tahmini) + kamp/kapı çarpıştırıcıları (bot golden yeniden) — yapıldı |
 | 29 | Görsel standart (`docs/VISUAL_STANDARD.md`) + varlık denetimi (`docs/art/ASSET_AUDIT.md`) + zemin 8 katman/örtü/birikinti + uçurum triplanar + kaya yeniden + perspektif kamera/derinlik sisi/dither + görüntü kalıntıları (parlama, kırmızı alan, sayılar, debug satırı, şelale, açık albedo) — model: Opus: **yapıldı** |
-| 30 | Yapılar: ev, harabe, sütun, köprü, çit, kapı, kuyu (ASSET_AUDIT listesi + VISUAL_STANDARD; kullanıcı onayı olmadan sonraki gruba geçilmez) — model: Opus |
-| 31 | Props + son golem: çadır, fıçı, sandık, araba, mangal, meşale, sancak, kamp ateşi (aynı kural) — model: Opus |
-| 32 | Ağaçlar ve bitki örtüsü (aynı kural) — model: Opus |
-| 33 | Karakterler: iskeletler, köylüler, NPC'ler (aynı kural) — model: Opus |
-| 34 | Ses efektleri + ortam sesi (savaş, adım, UI, köy/doğa ambiyansı; sentezlenmiş, hazır ses yok) — model: Opus |
-| 35 | Çoklu harita / bölge altyapısı + hızlı yolculuk (R10, R16, R27) — model: Opus |
-| 36 | İttifak sistemi: kurtarılan köyler, seviyeler, kaynak üretimi (R26) — model: Sonnet |
-| 37 | Dikey kesit: başlangıç bölgesi (3 köy + in + zindan + patron + savunma olayları) (R17, R27) — model: Opus |
-| 38 | İçerik üretim hattı: şablon + seed (R28) — model: Sonnet |
-| 39 | Golem ilerlemesi: kademeler, setler, rünler (R29) — model: Sonnet |
-| 40+ | Grafik yenileme (R20), yeni bölgeler, hikâye perdeleri, şehir/krallık, denge (R18), Türkçe toplu çeviri |
+| 30 | Arayüz düzeltmeleri (tek ölçü tablosu, sekme = düğme boyu, %100 = ekrana sığan, tek sayı) + arayüz düzenleyici + zemin geçişleri (yeşil -> seyrek -> kuru ot -> toprak) + su + atmosfer ilkesi — model: Opus |
+| 31 | Karakterler (öne alındı): iskeletler, köylüler, NPC'ler (ASSET_AUDIT + VISUAL_STANDARD; kullanıcı onayı olmadan sonraki gruba geçilmez) — model: Opus |
+| 32 | Yapılar: ev, harabe, sütun, köprü, çit, kapı, kuyu (aynı kural) — model: Opus |
+| 33 | Props + golem son hali: çadır, fıçı, sandık, araba, mangal, meşale, sancak, kamp ateşi (aynı kural) — model: Opus |
+| 34 | Ağaçlar ve bitki örtüsü (aynı kural) — model: Opus |
+| 35 | Ses efektleri + ortam sesi (savaş, adım, UI, köy/doğa ambiyansı; sentezlenmiş, hazır ses yok) — model: Opus |
+| 36 | Çoklu harita / bölge altyapısı + hızlı yolculuk (R10, R16, R27) — model: Opus |
+| 37 | İttifak sistemi: kurtarılan köyler, seviyeler, kaynak üretimi (R26) — model: Sonnet |
+| 38 | Dikey kesit: başlangıç bölgesi (3 köy + in + zindan + patron + savunma olayları) (R17, R27) — model: Opus |
+| 39 | İçerik üretim hattı: şablon + seed (R28) — model: Sonnet |
+| 40 | Golem ilerlemesi: kademeler, setler, rünler (R29) — model: Sonnet |
+| 41+ | Grafik yenileme (R20), yeni bölgeler, hikâye perdeleri, şehir/krallık, denge (R18), Türkçe toplu çeviri |
