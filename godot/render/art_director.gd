@@ -12,6 +12,9 @@ const TERRAIN_SHADER: Shader = preload("res://render/shaders/terrain.gdshader")
 const MODEL_SHADER: Shader = preload("res://render/shaders/model.gdshader")
 const GOLEM_SHADER: Shader = preload("res://render/shaders/golem.gdshader")
 const TEX: String = "res://assets/gen/tex/"
+## Aşama 28 PBR families (tools/art/make-pbr -> assets/gen/pbr; data/art/pbr.json).
+const PBR_SHADER: Shader = preload("res://render/shaders/pbr.gdshader")
+const PBR_TEX: String = "res://assets/gen/pbr/tex/"
 
 static var terrain_mat: ShaderMaterial
 static var model_mat: ShaderMaterial
@@ -21,6 +24,7 @@ static var golem_mat: ShaderMaterial
 static var banner_mat: ShaderMaterial
 ## Materials registered with a theme group: "models" (decor, assets) or "enemy".
 static var _groups: Dictionary = {}
+static var _pbr: Dictionary = {}
 static var theme: Dictionary = {}
 static var theme_id: String = ""
 ## 1 = Bone Lord occupation (theme values), 0 = freed (theme "freed" block); linear blend (--corruption).
@@ -66,6 +70,54 @@ static func ensure_materials() -> void:
 		golem_mat.set_shader_parameter("art_tint", Color(str(g0["tint"])))
 
 
+## PBR family material (Aşama 28): one per family, shared by every model whose glTF surface is named after it
+## (stone_brick, wood, metal, rock, props_trim, cloth, bone, golem). Settings: data/art/pbr.json families.
+static func pbr_mat(family: String) -> ShaderMaterial:
+	if _pbr.has(family):
+		return _pbr[family]
+	var fams: Dictionary = (_json("res://data/art/pbr.json") as Dictionary).get("families", {})
+	var f: Dictionary = fams.get(family, fams.get("stone_brick", {}))
+	var m: ShaderMaterial = ShaderMaterial.new()
+	m.shader = PBR_SHADER
+	var t: String = str(f.get("tex", family))
+	for k: String in ["albedo", "normal", "orm"]:
+		var path: String = PBR_TEX + t + "_" + k + ".png"
+		if ResourceLoader.exists(path):
+			m.set_shader_parameter(k + "_tex", load(path))
+	var uvs: float = float(f.get("uvScale", 1.0))
+	m.set_shader_parameter("uv_scale", Vector2(uvs, uvs))
+	m.set_shader_parameter("normal_strength", float(f.get("normal", 1.0)))
+	m.set_shader_parameter("rough_mul", float(f.get("roughMul", 1.0)))
+	m.set_shader_parameter("rough_add", float(f.get("roughAdd", 0.0)))
+	m.set_shader_parameter("metal_mul", float(f.get("metalMul", 1.0)))
+	m.set_shader_parameter("ao_albedo", float(f.get("aoAlbedo", 0.6)))
+	m.set_shader_parameter("specular", float(f.get("specular", 0.35)))
+	if f.has("moss"):
+		m.set_shader_parameter("moss_color", Color(str(f["moss"])))
+	_pbr_quality(m)
+	_pbr[family] = m
+	var group: String = str(f.get("group", "pbr"))
+	if group == "golem":
+		return m
+	if theme.is_empty():
+		# Main menu / tests: the theme's grade straight from the file (no apply() yet).
+		var tm: Dictionary = _json("res://data/themes/world.json")
+		if tm.has("models"):
+			_apply_grade(m, tm.get(group, tm["models"]), tm["models"])
+	register(m, group)
+	return m
+
+
+static func _pbr_quality(m: ShaderMaterial) -> void:
+	# Low quality: no normal maps (albedo + ORM only).
+	m.set_shader_parameter("use_normal", quality > 0)
+
+
+static func _json(path: String) -> Dictionary:
+	var v: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return v if v is Dictionary else {}
+
+
 static func register(m: ShaderMaterial, group: String) -> void:
 	if not _groups.has(group):
 		_groups[group] = [] as Array[ShaderMaterial]
@@ -93,6 +145,9 @@ static func _apply_grade(m: ShaderMaterial, g: Dictionary, base0: Dictionary = {
 func setup(p_quality: int) -> void:
 	quality = p_quality
 	ensure_materials()
+	# Materials outlive a scene reload (quality change): refresh the quality-dependent PBR switches.
+	for fam: String in _pbr:
+		_pbr_quality(_pbr[fam])
 	env = Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR

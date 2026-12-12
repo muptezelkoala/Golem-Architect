@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# PBR pipeline (Aşama 28): Blender headless + numpy, seeded and reproducible -> godot/assets/gen/pbr/.
+#   tools/art/make-pbr [textures|ruins|cart|rocks|golem|all] [--force]
+# Cache: a step reruns only when its inputs changed (sha1 of pbrkit.py + the step script, stamp in
+# godot/assets/gen/pbr/.stamps/<step>); --force reruns anyway. Then run: "$GODOT" --headless --path godot --import
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+command -v blender >/dev/null || { echo "make-pbr: blender yok (bash tools/setup-env.sh)"; exit 1; }
+want="${1:-all}"; force=0
+for a in "$@"; do [ "$a" = --force ] && force=1; done
+[ "$want" = --force ] && want=all
+B=tools/art/blender
+ST=godot/assets/gen/pbr/.stamps
+mkdir -p "$ST" logs
+for s in textures ruins cart rocks golem; do
+  [ "$want" = all ] || [ "$want" = "$s" ] || continue
+  key="$(cat "$B/pbrkit.py" "$B/$s.py" | sha1sum | cut -c1-40)"
+  if [ "$force" = 0 ] && [ -f "$ST/$s" ] && [ "$(cat "$ST/$s")" = "$key" ]; then echo "make-pbr: $s önbellekte"; continue; fi
+  t0=$(date +%s)
+  if blender -b --factory-startup --python "$B/$s.py" 2>&1 | tee logs/make-pbr-$s.log | grep -E "^pbr_|Traceback|Error:" ; then :; fi
+  grep -q "^pbr_ $s done" logs/make-pbr-$s.log || { echo "make-pbr: $s BAŞARISIZ (logs/make-pbr-$s.log)"; exit 1; }
+  echo "$key" > "$ST/$s"
+  echo "make-pbr: $s $(( $(date +%s) - t0 )) s"
+done
+node tools/art/pbr-import.mjs

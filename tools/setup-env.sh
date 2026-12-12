@@ -3,7 +3,7 @@
 # Her şey ~/.local altına kurulur; tekrar çalıştırmak güvenli (kurulu olanı atlar).
 # Kurulanlar: Node 24, JDK 17 (Temurin), Godot 4.7.2 linux.arm64 + Android export şablonları,
 # Android SDK (cmdline-tools, platform-tools, build-tools), arm64 adb (Ubuntu paketi; Google'ın adb'si x86_64),
-# imza = depodaki test anahtarı (android/keystores/test.jks, CI ile aynı), Godot editör ayarları (shutdown_adb_on_exit=false). box64 gerekmez (Godot yerel arm64).
+# Blender 5 + python3-numpy (apt; PBR hattı), imza = depodaki test anahtarı (android/keystores/test.jks, CI ile aynı), Godot editör ayarları (shutdown_adb_on_exit=false). box64 gerekmez (Godot yerel arm64).
 set -euo pipefail
 
 L="$HOME/.local"
@@ -124,6 +124,14 @@ setkv 'export/android/debug_keystore' "\"$KS\""
 setkv 'export/android/debug_keystore_user' '"test"'
 setkv 'export/android/debug_keystore_pass' '"golemtest"'
 setkv 'export/android/shutdown_adb_on_exit' 'false'
+
+# --- Blender (Aşama 28 PBR hattı: tools/art/make-pbr; Ubuntu arm64 paketi, numpy glTF dışa aktarımı için) ---
+if ! command -v blender >/dev/null || ! python3 -c "import numpy" 2>/dev/null; then
+  log "blender + python3-numpy (apt)"
+  DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends blender python3-numpy >/dev/null \
+    || log "blender kurulamadı (apt): tools/art/make-pbr çalışmaz, üretilmiş varlıklar repoda"
+fi
+command -v blender >/dev/null && log "blender $(blender -b --factory-startup --python-expr 'import bpy;print(bpy.app.version_string)' 2>/dev/null | grep -E '^[0-9]' | head -1)"
 
 # --- ortam dosyası ---
 cat > "$L/golem-env.sh" <<EOF

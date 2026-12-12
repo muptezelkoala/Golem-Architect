@@ -1,0 +1,29 @@
+// Import settings for the PBR pipeline textures (Aşama 28; run by tools/art/make-pbr):
+// VRAM compression (ETC2/ASTC) + mipmaps, *_normal.png imported as normal maps (compress/normal_map=1),
+// game size limit 512 px (the golem's own baked set 1024). Existing .import files keep Godot's other keys.
+import fs from "node:fs";
+import path from "node:path";
+const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../../godot");
+const dir = path.join(root, "assets/gen/pbr");
+const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? (e.name.startsWith(".") ? [] : walk(path.join(d, e.name))) : [path.join(d, e.name)]);
+let n = 0;
+for (const f of walk(dir).filter((f) => f.endsWith(".png"))) {
+  const name = path.basename(f);
+  const want = {
+    "compress/mode": "2",
+    "compress/normal_map": name.includes("_normal") ? "1" : "2",
+    "mipmaps/generate": "true",
+    "process/size_limit": name.startsWith("golem") ? "1024" : "512",
+    "detect_3d/compress_to": "0",
+  };
+  const imp = f + ".import";
+  const res = "res://" + path.relative(root, f).split(path.sep).join("/");
+  let s = fs.existsSync(imp) ? fs.readFileSync(imp, "utf8") : `[remap]\n\nimporter="texture"\ntype="CompressedTexture2D"\n\n[deps]\n\nsource_file="${res}"\n\n[params]\n\n`;
+  for (const [k, v] of Object.entries(want)) {
+    const re = new RegExp("^" + k.replace("/", "\\/") + "=.*$", "m");
+    s = re.test(s) ? s.replace(re, `${k}=${v}`) : s.trimEnd() + `\n${k}=${v}\n`;
+  }
+  fs.writeFileSync(imp, s);
+  n++;
+}
+console.log(`pbr-import: ${n} textures`);

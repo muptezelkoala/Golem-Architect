@@ -53,7 +53,7 @@ func setup(gen: WorldGen, quality: int) -> void:
 		var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
 		mmi.name = "props_" + model + "_" + state
 		mmi.multimesh = mm
-		mmi.material_override = ArtDirector.banner_mat if model.begins_with("banner_") else ArtDirector.model_mat
+		mmi.material_override = ArtAssets.override(model)
 		var big: bool = model == "tower_corrupt"
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ArtDirector.shadows_on(quality) and not big else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if not big:
@@ -81,10 +81,7 @@ static func _mesh(model: String) -> Mesh:
 	var p: String = ArtAssets.path(model)
 	if not ResourceLoader.exists(p):
 		return null
-	var root: Node = (load(p) as PackedScene).instantiate()
-	var m: Mesh = ArtAssets._find(root).mesh
-	root.free()
-	return m
+	return ArtAssets.model_mesh(model)
 
 
 static func _h(i: int, s: int) -> float:

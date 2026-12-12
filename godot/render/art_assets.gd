@@ -8,12 +8,17 @@ extends RefCounted
 ## kind of the world is mapped (debug/map_audit.gd, tests/test_map_audit.gd): no procedural fallback in game.
 
 const GEN: String = "res://assets/gen/models/"
+## Aşama 28 PBR models (tools/art/make-pbr): glTF with real UVs and one surface per family material
+## (ArtDirector.pbr_mat by surface material name); listed in data/art/pbr.json "models".
+const PBR: String = "res://assets/gen/pbr/"
 ## Model name prefix -> family (map audit, model sheet).
 const FAMILY: Dictionary = {"tree_": "trees", "rock_": "rocks", "ruin_": "rocks", "house": "house", "fence": "props", "gate": "props", "well": "props", "post": "props", "campfire": "props", "golem": "golem", "villager": "villager", "bridge": "bridge", "tent": "camp", "palisade": "camp", "cart": "camp", "crate": "camp", "barrel": "camp", "cage": "camp", "brazier": "lights", "torch_post": "lights", "lamp_post": "lights", "banner_": "lights", "tower_": "gothic", "bush_": "trees", "cliff_": "rocks"}
 const HIDE: String = "hide"
 
 static var enabled: bool = true
 static var _meshes: Dictionary = {}
+static var _pbr_models: Array = []
+static var _raw: Dictionary = {}
 
 
 static func family_of(model: String) -> String:
@@ -24,7 +29,53 @@ static func family_of(model: String) -> String:
 
 
 static func path(model: String) -> String:
+	if is_pbr(model):
+		return PBR + model + ".glb"
 	return GEN + model + ".scn"
+
+
+static func is_pbr(model: String) -> bool:
+	if _pbr_models.is_empty():
+		var v: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/art/pbr.json"))
+		_pbr_models = (v as Dictionary).get("models", ["-"]) if v is Dictionary else ["-"]
+	return model in _pbr_models and ResourceLoader.exists(PBR + model + ".glb")
+
+
+## The model's first mesh with every surface baked into the node transform; PBR surfaces carry their family
+## material (so a MultiMesh of it needs no material_override: see override()).
+static func model_mesh(model: String) -> Mesh:
+	if _raw.has(model):
+		return _raw[model]
+	var root: Node = (load(path(model)) as PackedScene).instantiate()
+	var src: MeshInstance3D = _find(root)
+	var out: Mesh = merged(src.mesh, src.transform, is_pbr(model))
+	root.free()
+	_raw[model] = out
+	return out
+
+
+## Copy of every surface of m through xf (PBR: family materials by surface material name).
+static func merged(m: Mesh, xf: Transform3D, pbr: bool) -> ArrayMesh:
+	var out: ArrayMesh = ArrayMesh.new()
+	for s: int in m.get_surface_count():
+		var st: SurfaceTool = SurfaceTool.new()
+		st.append_from(m, s, xf)
+		st.commit(out)
+		if pbr:
+			var sm: Material = m.surface_get_material(s)
+			out.surface_set_material(out.get_surface_count() - 1, ArtDirector.pbr_mat(sm.resource_name if sm != null else ""))
+	return out
+
+
+## material_override for a model's MultiMesh: none for PBR models (surface materials), the banner sway material for
+## banners, else the shared vertex-colour model material.
+static func override(model: String) -> Material:
+	ArtDirector.ensure_materials()
+	if is_pbr(model):
+		return null
+	if model.begins_with("banner_"):
+		return ArtDirector.banner_mat
+	return ArtDirector.model_mat
 
 
 ## Render kind for one instance: "asset:<model>|<kind>|<fit>" or the procedural kind itself.
@@ -75,9 +126,7 @@ static func mesh(render_kind: String) -> Mesh:
 	elif parts[2] == "wide":
 		s = maxf(ref.size.x, ref.size.z) / maxf(0.001, maxf(a.size.x, a.size.z))
 	var xf: Transform3D = Transform3D(Basis().scaled(Vector3.ONE * s), Vector3(-(a.position.x + a.size.x * 0.5) * s, -a.position.y * s - 0.03 * ref.size.y, -(a.position.z + a.size.z * 0.5) * s))
-	var st: SurfaceTool = SurfaceTool.new()
-	st.append_from(m, 0, xf * node_xf)
-	var out: ArrayMesh = st.commit()
+	var out: ArrayMesh = merged(m, xf * node_xf, is_pbr(parts[0]))
 	_meshes[key] = out
 	root.free()
 	return out
@@ -85,14 +134,15 @@ static func mesh(render_kind: String) -> Mesh:
 
 static func material(render_kind: String) -> Material:
 	ArtDirector.ensure_materials()
-	# Aşama 27: banners sway (model shader "sway").
-	if render_kind.begins_with("asset:banner_"):
-		return ArtDirector.banner_mat
-	return ArtDirector.model_mat
+	if not is_asset(render_kind):
+		return ArtDirector.model_mat
+	# Aşama 27: banners sway (model shader "sway"); Aşama 28: PBR models use their surface materials.
+	return override(render_kind.substr(6).split("|")[0])
 
 
 static func clear_cache() -> void:
 	_meshes.clear()
+	_raw.clear()
 
 
 static func _find(n: Node) -> MeshInstance3D:
