@@ -382,3 +382,18 @@ toast.level_up,"Level %d · healed, stronger",
 "intro.skip","Skip",""
 "intro.start","Begin",""
 "settings.intro","Replay the opening story",""
+settings.edit_ui,Edit layout,
+ui_edit.hint,Drag an element to move it. Tap to select it and change its size.,
+ui_edit.size,Size,
+ui_edit.reset,Reset to default,
+ui_edit.done,Done,
+ui_edit.none,No element selected,
+ui_el.joystick,Joystick,
+ui_el.attack,Attack,
+ui_el.skills,Skills,
+ui_el.dodge,Dodge,
+ui_el.interact,Interact,
+ui_el.tabs,Tab bar,
+ui_el.hud,Health / XP,
+ui_el.tracker,Quest tracker,
+ui_el.pause,Pause,

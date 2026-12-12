@@ -32,6 +32,7 @@ func _ready() -> void:
 	_font = ThemeDB.fallback_font
 	get_viewport().size_changed.connect(_fit)
 	Settings.changed.connect(queue_redraw)
+	Settings.layout_changed.connect(queue_redraw)
 	_fit()
 
 
@@ -47,16 +48,9 @@ func set_state(s: HudState) -> void:
 	queue_redraw()
 
 
-## Top inset in viewport pixels: the display safe area; in window mode (window smaller than the screen) at least
-## CAPTION_FRAC of the height: Samsung pop-up (freeform) windows draw their caption bar over the top ~9 % of the
-## app and Godot does not see it (safe area = whole window, Aşama 23 device check). Fullscreen: safe area only.
+## Top inset in viewport pixels (UiLayout.top_inset: safe area; pop-up window caption).
 func top_inset() -> float:
-	var safe: Rect2i = DisplayServer.get_display_safe_area()
-	var win: Vector2i = DisplayServer.window_get_size()
-	var top: float = 0.0
-	if win.y > 0 and safe.size.y > 0:
-		top = clampf(float(safe.position.y - DisplayServer.window_get_position().y), 0.0, float(win.y) * 0.2) * size.y / float(win.y)
-	return maxf(top, size.y * CAPTION_FRAC) if is_windowed(win, DisplayServer.screen_get_size()) else top
+	return UiLayout.top_inset(size)
 
 
 ## Window mode: the window is smaller than the screen on either axis (orientation-independent).
@@ -66,10 +60,19 @@ static func is_windowed(win: Vector2i, screen: Vector2i) -> bool:
 	return maxi(win.x, win.y) < maxi(screen.x, screen.y) or mini(win.x, win.y) < mini(screen.x, screen.y)
 
 
+## Aşama 30: the HUD block is a UiLayout element (movable / resizable in the UI editor); test override below.
+var item_override: UiLayout.Item = null
+
+
+func _item() -> UiLayout.Item:
+	return item_override if item_override != null else UiLayout.item(size, "hud")
+
+
 ## Bar rects in local pixels (tests / smoke).
 func hp_rect() -> Rect2:
-	var u: float = _unit()
-	return Rect2(Vector2(u * 6.2, top_inset() + u * 1.4), Vector2(u * 26.0, u * 2.4))
+	var it: UiLayout.Item = _item()
+	var u: float = it.unit()
+	return Rect2(it.rect.position + Vector2(u * 5.8, u * 1.0), Vector2(u * 26.0, u * 2.4))
 
 
 func xp_rect() -> Rect2:
@@ -84,9 +87,7 @@ func pending_pos() -> Vector2:
 
 
 func _unit() -> float:
-	# Aşama 26: Settings "UI scale" (80–120 %) applies to the HUD bars and lines too.
-	# Aşama 28: proportional on every screen height (no px floor), effective (screen-capped) UI size.
-	return minf(size.y / 100.0, 16.0) * UiTheme.scale_of_view(size)
+	return _item().unit()
 
 
 func _draw() -> void:
@@ -112,7 +113,7 @@ func _draw() -> void:
 	var xt: String = tr("hud.xp_max") if is_inf(state.xp_next) else tr("hud.xp") % [int(state.xp), int(state.xp_next)]
 	_text_center(xr, xt, fs)
 	# Level badge, left of the bars: the stone ring of the skill buttons.
-	var c: Vector2 = Vector2(u * 3.2, hp.position.y + hp.size.y)
+	var c: Vector2 = Vector2(hp.position.x - u * 3.0, hp.position.y + hp.size.y)
 	var ring: Texture2D = UiTheme.tex("ring")
 	if ring != null:
 		draw_texture_rect(ring, Rect2(c - Vector2(u * 2.8, u * 2.8), Vector2(u * 5.6, u * 5.6)), false)

@@ -31,6 +31,9 @@ var tabs: Array = []
 var _frame: Control
 var _window: Control
 var _bar: Array[Rect2] = []
+## Tab buttons (Aşama 30): round, the size of the skill / dodge buttons, label under each.
+var _tab_circles: Array[Vector3] = []
+var _tab_unit: float = 1.0
 var _pause_rect: Rect2
 var _icons: Array[Texture2D] = []
 var _font: Font
@@ -48,6 +51,7 @@ func _ready() -> void:
 		_icons.append(UiTheme.icon(str(t[1])))
 	get_viewport().size_changed.connect(_fit)
 	Settings.changed.connect(_on_settings)
+	Settings.layout_changed.connect(_fit)
 	_fit()
 
 
@@ -67,8 +71,12 @@ func _fit() -> void:
 	theme = UiTheme.make_theme(k)
 	if controls != null and not menu_mode:
 		controls._layout()
-		_bar = bar_rects(size, controls.joystick_rect(), _buttons_left(controls), k, touch, tabs.size())
-		_pause_rect = pause_rect(size, k, touch)
+		var items: Dictionary = UiLayout.build(size, sc, UiLayout.top_inset(size), Settings.layout_for(size)) if view_override.x > 0.0 else UiLayout.current(size)
+		var tb: UiLayout.Item = items["tabs"]
+		_bar = tb.rects.duplicate()
+		_tab_circles = tb.circles.duplicate()
+		_tab_unit = tb.unit()
+		_pause_rect = (items["pause"] as UiLayout.Item).rect
 		var bl: Array[Rect2] = []
 		for br: Rect2 in _bar:
 			bl.append(br)
@@ -81,55 +89,6 @@ func _on_settings() -> void:
 	_fit()
 	if current != "":
 		_build()
-
-
-## Left edge of the right-hand buttons (dodge, skills, attack) with their tap margin.
-static func _buttons_left(c: TouchControls) -> float:
-	var x: float = INF
-	for b: int in [TouchControls.B_DODGE, TouchControls.B_ATTACK, TouchControls.B_SKILL0, TouchControls.B_SKILL0 + 1, TouchControls.B_SKILL0 + 2, TouchControls.B_SKILL0 + 3]:
-		var r: Rect2 = c.button_rect(b)
-		x = minf(x, r.position.x - r.size.x * 0.075)
-	return x
-
-
-## In-game tab bar: n equal tap areas (one touch size square each, >= 44 dp) centred between the joystick and the
-## right-hand buttons, bottom aligned. Aşama 27: the drawn icon plate is half the Aşama 25 size (plate_rect), its
-## label right under it, both inside the tap area.
-static func bar_rects(view: Vector2, joy: Rect2, right_x: float, p_k: float, p_touch: float, n: int) -> Array[Rect2]:
-	var out: Array[Rect2] = []
-	if n <= 0:
-		return out
-	var margin: float = maxf(16.0, view.y * 0.025)
-	var gap: float = 6.0 * p_k
-	var left: float = joy.end.x + gap * 2.0
-	var right: float = right_x - gap * 2.0
-	var w: float = maxf(p_touch, plate_size(p_touch, p_k) + 4.0 * p_k)
-	var total: float = w * float(n) + gap * float(n - 1)
-	var x0: float = left + (right - left - total) * 0.5
-	for i: int in n:
-		out.append(Rect2(x0 + float(i) * (w + gap), view.y - margin - w, w, w))
-	return out
-
-
-## Icon plate edge: half the Aşama 25 plate (touch * 1.05).
-static func plate_size(p_touch: float, p_k: float) -> float:
-	return maxf(p_touch * 0.53, 26.0 * p_k)
-
-
-## Drawn icon plate inside a tap area (top centred; the label goes under it).
-static func plate_rect(tap: Rect2, p_touch: float, p_k: float) -> Rect2:
-	var p: float = plate_size(p_touch, p_k)
-	return Rect2(tap.position.x + (tap.size.x - p) * 0.5, tap.position.y + (tap.size.y - p - label_height(p_k)) * 0.5, p, p)
-
-
-## Height of a tab label (under its plate, inside the tap area).
-static func label_height(p_k: float) -> float:
-	return UiTheme.font(UiTheme.LABEL * 0.8, p_k) * 1.3
-
-
-static func pause_rect(view: Vector2, p_k: float, p_touch: float) -> Rect2:
-	var m: float = 16.0 * p_k
-	return Rect2(view.x - m - p_touch, m, p_touch, p_touch)
 
 
 func bar() -> Array[Rect2]:
@@ -158,15 +117,23 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if menu_mode or current != "":
 		return
-	var fs: int = UiTheme.font(UiTheme.LABEL * 0.8, k)
+	var fs: int = maxi(8, int(roundf(UiLayout._f("tab.label", 1.35) * _tab_unit)))
+	var ring: Texture2D = UiTheme.tex("ring")
 	for i: int in _bar.size():
-		var r: Rect2 = plate_rect(_bar[i], touch, k)
+		var c3: Vector3 = _tab_circles[i]
+		var c: Vector2 = Vector2(c3.x, c3.y)
+		var rr: Rect2 = Rect2(c - Vector2(c3.z, c3.z), Vector2(c3.z, c3.z) * 2.0)
+		if ring != null:
+			draw_texture_rect(ring, rr, false)
+		else:
+			draw_circle(c, c3.z, Color(0.1, 0.1, 0.11, 0.6))
+		var ir: float = c3.z * 0.56
 		if _icons[i] != null:
-			draw_texture_rect(_icons[i], r, false)
+			draw_texture_rect(_icons[i], Rect2(c - Vector2(ir, ir), Vector2(ir, ir) * 2.0), false)
 		var t: String = tr("tab." + str(tabs[i][0]))
 		var tw: float = _font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var tp: Vector2 = Vector2(r.position.x + (r.size.x - tw) * 0.5, r.end.y + fs * 1.0)
-		draw_string_outline(_font, tp, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 3, Color(0, 0, 0, 0.7))
+		var tp: Vector2 = Vector2(c.x - tw * 0.5, rr.end.y + fs * 1.0)
+		draw_string_outline(_font, tp, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 3, Color(0, 0, 0, 0.75))
 		draw_string(_font, tp, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiTheme.TEXT)
 	# Pause: iron-framed stone plate with two copper bars.
 	var p: Rect2 = _pause_rect
@@ -178,13 +145,14 @@ func _draw() -> void:
 		draw_rect(br2.grow(1.5 * k), Color(0, 0, 0, 0.6))
 		draw_rect(br2, UiTheme.ACCENT)
 	if Settings.show_fps and _fps_text != "":
+		fs = UiTheme.font(UiTheme.LABEL, k)
 		var w: float = _font.get_string_size(_fps_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		draw_string_outline(_font, Vector2(p.position.x - w - 12.0 * k, p.get_center().y + fs * 0.35), _fps_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 3, Color(0, 0, 0, 0.6))
 		draw_string(_font, Vector2(p.position.x - w - 12.0 * k, p.get_center().y + fs * 0.35), _fps_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiTheme.TEXT)
 
 
 func _input(event: InputEvent) -> void:
-	if menu_mode or current != "" or not is_visible_in_tree():
+	if menu_mode or current != "" or editor != null or not is_visible_in_tree():
 		return
 	if event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
 		var p: Vector2 = (event as InputEventScreenTouch).position
@@ -266,8 +234,43 @@ func close() -> void:
 	window_changed.emit("")
 
 
+## Aşama 30: UI editor (Settings -> Edit layout). The window closes, the sim stays paused, HUD and controls are
+## shown (controls take no input) under the editor overlay; Done / back returns to the game.
+var editor: UiEditor = null
+
+
+func edit_layout() -> void:
+	if menu_mode or editor != null:
+		return
+	close()
+	Sim.settle()
+	Sim.paused = true
+	if controls != null:
+		controls.release_all()
+		controls.set_process_input(false)
+	editor = UiEditor.new(size, k, touch)
+	editor.name = "UiEditor"
+	editor.finished.connect(_end_edit)
+	add_child(editor)
+	queue_redraw()
+
+
+func _end_edit() -> void:
+	if editor == null:
+		return
+	editor.queue_free()
+	editor = null
+	if controls != null:
+		controls.set_process_input(true)
+	Sim.paused = false
+	_fit()
+
+
 ## Android back: close a confirm box, step back to Pause, close, or open Pause.
 func back() -> void:
+	if editor != null:
+		editor.done()
+		return
 	if _frame != null and _frame.find_child("Confirm", true, false) != null:
 		_frame.find_child("Confirm", true, false).queue_free()
 	elif current in ["settings", "saves_save", "saves_load"] and not menu_mode:

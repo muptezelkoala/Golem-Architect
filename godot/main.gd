@@ -387,7 +387,14 @@ func _process(delta: float) -> void:
 	_ui(delta)
 	_auto_save()
 	if _open_at_start != "" and (prewarm == null or not is_instance_valid(prewarm) or not prewarm.active()):
-		game_ui.open(_open_at_start)
+		# Aşama 30 (debug): --open ui_edit[:element] starts the UI editor (screenshots).
+		if _open_at_start.begins_with("ui_edit"):
+			game_ui.edit_layout()
+			var sel: PackedStringArray = _open_at_start.split(":")
+			if sel.size() > 1 and game_ui.editor != null:
+				game_ui.editor.select(sel[1])
+		else:
+			game_ui.open(_open_at_start)
 		_open_at_start = ""
 	frame_ms = float(Time.get_ticks_usec() - t0) / 1000.0
 	if debug_label != null and Engine.get_frames_drawn() % 15 == 0:
@@ -543,5 +550,5 @@ func _ui(delta: float) -> void:
 	toast.place(hud.pending_pos() + Vector2(0, hud.xp_rect().size.y * 0.6), hud.xp_rect().size.y * 1.15)
 	toast.tick(delta)
 	notice.tick(delta)
-	notice.place(get_viewport().get_visible_rect().size, game_ui.pause_button().end.y + 6.0)
+	notice.place(get_viewport().get_visible_rect().size)
 	notice.set_quests(w, p)

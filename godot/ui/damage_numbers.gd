@@ -50,8 +50,11 @@ func _ready() -> void:
 
 ## Aşama 28: font proportional to the viewport height times the effective UI size.
 func _size() -> int:
-	var v: Vector2 = get_viewport().get_visible_rect().size
-	return maxi(10, int(minf(v.y * 0.021, 32.0) * UiTheme.scale_of_view(v)))
+	return font_for(get_viewport().get_visible_rect().size)
+
+
+static func font_for(v: Vector2) -> int:
+	return maxi(8, int(minf(v.y * 0.021, 32.0) * UiTheme.scale_of_view(v)))
 
 
 func _refit() -> void:

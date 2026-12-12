@@ -66,6 +66,7 @@ func _ready() -> void:
 	_font = ThemeDB.fallback_font
 	get_viewport().size_changed.connect(_fit)
 	Settings.changed.connect(_fit)
+	Settings.layout_changed.connect(_fit)
 	_fit()
 
 
@@ -76,26 +77,28 @@ func _fit() -> void:
 	_layout()
 
 
+## Aşama 30: positions and sizes from UiLayout (measurement table + the player's editor layout).
 func _layout() -> void:
 	var s: Vector2 = size
-	var sc: float = ui_scale if ui_scale > 0.0 else UiTheme.scale_of_view(s)
-	var margin: float = s.y * 0.04
-	# Aşama 26: joystick clearly bigger (0.11 -> 0.14 of the height), right-hand buttons a little (0.085 -> 0.093).
-	# Aşama 28: proportional to the height on every screen (no px floor), times the effective UI size.
-	_radius = minf(s.y * 0.14, 210.0) * sc
-	_base = Vector2(margin + _radius, s.y - margin - _radius)
-	var big: float = minf(s.y * 0.093, 132.0) * sc
-	var small: float = big * 0.58
-	var attack: Vector2 = Vector2(s.x - margin - big * 1.15, s.y - margin - big * 1.15)
-	_buttons[B_ATTACK] = [attack, big]
-	# Skills on an arc around the attack button (left -> top), spaced so no two circles overlap.
-	var arc_r: float = big + small * 2.0
+	var items: Dictionary
+	if ui_scale > 0.0:
+		items = UiLayout.build(s, ui_scale, 0.0, {})
+	else:
+		items = UiLayout.current(s)
+	var j: Vector3 = (items["joystick"] as UiLayout.Item).circles[0]
+	_radius = j.z
+	_base = Vector2(j.x, j.y)
+	_buttons[B_ATTACK] = _circ(items["attack"], 0)
 	for i: int in 4:
-		var a: float = deg_to_rad(188.0 + 32.0 * float(i))
-		_buttons[B_SKILL0 + i] = [attack + Vector2(cos(a), sin(a)) * arc_r, small]
-	_buttons[B_DODGE] = [attack + Vector2(-big * 3.3, big * 0.45), small]
-	_buttons[B_GATHER] = [attack + Vector2(0.0, -arc_r - small * 1.8), small]
+		_buttons[B_SKILL0 + i] = _circ(items["skills"], i)
+	_buttons[B_DODGE] = _circ(items["dodge"], 0)
+	_buttons[B_GATHER] = _circ(items["interact"], 0)
 	queue_redraw()
+
+
+static func _circ(it: UiLayout.Item, i: int) -> Array:
+	var c: Vector3 = it.circles[i]
+	return [Vector2(c.x, c.y), c.z]
 
 
 func _input(event: InputEvent) -> void:
@@ -113,7 +116,7 @@ func _input(event: InputEvent) -> void:
 				_held[t.index] = b
 				_since[b] = Time.get_ticks_msec() * 0.001
 				_press(b)
-			elif b < 0 and _finger < 0 and p.x < size.x * 0.5 and p.y > size.y * 0.35:
+			elif b < 0 and _finger < 0 and _stick_zone(p):
 				_finger = t.index
 				_drag(p)
 		else:
@@ -132,6 +135,14 @@ func _input(event: InputEvent) -> void:
 		var d: InputEventScreenDrag = event
 		if d.index == _finger:
 			_drag(_local(d.position))
+
+
+## Touches that start the stick: near it, or anywhere in the lower part of its screen half (as before Aşama 30).
+func _stick_zone(p: Vector2) -> bool:
+	if p.distance_to(_base) < _radius * 2.2:
+		return true
+	var left: bool = _base.x < size.x * 0.5
+	return (p.x < size.x * 0.5) == left and p.y > size.y * 0.35 and absf(p.x - _base.x) < size.x * 0.4
 
 
 func _in_blocked(p: Vector2) -> bool:

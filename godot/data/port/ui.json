@@ -35,5 +35,71 @@
     "critMult",
     "range",
     "dodgeCooldown"
-  ]
+  ],
+  "layout": {
+    "_doc": "Aşama 30 tek ölçü tablosu (UiLayout). Birim u = min(ekran yüksekliği, capH) / 100 piksel, etkin arayüz ölçeğiyle çarpılır (kenar boşluğu hariç). margin: ekran kenarı. joystick.r yarıçap, inset: varsayılan konumun kenardan içeri (sağ) ve yukarı kayması. attack.r büyük düğme; skill.r küçük düğme (dodge, etkileşim ve sekme düğmeleri aynı çap), skill.angles saldırı çevresindeki yay (derece), dodge.at / interact.at saldırı merkezine göre u. tab: d çap (= 2 × skill.r), gap aralık, label etiket yazı boyu (düğmenin altında), sep: varsayılan yerleşimde joystick ve sağ düğmelerle en az boşluk. hud: bar boyu (u), tracker: yazı boyu, genişlik, satır. pause: kenar. notice: duyuru yazısı ve yüksekliği (ekran oranı). elementScale: düzenleyicide öğe ölçeği aralığı; grid: yaslama ızgarası (u).",
+    "capH": 1500,
+    "margin": 4,
+    "joystick": {
+      "r": 14,
+      "inset": [
+        3.5,
+        3
+      ]
+    },
+    "attack": {
+      "r": 9.3
+    },
+    "skill": {
+      "r": 5.4,
+      "angles": [
+        188,
+        220,
+        252,
+        284
+      ]
+    },
+    "dodge": {
+      "r": 5.4,
+      "at": [
+        -30.7,
+        4.2
+      ]
+    },
+    "interact": {
+      "r": 5.4,
+      "at": [
+        0,
+        -29.8
+      ]
+    },
+    "tab": {
+      "d": 10.8,
+      "gap": 1.4,
+      "label": 1.35,
+      "sep": 3
+    },
+    "hud": {
+      "w": 32,
+      "h": 6.6
+    },
+    "tracker": {
+      "font": 1.4,
+      "w": 40,
+      "lines": 2
+    },
+    "pause": {
+      "d": 7,
+      "edge": 1.6
+    },
+    "notice": {
+      "font": 2.2,
+      "y": 0.16
+    },
+    "elementScale": [
+      0.6,
+      1.5
+    ],
+    "grid": 1
+  }
 }

@@ -1,70 +1,148 @@
 extends GutTest
-## Aşama 24 layout: the bottom tab bar sits between the joystick and the right-hand buttons without overlapping
-## them, tabs and the pause button are at least the touch size, nothing leaves the screen, the pause button stays
-## clear of the HUD bars; checked for 3 aspect ratios (16:10, 4:3, 21:9 viewports) × UI size 80 / 100 / 120 %.
-## The open Bag window's columns and info strip do not overlap either.
+## UI layout: element sizes / scale (Aşama 30), editor, Bag columns, contrast, windows on 5 screens x 3 sizes.
 
 const VIEWS: Array[Vector2] = [Vector2(1920, 1200), Vector2(1920, 1440), Vector2(2800, 1200), Vector2(2400, 1080), Vector2(1600, 720)]
 const SCALES: Array[float] = [0.8, 1.0, 1.2]
 
 
-func _controls(v: Vector2, s: float = 1.0) -> TouchControls:
-	var c: TouchControls = TouchControls.new()
-	c.ui_scale = s
-	c.size = v
-	c._layout()
-	return c
+## Aşama 30: one size per element from UiLayout (measurement table). On 5 screens (tablet 16:10 / 4:3 / 21:9,
+## phones 2400x1080 / 1600x720 with their dp density) x player size 80 / 100 / 120 %: the effective size is the
+## screen's 100 % base times the player's size (capped where the screen cannot hold it); every element (joystick,
+## attack, skills, dodge, interact, tabs, HUD bars, tracker, pause, tab labels, notices, damage numbers, theme fonts)
+## scales by exactly that ratio; tab buttons are the size of the skill buttons; nothing leaves the screen or overlaps.
+func _sizes(v: Vector2, eff: float) -> Dictionary:
+	var it: Dictionary = UiLayout.build(v, eff, 0.0, {})
+	var out: Dictionary = {}
+	out["joystick"] = (it["joystick"] as UiLayout.Item).circles[0].z
+	out["attack"] = (it["attack"] as UiLayout.Item).circles[0].z
+	out["skill"] = (it["skills"] as UiLayout.Item).circles[0].z
+	out["dodge"] = (it["dodge"] as UiLayout.Item).circles[0].z
+	out["interact"] = (it["interact"] as UiLayout.Item).circles[0].z
+	out["tab"] = (it["tabs"] as UiLayout.Item).circles[0].z
+	out["tabs_w"] = (it["tabs"] as UiLayout.Item).rect.size.x
+	out["hud"] = (it["hud"] as UiLayout.Item).rect.size.y
+	out["tracker"] = (it["tracker"] as UiLayout.Item).rect.size.y
+	out["pause"] = (it["pause"] as UiLayout.Item).rect.size.x
+	return out
 
 
-func _tap(c: TouchControls, b: int) -> Rect2:
-	var r: Rect2 = c.button_rect(b)
-	return r.grow(r.size.x * 0.075)
-
-
-func test_bar_between_joystick_and_buttons() -> void:
-	for v: Vector2 in VIEWS:
+func test_scale_applies_to_every_element() -> void:
+	var old: float = Settings.ui_scale
+	var old_l: Dictionary = Settings.layouts
+	Settings.layouts = {}
+	Settings.layout_rev += 1
+	for sc: Array in SCREENS:
+		var v: Vector2 = sc[0]
+		UiTheme.dp_test = float(sc[1])
+		var base: float = UiTheme.base_scale(v)
+		var mx: float = UiTheme.max_user(v)
+		assert_gte(base, 0.6, "base too small %s" % str(v))
+		assert_lte(base, 1.0)
+		Settings.ui_scale = 1.0
+		var ref: Dictionary = _sizes(v, UiTheme.scale_of_view(v))
+		var ref_fonts: Array[float] = [float(DamageNumbers.font_for(v)), UiTheme.BODY * v.y / 1080.0 * UiTheme.scale_of_view(v)]
 		for s: float in SCALES:
-			var c: TouchControls = _controls(v, s)
-			var k: float = UiTheme.k_for(v.y, s)
-			# Device-like touch size: 48 dp at the Tab S10 FE density (~1.3 viewport px per dp at 100 %).
-			var touch: float = 48.0 * maxf(k, 1.3 * s)
-			var bar: Array[Rect2] = GameUi.bar_rects(v, c.joystick_rect(), GameUi._buttons_left(c), k, touch, 5)
-			var tag: String = "%dx%d @%d%%" % [v.x, v.y, roundi(s * 100.0)]
-			assert_eq(bar.size(), 5, tag)
-			var others: Array[Rect2] = [c.joystick_rect(), _tap(c, TouchControls.B_ATTACK), _tap(c, TouchControls.B_DODGE)]
-			for i: int in 4:
-				others.append(_tap(c, TouchControls.B_SKILL0 + i))
-			var screen: Rect2 = Rect2(Vector2.ZERO, v)
-			# Aşama 26: joystick and every right-hand button (with its tap margin) stay on the screen, none overlap.
-			var ctl: Array[Rect2] = [c.joystick_rect()]
-			for b: int in [TouchControls.B_ATTACK, TouchControls.B_DODGE, TouchControls.B_GATHER, TouchControls.B_SKILL0, TouchControls.B_SKILL0 + 1, TouchControls.B_SKILL0 + 2, TouchControls.B_SKILL0 + 3]:
-				ctl.append(c.button_rect(b))
-			for i0: int in ctl.size():
-				assert_true(screen.encloses(ctl[i0]), "control %d off screen %s" % [i0, tag])
-				for j0: int in range(i0 + 1, ctl.size()):
-					# Round controls: circles (centre distance >= sum of radii), not their bounding boxes.
-					var d0: float = ctl[i0].get_center().distance_to(ctl[j0].get_center())
-					assert_gte(d0 + 0.01, (ctl[i0].size.x + ctl[j0].size.x) * 0.5, "controls %d / %d overlap %s" % [i0, j0, tag])
-			for i: int in bar.size():
-				var r: Rect2 = bar[i]
-				assert_true(screen.encloses(r), "tab off screen " + tag)
-				assert_gte(r.size.x + 0.01, touch, "tab narrower than touch size " + tag)
-				assert_gte(r.size.y + 0.01, touch, "tab lower than touch size " + tag)
-				for o: Rect2 in others:
-					assert_false(r.intersects(o), "tab %d overlaps a control %s" % [i, tag])
-				for j: int in range(i + 1, bar.size()):
-					assert_false(r.intersects(bar[j]), "tabs overlap " + tag)
-			var pr: Rect2 = GameUi.pause_rect(v, k, touch)
-			assert_true(screen.encloses(pr), "pause off screen " + tag)
-			assert_gte(pr.size.x + 0.01, touch)
+			Settings.ui_scale = s
+			var eff: float = UiTheme.scale_of_view(v)
+			var want: float = minf(s, mx)
+			var tag: String = "%dx%d @%d%% (base %d%%, max %d%%)" % [v.x, v.y, roundi(s * 100.0), roundi(base * 100.0), roundi(mx * 100.0)]
+			print("UI_SCALE ", tag)
+			assert_almost_eq(eff, base * want, 0.0001, tag)
+			assert_true(UiLayout.fits(v, eff), "default layout does not fit " + tag)
+			var got: Dictionary = _sizes(v, eff)
+			for key: String in ref:
+				assert_almost_eq(float(got[key]) / float(ref[key]), want, 0.002, "%s not proportional %s" % [key, tag])
+			assert_almost_eq(float(got["tab"]), float(got["skill"]), 0.01, "tab button = skill button " + tag)
+			assert_almost_eq(float(DamageNumbers.font_for(v)) / ref_fonts[0], want, 1.5 / ref_fonts[0], "damage font " + tag)
+			# HUD bars, tracker / notice fonts and the theme (windows, dialogue, menu) through live nodes.
 			var hud: Hud = Hud.new()
 			hud.size = v
-			var hp: Rect2 = Rect2(hud.hp_rect().position, Vector2(hud.hp_rect().size.x, hud.hp_rect().size.y * 2.0))
-			assert_false(pr.intersects(hp), "pause over the HUD bars " + tag)
-			for o2: Rect2 in others:
-				assert_false(pr.intersects(o2), "pause overlaps a control " + tag)
+			hud.item_override = UiLayout.build(v, eff, 0.0, {})["hud"]
+			assert_almost_eq(hud.hp_rect().size.y, UiLayout.base_u(v) * eff * 2.4, 0.01, "hp bar " + tag)
 			hud.free()
-			c.free()
+			var gu: GameUi = GameUi.new()
+			gu.view_override = v
+			add_child_autofree(gu)
+			gu._fit()
+			assert_almost_eq(float(gu.theme.default_font_size) / ref_fonts[1], want, 1.0 / ref_fonts[1] + 0.01, "theme font " + tag)
+			gu.queue_free()
+		Settings.ui_scale = 1.0
+	UiTheme.dp_test = 0.0
+	Settings.ui_scale = old
+	Settings.layouts = old_l
+	Settings.layout_rev += 1
+
+
+## Aşama 30 editor: move, refuse overlap, keep on screen, element size, store / load, reset.
+func test_editor_moves_resizes_stores() -> void:
+	var v: Vector2 = Vector2(1920, 1200)
+	var old_l: Dictionary = Settings.layouts.duplicate(true)
+	var had_file: bool = FileAccess.file_exists(Settings.LAYOUT_PATH)
+	var old_file: String = FileAccess.get_file_as_string(Settings.LAYOUT_PATH) if had_file else ""
+	Settings.layouts = {}
+	Settings.layout_rev += 1
+	var ed: UiEditor = UiEditor.new(v, 1.0, 64.0)
+	add_child_autofree(ed)
+	await wait_process_frames(1)
+	var def_j: UiLayout.Item = ed.items["joystick"]
+	var r0: float = def_j.circles[0].z
+	ed.select("joystick")
+	assert_true(ed.move_to("joystick", Vector2(700, 600)), "free move")
+	var c: Vector2 = (ed.items["joystick"] as UiLayout.Item).center()
+	assert_lt(c.distance_to(Vector2(700, 600)), UiLayout.base_u(v) * 1.01, "snapped near the target")
+	var stored: Array = Settings.layout_for(v)["joystick"]["c"]
+	assert_almost_eq(float(stored[0]) * v.x, c.x, 0.5)
+	# Onto the attack button: refused, layout unchanged.
+	var att: Vector2 = (ed.items["attack"] as UiLayout.Item).center()
+	assert_false(ed.move_to("joystick", att), "overlap refused")
+	assert_almost_eq((ed.items["joystick"] as UiLayout.Item).center().x, c.x, 0.5)
+	# Off screen: clamped inside.
+	assert_true(ed.move_to("joystick", Vector2(-400, 600)), "clamped move")
+	assert_true(Rect2(Vector2.ZERO, v).grow(0.5).encloses((ed.items["joystick"] as UiLayout.Item).rect), "on screen")
+	assert_true(ed.move_to("joystick", Vector2(700, 600)))
+	# Element size multiplies the global size.
+	assert_true(ed.set_el_scale(1.3))
+	assert_almost_eq((ed.items["joystick"] as UiLayout.Item).circles[0].z, r0 * 1.3, 0.5, "element scale")
+	# Growing into a neighbour is refused.
+	ed.select("attack")
+	ed.set_el_scale(1.5)
+	for o: String in UiLayout.IDS:
+		if o != "attack":
+			assert_false(UiLayout.overlaps(ed.items["attack"], ed.items[o]), "attack resize overlaps " + o)
+	ed.done()
+	var saved: Dictionary = Settings.layouts.duplicate(true)
+	Settings.layouts = {}
+	Settings._load_layouts()
+	assert_eq(JSON.stringify(Settings.layout_for(v)), JSON.stringify(saved[Settings.layout_key(v)]), "stored and loaded")
+	var live: UiLayout.Item = UiLayout.build(v, UiTheme.scale_of_view(v), 0.0, Settings.layout_for(v))["joystick"]
+	assert_almost_eq(live.circles[0].z, r0 * 1.3, 0.5, "loaded size")
+	ed.reset()
+	assert_true(Settings.layout_for(v).is_empty(), "reset")
+	Settings.layouts = old_l
+	Settings.layout_rev += 1
+	if had_file:
+		var f: FileAccess = FileAccess.open(Settings.LAYOUT_PATH, FileAccess.WRITE)
+		f.store_string(old_file)
+		f.close()
+	else:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.LAYOUT_PATH))
+
+
+func test_settings_shows_one_number() -> void:
+	Sim.start_new(1, false)
+	var old: float = Settings.ui_scale
+	Settings.ui_scale = 1.2
+	var gu: GameUi = GameUi.new()
+	add_child_autofree(gu)
+	gu.open("settings")
+	await wait_process_frames(2)
+	var row: Node = gu.window().find_child("Row_ui_size", true, false)
+	assert_not_null(row)
+	var shown: String = (row.get_child(2) as Button).text
+	assert_false(shown.contains("("), "one number: " + shown)
+	assert_eq(shown, "%d%%" % roundi(UiTheme.user_scale(gu.size) * 100.0))
+	gu.close()
+	Settings.ui_scale = old
 
 
 func test_bag_columns_do_not_overlap() -> void:
@@ -157,8 +235,8 @@ func test_windows_fit_every_screen_and_size() -> void:
 			var eff: float = UiTheme.scale_of_view(v)
 			var tag: String = "%dx%d @%d%% (eff %d%%)" % [v.x, v.y, roundi(s * 100.0), roundi(eff * 100.0)]
 			print("UI_FIT ", tag)
-			assert_lte(eff, s + 0.001, tag)
-			assert_gte(eff, 0.75, "effective size too small " + tag)
+			assert_lte(eff, s * UiTheme.base_scale(v) + 0.001, tag)
+			assert_gte(eff, 0.5, "effective size too small " + tag)
 			var gu: GameUi = GameUi.new()
 			gu.view_override = v
 			add_child_autofree(gu)

@@ -3,9 +3,13 @@ extends Node
 ## user://settings.json (not in save slots). Changes emit `changed`; quality applies on the next world load.
 
 signal changed
+## Aşama 30: the player's UI layout changed (editor); UI nodes re-place their elements.
+signal layout_changed
 
 const PATH: String = "user://settings.json"
-const UI_SCALES: Array[float] = [0.8, 0.9, 1.0, 1.1, 1.2]
+const UI_SCALES: Array[float] = [0.8, 0.85, 0.9, 0.95, 1.0, 1.05, 1.1, 1.15, 1.2]
+## Aşama 30: UI editor layouts, per view size ("WxH" -> {element id: {"c": [fx, fy], "s": scale}}); device only.
+const LAYOUT_PATH: String = "user://ui_layout.json"
 
 var ui_scale: float = 1.0
 ## Debug runs (--ui-scale): the size used now; the file keeps the player's own value (< 0 = no override).
@@ -17,6 +21,9 @@ var lang: String = "en"
 var show_fps: bool = false
 ## Opening story seen once (TS save introSeen; Aşama 26): a new game shows it until then, Settings replays it.
 var intro_seen: bool = false
+var layouts: Dictionary = {}
+## Bumped on every layout change (UiLayout cache key).
+var layout_rev: int = 0
 
 
 func _ready() -> void:
@@ -25,6 +32,7 @@ func _ready() -> void:
 
 
 func load_file() -> void:
+	_load_layouts()
 	if not FileAccess.file_exists(PATH):
 		return
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
@@ -60,3 +68,41 @@ func apply() -> void:
 	CombatFeel.shake_on = shake
 	save_file()
 	changed.emit()
+
+
+func _load_layouts() -> void:
+	if not FileAccess.file_exists(LAYOUT_PATH):
+		return
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT_PATH))
+	if d is Dictionary:
+		layouts = d
+		layout_rev += 1
+
+
+static func layout_key(view: Vector2) -> String:
+	return "%dx%d" % [roundi(view.x), roundi(view.y)]
+
+
+## The player's element overrides for a view size ({} = default layout).
+func layout_for(view: Vector2) -> Dictionary:
+	return layouts.get(layout_key(view), {})
+
+
+## Replace the layout of a view size; store = write the file (the editor stores on Done / Reset).
+func set_layout(view: Vector2, d: Dictionary, store: bool) -> void:
+	if d.is_empty():
+		layouts.erase(layout_key(view))
+	else:
+		layouts[layout_key(view)] = d.duplicate(true)
+	layout_rev += 1
+	if store:
+		save_layouts()
+	layout_changed.emit()
+
+
+func save_layouts() -> void:
+	var f: FileAccess = FileAccess.open(LAYOUT_PATH, FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_string(JSON.stringify(layouts))
+	f.close()

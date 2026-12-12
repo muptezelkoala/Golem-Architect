@@ -20,11 +20,20 @@ func build() -> void:
 	var t: float = ui.touch
 	add_theme_constant_override("separation", int(12.0 * k))
 	var col: VBoxContainer = WinLists.column(k)
-	var pct: int = roundi(Settings.ui_scale * 100.0)
-	# Aşama 28: a size the screen cannot hold shows the size actually used.
-	var eff: int = roundi(UiTheme.scale_of(self) * 100.0)
-	var shown: String = "%d%%" % pct if eff >= pct else "%d%% (%d%%)" % [pct, eff]
-	col.add_child(_row(tr("settings.ui_size"), [["−", _scale.bind(-1), false], [shown, Callable(), true], ["+", _scale.bind(1), false]], "ui_size"))
+	# Aşama 30: one number: the player's size relative to this screen's default layout (100 %); + stops at the
+	# largest size the screen holds (UiTheme.max_user), − at 80 %.
+	var view: Vector2 = get_viewport().get_visible_rect().size if is_inside_tree() else ui.size
+	var us: float = UiTheme.user_scale(view)
+	var shown: String = "%d%%" % roundi(us * 100.0)
+	var row: Control = _row(tr("settings.ui_size"), [["−", _scale.bind(-1), false], [shown, Callable(), true], ["+", _scale.bind(1), false]], "ui_size")
+	(row.get_child(1) as Button).disabled = us <= 0.801
+	(row.get_child(3) as Button).disabled = us >= UiTheme.max_user(view) - 0.001
+	col.add_child(row)
+	if not ui.menu_mode:
+		var eb: Button = UiKit.button(tr("settings.edit_ui"), k, t, func() -> void: ui.edit_layout(), 320.0 * k)
+		eb.name = "EditUi"
+		eb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		col.add_child(eb)
 	col.add_child(_row(tr("settings.quality"), [[tr("q.low"), _quality.bind(0), Settings.quality == 0], [tr("q.medium"), _quality.bind(1), Settings.quality == 1], [tr("q.high"), _quality.bind(2), Settings.quality == 2]], "quality"))
 	col.add_child(_row(tr("settings.shake"), [[tr("settings.on"), _put.bind("shake", true), Settings.shake], [tr("settings.off"), _put.bind("shake", false), not Settings.shake]], "shake"))
 	col.add_child(_row(tr("settings.language"), [[tr("lang.en"), _put.bind("lang", "en"), Settings.lang == "en"], [tr("lang.tr"), _put.bind("lang", "tr"), Settings.lang == "tr"]], "lang"))
@@ -68,9 +77,11 @@ func _row(label: String, opts: Array, id: String) -> Control:
 
 
 func _scale(d: int) -> void:
-	var i: int = Settings.UI_SCALES.find(snappedf(Settings.ui_scale, 0.1))
-	i = clampi((i if i >= 0 else 2) + d, 0, Settings.UI_SCALES.size() - 1)
-	Settings.ui_scale = Settings.UI_SCALES[i]
+	var view: Vector2 = get_viewport().get_visible_rect().size
+	var cur: float = UiTheme.user_scale(view)
+	var i: int = Settings.UI_SCALES.find(snappedf(cur, 0.05))
+	i = clampi((i if i >= 0 else 4) + d, 0, Settings.UI_SCALES.size() - 1)
+	Settings.ui_scale = minf(Settings.UI_SCALES[i], UiTheme.max_user(view))
 	Settings.apply()
 
 

@@ -38,19 +38,36 @@ func _ready() -> void:
 		_tracker.append(l)
 
 
-## Lays out the line and the tracker; Settings "UI scale" sizes the fonts (Aşama 26).
-func place(view: Vector2, tracker_top: float) -> void:
-	var s: float = UiTheme.k_for(view.y, UiTheme.scale_of_view(view))
-	if not is_equal_approx(s, _scale):
-		_scale = s
-		_label.add_theme_font_size_override("font_size", int(roundf(24.0 * s)))
+## Lays out the line and the tracker (Aşama 30: tracker = UiLayout element "tracker", sizes from the table).
+func place(view: Vector2) -> void:
+	var it: UiLayout.Item = UiLayout.item(view, "tracker")
+	var su: float = UiLayout.base_u(view) * UiTheme.scale_of_view(view)
+	var lf: float = UiLayout._f("tracker.font", 1.4) * it.unit()
+	var nf: float = UiLayout._f("notice.font", 2.2) * su
+	var key: float = lf * 1000.0 + nf
+	if not is_equal_approx(key, _scale):
+		_scale = key
+		_label.add_theme_font_size_override("font_size", int(roundf(nf)))
 		for l: Label in _tracker:
-			l.add_theme_font_size_override("font_size", int(roundf(15.0 * s)))
-	_label.size = Vector2(view.x, 40.0 * s)
-	_label.position = Vector2(0, view.y * 0.16)
+			l.add_theme_font_size_override("font_size", int(roundf(lf)))
+	_label.size = Vector2(view.x, nf * 1.7)
+	_label.position = Vector2(0, view.y * UiLayout._f("notice.y", 0.16))
+	var lh: float = it.rect.size.y / float(maxi(1, _tracker.size()))
+	var right: bool = it.center().x > view.x * 0.5
 	for i: int in _tracker.size():
-		_tracker[i].size = Vector2(view.x * 0.4, 22.0 * s)
-		_tracker[i].position = Vector2(view.x * 0.6 - 16.0, tracker_top + 22.0 * s * float(i))
+		_tracker[i].horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT
+		_tracker[i].size = Vector2(it.rect.size.x, lh)
+		_tracker[i].position = Vector2(it.rect.position.x, it.rect.position.y + lh * float(i))
+
+
+## Tracker label font size (tests).
+func tracker_font() -> int:
+	return _tracker[0].get_theme_font_size("font_size")
+
+
+## Announcement font size (tests).
+func notice_font() -> int:
+	return _label.get_theme_font_size("font_size")
 
 
 func push(text: String) -> void:

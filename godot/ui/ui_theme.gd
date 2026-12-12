@@ -86,16 +86,17 @@ static func touch_for(view: Vector2, ui_scale: float) -> float:
 	return TOUCH_DP * dp_px(view.y, _window_h(view.y), ui_scale)
 
 
-## Aşama 28: the UI size a screen can hold. The chosen size (80 / 100 / 120 %) is lowered in 5 % steps until the
-## window strip (5 tabs + title + close) fits the width, the strip leaves most of the height to the window body,
-## and the in-game tab bar fits between the joystick and the right-hand buttons. Every UI part (theme fonts,
-## windows, dialog panel, HUD, joystick / buttons, notices, damage numbers, loot lines) reads this one value.
+## Aşama 30 scale model: 100 % = the default layout that fits this screen. base_scale(view) is the largest size
+## <= 1 (2.5 % steps) at which the window strip, the tallest window, the dialogue panel and the default in-game
+## layout (UiLayout.fits: on screen, no overlaps) fit; the player's 80-120 % multiplies it, capped at max_user(view)
+## (the largest step that still fits; the slider stops there). Every UI part (theme fonts, windows, dialogue panel,
+## HUD, joystick / buttons / tabs, tracker, notices, damage numbers, loot lines, main menu) reads scale_of_view.
 static func fit_scale(view: Vector2, ui_scale: float) -> float:
 	var s: float = ui_scale
-	while s > 0.5:
+	while s > 0.4:
 		if _fits(view, s):
 			return s
-		s -= 0.05
+		s -= 0.025
 	return s
 
 
@@ -109,25 +110,42 @@ static func _fits(view: Vector2, s: float) -> bool:
 	# test_ui_layout) under the strip, and the dialogue panel content (~ 2 touch) within half the height.
 	if 6.8 * t + 150.0 * k > view.y or 1.95 * t + 42.0 * k + 27.0 > view.y * 0.45:
 		return false
-	var c: TouchControls = TouchControls.new()
-	c.ui_scale = s
-	c.size = view
-	c._layout()
-	var bar: Array[Rect2] = GameUi.bar_rects(view, c.joystick_rect(), GameUi._buttons_left(c), k, t, 5)
-	var ok: bool = bar.size() == 5 and bar[0].position.x >= c.joystick_rect().end.x and bar[4].end.x <= GameUi._buttons_left(c)
-	c.free()
-	return ok
+	return UiLayout.fits(view, s)
 
 
 static var _fit_cache: Dictionary = {}
 
 
-## Effective UI size for a viewport (Settings.ui_scale capped by fit_scale; cached per size).
-static func scale_of_view(view: Vector2) -> float:
-	var key: String = "%d:%d:%.2f:%.2f" % [view.x, view.y, Settings.ui_scale, dp_test]
+static func _cached(key: String, f: Callable) -> float:
 	if not _fit_cache.has(key):
-		_fit_cache[key] = fit_scale(view, Settings.ui_scale)
+		_fit_cache[key] = f.call()
 	return _fit_cache[key]
+
+
+## 100 % size of a screen (the default layout fits).
+static func base_scale(view: Vector2) -> float:
+	return _cached("b%d:%d:%.2f" % [view.x, view.y, dp_test], func() -> float: return fit_scale(view, 1.0))
+
+
+## Largest player size step (<= 120 %) that fits this screen (>= 100 %).
+static func max_user(view: Vector2) -> float:
+	return _cached("m%d:%d:%.2f" % [view.x, view.y, dp_test], func() -> float:
+		var b: float = base_scale(view)
+		var best: float = 1.0
+		for u: float in Settings.UI_SCALES:
+			if u > 1.0 and _fits(view, b * u):
+				best = u
+		return best)
+
+
+## The player's size for this screen (Settings.ui_scale within 80 % .. max_user): the one number Settings shows.
+static func user_scale(view: Vector2) -> float:
+	return clampf(Settings.ui_scale, 0.8, max_user(view))
+
+
+## Effective UI size for a viewport: base_scale × user_scale.
+static func scale_of_view(view: Vector2) -> float:
+	return base_scale(view) * user_scale(view)
 
 
 static func scale_of(c: Node) -> float:

@@ -11,7 +11,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 | data.gd | 10 | json | Data autoload: read-only game content from res://data/*.json (owned here since Aşama 26; the TS copy is froze… |
 | loc.gd | 18 | set_lang, lang | Loc autoload: language (R23). |
 | save.gd | 201 | manual_slots, slots, slot_path, has_any, play_sec, reset_progress +10 | Save autoload (Aşama 24): 1 automatic slot ("auto": entering the village border, at most once per saves.json… |
-| settings.gd | 63 | load_file, override_ui_scale, save_file, apply | Settings autoload (Aşama 24): UI size, quality, camera shake, language, FPS display. |
+| settings.gd | 109 | load_file, override_ui_scale, save_file, apply, layout_key, layout_for +2 | Settings autoload (Aşama 24): UI size, quality, camera shake, language, FPS display. |
 | sim.gd | 266 | has_world, busy, readable, settle, start_new, command_now +11 | Sim autoload: owns the world (WorldGen + SimWorld) and the fixed 30 Hz clock. |
 
 ## godot/bench/
@@ -37,7 +37,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-| main.gd | 548 | launch_args | Main scene: builds the world (Sim), the views, HUD and touch controls. |
+| main.gd | 555 | launch_args | Main scene: builds the world (Sim), the views, HUD and touch controls. |
 
 ## godot/render/
 
@@ -130,7 +130,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 | test_rng.gd | 47 | test_golden_present, test_sequences_bit_exact, test_next_is_unit_interval, test_hash_and_noise, test_imul_matches_js | mulberry32 + integer hash noise must be bit-exact with TS (docs/golden/rng.json, tools/dev/world-golden.ts). |
 | test_save_slots.gd | 124 | before_each, after_each, test_slots, test_save_load_delete_roundtrip, test_continue_is_newest, test_schema1_file_loads +2 | Aşama 24 save slots: 1 automatic + 5 manual; save / load / delete, slot summary, Continue = newest slot, auto… |
 | test_touch_controls.gd | 108 | before_each, after_each, test_fills_viewport_and_rects_on_screen, test_multitouch_stick_and_dodge, test_joystick_attack_and_skill_together, test_hud_caption_inset_only_in_window_mode | Touch controls (Stage 22.1 bug: under a CanvasLayer the anchors never resolved, size stayed 0, so the joystic… |
-| test_ui_layout.gd | 178 | test_bar_between_joystick_and_buttons, test_bag_columns_do_not_overlap, test_text_contrast, test_windows_fit_every_screen_and_size | Aşama 24 layout: the bottom tab bar sits between the joystick and the right-hand buttons without overlapping… |
+| test_ui_layout.gd | 256 | test_scale_applies_to_every_element, test_editor_moves_resizes_stores, test_settings_shows_one_number, test_bag_columns_do_not_overlap, test_text_contrast, test_windows_fit_every_screen_and_size | UI layout: element sizes / scale (Aşama 30), editor, Bag columns, contrast, windows on 5 screens x 3 sizes. |
 | test_ui_windows.gd | 91 | before_each, after_each, test_open_pauses_and_hides, test_every_window_builds, test_back_button, test_tab_hit_test +1 | Aşama 24 windows: opening one pauses the sim, hides the HUD and the controls and stops the 3D world; closing… |
 | test_village.gd | 194 | test_raiders_spawn_and_zone_off, test_cleared_when_every_raider_dies_then_repair_stages, test_npcs_unlock_by_state_and_stage, test_workshop_closed_while_invaded, test_zone_blocks_enemy_damage_and_combat_after_cleared, test_respawn_rule_follows_state +3 | Aşama 25 item 1: village state machine, raiders, zones, NPC unlocks, spawn rule, save round trip. |
 | test_world_golden.gd | 288 | test_world_golden, test_retake_world | World generation equals docs/golden/world.json (tolerance 1e-4). |
@@ -140,19 +140,21 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
 | bag_model.gd | 93 | BagModel, rows, limb_stats, equip_diff, sources, fmt | Bag list / detail rules (Aşama 24, TS-approved): a text list without pictures, "Name ... |
-| damage_numbers.gd | 140 | DamageNumbers, setup, on_events, sync | Floating damage / heal / XP numbers: a fixed pool of Labels (no allocation in play), projected from the world… |
-| game_ui.gd | 502 | GameUi, bar_rects, plate_size, plate_rect, label_height, pause_rect +14 | Windows (Aşama 24, TS-approved UI): bottom tab bar between the joystick and the skill buttons (Map, Bag, Ques… |
+| damage_numbers.gd | 143 | DamageNumbers, setup, font_for, on_events, sync | Floating damage / heal / XP numbers: a fixed pool of Labels (no allocation in play), projected from the world… |
+| game_ui.gd | 505 | GameUi, bar, pause_button, is_open, hit_test, open +10 | Windows (Aşama 24, TS-approved UI): bottom tab bar between the joystick and the skill buttons (Map, Bag, Ques… |
 | golem_preview.gd | 86 | GolemPreview | Golem on its own small 3D stage (Aşama 24: Bag preview, main menu background): own World3D, one key light + a… |
 | hints.gd | 55 | Hints, material_sources, node_sources, source_line | Quest hints (TS src/sim/hints.ts, Aşama 26 parity): where a material comes from, for the dialogue "missing" b… |
 | hold_repeat.gd | 19 | HoldRepeat, attack_ready, dodge_ready, skill_ready | Hold to use (Aşama 23.8): when a held button may fire again (pure reads of the player entity; the sim still v… |
-| hud.gd | 147 | Hud, set_state, top_inset, is_windowed, hp_rect, xp_rect +1 | Top-left HUD: level badge, HP bar with the XP bar directly under it (same size, orange fill, white text), pen… |
+| hud.gd | 148 | Hud, set_state, top_inset, is_windowed, hp_rect, xp_rect +1 | Top-left HUD: level badge, HP bar with the XP bar directly under it (same size, orange fill, white text), pen… |
 | loot_toast.gd | 120 | LootToast, place, on_events, tick | Loot notification (Aşama 23.7, lootMode direct): small, short-lived text lines, no icon: "+2 Bone"; a limb sh… |
 | main_menu.gd | 77 | MainMenu | Main menu (Aşama 24): the golem on a dark stage in the background (drag to turn), Continue (newest slot), New… |
-| notice.gd | 107 | Notice, place, push, tick, set_quests | Village / quest announcements (Aşama 25): one centered line at a time (queued, 3 s each), plus the small ques… |
+| notice.gd | 124 | Notice, place, tracker_font, notice_font, push, tick +1 | Village / quest announcements (Aşama 25): one centered line at a time (queued, 3 s each), plus the small ques… |
 | stick_math.gd | 31 | StickMath, to_world | Stick (screen space, y up) -> world MoveDir for the isometric camera (port of TouchInput.update): same on-scr… |
-| touch_controls.gd | 308 | TouchControls, release_all, held_actions, hold_button, set_state, joystick_rect +4 | Touch-only controls (rule 5): fixed virtual joystick (bottom left); bottom right: attack (big), dodge beside… |
+| touch_controls.gd | 319 | TouchControls, release_all, held_actions, hold_button, set_state, joystick_rect +4 | Touch-only controls (rule 5): fixed virtual joystick (bottom left); bottom right: attack (big), dodge beside… |
+| ui_editor.gd | 253 | UiEditor, pick, valid, move_to, set_el_scale, select +2 | Aşama 30 UI editor (Settings -> Edit layout): the game stays paused with the HUD and controls visible; every… |
 | ui_kit.gd | 97 | UiKit, button, row, scroll, panel, confirm | Small builders for the windows (Aşama 24): buttons at touch size, rows, a modal confirm box, a scroll list. |
-| ui_theme.gd | 225 | UiTheme, tex, frame, k_for, dp_px, touch_for +11 | Window visual language (Aşama 24, TS-approved UI): dark minimal opaque panels, small readable type (body 13,… |
+| ui_layout.gd | 305 | UiLayout, cfg, base_u, margin, top_inset, default_centers +6 | Aşama 30: one layout for every in-game UI element, from the measurement table data/port/ui.json "layout". |
+| ui_theme.gd | 243 | UiTheme, tex, frame, k_for, dp_px, touch_for +14 | Window visual language (Aşama 24, TS-approved UI): dark minimal opaque panels, small readable type (body 13,… |
 | win_bag.gd | 240 | BagWindow, build, detail | Bag (Aşama 24, TS-approved): left a large golem preview (drag to turn) with the 6 limb slots and a narrow sta… |
 | win_codex.gd | 61 | CodexWindow, build | Codex (Aşama 24): enemies met (kills, what they drop) and loot found (count, where it comes from). |
 | win_craft.gd | 73 | CraftWindow, build | Forge (Aşama 25): every recipe (recipes.json) as a list row, name left and cost right, rarity colour; the rec… |
@@ -164,7 +166,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 | win_pause.gd | 26 | PauseWindow, build | Pause (Aşama 24): Resume, Save, Load, Settings, Main Menu (confirm: progress since the last save is lost). |
 | win_quests.gd | 88 | QuestsWindow, build, rewards | Quests (Aşama 25): active (objectives with progress, ready ones say who takes the hand-in), available (the gi… |
 | win_saves.gd | 81 | SavesWindow, build, describe | Save / Load (Aşama 24): the automatic slot + 5 manual slots with a summary (level, play time, date, village s… |
-| win_settings.gd | 91 | SettingsWindow, build | Settings (Aşama 24): UI size 80–120 %, quality Low / Medium / High (a change in game reloads the world throug… |
+| win_settings.gd | 102 | SettingsWindow, build | Settings (Aşama 24): UI size 80–120 %, quality Low / Medium / High (a change in game reloads the world throug… |
 | win_skills.gd | 33 | SkillsWindow, build | Skills (Aşama 24): the four skills with rank, unlock level, cooldown at the current rank and a short text. |
 | win_trade.gd | 102 | TradeWindow, build | Trade (Aşama 25): Buy / Sell toggle, one row per trade material (name left; price, stock or carried right), a… |
 
