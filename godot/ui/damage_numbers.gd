@@ -28,7 +28,9 @@ func setup(cam: Camera3D, player_id: int) -> void:
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_font_size = int(clampf(get_viewport().get_visible_rect().size.y * 0.028, 22.0, 44.0))
+	_font_size = _size()
+	Settings.changed.connect(_refit)
+	get_viewport().size_changed.connect(_refit)
 	for i: int in POOL:
 		var l: Label = Label.new()
 		l.visible = false
@@ -37,6 +39,19 @@ func _ready() -> void:
 		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55))
 		add_child(l)
 		_free.append(l)
+
+
+## Aşama 28: font proportional to the viewport height times the effective UI size.
+func _size() -> int:
+	var v: Vector2 = get_viewport().get_visible_rect().size
+	return maxi(10, int(minf(v.y * 0.028, 44.0) * UiTheme.scale_of_view(v)))
+
+
+func _refit() -> void:
+	_font_size = _size()
+	for l: Node in get_children():
+		if l is Label:
+			(l as Label).add_theme_font_size_override("font_size", _font_size)
 
 
 func _spawn(text: String, pos: Vector3, color: Color, scale_k: float) -> void:

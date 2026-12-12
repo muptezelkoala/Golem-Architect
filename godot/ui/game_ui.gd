@@ -51,12 +51,19 @@ func _ready() -> void:
 	_fit()
 
 
+## Tests: > 0 lays the UI out for this viewport size instead of the real one (test_ui_layout screens).
+var view_override: Vector2 = Vector2.ZERO
+
+
 func _fit() -> void:
 	var r: Rect2 = get_viewport().get_visible_rect()
+	if view_override.x > 0.0:
+		r = Rect2(Vector2.ZERO, view_override)
 	position = r.position
 	size = r.size
-	k = UiTheme.k_of(self)
-	touch = UiTheme.touch_of(self)
+	var sc: float = UiTheme.scale_of_view(r.size)
+	k = UiTheme.k_for(r.size.y, sc)
+	touch = UiTheme.touch_for(r.size, sc)
 	theme = UiTheme.make_theme(k)
 	if controls != null and not menu_mode:
 		controls._layout()
@@ -374,6 +381,14 @@ func _build_dialog() -> void:
 	_window.name = "Content"
 	panel.add_child(_window)
 	_window.call("build")
+	# Aşama 28: the panel grows to its content (big UI size / short screens), at most half the screen.
+	var need: float = panel.get_combined_minimum_size().y
+	if need > h:
+		h = minf(need, size.y * 0.5)
+		panel.position.y = size.y - h - pad
+		panel.size.y = h
+		shade.position.y = size.y - h * 1.6
+		shade.size.y = h * 1.6
 	var close_b: Button = UiKit.button("×", k, touch, close, touch)
 	close_b.name = "Close"
 	close_b.custom_minimum_size = Vector2(touch, touch)

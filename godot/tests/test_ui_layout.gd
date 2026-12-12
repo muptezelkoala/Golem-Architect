@@ -4,7 +4,7 @@ extends GutTest
 ## clear of the HUD bars; checked for 3 aspect ratios (16:10, 4:3, 21:9 viewports) × UI size 80 / 100 / 120 %.
 ## The open Bag window's columns and info strip do not overlap either.
 
-const VIEWS: Array[Vector2] = [Vector2(1920, 1200), Vector2(1920, 1440), Vector2(2800, 1200)]
+const VIEWS: Array[Vector2] = [Vector2(1920, 1200), Vector2(1920, 1440), Vector2(2800, 1200), Vector2(2400, 1080), Vector2(1600, 720)]
 const SCALES: Array[float] = [0.8, 1.0, 1.2]
 
 
@@ -102,3 +102,76 @@ func test_text_contrast() -> void:
 	for fg: Color in [UiTheme.TEXT, UiTheme.TEXT_DIM, UiTheme.ACCENT, UiTheme.GOLD, UiTheme.DANGER] + UiTheme.RARITY.values():
 		for bg: Color in [UiTheme.BG, UiTheme.PANEL, UiTheme.PANEL_HI]:
 			assert_gte(UiTheme.contrast(fg, bg), 4.5, "contrast %s on %s" % [fg.to_html(false), bg.to_html(false)])
+
+
+## Aşama 28: every window, the dialogue panel and the pause / settings windows on 5 screens (tablet 16:10 / 4:3 /
+## 21:9 and phones 2400x1080 / 1600x720, each at its device-like dp density) x UI size 80 / 100 / 120 %: no control
+## leaves the screen, no container is squeezed below its minimum size (= overlapping children), fonts follow the
+## effective size, and the effective size never exceeds the chosen one.
+const SCREENS: Array = [[Vector2(1920, 1200), 1.43], [Vector2(1920, 1440), 1.43], [Vector2(2800, 1200), 1.43], [Vector2(2400, 1080), 2.5], [Vector2(1600, 720), 1.75]]
+
+
+func _overflow(root: Control, screen: Rect2, tag: String) -> int:
+	var bad: int = 0
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if n is Control and (n as Control).is_visible_in_tree():
+			var c: Control = n
+			var r: Rect2 = c.get_global_rect()
+			if r.size.x > 0.5 and r.size.y > 0.5 and not _in_scroll(c) and not screen.grow(1.5).encloses(r):
+				bad += 1
+				if bad <= 3:
+					fail_test("%s off screen %s %s" % [c.name, str(r), tag])
+			if c is Container and not (c is ScrollContainer) and not _in_scroll(c):
+				var m: Vector2 = c.get_combined_minimum_size()
+				if m.x > c.size.x + 1.5 or m.y > c.size.y + 1.5:
+					bad += 1
+					if bad <= 3:
+						fail_test("%s squeezed min %s > size %s %s" % [c.get_path(), str(m), str(c.size), tag])
+			if c is ScrollContainer:
+				continue
+		for ch: Node in n.get_children():
+			stack.append(ch)
+	return bad
+
+
+func _in_scroll(c: Node) -> bool:
+	var p: Node = c.get_parent()
+	while p != null:
+		if p is ScrollContainer:
+			return true
+		p = p.get_parent()
+	return false
+
+
+func test_windows_fit_every_screen_and_size() -> void:
+	Sim.start_new(1, false)
+	var old: float = Settings.ui_scale
+	var npc: String = str(Sim.data.npcs_by_id.keys()[0])
+	for sc: Array in SCREENS:
+		var v: Vector2 = sc[0]
+		UiTheme.dp_test = float(sc[1])
+		for s: float in SCALES:
+			Settings.ui_scale = s
+			var eff: float = UiTheme.scale_of_view(v)
+			var tag: String = "%dx%d @%d%% (eff %d%%)" % [v.x, v.y, roundi(s * 100.0), roundi(eff * 100.0)]
+			print("UI_FIT ", tag)
+			assert_lte(eff, s + 0.001, tag)
+			assert_gte(eff, 0.75, "effective size too small " + tag)
+			var gu: GameUi = GameUi.new()
+			gu.view_override = v
+			add_child_autofree(gu)
+			gu._fit()
+			assert_almost_eq(float(gu.theme.default_font_size), UiTheme.BODY * v.y / 1080.0 * eff, 1.0, "body font proportional " + tag)
+			var screen: Rect2 = Rect2(Vector2.ZERO, v)
+			for id: String in ["map", "bag", "quests", "codex", "skills", "pause", "settings", "dialog"]:
+				if id == "dialog":
+					gu.npc_id = npc
+				gu.open(id)
+				await wait_process_frames(2)
+				_overflow(gu, screen, id + " " + tag)
+				gu.close()
+			gu.queue_free()
+	UiTheme.dp_test = 0.0
+	Settings.ui_scale = old

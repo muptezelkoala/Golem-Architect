@@ -63,22 +63,86 @@ static func k_for(view_h: float, ui_scale: float) -> float:
 	return view_h / 1080.0 * ui_scale
 
 
+## Tests: viewport pixels per dp at 100 % (> 0 replaces the screen density; simulates phones / tablets).
+static var dp_test: float = 0.0
+
+
 ## Viewport pixels per dp (Android density; 1.5 when the screen reports nothing), at least the reference scale.
 static func dp_px(view_h: float, window_h: float, ui_scale: float) -> float:
+	if dp_test > 0.0:
+		return maxf(dp_test, view_h / 1080.0) * ui_scale
 	var dpi: float = float(DisplayServer.screen_get_dpi()) if DisplayServer.get_name() != "headless" else 240.0
 	var density: float = (dpi if dpi > 0.0 else 240.0) / 160.0
 	var wh: float = window_h if window_h > 1.0 and DisplayServer.get_name() != "headless" else view_h
 	return maxf(density * view_h / wh, view_h / 1080.0) * ui_scale
 
 
-## Current scale of a control's viewport (Settings.ui_scale).
+static func _window_h(view_h: float) -> float:
+	return float(DisplayServer.window_get_size().y) if DisplayServer.get_name() != "headless" else view_h
+
+
+## Touch size (px) for a viewport and a UI size.
+static func touch_for(view: Vector2, ui_scale: float) -> float:
+	return TOUCH_DP * dp_px(view.y, _window_h(view.y), ui_scale)
+
+
+## Aşama 28: the UI size a screen can hold. The chosen size (80 / 100 / 120 %) is lowered in 5 % steps until the
+## window strip (5 tabs + title + close) fits the width, the strip leaves most of the height to the window body,
+## and the in-game tab bar fits between the joystick and the right-hand buttons. Every UI part (theme fonts,
+## windows, dialog panel, HUD, joystick / buttons, notices, damage numbers, loot lines) reads this one value.
+static func fit_scale(view: Vector2, ui_scale: float) -> float:
+	var s: float = ui_scale
+	while s > 0.5:
+		if _fits(view, s):
+			return s
+		s -= 0.05
+	return s
+
+
+static func _fits(view: Vector2, s: float) -> bool:
+	var k: float = k_for(view.y, s)
+	var t: float = touch_for(view, s)
+	var strip_w: float = 5.0 * t * 2.3 + t * 1.2 + 6.0 * 8.0 * k + 150.0 * k + 28.0 * k
+	if strip_w > view.x or t * 1.2 > view.y * 0.16:
+		return false
+	# Tallest window (Bag: slot buttons + list + info strip; minimum height ~ 5.6 touch + 110 k, measured by
+	# test_ui_layout) under the strip, and the dialogue panel content (~ 2 touch) within half the height.
+	if 6.8 * t + 150.0 * k > view.y or 1.95 * t + 42.0 * k + 27.0 > view.y * 0.45:
+		return false
+	var c: TouchControls = TouchControls.new()
+	c.ui_scale = s
+	c.size = view
+	c._layout()
+	var bar: Array[Rect2] = GameUi.bar_rects(view, c.joystick_rect(), GameUi._buttons_left(c), k, t, 5)
+	var ok: bool = bar.size() == 5 and bar[0].position.x >= c.joystick_rect().end.x and bar[4].end.x <= GameUi._buttons_left(c)
+	c.free()
+	return ok
+
+
+static var _fit_cache: Dictionary = {}
+
+
+## Effective UI size for a viewport (Settings.ui_scale capped by fit_scale; cached per size).
+static func scale_of_view(view: Vector2) -> float:
+	var key: String = "%d:%d:%.2f:%.2f" % [view.x, view.y, Settings.ui_scale, dp_test]
+	if not _fit_cache.has(key):
+		_fit_cache[key] = fit_scale(view, Settings.ui_scale)
+	return _fit_cache[key]
+
+
+static func scale_of(c: Node) -> float:
+	return scale_of_view(c.get_viewport().get_visible_rect().size)
+
+
+## Current scale of a control's viewport (effective UI size).
 static func k_of(c: Control) -> float:
-	return k_for(c.get_viewport().get_visible_rect().size.y, Settings.ui_scale)
+	var v: Vector2 = c.get_viewport().get_visible_rect().size
+	return k_for(v.y, scale_of_view(v))
 
 
 static func touch_of(c: Control) -> float:
-	var vh: float = c.get_viewport().get_visible_rect().size.y
-	return TOUCH_DP * dp_px(vh, float(DisplayServer.window_get_size().y), Settings.ui_scale)
+	var v: Vector2 = c.get_viewport().get_visible_rect().size
+	return touch_for(v, scale_of_view(v))
 
 
 static func font(size: float, k: float) -> int:

@@ -78,12 +78,13 @@ func _fit() -> void:
 
 func _layout() -> void:
 	var s: Vector2 = size
-	var sc: float = ui_scale if ui_scale > 0.0 else Settings.ui_scale
-	var margin: float = maxf(24.0, s.y * 0.04)
+	var sc: float = ui_scale if ui_scale > 0.0 else UiTheme.scale_of_view(s)
+	var margin: float = s.y * 0.04
 	# Aşama 26: joystick clearly bigger (0.11 -> 0.14 of the height), right-hand buttons a little (0.085 -> 0.093).
-	_radius = clampf(s.y * 0.14, 100.0, 210.0) * sc
+	# Aşama 28: proportional to the height on every screen (no px floor), times the effective UI size.
+	_radius = minf(s.y * 0.14, 210.0) * sc
 	_base = Vector2(margin + _radius, s.y - margin - _radius)
-	var big: float = clampf(s.y * 0.093, 66.0, 132.0) * sc
+	var big: float = minf(s.y * 0.093, 132.0) * sc
 	var small: float = big * 0.58
 	var attack: Vector2 = Vector2(s.x - margin - big * 1.15, s.y - margin - big * 1.15)
 	_buttons[B_ATTACK] = [attack, big]

@@ -85,7 +85,8 @@ func pending_pos() -> Vector2:
 
 func _unit() -> float:
 	# Aşama 26: Settings "UI scale" (80–120 %) applies to the HUD bars and lines too.
-	return clampf(size.y / 100.0, 8.0, 16.0) * Settings.ui_scale
+	# Aşama 28: proportional on every screen height (no px floor), effective (screen-capped) UI size.
+	return minf(size.y / 100.0, 16.0) * UiTheme.scale_of_view(size)
 
 
 func _draw() -> void:

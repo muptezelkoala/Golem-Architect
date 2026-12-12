@@ -21,7 +21,10 @@ func build() -> void:
 	add_theme_constant_override("separation", int(12.0 * k))
 	var col: VBoxContainer = WinLists.column(k)
 	var pct: int = roundi(Settings.ui_scale * 100.0)
-	col.add_child(_row(tr("settings.ui_size"), [["−", _scale.bind(-1), false], ["%d%%" % pct, Callable(), true], ["+", _scale.bind(1), false]], "ui_size"))
+	# Aşama 28: a size the screen cannot hold shows the size actually used.
+	var eff: int = roundi(UiTheme.scale_of(self) * 100.0)
+	var shown: String = "%d%%" % pct if eff >= pct else "%d%% (%d%%)" % [pct, eff]
+	col.add_child(_row(tr("settings.ui_size"), [["−", _scale.bind(-1), false], [shown, Callable(), true], ["+", _scale.bind(1), false]], "ui_size"))
 	col.add_child(_row(tr("settings.quality"), [[tr("q.low"), _quality.bind(0), Settings.quality == 0], [tr("q.medium"), _quality.bind(1), Settings.quality == 1], [tr("q.high"), _quality.bind(2), Settings.quality == 2]], "quality"))
 	col.add_child(_row(tr("settings.shake"), [[tr("settings.on"), _put.bind("shake", true), Settings.shake], [tr("settings.off"), _put.bind("shake", false), not Settings.shake]], "shake"))
 	col.add_child(_row(tr("settings.language"), [[tr("lang.en"), _put.bind("lang", "en"), Settings.lang == "en"], [tr("lang.tr"), _put.bind("lang", "tr"), Settings.lang == "tr"]], "lang"))

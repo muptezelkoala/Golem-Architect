@@ -44,10 +44,18 @@ func _ready() -> void:
 		_lines.append(ln)
 
 
+var _fs: int = -1
+
+
 ## Position: under the HUD info line (left), lines stack downward.
 func place(at: Vector2, line_h: float) -> void:
+	# Aşama 28: font follows the HUD line height (screen height x effective UI size).
+	var fs: int = maxi(9, int(roundf(line_h * 0.64)))
 	for i: int in _lines.size():
 		_lines[i].label.position = at + Vector2(0, line_h * float(i))
+		if fs != _fs:
+			_lines[i].label.add_theme_font_size_override("font_size", fs)
+	_fs = fs
 
 
 func on_events(events: Array[Dictionary], player_id: int) -> void:

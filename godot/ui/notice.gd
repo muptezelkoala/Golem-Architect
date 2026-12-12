@@ -40,7 +40,7 @@ func _ready() -> void:
 
 ## Lays out the line and the tracker; Settings "UI scale" sizes the fonts (Aşama 26).
 func place(view: Vector2, tracker_top: float) -> void:
-	var s: float = Settings.ui_scale
+	var s: float = UiTheme.k_for(view.y, UiTheme.scale_of_view(view))
 	if not is_equal_approx(s, _scale):
 		_scale = s
 		_label.add_theme_font_size_override("font_size", int(roundf(24.0 * s)))
