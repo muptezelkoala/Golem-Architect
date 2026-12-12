@@ -244,6 +244,7 @@ func apply() -> void:
 		if t.has(key):
 			terrain_mat.set_shader_parameter(key + "_tint", Color(str(t[key])))
 	terrain_mat.set_shader_parameter("paving", float(t.get("paving", 0.65)))
+	terrain_mat.set_shader_parameter("noise_tex", load(TEX + "terrain_noise.png"))
 	for group: String in _groups:
 		for m: ShaderMaterial in _groups[group]:
 			_apply_grade(m, theme.get(group, theme["models"]))

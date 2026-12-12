@@ -74,6 +74,6 @@ for N in ${NS//,/ }; do
   out="$ROOT/docs/perf/data/godot-bench-$stamp-n$N.json"
   echo "$json" > "$out"
   echo "OK bench n=$N -> ${out#$ROOT/}"
-  echo "$json" | jq -c '{n: .enemies, light: .lighting, fps: .vsync_on.fps, low1: .vsync_on.low1, lights: .vsync_on.lights_avg, parts: .vsync_on.particles_avg, pmax: .vsync_on.particles_max, vmem: .vsync_on.video_mem_mb, sim_tick: .vsync_off.sim_ms_per_tick, ai_tick: .vsync_off.ai_ms_per_tick, sim_frame: .vsync_off.sim_ms_per_frame, gpu: .vsync_off.gpu_ms, cpu_render: .vsync_off.cpu_render_ms, draw: .vsync_on.draw_calls, prims: .vsync_on.primitives, active: .vsync_on.active_enemies}' 2>/dev/null || echo "$json" | head -c 400
+  echo "$json" | jq -c '{n: .enemies, light: .lighting, fps: .vsync_on.fps, low1: .vsync_on.low1, lights: .vsync_on.lights_avg, parts: .vsync_on.particles_avg, pmax: .vsync_on.particles_max, vmem: .vsync_on.video_mem_mb, sim_tick: .vsync_off.sim_ms_per_tick, ai_tick: .vsync_off.ai_ms_per_tick, sim_frame: .vsync_off.sim_ms_per_frame, gpu: .vsync_off.gpu_ms, cpu_render: .vsync_off.cpu_render_ms, draw: .vsync_on.draw_calls, prims: .vsync_on.primitives, active: .vsync_on.active_enemies, p99: {frame: .vsync_on.pacing.frame_ms_p99, gpu: .vsync_on.pacing.gpu_ms_p99, cpu: .vsync_on.pacing.cpu_ms_p99, tick: .vsync_on.pacing.frame_ms_tick_p99, notick: .vsync_on.pacing.frame_ms_notick_p99, sync: .vsync_on.pacing.sync_tick_frames, frames: .vsync_on.frames}, worst1: .vsync_on.pacing.worst1}' 2>/dev/null || echo "$json" | head -c 400
 done
 adb shell am force-stop "$PKG"

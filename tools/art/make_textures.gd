@@ -9,6 +9,9 @@ extends SceneTree
 ## Road (Aşama 23.8): packed earth / mud with a few small sunk pebbles (2–12 cm at the 4 m tile, never paving), faint
 ## footprint dents, low-contrast mottling; no cells, no joints. Wheel ruts, the grass middle strip and the mossy soft
 ## edge are drawn by the terrain shader from the road-distance attribute (they follow the road's direction).
+## terrain_noise.png (Aşama 28, linear data, lossless): the terrain shader's former per-pixel procedural work baked
+## into one tileable 8-cell texture: R flagstone mask (Worley F2 - F1 joint), G stone cell id, B rock value noise
+## (two octaves, 8 + 28 cells), A smooth value noise (8 cells; rock patches, strata wobble, moss tops, cloud shadow).
 ## Imported with mipmaps + anisotropic filtering + VRAM compression (project.godot importer_defaults).
 
 const OUT: String = "res://assets/gen/tex/"
@@ -26,9 +29,24 @@ func _init() -> void:
 	_layer("ground_earth", "mud", [Color("#2c2722"), Color("#433b33"), Color("#574d42")], 802)
 	_layer("ground_path", "track", [Color("#3e382f"), Color("#544c40"), Color("#6a6050")], 803)
 	_layer("ground_veg", "heath", [Color("#33302a"), Color("#463c36"), Color("#575040")], 804)
-	# Golem stone (triplanar in the golem shader).
+	_noise_tex()
 	print("make_textures: %d ms" % (Time.get_ticks_msec() - t0))
 	quit()
+
+
+func _noise_tex() -> void:
+	var img: Image = Image.create_empty(SIZE, SIZE, false, Image.FORMAT_RGBA8)
+	for y: int in SIZE:
+		for x: int in SIZE:
+			var u: float = (float(x) + 0.5) / float(SIZE)
+			var v: float = (float(y) + 0.5) / float(SIZE)
+			var w: Array = A.tworley(u, v, 8, 911)
+			var stone: float = smoothstep(0.04, 0.12, float(w[1]) - float(w[0]))
+			var rn: float = A.tnoise2(u * 8.0, v * 8.0, 8, 913) * 0.6 + A.tnoise2(u * 28.0, v * 28.0, 28, 917) * 0.4
+			var an: float = A.tnoise2(u * 8.0, v * 8.0, 8, 919)
+			img.set_pixel(x, y, Color(stone, float(w[2]), rn, an))
+	A.save_png(img, OUT + "terrain_noise.png")
+	print("  terrain_noise")
 
 
 func _layer(name: String, kind: String, pal: Array, sd: int) -> void:

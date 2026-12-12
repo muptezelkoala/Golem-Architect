@@ -24,14 +24,14 @@ func setup(gen: WorldGen, quality: int) -> void:
 	if gen.props != null:
 		for i: int in gen.props.instances.size():
 			var it: Layout.Inst = gen.props.instances[i]
-			var key: String = it.model + "|" + gen.props.states[i]
+			var key: String = it.model + "|" + gen.props.states[i] + "|" + _cell(it)
 			if not by.has(key):
 				by[key] = [] as Array[Layout.Inst]
 			(by[key] as Array[Layout.Inst]).append(it)
 	var rock_list: Array[Layout.Inst] = cliff_rocks(gen.terrain)
 	rocks = rock_list.size()
 	for it: Layout.Inst in rock_list:
-		var key2: String = it.model + "|always"
+		var key2: String = it.model + "|always|" + _cell(it)
 		if not by.has(key2):
 			by[key2] = [] as Array[Layout.Inst]
 		(by[key2] as Array[Layout.Inst]).append(it)
@@ -51,7 +51,7 @@ func setup(gen: WorldGen, quality: int) -> void:
 			mm.set_instance_transform(i, WorldView.inst_transform(arr[i]))
 			mm.set_instance_color(i, Color(1, 1, 1))
 		var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
-		mmi.name = "props_" + model + "_" + state
+		mmi.name = "props_" + model + "_" + state + "_" + key.get_slice("|", 2)
 		mmi.multimesh = mm
 		mmi.material_override = ArtAssets.override(model)
 		var big: bool = model == "tower_corrupt"
@@ -64,6 +64,16 @@ func setup(gen: WorldGen, quality: int) -> void:
 		count += arr.size()
 	set_village_state("invaded")
 	_build_falls(gen.terrain)
+
+
+## Aşama 28: props are split into CELL m squares (one MultiMesh per model / state / cell) so the view frustum, the
+## shadow cascade (sun shadow max distance) and visibility_range_end cull them per cell. One map-wide MultiMesh per
+## model had a map-sized AABB: every instance went into the shadow map each frame and the 70 m range never applied.
+const CELL: float = 40.0
+
+
+static func _cell(it: Layout.Inst) -> String:
+	return "%d_%d" % [floori(it.x / CELL), floori(it.z / CELL)]
 
 
 ## Show / hide the village-state groups ("ruined" props while invaded or cleared, "clean" ones when repaired).

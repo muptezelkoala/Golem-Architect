@@ -29,6 +29,10 @@ uniform vec3 ember_color : source_color = vec3(1.0, 0.42, 0.12);
 uniform float ember_strength = 0.0; // S2 embers: veg layer alpha mask, slow flicker
 uniform float macro = 0.25; // large-scale brightness variation (anti tiling)
 // Aşama 27 relief: rock on steep faces and on the cliff masses (UV.y = cliff factor), triplanar rock texture.
+// Aşama 28: baked procedural detail (tools/art/make_textures.gd terrain_noise.png, 8 cells per tile): R flagstone
+// joint mask, G stone cell id, B rock value noise (2 octaves), A smooth value noise. Replaces per-pixel Worley
+// (9 cells x 3 hashes) and up to 11 value-noise evaluations on cliffs / cloud shadow.
+uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform vec3 rock_tint : source_color = vec3(0.42, 0.4, 0.37);
 uniform vec3 moss_tint : source_color = vec3(0.24, 0.26, 0.18);
 // Aşama 27 paths: broken flagstones in patches (irregular Worley cells, dark earth joints, some missing).
@@ -55,40 +59,13 @@ void vertex() {
 	BINORMAL = vec3(0.0, 0.0, 1.0);
 }
 
-float cl_hash(vec2 p) {
-	p = fract(p * vec2(123.34, 456.21));
-	p += dot(p, p + 45.32);
-	return fract(p.x * p.y);
-}
-
+// Smooth value noise, 1 unit = 1 lattice cell (baked, tileable every 8 cells).
 float cl_noise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(cl_hash(i), cl_hash(i + vec2(1.0, 0.0)), f.x), mix(cl_hash(i + vec2(0.0, 1.0)), cl_hash(i + vec2(1.0)), f.x), f.y);
+	return texture(noise_tex, p * 0.125).a;
 }
 
 vec3 tex2(sampler2D t, vec2 a, vec2 b) {
 	return mix(texture(t, a).rgb, texture(t, b).rgb, 0.35);
-}
-
-// Worley F1 / F2 + cell id (flagstones).
-vec3 worley(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	float f1 = 8.0;
-	float f2 = 8.0;
-	float id = 0.0;
-	for (int y = -1; y <= 1; y++) {
-		for (int x = -1; x <= 1; x++) {
-			vec2 g = vec2(float(x), float(y));
-			vec2 o = vec2(cl_hash(i + g), cl_hash(i + g + 17.3)) * 0.8 + 0.1;
-			float d = length(g + o - f);
-			if (d < f1) { f2 = f1; f1 = d; id = cl_hash(i + g + 3.7); }
-			else if (d < f2) { f2 = d; }
-		}
-	}
-	return vec3(f1, f2, id);
 }
 
 float w_sharp(float w, vec3 col) {
@@ -155,11 +132,11 @@ void fragment() {
 		// Flagstones (Aşama 27): irregular stones set into the packed earth in patches; joints are dark earth, a few
 		// stones missing (cell id), worn toward the edges of the patch; no regular pattern (Worley, two macro fields).
 		if (paving > 0.0 && detail >= 1) {
-			vec3 wc = worley(v_wpos.xz / stone_size + vec2(brk * 0.6));
+			vec2 wc = texture(noise_tex, (v_wpos.xz / stone_size + vec2(brk * 0.6)) * 0.125).rg;
 			float patch = smoothstep(0.42, 0.62, m + texture(grass_tex, v_wpos.xz * 0.031).b * 0.35 - 0.1) * paving;
-			float present = step(0.18, wc.z) * patch * (1.0 - smoothstep(0.55, 0.9, rd));
-			float stone = smoothstep(0.04, 0.12, wc.y - wc.x) * present;
-			vec3 st = stone_tint * (0.78 + 0.4 * wc.z) * (0.85 + 0.3 * gv.r);
+			float present = step(0.18, wc.y) * patch * (1.0 - smoothstep(0.55, 0.9, rd));
+			float stone = wc.x * present;
+			vec3 st = stone_tint * (0.78 + 0.4 * wc.y) * (0.85 + 0.3 * gv.r);
 			gravel = mix(gravel * mix(1.0, 0.7, present), st, stone);
 			dry = mix(dry, 0.75, stone);
 		}
@@ -178,9 +155,16 @@ void fragment() {
 	if (rk > 0.01) {
 		vec3 bw = pow(abs(v_wn), vec3(4.0));
 		bw /= (bw.x + bw.y + bw.z);
-		// Procedural rock (no cell pattern): triplanar value noise in two octaves, sharpened into ledges.
-		float rn = (cl_noise(v_wpos.zy * 0.9) * bw.x + cl_noise(v_wpos.xz * 0.9) * bw.y + cl_noise(v_wpos.xy * 0.9) * bw.z) * 0.6
-			+ (cl_noise(v_wpos.zy * 3.1) * bw.x + cl_noise(v_wpos.xz * 3.1) * bw.y + cl_noise(v_wpos.xy * 3.1) * bw.z) * 0.4;
+		// Procedural rock (no cell pattern): triplanar baked two-octave value noise (3 fetches), sharpened into
+		// ledges; the dominant axis alone when one projection carries nearly all the weight.
+		const float RF = 0.9 * 0.125;
+		float rn;
+		if (max(bw.x, max(bw.y, bw.z)) > 0.92) {
+			vec2 q = bw.x > 0.5 ? v_wpos.zy : (bw.y > 0.5 ? v_wpos.xz : v_wpos.xy);
+			rn = texture(noise_tex, q * RF).b;
+		} else {
+			rn = texture(noise_tex, v_wpos.zy * RF).b * bw.x + texture(noise_tex, v_wpos.xz * RF).b * bw.y + texture(noise_tex, v_wpos.xy * RF).b * bw.z;
+		}
 		// Faces take the full sun while the flat ground (brightness ~2) gets it at a grazing angle: much darker albedo.
 		vec3 r = rock_tint * (0.11 + 0.17 * smoothstep(0.25, 0.8, rn));
 		// Strata: faint horizontal bands on the faces.

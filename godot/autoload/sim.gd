@@ -201,7 +201,11 @@ func _process(delta: float) -> void:
 func _pre_draw() -> void:
 	if not threaded or world == null or paused or _ahead > 0 or _task >= 0:
 		return
-	if clock.acc + _est_dt < FixedStep.DT:
+	# Aşama 28: start the worker when the tick is due within 90 % of a step (was 100 % with a 0.95 frame estimate:
+	# at 60 Hz the vsync jitter left acc + est just short of DT, ~20 % of the ticks ran on the main thread in the
+	# frame they fell due and those frames missed vsync -> 1 % low ~35). A mispredicted tick only draws the next
+	# state one frame early (clock.alpha = 0); the state sequence is identical (sim-thread-stress).
+	if clock.acc + _est_dt < FixedStep.DT * 0.9:
 		return
 	var cmds: Array[Dictionary] = _queue.duplicate()
 	_queue.clear()

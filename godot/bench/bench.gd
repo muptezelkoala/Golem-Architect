@@ -23,6 +23,11 @@ var _frames: PackedFloat32Array = PackedFloat32Array()
 ## Frame pacing: frame time split by frames that ran a tick synchronously on the main thread vs not.
 var _f_tick: PackedFloat32Array = PackedFloat32Array()
 var _f_notick: PackedFloat32Array = PackedFloat32Array()
+## Aşama 28: per-frame GPU / CPU render time (p99: are the slow frames GPU or CPU bound?).
+var _f_gpu: PackedFloat32Array = PackedFloat32Array()
+var _f_cpu: PackedFloat32Array = PackedFloat32Array()
+## Per frame: [frame ms, gpu, sim on main (process_ms), views (main.frame_ms), cpu render, worker tick ms, particles, TIME_PROCESS, TIME_PHYSICS_PROCESS, nodes, draw calls].
+var _f_parts: Array[PackedFloat32Array] = []
 var _sim_main_tick: float = 0.0
 var _ahead_n: int = 0
 var _cpu_proc: float = 0.0
@@ -122,6 +127,10 @@ func _process(delta: float) -> void:
 	_cpu_proc += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
 	_cpu_render += RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu()
 	_gpu += RenderingServer.viewport_get_measured_render_time_gpu(vp)
+	_f_gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(vp))
+	_f_cpu.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0 + RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu())
+	var vx0: VfxView = main.get("vfx")
+	_f_parts.append(PackedFloat32Array([delta * 1000.0, RenderingServer.viewport_get_measured_render_time_gpu(vp), Sim.process_ms, float(main.get("frame_ms")), RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu(), Sim.tick_ms if Sim.ahead_used > 0 or Sim.sync_steps > 0 else 0.0, float(vx0.alive()) if vx0 != null else 0.0, Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)]))
 	_draws += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
 	_prims += Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
 	_ticks += Sim.tick_ms
@@ -162,6 +171,9 @@ func _next_phase() -> void:
 	_frames.clear()
 	_f_tick.clear()
 	_f_notick.clear()
+	_f_gpu.clear()
+	_f_cpu.clear()
+	_f_parts.clear()
 	_sim_main_tick = 0.0
 	_ahead_n = 0
 	_cpu_proc = 0.0
@@ -247,9 +259,32 @@ func _summary() -> Dictionary:
 			"frame_ms_tick_p99": _pct(_f_tick, 0.99),
 			"frame_ms_notick_p50": _pct(_f_notick, 0.5),
 			"frame_ms_notick_p99": _pct(_f_notick, 0.99),
+			"gpu_ms_p50": _pct(_f_gpu, 0.5),
+			"gpu_ms_p99": _pct(_f_gpu, 0.99),
+			"cpu_ms_p99": _pct(_f_cpu, 0.99),
+			"frame_ms_p99": _pct(_frames, 0.99),
+			"worst1": _worst1(),
 			"sim_main_ms_on_tick_frames": snappedf(_sim_main_tick / maxf(1.0, float(_f_tick.size())), 0.01),
 		},
 	}
+
+
+## Mean of each per-frame component over the worst 1 % frames (by frame time), and over all frames.
+func _worst1() -> Dictionary:
+	var idx: Array = range(_f_parts.size())
+	idx.sort_custom(func(a: int, b: int) -> bool: return _f_parts[a][0] > _f_parts[b][0])
+	var n: int = maxi(1, _f_parts.size() / 100)
+	var names: Array[String] = ["frame", "gpu", "sim_main", "views", "cpu_render", "tick", "particles", "proc", "physics", "nodes", "draws"]
+	var out: Dictionary = {}
+	for c: int in names.size():
+		var sum: float = 0.0
+		var all: float = 0.0
+		for i: int in n:
+			sum += _f_parts[idx[i]][c]
+		for f: PackedFloat32Array in _f_parts:
+			all += f[c]
+		out[names[c]] = [snappedf(sum / float(n), 0.01), snappedf(all / maxf(1.0, float(_f_parts.size())), 0.01)]
+	return out
 
 
 static func _pct(a: PackedFloat32Array, q: float) -> float:
