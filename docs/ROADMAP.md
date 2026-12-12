@@ -58,10 +58,11 @@ Kullanıcı istekleri, kimlikleriyle olduğu gibi. Durum: **yapıldı** / **kıs
 | — | Düşük seviye cihaz optimizasyonu (Realme 8 sınıfı; 26–33 FPS görüldü): ana hedef Tab S10 FE, sonra ele alınacak (kalite Düşük ön ayarı, gölge/dekor/VFX ölçeği, 3B çözünürlük) |
 | 25 | Köy durumları + yağmacılar, NPC'ler + diyalog + Muhtar eşliği + balonlar, Tüccar/Demirci/Usta/Toplayıcı, görevler + izleyici, Kodeks TS kuralları, haritadan hareket (A* + Travel), elle çizilmiş sekme ikonları (Phosphor Godot'tan kalktı), kayıt şeması 3 (köy/NPC bayrakları/eşlik/görev/stok/Kodeks): **yapıldı** (Türkçe donduruldu: yeni metinler yalnız İngilizce, `tr` boş = İngilizce; toplu çeviri sonra) |
 | 26 | Küçük düzeltmeler (Orin yürüyüşü, HUD Slots, büyük kontroller + HUD Arayüz boyutu, Çanta ikonu) + eşitlik (özellik denetimi PORT_SPEC §9, 4 eksik tamamlandı; TS ideal botu Godot'ta seed 1/2 bit düzeyinde eşit) + TS kapanışı (`legacy-ts/`, etiket `ts-final`, TS iş akışları ve GitHub Pages kapalı, veri sahipliği `godot/data`): **yapıldı — taşıma tamam** |
-| 27 | Ses efektleri + ortam sesi (savaş, adım, UI, köy/doğa ambiyansı; sentezlenmiş, hazır ses yok) — model: Opus |
-| 28 | Çoklu harita / bölge altyapısı + hızlı yolculuk (R10, R16, R27) — model: Opus |
-| 29 | İttifak sistemi: kurtarılan köyler, seviyeler, kaynak üretimi (R26) — model: Sonnet |
-| 30 | Dikey kesit: başlangıç bölgesi (3 köy + in + zindan + patron + savunma olayları) (R17, R27) — model: Opus |
-| 31 | İçerik üretim hattı: şablon + seed (R28) — model: Sonnet |
-| 32 | Golem ilerlemesi: kademeler, setler, rünler (R29) — model: Sonnet |
+| 27 | Görsel yeniden yapım (referans yönü: sıcak ışık havuzları + soğuk sis, yükselti/uçurum/şelale, gotik harabe, kamp props, Legion sancağı, bozulmuş kule, güz vurgusu, zincirli golem, mat golem) + oyun içi diyalog paneli + arayüz kaplaması (taş/demir 9-slice, yarım sekme çubuğu) — model: Opus |
+| 28 | Ses efektleri + ortam sesi (savaş, adım, UI, köy/doğa ambiyansı; sentezlenmiş, hazır ses yok) — model: Opus |
+| 29 | Çoklu harita / bölge altyapısı + hızlı yolculuk (R10, R16, R27) — model: Opus |
+| 30 | İttifak sistemi: kurtarılan köyler, seviyeler, kaynak üretimi (R26) — model: Sonnet |
+| 31 | Dikey kesit: başlangıç bölgesi (3 köy + in + zindan + patron + savunma olayları) (R17, R27) — model: Opus |
+| 32 | İçerik üretim hattı: şablon + seed (R28) — model: Sonnet |
+| 33 | Golem ilerlemesi: kademeler, setler, rünler (R29) — model: Sonnet |
 | 33+ | Grafik yenileme (R20), yeni bölgeler, hikâye perdeleri, şehir/krallık, denge (R18), Türkçe toplu çeviri |

@@ -1,0 +1,498 @@
+{
+  "_doc": "Aşama 27 dünya props'u (sim/props_place.gd, deterministik, RNG yok; çarpıştırıcılar WorldGen'de statik ızgaraya eklenir, görünüm render/world_props.gd). Modeller tools/art/make_props.gd. colliders: model -> yerel şekiller (circle [x, z, r], box [x, z, yarıGenişlik, yarıDerinlik]; ölçekle çarpılır). camp: her kamp için; a = köyden uzak yöne göre açı (derece, 0 = kampın arkası), r = merkezden uzaklık, yaw = merkeze bakan yöne göre (derece), s = ölçek, light = ışık türü (SceneLights: campfire / villageFire / brazier / torch / lamp). village.gates: köye giren her yolun köy sınırında iki yanına meşale (r = sınırdan dışarı, across = yol yarı genişliğinden yana); village.items: köy merkezine göre sabit noktalar (durum: always / clean / ruined). bridge: her köprü ucunun iki yanına. road: yol kenarı meşaleleri (her 'every' u'da bir, iki yana sırayla; her bannerEvery'inci yerine Legion sancağı); köy, kamp, köprü, su ve uçurum yakınında atlanır. ruins: gotik harabe kümeleri (x, z merkez, rot derece; items kümeye göre). landmarks: ulaşılamaz uzak dekor (bozulmuş kule). Her nokta su, yol ortası, uçurum ve mevcut çarpıştırıcı denetiminden geçer; geçemeyen atlanır. campColliders: kamp props'u çarpıştırıcılı mı (false: yalnız görünüm; kamp savaşı ve bot rotası değişmesin).",
+  "colliders": {
+    "tent": [
+      {
+        "box": [
+          0,
+          0,
+          1.35,
+          1.3
+        ]
+      }
+    ],
+    "palisade": [
+      {
+        "box": [
+          0,
+          0,
+          1.55,
+          0.25
+        ]
+      }
+    ],
+    "cart": [
+      {
+        "box": [
+          0,
+          0.4,
+          0.8,
+          1.2
+        ]
+      }
+    ],
+    "crate": [
+      {
+        "circle": [
+          0,
+          0,
+          0.5
+        ]
+      }
+    ],
+    "barrel": [
+      {
+        "circle": [
+          0,
+          0,
+          0.4
+        ]
+      }
+    ],
+    "cage": [
+      {
+        "circle": [
+          0,
+          0,
+          0.65
+        ]
+      }
+    ],
+    "brazier": [
+      {
+        "circle": [
+          0,
+          0,
+          0.45
+        ]
+      }
+    ],
+    "torch_post": [
+      {
+        "circle": [
+          0,
+          0,
+          0.12
+        ]
+      }
+    ],
+    "lamp_post": [
+      {
+        "circle": [
+          0,
+          0,
+          0.14
+        ]
+      }
+    ],
+    "banner_legion": [
+      {
+        "circle": [
+          0,
+          0,
+          0.12
+        ]
+      }
+    ],
+    "ruin_wall": [
+      {
+        "box": [
+          0,
+          0,
+          2.1,
+          0.35
+        ]
+      }
+    ],
+    "ruin_wall_b": [
+      {
+        "box": [
+          0,
+          0,
+          1.7,
+          0.35
+        ]
+      }
+    ],
+    "ruin_gate": [
+      {
+        "box": [
+          -1.85,
+          0,
+          0.45,
+          0.5
+        ]
+      },
+      {
+        "box": [
+          1.85,
+          0,
+          0.45,
+          0.5
+        ]
+      }
+    ],
+    "ruin_column": [
+      {
+        "circle": [
+          0,
+          0,
+          0.45
+        ]
+      }
+    ]
+  },
+  "camp": [
+    {
+      "model": "tent",
+      "r": 9.5,
+      "a": 0,
+      "yaw": 0,
+      "s": 1
+    },
+    {
+      "model": "tent",
+      "r": 10,
+      "a": 42,
+      "yaw": 0,
+      "s": 0.95
+    },
+    {
+      "model": "tent",
+      "r": 9.5,
+      "a": -46,
+      "yaw": 0,
+      "s": 1
+    },
+    {
+      "model": "palisade",
+      "r": 13.2,
+      "a": -16,
+      "yaw": 0,
+      "s": 1
+    },
+    {
+      "model": "palisade",
+      "r": 13.2,
+      "a": 0,
+      "yaw": 0,
+      "s": 1
+    },
+    {
+      "model": "palisade",
+      "r": 13.2,
+      "a": 16,
+      "yaw": 0,
+      "s": 1
+    },
+    {
+      "model": "palisade",
+      "r": 12.8,
+      "a": 62,
+      "yaw": 0,
+      "s": 1
+    },
+    {
+      "model": "palisade",
+      "r": 12.8,
+      "a": -64,
+      "yaw": 0,
+      "s": 1
+    },
+    {
+      "model": "brazier",
+      "r": 6.2,
+      "a": 88,
+      "yaw": 0,
+      "s": 1,
+      "light": "brazier"
+    },
+    {
+      "model": "brazier",
+      "r": 6.2,
+      "a": -92,
+      "yaw": 0,
+      "s": 1,
+      "light": "brazier"
+    },
+    {
+      "model": "banner_legion",
+      "r": 7.2,
+      "a": 22,
+      "yaw": 90,
+      "s": 1
+    },
+    {
+      "model": "banner_legion",
+      "r": 7.2,
+      "a": -24,
+      "yaw": 90,
+      "s": 1
+    },
+    {
+      "model": "crate",
+      "r": 8.4,
+      "a": 70,
+      "yaw": 20,
+      "s": 1
+    },
+    {
+      "model": "barrel",
+      "r": 9.2,
+      "a": 76,
+      "yaw": 0,
+      "s": 1
+    },
+    {
+      "model": "crate",
+      "r": 8.6,
+      "a": -72,
+      "yaw": -30,
+      "s": 0.9
+    },
+    {
+      "model": "barrel",
+      "r": 9.4,
+      "a": -62,
+      "yaw": 0,
+      "s": 1
+    },
+    {
+      "model": "cart",
+      "r": 10.5,
+      "a": 118,
+      "yaw": 70,
+      "s": 1
+    },
+    {
+      "model": "cage",
+      "r": 9.5,
+      "a": -120,
+      "yaw": 0,
+      "s": 1
+    },
+    {
+      "model": "torch_post",
+      "r": 8.5,
+      "a": 150,
+      "yaw": 180,
+      "s": 1,
+      "light": "torch"
+    },
+    {
+      "model": "torch_post",
+      "r": 8.5,
+      "a": -150,
+      "yaw": 180,
+      "s": 1,
+      "light": "torch"
+    }
+  ],
+  "village": {
+    "gates": {
+      "model": "torch_post",
+      "r": 1.5,
+      "across": 1.4,
+      "light": "torch",
+      "collide": false
+    },
+    "items": [
+      {
+        "model": "brazier",
+        "x": -6.5,
+        "z": 1,
+        "yaw": 0,
+        "light": "brazier",
+        "state": "always"
+      },
+      {
+        "model": "brazier",
+        "x": 8.2,
+        "z": 4.6,
+        "yaw": 0,
+        "light": "brazier",
+        "state": "always"
+      },
+      {
+        "model": "banner_legion",
+        "x": -9.5,
+        "z": -3.5,
+        "yaw": 30,
+        "state": "ruined"
+      },
+      {
+        "model": "banner_legion",
+        "x": 9,
+        "z": -9,
+        "yaw": -40,
+        "state": "ruined"
+      },
+      {
+        "model": "crate",
+        "x": -8.4,
+        "z": 6.6,
+        "yaw": 15,
+        "state": "always"
+      },
+      {
+        "model": "barrel",
+        "x": -8.9,
+        "z": 7.6,
+        "yaw": 0,
+        "state": "always"
+      }
+    ]
+  },
+  "bridge": {
+    "model": "torch_post",
+    "along": 1.4,
+    "across": 0.8,
+    "light": "torch"
+  },
+  "road": {
+    "model": "torch_post",
+    "banner": "banner_legion",
+    "light": "torch",
+    "every": 24,
+    "start": 16,
+    "offset": 2,
+    "bannerEvery": 3,
+    "skipVillage": 6,
+    "skipCamp": 16,
+    "skipBridge": 8
+  },
+  "ruins": [
+    {
+      "id": "chapel_west",
+      "x": -62,
+      "z": 12,
+      "rot": 20,
+      "items": [
+        {
+          "model": "ruin_gate",
+          "x": 0,
+          "z": 0,
+          "yaw": 0
+        },
+        {
+          "model": "ruin_wall",
+          "x": -4.6,
+          "z": 2.4,
+          "yaw": 90
+        },
+        {
+          "model": "ruin_wall_b",
+          "x": 4.4,
+          "z": 2.8,
+          "yaw": 90
+        },
+        {
+          "model": "ruin_column",
+          "x": -2.6,
+          "z": 7,
+          "yaw": 0
+        },
+        {
+          "model": "ruin_column",
+          "x": 2.4,
+          "z": 7.4,
+          "yaw": 0
+        },
+        {
+          "model": "ruin_wall_b",
+          "x": 0.2,
+          "z": 10.5,
+          "yaw": 0
+        }
+      ]
+    },
+    {
+      "id": "shrine_bridge",
+      "x": 2,
+      "z": -78,
+      "rot": -15,
+      "items": [
+        {
+          "model": "ruin_wall",
+          "x": 0,
+          "z": 0,
+          "yaw": 0
+        },
+        {
+          "model": "ruin_column",
+          "x": 3.2,
+          "z": 2.2,
+          "yaw": 0
+        },
+        {
+          "model": "ruin_column",
+          "x": -3,
+          "z": 2.6,
+          "yaw": 0
+        }
+      ]
+    },
+    {
+      "id": "arch_pond",
+      "x": -22,
+      "z": -30,
+      "rot": 10,
+      "items": [
+        {
+          "model": "ruin_gate",
+          "x": 0,
+          "z": 0,
+          "yaw": 0
+        },
+        {
+          "model": "ruin_wall_b",
+          "x": 4.8,
+          "z": 0.6,
+          "yaw": 8
+        },
+        {
+          "model": "ruin_column",
+          "x": -4.4,
+          "z": -1,
+          "yaw": 0
+        }
+      ]
+    },
+    {
+      "id": "wall_east",
+      "x": 60,
+      "z": -36,
+      "rot": 35,
+      "items": [
+        {
+          "model": "ruin_wall",
+          "x": 0,
+          "z": 0,
+          "yaw": 0
+        },
+        {
+          "model": "ruin_wall_b",
+          "x": 3.6,
+          "z": 2.2,
+          "yaw": 60
+        },
+        {
+          "model": "ruin_column",
+          "x": -3.4,
+          "z": 1.6,
+          "yaw": 0
+        }
+      ]
+    }
+  ],
+  "landmarks": [
+    {
+      "model": "tower_corrupt",
+      "x": 112,
+      "z": -92,
+      "yaw": 25,
+      "s": 1
+    }
+  ],
+  "campColliders": false
+}

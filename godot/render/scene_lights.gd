@@ -1,7 +1,7 @@
 class_name SceneLights
 extends Node3D
-## Fire light (Aşama 23.7; Aşama 23.8: only camp fires and burning village fires, no decorative torches / windows;
-## render only). Mobile renderer budget: the sun / moon (DayNight) is the only shadowed light; fire light = a pool of
+## Fire light (Aşama 23.7; Aşama 27: camp fires, burning village fires, braziers, torches (camps, village gates, bridge
+## ends, roadside), village lamps once the village is repaired; render only; the world props view is a child here). Mobile renderer budget: the sun / moon (DayNight) is the only shadowed light; fire light = a pool of
 ## at most points.max (4) shadowless OmniLights given to the fires nearest the golem, faded out with distance and
 ## flickering; cheap fake light: additive ground glow decals under every fire (one MultiMesh, vfx shader) and
 ## particle flames / embers / smoke (VfxView sources). Fires: one per camp (generated campfire model, no collider);
@@ -26,6 +26,11 @@ var _t: float = 0.0
 var _cfg: Dictionary = {}
 ## Fire light multiplier from the day-night cycle (1 at night, ~0.35 at noon).
 var fire_scale: float = 1.0
+## Aşama 27 world props (tents, banners, torches, ruins, tower, cliff rocks).
+var props_view: WorldProps
+## Flame height above the ground per light kind and prop model offset (torch head, brazier bowl, lantern).
+const PRIORITY: Dictionary = {"campfire": 1.4, "villageFire": 1.4, "brazier": 1.2, "torch": 1.0, "lamp": 1.0}
+const FLAME: Dictionary = {"torch": Vector3(0, 2.3, 0.22), "brazier": Vector3(0, 1.22, 0), "lamp": Vector3(0.55, 2.14, 0)}
 ## State / stage / fire-on key of the village sources last built (a change rebuilds them).
 var _village_key: String = ""
 
@@ -47,6 +52,10 @@ func setup(gen: WorldGen, vfx: VfxView) -> void:
 	_glow_mat = ShaderMaterial.new()
 	_glow_mat.shader = load("res://render/shaders/vfx_add.gdshader")
 	_glow_mat.set_shader_parameter("atlas", load("res://assets/gen/tex/vfx_atlas.png"))
+	props_view = WorldProps.new()
+	props_view.name = "world_props"
+	add_child(props_view)
+	props_view.setup(gen, ArtDirector.quality)
 	refresh()
 
 
@@ -66,6 +75,19 @@ func refresh() -> void:
 		var y: float = _gen.terrain.height_at(x, z)
 		sources.append({"id": "c" + str(c["id"]), "kind": "campfire", "x": x, "y": y, "z": z})
 		fire_xf.append(Transform3D(Basis(), Vector3(x, y, z)))
+	# Prop lights (braziers, torches): flame point = prop transform * model offset.
+	if _gen.props != null:
+		var pi: int = 0
+		for l: Dictionary in _gen.props.lights:
+			var off: Vector3 = FLAME.get(str(l["kind"]), Vector3(0, 1.0, 0))
+			var b: Basis = Basis(Vector3.UP, float(l["yaw"])).scaled(Vector3.ONE * float(l["scale"]))
+			var p: Vector3 = Vector3(float(l["x"]), _gen.terrain.height_at(float(l["x"]), float(l["z"])), float(l["z"])) + b * off
+			sources.append({"id": "p%d" % pi, "kind": str(l["kind"]), "x": p.x, "y": p.y - 0.3, "z": p.z, "gy": p.y - b.y.y * off.y})
+			pi += 1
+	if props_view != null:
+		for fi: int in props_view.falls_at.size():
+			var fp: Vector3 = props_view.falls_at[fi]
+			sources.append({"id": "f%d" % fi, "kind": "falls", "x": fp.x, "y": fp.y, "z": fp.z})
 	_village_key = ""
 	if Sim.world != null and not Sim.world.villages.is_empty():
 		var def: Dictionary = Sim.data.village
@@ -73,6 +95,22 @@ func refresh() -> void:
 		var lvl: float = VillageSys.fire_level(def, vs.state, vs.t)
 		var done: int = VillageSys.stages_done(def, vs.state, vs.t)
 		_village_key = "%s%d%d" % [vs.state, done, 1 if lvl > 0.0 else 0]
+		if props_view != null:
+			props_view.set_village_state(vs.state)
+		# Village lamps (lamp posts of the clean look) are lit once their repair stage is done.
+		if vs.state == "repairing" or vs.state == "repaired":
+			var stage_of: PackedInt32Array = VillageSys.item_stages(Sim.world, def)
+			var li: int = 0
+			for it: Layout.Inst in _gen.village_looks["clean"]:
+				if not it.model.begins_with("k_lantern"):
+					continue
+				var st: int = stage_of[it.item] if it.item >= 0 and it.item < stage_of.size() else 1
+				if st > done:
+					continue
+				var rk: String = ArtAssets.kind_for(DecorMeshes.kind_of(it.model), it.x, it.z)
+				var hgt: float = ArtAssets.mesh(rk).get_aabb().size.y * it.scale if ArtAssets.is_asset(rk) else 2.4
+				sources.append({"id": "l%d" % li, "kind": "lamp", "x": it.x, "y": it.y + hgt * 0.8 - 0.3, "z": it.z})
+				li += 1
 		if lvl > 0.0:
 			var n: int = 0
 			for b: Dictionary in def.get("buildings", []):
@@ -142,7 +180,7 @@ func _build_glow() -> void:
 	for i: int in list.size():
 		var s: Dictionary = list[i]
 		var g: Dictionary = glow[s["kind"]]
-		var y: float = _gen.terrain.height_at(float(s["x"]), float(s["z"]))
+		var y: float = float(s["gy"]) if s.has("gy") else _gen.terrain.height_at(float(s["x"]), float(s["z"]))
 		var size: float = float(g["size"])
 		var fl: float = float(_cfg.get("points", {}).get("flicker", 0.2))
 		mm.set_instance_transform(i, Transform3D(Basis(Vector3.ZERO, Vector3(fl, 0.0, 1.0), Vector3(size, size, float(VfxView.MODE_DECAL))), Vector3(float(s["x"]), y + 0.02, float(s["z"]))))
@@ -209,11 +247,13 @@ func sync(dt: float, focus: Vector3) -> void:
 	var fb: float = float(pts.get("fadeBegin", 28.0))
 	var fl: float = float(pts.get("fadeLength", 8.0))
 	var reach: float = fb + fl
-	# Nearest first (few sources: simple selection, no allocation).
+	# Nearest first, weighted by priority (camp / village fires over braziers over torches and lamps; few sources:
+	# simple selection, no allocation). The rest stay fake (flame particles + ground glow).
 	var used: PackedInt32Array = PackedInt32Array()
 	for k: int in cap:
 		var best: int = -1
 		var best_d: float = reach * reach
+		var best_w: float = INF
 		for i: int in sources.size():
 			var s: Dictionary = sources[i]
 			if not pts.get(s["kind"]) is Dictionary or used.has(i):
@@ -221,7 +261,12 @@ func sync(dt: float, focus: Vector3) -> void:
 			var dx: float = float(s["x"]) - focus.x
 			var dz: float = float(s["z"]) - focus.z
 			var d2: float = dx * dx + dz * dz
-			if d2 < best_d:
+			if d2 >= reach * reach:
+				continue
+			var pr: float = float(PRIORITY.get(s["kind"], 1.0))
+			var wd: float = d2 / (pr * pr)
+			if wd < best_w:
+				best_w = wd
 				best_d = d2
 				best = i
 		if best < 0:

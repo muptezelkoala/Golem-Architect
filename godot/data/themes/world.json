@@ -11,10 +11,10 @@
     ],
     "uvScale": 0.18,
     "pathScale": 0.25,
-    "sand": "#c8c8c8",
-    "earth": "#c8c8c8",
-    "gravel": "#c8c8c8",
-    "grass": "#c8c8c8",
+    "sand": "#8f8571",
+    "earth": "#75644f",
+    "gravel": "#8a8274",
+    "grass": "#666c4c",
     "grassBand": [
       0.75,
       0.4,
@@ -25,14 +25,18 @@
       0.45,
       0.72
     ],
-    "saturation": 0.55,
-    "brightness": 1.75,
+    "saturation": 0.75,
+    "brightness": 2.1,
     "normal": 1,
-    "macro": 0.35
+    "macro": 0.35,
+    "rock": "#6b665e",
+    "moss": "#3d4430",
+    "stone": "#8a857a",
+    "paving": 0.65
   },
   "models": {
-    "saturation": 0.4,
-    "tint": "#c8ced8",
+    "saturation": 0.42,
+    "tint": "#c6c2ba",
     "brightness": 1,
     "grime": 0.5,
     "dust": "#5c6066",
@@ -66,14 +70,12 @@
     "exposure": 1,
     "brightness": 0.94,
     "contrast": 1.14,
-    "saturation": 0.52
+    "saturation": 0.78
   },
   "golem": {
-    "tint": "#b8bcc4",
-    "energy": "#6ec0ff",
-    "energyStrength": 2.2,
-    "energyOn": false,
-    "brightness": 1.45
+    "tint": "#a49d92",
+    "brightness": 1.3,
+    "grime": 0.55
   },
   "enemy": {
     "saturation": 0.3,
@@ -86,14 +88,20 @@
     "tree": [
       [
         "tree_dead",
+        "tree_pine",
         "tree_dead_b",
-        "tree_dead_c"
+        "tree_autumn",
+        "tree_pine",
+        "tree_dead_c",
+        "tree_autumn_b",
+        "tree_pine"
       ],
       "tall"
     ],
     "tree_small": [
       [
         "tree_dead_c",
+        "tree_autumn",
         "tree_dead"
       ],
       "tall"
@@ -101,12 +109,14 @@
     "pine": [
       [
         "tree_pine",
+        "tree_pine",
         "tree_dead_b"
       ],
       "tall"
     ],
     "pine_tall": [
       [
+        "tree_pine",
         "tree_dead_b",
         "tree_pine"
       ],
@@ -114,8 +124,9 @@
     ],
     "pine_round": [
       [
+        "tree_autumn_b",
         "tree_dead",
-        "tree_dead_c"
+        "tree_pine"
       ],
       "tall"
     ],
@@ -127,6 +138,9 @@
     ],
     "bush": [
       [
+        "tree_heath",
+        "bush_autumn",
+        "tree_heath",
         "tree_heath"
       ],
       "wide"
@@ -152,8 +166,9 @@
     "stone_large": [
       [
         "ruin_column",
-        "ruin_arch",
-        "rock_boulder"
+        "ruin_wall_b",
+        "rock_boulder",
+        "cliff_rock_b"
       ],
       "wide"
     ],
@@ -196,7 +211,7 @@
     ],
     "pole": [
       [
-        "post"
+        "lamp_post"
       ],
       "tall"
     ],
@@ -222,13 +237,15 @@
     ],
     "stall": [
       [
-        "ruin_block"
+        "cart",
+        "crate"
       ],
       "wide"
     ],
     "box": [
       [
-        "ruin_block"
+        "crate",
+        "barrel"
       ],
       "wide"
     ]
@@ -257,44 +274,70 @@
       "brightness": 1.05,
       "contrast": 1.06,
       "saturation": 0.7
-    },
-    "golem": {
-      "energyStrength": 1.6
     }
   },
   "points": {
-    "max": 4,
-    "fadeBegin": 28,
+    "max": 8,
+    "fadeBegin": 24,
     "fadeLength": 8,
-    "flicker": 0.2,
+    "flicker": 0.22,
     "campfire": {
-      "color": "#ff8030",
-      "energy": 3.5,
-      "range": 10
+      "color": "#ff7a2c",
+      "energy": 3.6,
+      "range": 12
     },
     "villageFire": {
-      "color": "#ff7428",
-      "energy": 3,
-      "range": 9
+      "color": "#ff7024",
+      "energy": 3.8,
+      "range": 10
+    },
+    "brazier": {
+      "color": "#ff7a26",
+      "energy": 1.8,
+      "range": 8
+    },
+    "torch": {
+      "color": "#ff8030",
+      "energy": 1.4,
+      "range": 6.5
+    },
+    "lamp": {
+      "color": "#ff9440",
+      "energy": 1.5,
+      "range": 6
     }
   },
   "glow": {
     "campfire": {
-      "size": 6,
-      "color": "#ff8a40",
-      "alpha": 0.3
+      "size": 7.2,
+      "color": "#ff6a1c",
+      "alpha": 0.25
     },
     "villageFire": {
-      "size": 5,
-      "color": "#ff7a38",
-      "alpha": 0.26
+      "size": 5.6,
+      "color": "#ff6a1c",
+      "alpha": 0.22
+    },
+    "brazier": {
+      "size": 4.8,
+      "color": "#ff6a1c",
+      "alpha": 0.22
+    },
+    "torch": {
+      "size": 3.4,
+      "color": "#ff6a1c",
+      "alpha": 0.18
+    },
+    "lamp": {
+      "size": 3,
+      "color": "#ff6a1c",
+      "alpha": 0.16
     }
   },
   "readability": {
     "rimGlow": 0.35,
     "rimColor": "#8aa4c8",
-    "eyeBoost": 1,
-    "golemRim": 0.3
+    "eyeBoost": 1
   },
   "ambientFx": {
     "motes": {
@@ -329,5 +372,10 @@
   "nodeModels": {
     "log": "tree_log",
     "stone_large": "rock_boulder"
+  },
+  "heightFog": {
+    "height": 0.4,
+    "density": 0.18,
+    "dayScale": 0.55
   }
 }

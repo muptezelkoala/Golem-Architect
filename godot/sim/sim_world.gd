@@ -717,7 +717,7 @@ func nearest_dry(x: float, z: float, r: float) -> PackedFloat64Array:
 
 
 func _dry(x: float, z: float, r: float) -> bool:
-	return not terrain.is_water(x, z) and not (statics != null and statics.hits(x, z, r))
+	return not terrain.is_solid(x, z) and not (statics != null and statics.hits(x, z, r))
 
 
 func collision_system() -> void:
@@ -753,11 +753,11 @@ func collision_system() -> void:
 			x = clampf(x, -m, m)
 			z = clampf(z, -m, m)
 		if not has_safe or sx != x or sz != z:
-			if terrain.is_water(x, z):
-				if has_safe and not terrain.is_water(sx, sz):
-					if not terrain.is_water(x, sz):
+			if terrain.is_solid(x, z):
+				if has_safe and not terrain.is_solid(sx, sz):
+					if not terrain.is_solid(x, sz):
 						z = sz
-					elif not terrain.is_water(sx, z):
+					elif not terrain.is_solid(sx, z):
 						x = sx
 					else:
 						x = sx
@@ -766,7 +766,7 @@ func collision_system() -> void:
 					var d: PackedFloat64Array = nearest_dry(x, z, rs)
 					x = d[0]
 					z = d[1]
-				if grid != null and grid.push(x, z, rs) and not terrain.is_water(grid.px, grid.pz) and not grid.hits(grid.px, grid.pz, rs - _slack):
+				if grid != null and grid.push(x, z, rs) and not terrain.is_solid(grid.px, grid.pz) and not grid.hits(grid.px, grid.pz, rs - _slack):
 					x = grid.px
 					z = grid.pz
 		if e.kind == "player" and npc_blockers.size() > 0:
@@ -856,7 +856,7 @@ func _slide_assist(e: SimEntity, sx: float, sz: float, x: float, z: float, rs: f
 	if grid.push(cx, cz, rs):
 		cx = grid.px
 		cz = grid.pz
-	if grid.hits(cx, cz, rs - _slack) or terrain.is_water(cx, cz):
+	if grid.hits(cx, cz, rs - _slack) or terrain.is_solid(cx, cz):
 		return false
 	var bj: int = 0
 	while bj < npc_blockers.size():

@@ -17,6 +17,8 @@ static var terrain_mat: ShaderMaterial
 static var model_mat: ShaderMaterial
 static var water_mat: StandardMaterial3D
 static var golem_mat: ShaderMaterial
+## Aşama 27: model shader with the cloth sway on (Legion / village banners).
+static var banner_mat: ShaderMaterial
 ## Materials registered with a theme group: "models" (decor, assets) or "enemy".
 static var _groups: Dictionary = {}
 static var theme: Dictionary = {}
@@ -41,6 +43,10 @@ static func ensure_materials() -> void:
 	model_mat = ShaderMaterial.new()
 	model_mat.shader = MODEL_SHADER
 	register(model_mat, "models")
+	banner_mat = ShaderMaterial.new()
+	banner_mat.shader = MODEL_SHADER
+	banner_mat.set_shader_parameter("sway", 1.0)
+	register(banner_mat, "models")
 	water_mat = StandardMaterial3D.new()
 	water_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	water_mat.roughness = 0.7
@@ -49,6 +55,15 @@ static func ensure_materials() -> void:
 	golem_mat = ShaderMaterial.new()
 	golem_mat.shader = GOLEM_SHADER
 	golem_mat.set_shader_parameter("rock_tex", load(TEX + "rock_albedo.png"))
+	# Aşama 27: the golem's own theme values at creation (the main menu preview draws it before any apply()).
+	var tj: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/themes/world.json"))
+	if tj is Dictionary:
+		var tm: Dictionary = tj
+		_apply_grade(golem_mat, tm["models"], tm["models"])
+		var g0: Dictionary = tm["golem"]
+		golem_mat.set_shader_parameter("art_grime", float(g0.get("grime", 0.2)))
+		golem_mat.set_shader_parameter("art_brightness", float(g0.get("brightness", 1.0)))
+		golem_mat.set_shader_parameter("art_tint", Color(str(g0["tint"])))
 
 
 static func register(m: ShaderMaterial, group: String) -> void:
@@ -65,8 +80,8 @@ static func register(m: ShaderMaterial, group: String) -> void:
 			m.set_shader_parameter("eye_boost", float(rd.get("eyeBoost", 1.0)))
 
 
-static func _apply_grade(m: ShaderMaterial, g: Dictionary) -> void:
-	var base: Dictionary = theme["models"]
+static func _apply_grade(m: ShaderMaterial, g: Dictionary, base0: Dictionary = {}) -> void:
+	var base: Dictionary = base0 if not base0.is_empty() else theme["models"]
 	m.set_shader_parameter("art_saturation", float(g.get("saturation", base["saturation"])))
 	m.set_shader_parameter("art_tint", Color(str(g.get("tint", base["tint"]))))
 	m.set_shader_parameter("art_brightness", float(g.get("brightness", base["brightness"])))
@@ -176,6 +191,12 @@ func apply() -> void:
 	terrain_mat.set_shader_parameter("detail", detail)
 	terrain_mat.set_shader_parameter("macro", float(t["macro"]))
 	terrain_mat.set_shader_parameter("path_scale", float(t.get("pathScale", 0.14)))
+	# Aşama 27 relief + paving.
+	terrain_mat.set_shader_parameter("rock_tex", load(TEX + "rock_albedo.png"))
+	for key: String in ["rock", "moss", "stone"]:
+		if t.has(key):
+			terrain_mat.set_shader_parameter(key + "_tint", Color(str(t[key])))
+	terrain_mat.set_shader_parameter("paving", float(t.get("paving", 0.65)))
 	for group: String in _groups:
 		for m: ShaderMaterial in _groups[group]:
 			_apply_grade(m, theme.get(group, theme["models"]))
@@ -188,12 +209,8 @@ func apply() -> void:
 	golem_mat.set_shader_parameter("art_grime", float(g.get("grime", 0.2)))
 	golem_mat.set_shader_parameter("art_brightness", float(g.get("brightness", 1.0)))
 	golem_mat.set_shader_parameter("art_tint", Color(str(g["tint"])))
-	golem_mat.set_shader_parameter("energy_color", Color(str(g["energy"])))
-	golem_mat.set_shader_parameter("energy_strength", float(g["energyStrength"]) if bool(g.get("energyOn", false)) else 0.0)
-	# Readability in the dark (lighting set): rim glow (emission) on enemies and the golem, eye brightness.
+	# Readability in the dark (lighting set): rim glow (emission) on enemies, eye brightness (Aşama 27: none on the golem).
 	var rd: Dictionary = theme.get("readability", {})
-	golem_mat.set_shader_parameter("rim_glow", float(rd.get("golemRim", 0.0)))
-	golem_mat.set_shader_parameter("rim_color", Color(str(rd.get("rimColor", "#8aa4c8"))))
 	for m: ShaderMaterial in _groups.get("enemy", []):
 		m.set_shader_parameter("rim_glow", float(rd.get("rimGlow", 0.0)))
 		m.set_shader_parameter("rim_color", Color(str(rd.get("rimColor", "#8aa4c8"))))

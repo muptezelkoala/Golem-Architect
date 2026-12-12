@@ -19,6 +19,9 @@ static func site_problem(x: float, z: float, p: Dictionary, ctx: Dictionary) -> 
 		return "road"
 	if terrain.near_water(x, z, float(p["water"])):
 		return "water"
+	# Aşama 27: not on / at the foot of the rock (cliffs).
+	if terrain.cliff_f(x, z, 2.0) > 0.05:
+		return "cliff"
 	for v: Dictionary in ctx["villages"]:
 		if _hyp(x - float(v["x"]), z - float(v["z"])) < float(v["safeRadius"]) + float(p["village"]):
 			return "village"

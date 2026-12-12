@@ -34,6 +34,12 @@ func _ready() -> void:
 		at = Sim.world.nearest_dry(float(v["x"]) + d, float(v["z"]) + d, p.radius)
 	elif spot == "road" or spot == "trail":
 		at = road_point(Sim.gen, 45.0 if spot == "road" else 25.0)
+	elif spot == "falls" and not Sim.gen.terrain.falls.is_empty():
+		var f: PackedFloat64Array = Sim.gen.terrain.falls[0]
+		at = Sim.world.nearest_dry(f[3] - 14.0, f[4] + 8.0, p.radius)
+	elif spot.begins_with("at:"):
+		var xz: PackedStringArray = spot.substr(3).split(",")
+		at = Sim.world.nearest_dry(xz[0].to_float(), xz[1].to_float(), p.radius)
 	elif spot == "camp":
 		for c: SimWorld.CampState in Sim.world.camps:
 			if c.id == "west":

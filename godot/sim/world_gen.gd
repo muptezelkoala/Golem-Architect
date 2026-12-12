@@ -15,6 +15,8 @@ var village_looks: Dictionary = {}
 var village_def: Dictionary = {}
 var nodes: Array[Dictionary] = []
 var colliders: Colliders
+## Aşama 27 world props (data/props.json): instances, light sources, colliders.
+var props: PropsPlace
 var ruined_colliders: Colliders
 var clean_colliders: Colliders
 var grid: StaticGrid
@@ -76,6 +78,9 @@ func build(json_of: Callable, p_seed: int = LAYOUT_SEED) -> WorldGen:
 	var all: Colliders = Colliders.new()
 	all.append(colliders)
 	all.append(ruined_colliders)
+	# Aşama 27 props (camp gear, torches, banners, ruins): placed clear of the colliders above, then added to them.
+	props = PropsPlace.new().place(json_of.call("props"), terrain, StaticGrid.new(all), camps_json["camps"], wv, walk_half)
+	all.append(props.colliders)
 	grid = StaticGrid.new(all)
 	_camp_homes(camps_json, json_of.call("enemies"))
 	village_def = villages_json["villages"][0]
@@ -110,7 +115,7 @@ func nearest_dry64(x: float, z: float, r: float) -> PackedFloat64Array:
 
 
 func _dry(x: float, z: float, r: float) -> bool:
-	return not terrain.is_water(x, z) and not grid.hits(x, z, r)
+	return not terrain.is_solid(x, z) and not grid.hits(x, z, r)
 
 
 func _camp_homes(camps_json: Dictionary, enemies: Dictionary) -> void:

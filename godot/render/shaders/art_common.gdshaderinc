@@ -27,10 +27,15 @@ vec3 art_srgb_to_linear(vec3 c) {
 // c: linear albedo; wpos / wnormal: world space.
 vec3 art_grade(vec3 c, vec3 wpos, vec3 wnormal) {
 	float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-	c = mix(vec3(l), c, art_saturation) * art_tint;
+	// Aşama 27 accent: true reds / rust oranges (banner red, autumn leaves; green well below red) keep most of their
+	// saturation and skip the cold tint, every other colour is graded down (wood, stone, skin stay muted).
+	float mx = max(c.r, max(c.g, c.b));
+	float chroma = (mx - min(c.r, min(c.g, c.b))) / max(mx, 1e-4);
+	float accent = smoothstep(0.55, 0.8, chroma) * (1.0 - smoothstep(0.2, 0.38, c.g / max(c.r, 1e-4))) * step(c.b, c.r);
+	c = mix(vec3(l), c, mix(art_saturation, 0.9, accent)) * mix(art_tint, vec3(1.0), accent);
 	float n = art_noise(wpos * 1.7) * 0.6 + art_noise(wpos * 5.3) * 0.4;
 	c *= mix(1.0, 0.55 + 0.45 * n, art_grime);
 	float up = smoothstep(0.35, 0.95, wnormal.y);
-	c = mix(c, art_dust, clamp(up * art_dust_amount * (0.6 + 0.8 * n), 0.0, 1.0));
+	c = mix(c, art_dust, clamp(up * art_dust_amount * (0.6 + 0.8 * n), 0.0, 1.0) * (1.0 - accent));
 	return c * art_brightness;
 }

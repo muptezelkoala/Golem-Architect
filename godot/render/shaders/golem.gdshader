@@ -1,6 +1,7 @@
 shader_type spatial;
-// Golem stone (Aşama 23.5): photogrammetry rock texture, triplanar in object space (moves with the parts), pale
-// blue energy lines along noise contours (pulse), hit flash.
+// Golem stone (Aşama 23.5): rock texture, triplanar in object space (moves with the parts), weathering, hit flash.
+// Aşama 27: matte stone only. No energy lines, no rim / fresnel emission, no eye glow, low specular (the golem read
+// as glowing: albedo x1.45 brightness + fresnel rim emission into the bloom; the menu showed the shader defaults).
 #include "res://render/shaders/art_common.gdshaderinc"
 
 uniform sampler2D rock_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -10,16 +11,7 @@ uniform float tex_gain = 1.0;
 uniform vec3 moss_color : source_color = vec3(0.22, 0.25, 0.19);
 uniform vec3 dirt_color : source_color = vec3(0.24, 0.21, 0.18);
 uniform float weather = 1.0;
-uniform vec3 energy_color : source_color = vec3(0.55, 0.75, 0.92);
-uniform float energy_strength = 1.2;
-uniform float line_scale = 2.6;
-uniform float line_width = 0.05;
 uniform float flash = 0.0;
-// Readability (Aşama 23.7 lighting sets): rim glow as emission.
-uniform float rim_glow = 0.0;
-// Eye hollow glow (Aşama 23.8): very faint, pale (no blue energy).
-uniform float eye_glow = 0.06;
-uniform vec3 rim_color : source_color = vec3(0.54, 0.64, 0.78);
 
 varying vec3 v_lpos;
 varying vec3 v_lnormal;
@@ -62,16 +54,9 @@ void fragment() {
 	// Eye hollows (make_golem.gd SOCKET tone): near-black stone, a very faint pale glow deep inside.
 	float socket = 1.0 - step(0.15, dot(COLOR.rgb, vec3(0.333)));
 	ALBEDO *= 1.0 - socket * 0.88;
-	ROUGHNESS = 0.97;
-	SPECULAR = 0.15;
-	float k = art_noise(v_lpos * line_scale + vec3(3.1)) * 0.65 + art_noise(v_lpos * line_scale * 2.3) * 0.35;
-	// fwidth keeps the contour lines anti-aliased at any zoom.
-	float d = abs(fract(k * 4.0) - 0.5);
-	float line = 1.0 - smoothstep(0.0, line_width + fwidth(k * 4.0), d);
-	float pulse = 0.7 + 0.3 * sin(TIME * 2.2 + k * 6.0);
-	// Hit flash: short warm-red pulse (readable, keeps the stone and energy lines visible; was a white blow-out).
-	EMISSION = energy_color * line * pulse * energy_strength + vec3(0.9, 0.22, 0.12) * flash * 0.45;
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.04;
+	// Hit flash: short warm-red pulse (readable, keeps the stone visible; was a white blow-out).
+	EMISSION = vec3(0.9, 0.22, 0.12) * flash * 0.45;
 	ALBEDO = mix(ALBEDO, vec3(0.8, 0.3, 0.25), flash * 0.2);
-	EMISSION += rim_color * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * rim_glow * (1.0 - socket);
-	EMISSION += vec3(0.62, 0.7, 0.78) * socket * eye_glow;
 }

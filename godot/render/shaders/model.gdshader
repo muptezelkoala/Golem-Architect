@@ -10,11 +10,19 @@ uniform bool vertex_color_srgb = true;
 uniform float roughness_value = 0.92;
 uniform float fire_strength = 4.0;
 uniform float rim_amount = 0.25;
+// Aşama 27 banner cloth sway (banner material only): vertices away from the pole (local +x) below the crossbar.
+uniform float sway = 0.0;
 
 varying vec3 v_wpos;
 varying vec3 v_wnormal;
 
 void vertex() {
+	if (sway > 0.0) {
+		float w = clamp((VERTEX.x - 0.08) / 1.15, 0.0, 1.0) * (1.0 - smoothstep(3.2, 3.42, VERTEX.y));
+		float ph = TIME * 2.1 + (MODEL_MATRIX[3].x + MODEL_MATRIX[3].z) * 0.37 + VERTEX.y * 1.3 - VERTEX.x * 1.7;
+		VERTEX.z += sin(ph) * 0.17 * w * sway;
+		VERTEX.x -= (1.0 - cos(ph)) * 0.04 * w * sway;
+	}
 	v_wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_wnormal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }

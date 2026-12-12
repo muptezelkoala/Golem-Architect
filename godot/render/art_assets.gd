@@ -9,7 +9,7 @@ extends RefCounted
 
 const GEN: String = "res://assets/gen/models/"
 ## Model name prefix -> family (map audit, model sheet).
-const FAMILY: Dictionary = {"tree_": "trees", "rock_": "rocks", "ruin_": "rocks", "house": "house", "fence": "props", "gate": "props", "well": "props", "post": "props", "campfire": "props", "golem": "golem", "villager": "villager", "bridge": "bridge"}
+const FAMILY: Dictionary = {"tree_": "trees", "rock_": "rocks", "ruin_": "rocks", "house": "house", "fence": "props", "gate": "props", "well": "props", "post": "props", "campfire": "props", "golem": "golem", "villager": "villager", "bridge": "bridge", "tent": "camp", "palisade": "camp", "cart": "camp", "crate": "camp", "barrel": "camp", "cage": "camp", "brazier": "lights", "torch_post": "lights", "lamp_post": "lights", "banner_": "lights", "tower_": "gothic", "bush_": "trees", "cliff_": "rocks"}
 const HIDE: String = "hide"
 
 static var enabled: bool = true

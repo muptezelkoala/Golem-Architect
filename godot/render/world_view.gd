@@ -184,8 +184,10 @@ func _worker() -> void:
 
 ## Terrain chunk mesh arrays (pure, thread-safe with its own Terrain instance).
 func _chunk_arrays(k: Vector2i, terrain: Terrain) -> Array:
-	var n: int = CHUNK_RES + 1
-	var step: float = CHUNK / float(CHUNK_RES)
+	# Aşama 27: chunks touching a cliff or a fall get twice the resolution (steep faces).
+	var res: int = CHUNK_RES * 2 if _chunk_has_relief(k, terrain) else CHUNK_RES
+	var n: int = res + 1
+	var step: float = CHUNK / float(res)
 	var verts: PackedVector3Array = PackedVector3Array()
 	var cols: PackedColorArray = PackedColorArray()
 	var norms: PackedVector3Array = PackedVector3Array()
@@ -209,7 +211,8 @@ func _chunk_arrays(k: Vector2i, terrain: Terrain) -> Array:
 			verts[j * n + i] = Vector3(x, h, z)
 			cols[j * n + i] = c
 			# UV.x = road distance in half-widths (ruts / middle strip / soft edge in terrain.gdshader).
-			uvs[j * n + i] = Vector2(terrain.out_road_d, 0.0)
+			# UV.y = cliff factor (rock mass: rock texture, mossy top).
+			uvs[j * n + i] = Vector2(terrain.out_road_d, terrain.cliff_f(x, z) if not terrain.cliffs.is_empty() else 0.0)
 			heights[j * n + i] = h
 	for j: int in n:
 		for i: int in n:
@@ -219,8 +222,8 @@ func _chunk_arrays(k: Vector2i, terrain: Terrain) -> Array:
 			var hu: float = heights[mini(j + 1, n - 1) * n + i]
 			norms[j * n + i] = Vector3(hl - hr, 2.0 * step, hd - hu).normalized()
 	var idx: PackedInt32Array = PackedInt32Array()
-	for j: int in CHUNK_RES:
-		for i: int in CHUNK_RES:
+	for j: int in res:
+		for i: int in res:
 			var a: int = j * n + i
 			idx.append_array([a, a + 1, a + n, a + 1, a + n + 1, a + n])
 	var arrays: Array = []
@@ -231,6 +234,19 @@ func _chunk_arrays(k: Vector2i, terrain: Terrain) -> Array:
 	arrays[Mesh.ARRAY_TEX_UV] = uvs
 	arrays[Mesh.ARRAY_INDEX] = idx
 	return arrays
+
+
+static func _chunk_has_relief(k: Vector2i, terrain: Terrain) -> bool:
+	var x0: float = float(k.x) * CHUNK
+	var z0: float = float(k.y) * CHUNK
+	for c: Dictionary in terrain.cliffs:
+		var bb: PackedFloat64Array = c["bounds"]
+		if x0 + CHUNK >= bb[0] and x0 <= bb[2] and z0 + CHUNK >= bb[1] and z0 <= bb[3]:
+			return true
+	for f: PackedFloat64Array in terrain.falls:
+		if f[3] + 8.0 >= x0 and f[3] - 8.0 <= x0 + CHUNK and f[4] + 8.0 >= z0 and f[4] - 8.0 <= z0 + CHUNK:
+			return true
+	return false
 
 
 func _make_chunk_node(_k: Vector2i, arrays: Array) -> Node3D:

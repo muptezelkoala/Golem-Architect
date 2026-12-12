@@ -6,6 +6,8 @@ extends SceneTree
 ## faceted rock chunks (displaced cube-spheres, flat normals) with stone vertex tones; the generated rock texture
 ## (assets/gen/tex/rock_albedo.png, tools/art/make_textures.gd) and the blue energy lines come from
 ## render/shaders/golem.gdshader (object-space triplanar), so no UVs are needed. Face (Aşama 23.8): brow slab, deep eye hollows, jaw rock (_face_rocks); no energy.
+## Aşama 27: bulkier V1 (wider torso, back rock, bigger shoulders / fists), iron chains across the chest and manacles
+## with broken chain ends on the wrists (IRON tone; the stone face is kept).
 ## V1 rough boulders, V2 cut blocks (angular, tight joints), V3 layered slate with blue crystal shards.
 
 const OUT: String = "res://assets/gen/models/golem.scn"
@@ -44,10 +46,15 @@ func _build(vi: int) -> void:
 		for l: int in 4:
 			_chunk(body, Vector3(0, -0.33 + float(l) * 0.22, 0), Vector3(1.0 - absf(float(l) - 1.5) * 0.08, 0.26, 0.72), 3, 1 + l + o, stone if l % 2 == 0 else dark, 0.1)
 	else:
-		_chunk(body, Vector3(0, 0, 0), Vector3(1.0, 0.9, 0.7), 4 if vi == 0 else 2, 1 + o, stone, 0.13 * rough)
-	_chunk(body, Vector3(-0.45, 0.3, 0.0), Vector3(0.5, 0.42, 0.55), 3 if vi != 1 else 2, 2 + o, dark, 0.16 * rough)
-	_chunk(body, Vector3(0.45, 0.3, 0.0), Vector3(0.5, 0.42, 0.55), 3 if vi != 1 else 2, 3 + o, dark, 0.16 * rough)
-	_chunk(body, Vector3(0, -0.38, 0.06), Vector3(0.7, 0.32, 0.55), 3 if vi != 1 else 2, 4 + o, dark, 0.15 * rough)
+		# Aşama 27: bulkier, cruder mass (wider torso, hunched shoulder boulders, a back rock, belly slab).
+		_chunk(body, Vector3(0, 0, 0), Vector3(1.25, 1.05, 0.9), 4 if vi == 0 else 2, 1 + o, stone, 0.15 * rough)
+		_chunk(body, Vector3(0.05, 0.12, -0.36), Vector3(0.95, 0.75, 0.5), 3, 5 + o, dark, 0.2 * rough)
+	_chunk(body, Vector3(-0.58, 0.38, 0.0), Vector3(0.66, 0.55, 0.7), 3 if vi != 1 else 2, 2 + o, dark, 0.18 * rough)
+	_chunk(body, Vector3(0.58, 0.38, 0.0), Vector3(0.66, 0.55, 0.7), 3 if vi != 1 else 2, 3 + o, dark, 0.18 * rough)
+	_chunk(body, Vector3(0, -0.46, 0.08), Vector3(0.9, 0.38, 0.68), 3 if vi != 1 else 2, 4 + o, dark, 0.16 * rough)
+	# Chain across the chest (left shoulder -> right hip), iron links resting on the stone.
+	_chain(body, [Vector3(-0.62, 0.55, 0.3), Vector3(-0.2, 0.2, 0.5), Vector3(0.25, -0.2, 0.48), Vector3(0.6, -0.5, 0.3)], 0.07)
+	_chain(body, [Vector3(-0.62, 0.55, 0.3), Vector3(-0.3, 0.5, -0.55), Vector3(0.4, -0.3, -0.62), Vector3(0.6, -0.5, 0.3)], 0.07)
 	if vi == 1:
 		# Rune keystone on the chest.
 		_chunk(body, Vector3(0, -0.05, 0.36), Vector3(0.22, 0.28, 0.06), 1, 7, dark, 0.0)
@@ -65,12 +72,15 @@ func _build(vi: int) -> void:
 	_face_rocks(head, stone, dark, rough, o)
 	_add(root, "head", head)
 	var arm: SurfaceTool = _begin()
-	_chunk(arm, Vector3(0, -0.25, 0), Vector3(0.34, 0.55, 0.34), 3 if vi != 1 else 2, 8 + o, dark, 0.14 * rough)
-	_chunk(arm, Vector3(0, -0.72, 0.02), Vector3(0.42, 0.45, 0.42) if vi != 1 else Vector3(0.46, 0.42, 0.46), 3 if vi != 1 else 2, 9 + o, stone, 0.17 * rough)
+	_chunk(arm, Vector3(0, -0.28, 0), Vector3(0.44, 0.62, 0.44), 3 if vi != 1 else 2, 8 + o, dark, 0.16 * rough)
+	_chunk(arm, Vector3(0, -0.84, 0.03), Vector3(0.56, 0.55, 0.56) if vi != 1 else Vector3(0.46, 0.42, 0.46), 3 if vi != 1 else 2, 9 + o, stone, 0.19 * rough)
+	# Iron manacle at the wrist with a broken chain end hanging from it.
+	_ring(arm, Vector3(0, -0.6, 0), 0.25, 0.05, Vector3.UP)
+	_chain(arm, [Vector3(0.22, -0.62, 0.05), Vector3(0.3, -0.85, 0.1), Vector3(0.28, -1.15, 0.12)], 0.06)
 	_add(root, "arm", arm)
 	var leg: SurfaceTool = _begin()
-	_chunk(leg, Vector3(0, -0.28, 0), Vector3(0.36, 0.56, 0.36), 3 if vi != 1 else 2, 10 + o, dark, 0.14 * rough)
-	_chunk(leg, Vector3(0, -0.66, 0.05), Vector3(0.42, 0.3, 0.5), 3 if vi != 1 else 2, 11 + o, stone, 0.12 * rough)
+	_chunk(leg, Vector3(0, -0.28, 0), Vector3(0.46, 0.58, 0.46), 3 if vi != 1 else 2, 10 + o, dark, 0.16 * rough)
+	_chunk(leg, Vector3(0, -0.68, 0.06), Vector3(0.54, 0.32, 0.62), 3 if vi != 1 else 2, 11 + o, stone, 0.14 * rough)
 	_add(root, "leg", leg)
 	var ps: PackedScene = PackedScene.new()
 	ps.pack(root)
@@ -93,6 +103,64 @@ func _face_rocks(head: SurfaceTool, stone: Color, dark: Color, rough: float, o: 
 	_chunk(head, Vector3(0.2, -0.07, 0.22), Vector3(0.16, 0.12, 0.14), 2, 74 + o, dark, 0.2 * rough)
 	_chunk(head, Vector3(0, -0.2, 0.14), Vector3(0.46, 0.2, 0.36), 2, 75 + o, dark, 0.16 * rough)
 	_round = sr
+
+
+## Iron tone (luma above the socket threshold of golem.gdshader).
+const IRON: Color = Color("#4c4844")
+
+
+## Chain along a polyline: alternating links (flattened tori), each link turned 90° from the previous one.
+func _chain(st: SurfaceTool, pts: Array, link: float) -> void:
+	var flip: bool = false
+	for i: int in pts.size() - 1:
+		var a: Vector3 = pts[i]
+		var b: Vector3 = pts[i + 1]
+		var n: int = maxi(1, int(a.distance_to(b) / (link * 1.5)))
+		var dir: Vector3 = (b - a).normalized()
+		for j: int in n:
+			var p: Vector3 = a.lerp(b, (float(j) + 0.5) / float(n))
+			var side: Vector3 = dir.cross(Vector3.FORWARD if absf(dir.z) < 0.9 else Vector3.RIGHT).normalized()
+			if flip:
+				side = dir.cross(side).normalized()
+			flip = not flip
+			_link(st, p, dir, side, link)
+
+
+## One chain link: torus stretched along dir, lying in the dir / side plane.
+func _link(st: SurfaceTool, c: Vector3, dir: Vector3, side: Vector3, size: float) -> void:
+	var nrm: Vector3 = dir.cross(side).normalized()
+	var seg: int = 8
+	var tube: int = 4
+	var r: float = size * 0.22
+	for i: int in seg:
+		for j: int in tube:
+			var q: Array = []
+			for di: int in 2:
+				for dj: int in 2:
+					var u: float = TAU * float(i + di) / float(seg)
+					var v: float = TAU * float(j + dj) / float(tube)
+					var ring: Vector3 = dir * cos(u) * size * 0.75 + side * sin(u) * size * 0.45
+					var out: Vector3 = (dir * cos(u) * 0.45 + side * sin(u) * 0.75).normalized()
+					q.append(c + ring + (out * cos(v) + nrm * sin(v)) * r)
+			var um: float = TAU * (float(i) + 0.5) / float(seg)
+			var tc: Vector3 = c + dir * cos(um) * size * 0.75 + side * sin(um) * size * 0.45
+			_face(st, q[0], q[1], q[3], tc, IRON, 900)
+			_face(st, q[0], q[3], q[2], tc, IRON, 900)
+
+
+## Band around an axis (manacle): a short thick ring.
+func _ring(st: SurfaceTool, c: Vector3, radius: float, half_h: float, axis: Vector3) -> void:
+	var seg: int = 10
+	for i: int in seg:
+		var a0: float = TAU * float(i) / float(seg)
+		var a1: float = TAU * float(i + 1) / float(seg)
+		var p0: Vector3 = Vector3(cos(a0) * radius, 0, sin(a0) * radius)
+		var p1: Vector3 = Vector3(cos(a1) * radius, 0, sin(a1) * radius)
+		var up: Vector3 = axis * half_h
+		_face(st, c + p0 - up, c + p1 - up, c + p1 + up, c, IRON, 901)
+		_face(st, c + p0 - up, c + p1 + up, c + p0 + up, c, IRON, 901)
+		_face(st, c + p0 + up, c + p1 + up, c + up, c - up * 3.0, IRON, 901)
+		_face(st, c + p0 - up, c + p1 - up, c - up, c + up * 3.0, IRON, 901)
 
 
 func _begin() -> SurfaceTool:

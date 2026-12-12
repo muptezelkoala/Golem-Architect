@@ -2,6 +2,9 @@ class_name Terrain
 extends RefCounted
 ## Pure terrain model, port of src/world/terrain.ts (same numbers: polylines in float32 like the TS Float32Array).
 ## One source of truth for ground height: sim (entity y), layout (decor y) and render (meshes, water, bridge).
+## Aşama 27 relief (Godot only): cliffs = raised rock masses along straight spines (ridges, the north-east highland)
+## with a steep noisy edge, cut by the river (canyon walls); river falls = a level drop at a point (waterfall).
+## The raised rock is not walkable: is_cliff() reads a 0.5 u bitmap baked at init over the cliff bounds only.
 
 const SPACING: float = 1.5
 const CELL: float = 16.0
@@ -125,9 +128,36 @@ var out_road_d: float = 9.0
 var out_wet: float = 0.0
 
 
+## Cliff spines: per cliff [x0, z0, x1, z1, ...] (straight segments) and params / bounds.
+var cliffs: Array[Dictionary] = []
+## Not-walkable bitmap (cliff mass + fall zones), CLIFF_RES u cells over [-half, half]^2.
+const CLIFF_RES: float = 0.5
+## Cliff factor above which the ground is rock (not walkable).
+const CLIFF_SOLID: float = 0.32
+var _cliff_bits: PackedByteArray = PackedByteArray()
+var _cliff_half: float = 150.0
+var _cliff_n: int = 0
+## River falls: [river index, s, drop, x, z] per fall.
+var falls: Array[PackedFloat64Array] = []
+
+
 func _init(p_def: Dictionary) -> void:
 	def = p_def
 	_seed = int(def.get("seed", 0))
+	for c: Dictionary in def.get("cliffs", []):
+		var pts: PackedFloat64Array = PackedFloat64Array()
+		var x0: float = INF
+		var z0: float = INF
+		var x1: float = -INF
+		var z1: float = -INF
+		for p: Array in c["points"]:
+			pts.append_array([float(p[0]), float(p[1])])
+			x0 = minf(x0, float(p[0]))
+			z0 = minf(z0, float(p[1]))
+			x1 = maxf(x1, float(p[0]))
+			z1 = maxf(z1, float(p[1]))
+		var reach: float = float(c["halfWidth"]) + float(c["edge"]) + float(c.get("wobble", 2.0)) + 1.0
+		cliffs.append({"pts": pts, "hw": float(c["halfWidth"]), "edge": float(c["edge"]), "h": float(c["height"]), "wob": float(c.get("wobble", 2.0)), "seed": int(c.get("seed", 1)), "bounds": PackedFloat64Array([x0 - reach, z0 - reach, x1 + reach, z1 + reach])})
 	for f: Dictionary in def.get("flats", []):
 		_flats.append_array([float(f["x"]), float(f["z"]), float(f["r"])])
 	for p: Dictionary in def.get("ponds", []):
@@ -144,6 +174,102 @@ func _init(p_def: Dictionary) -> void:
 	_river_idx = SegmentIndex.new(rivers)
 	for b: Dictionary in def.get("bridges", []):
 		_find_bridge(str(b["road"]), str(b["river"]))
+	for ri: int in rivers.size():
+		for f: Dictionary in rivers[ri].def.get("falls", []):
+			var p: Array = f["at"]
+			var nv: Nearest = _river_idx.nearest(float(p[0]), float(p[1]), Nearest.new())
+			falls.append(PackedFloat64Array([ri, nv.s, float(f["drop"]), float(p[0]), float(p[1]), float(f.get("radius", 4.0))]))
+	_bake_cliffs(float(def.get("bitmapHalf", 150.0)))
+
+
+## Cliff factor at (x, z): 0 = open ground, 1 = on the rock mass (max over cliffs), with the river cutting through
+## (canyon). margin > 0 grows the rock (placement checks).
+func cliff_f(x: float, z: float, margin: float = 0.0) -> float:
+	var best: float = 0.0
+	for c: Dictionary in cliffs:
+		var bb: PackedFloat64Array = c["bounds"]
+		if x < bb[0] - margin or z < bb[1] - margin or x > bb[2] + margin or z > bb[3] + margin:
+			continue
+		var pts: PackedFloat64Array = c["pts"]
+		var d2: float = INF
+		var i: int = 0
+		while i + 3 < pts.size():
+			var ax: float = pts[i]
+			var az: float = pts[i + 1]
+			var bx: float = pts[i + 2] - ax
+			var bz: float = pts[i + 3] - az
+			var l2: float = bx * bx + bz * bz
+			var t: float = clampf(((x - ax) * bx + (z - az) * bz) / l2, 0.0, 1.0) if l2 > 0.0 else 0.0
+			var px: float = ax + bx * t - x
+			var pz: float = az + bz * t - z
+			d2 = minf(d2, px * px + pz * pz)
+			i += 2
+		var sd: int = int(c["seed"])
+		var wob: float = float(c["wob"])
+		# Noisy edge: two octaves (bays and spurs), so the outline is never a clean offset of the spine.
+		var n: float = ValueNoise.noise2(x * 0.09, z * 0.09, sd) * 0.7 + ValueNoise.noise2(x * 0.31, z * 0.31, sd + 7) * 0.3
+		var d: float = sqrt(d2) + (n - 0.5) * 2.0 * wob - margin
+		var hw: float = float(c["hw"])
+		var f: float = 1.0 - ValueNoise.smoothstep_js(hw, hw + float(c["edge"]), d)
+		best = maxf(best, f)
+	if best > 0.0 and not rivers.is_empty():
+		var nv: Nearest = _river_idx.nearest(x, z, _nc)
+		if nv.poly >= 0:
+			var w: float = rivers[nv.poly].half_w
+			best *= ValueNoise.smoothstep_js(w * 1.25 + margin * 0.0, w * 1.25 + 3.5, nv.d)
+	return best
+
+
+var _nc: Nearest = Nearest.new()
+
+
+## Bake the not-walkable bitmap over the cliff bounds (and fall zones); everything else stays walkable.
+func _bake_cliffs(half: float) -> void:
+	_cliff_half = half
+	_cliff_n = int(ceilf(half * 2.0 / CLIFF_RES))
+	if cliffs.is_empty() and falls.is_empty():
+		return
+	_cliff_bits.resize(_cliff_n * _cliff_n)
+	_cliff_bits.fill(0)
+	for c: Dictionary in cliffs:
+		var bb: PackedFloat64Array = c["bounds"]
+		var i0: int = clampi(int(floorf((bb[0] + half) / CLIFF_RES)), 0, _cliff_n - 1)
+		var i1: int = clampi(int(ceilf((bb[2] + half) / CLIFF_RES)), 0, _cliff_n - 1)
+		var j0: int = clampi(int(floorf((bb[1] + half) / CLIFF_RES)), 0, _cliff_n - 1)
+		var j1: int = clampi(int(ceilf((bb[3] + half) / CLIFF_RES)), 0, _cliff_n - 1)
+		for j: int in range(j0, j1 + 1):
+			var z: float = -half + (float(j) + 0.5) * CLIFF_RES
+			for i: int in range(i0, i1 + 1):
+				if _cliff_bits[j * _cliff_n + i] == 1:
+					continue
+				if cliff_f(-half + (float(i) + 0.5) * CLIFF_RES, z) > CLIFF_SOLID:
+					_cliff_bits[j * _cliff_n + i] = 1
+	for f: PackedFloat64Array in falls:
+		var r: float = f[5]
+		for j: int in range(int((f[4] - r + half) / CLIFF_RES), int((f[4] + r + half) / CLIFF_RES) + 1):
+			for i: int in range(int((f[3] - r + half) / CLIFF_RES), int((f[3] + r + half) / CLIFF_RES) + 1):
+				if i < 0 or j < 0 or i >= _cliff_n or j >= _cliff_n:
+					continue
+				var dx: float = -half + (float(i) + 0.5) * CLIFF_RES - f[3]
+				var dz: float = -half + (float(j) + 0.5) * CLIFF_RES - f[4]
+				if dx * dx + dz * dz < r * r:
+					_cliff_bits[j * _cliff_n + i] = 1
+
+
+## Rock / fall zone (not walkable).
+func is_cliff(x: float, z: float) -> bool:
+	if _cliff_bits.is_empty():
+		return false
+	var i: int = int(floorf((x + _cliff_half) / CLIFF_RES))
+	var j: int = int(floorf((z + _cliff_half) / CLIFF_RES))
+	if i < 0 or j < 0 or i >= _cliff_n or j >= _cliff_n:
+		return false
+	return _cliff_bits[j * _cliff_n + i] == 1
+
+
+## Water or rock: the sim's not-walkable test (movement, A*, spawn spots).
+func is_solid(x: float, z: float) -> bool:
+	return is_cliff(x, z) or is_water(x, z)
 
 
 static func pond_radius(p: Dictionary, a: float) -> float:
@@ -213,7 +339,12 @@ func _pond_r(i: int, a: float) -> float:
 func river_level(river: Polyline, s: float) -> float:
 	var ls: float = float(river.def["levelStart"])
 	var le: float = float(river.def["levelEnd"])
-	return ls + (le - ls) * (s / river.length)
+	var lv: float = ls + (le - ls) * (s / river.length)
+	# Falls (Aşama 27): upstream of a fall the water stands higher by its drop (steep step over ~2 u).
+	for f: PackedFloat64Array in falls:
+		if rivers[int(f[0])] == river:
+			lv += f[2] * (1.0 - ValueNoise.smoothstep_js(f[1] - 1.0, f[1] + 1.0, s))
+	return lv
 
 
 func _find_bridge(road_id: String, river_id: String) -> void:
@@ -293,6 +424,17 @@ func sample(x: float, z: float) -> void:
 	if road != null:
 		calm *= 1.0 - 0.5 * (1.0 - ValueNoise.smoothstep_js(road.half_w, road.half_w + 5.0, nr.d))
 	var h: float = _hill(x, z) * calm
+	# Cliffs (Aşama 27): rock mass height with a rough broken top, scaled by the cliff factor.
+	if not cliffs.is_empty():
+		for c: Dictionary in cliffs:
+			var bb: PackedFloat64Array = c["bounds"]
+			if x < bb[0] or z < bb[1] or x > bb[2] or z > bb[3]:
+				continue
+			var f: float = cliff_f(x, z)
+			if f > 0.0:
+				var rough: float = ValueNoise.noise2(x * 0.45, z * 0.45, int(c["seed"]) + 3)
+				h += float(c["h"]) * f * (0.88 + 0.24 * rough)
+			break
 	var path: float = 0.0
 	var wet: float = 0.0
 

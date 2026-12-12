@@ -2,8 +2,8 @@ class_name GolemView
 extends Node3D
 ## Golem: part model (stone body, head, arms, legs), one MeshInstance per part; parts are rock chunks from
 ## assets/gen/models/golem.scn (tools/art/make_golem.gd, one variant)
-## (swing animation). No light of its own (Aşama 23.7: the scene lights the golem; energy lines off by default,
-## theme golem.energyOn). Position/facing interpolated between the last two sim ticks (alpha).
+## (swing animation). No light of its own and no emission (Aşama 27: matte stone, chains; the main menu uses this same
+## view). Position/facing interpolated between the last two sim ticks (alpha).
 
 
 var _mat: ShaderMaterial
@@ -27,11 +27,12 @@ func _ready() -> void:
 		_meshes[c.name] = (c as MeshInstance3D).mesh
 	parts.free()
 	_body = _part(_meshes["body"], Vector3(0, 1.25, 0), self)
-	_part(_meshes["head"], Vector3(0, 0.62, 0), _body)
-	_arm_l = _limb(Vector3(-0.68, 1.55, 0), _meshes["arm"])
-	_arm_r = _limb(Vector3(0.68, 1.55, 0), _meshes["arm"])
-	_leg_l = _limb(Vector3(-0.28, 0.8, 0), _meshes["leg"])
-	_leg_r = _limb(Vector3(0.28, 0.8, 0), _meshes["leg"])
+	# Aşama 27 bulkier parts: head sunk between the shoulder boulders, wider shoulders and hips.
+	_part(_meshes["head"], Vector3(0, 0.66, 0.06), _body)
+	_arm_l = _limb(Vector3(-0.9, 1.62, 0), _meshes["arm"])
+	_arm_r = _limb(Vector3(0.9, 1.62, 0), _meshes["arm"])
+	_leg_l = _limb(Vector3(-0.34, 0.82, 0), _meshes["leg"])
+	_leg_r = _limb(Vector3(0.34, 0.82, 0), _meshes["leg"])
 
 
 

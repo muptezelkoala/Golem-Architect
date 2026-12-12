@@ -1,0 +1,182 @@
+class_name WorldProps
+extends Node3D
+## Aşama 27 props view (render only, reads WorldGen.props): one MultiMesh per (model, village-state) group, the Legion
+## banners in the swaying banner material, and cliff rocks along every cliff edge (render-only silhouette breakers; the
+## rock is not walkable anyway). Village-state groups: "ruined" props (Legion banners in the village) show while the
+## village is invaded / cleared, "clean" ones once it is repaired.
+
+const ROCK_STEP: float = 4.2
+
+var _groups: Array[Dictionary] = []
+var _state: String = ""
+var _gen: WorldGen
+## Instances drawn (bench / tests).
+var count: int = 0
+var rocks: int = 0
+## Fall foot points (foam / mist VFX sources).
+var falls_at: Array[Vector3] = []
+
+
+func setup(gen: WorldGen, quality: int) -> void:
+	_gen = gen
+	ArtDirector.ensure_materials()
+	var by: Dictionary = {}
+	if gen.props != null:
+		for i: int in gen.props.instances.size():
+			var it: Layout.Inst = gen.props.instances[i]
+			var key: String = it.model + "|" + gen.props.states[i]
+			if not by.has(key):
+				by[key] = [] as Array[Layout.Inst]
+			(by[key] as Array[Layout.Inst]).append(it)
+	var rock_list: Array[Layout.Inst] = cliff_rocks(gen.terrain)
+	rocks = rock_list.size()
+	for it: Layout.Inst in rock_list:
+		var key2: String = it.model + "|always"
+		if not by.has(key2):
+			by[key2] = [] as Array[Layout.Inst]
+		(by[key2] as Array[Layout.Inst]).append(it)
+	for key: String in by:
+		var model: String = key.get_slice("|", 0)
+		var state: String = key.get_slice("|", 1)
+		var mesh: Mesh = _mesh(model)
+		if mesh == null:
+			continue
+		var arr: Array[Layout.Inst] = by[key]
+		var mm: MultiMesh = MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = mesh
+		mm.instance_count = arr.size()
+		for i: int in arr.size():
+			mm.set_instance_transform(i, WorldView.inst_transform(arr[i]))
+			mm.set_instance_color(i, Color(1, 1, 1))
+		var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		mmi.name = "props_" + model + "_" + state
+		mmi.multimesh = mm
+		mmi.material_override = ArtDirector.banner_mat if model.begins_with("banner_") else ArtDirector.model_mat
+		var big: bool = model == "tower_corrupt"
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ArtDirector.shadows_on(quality) and not big else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if not big:
+			mmi.visibility_range_end = 70.0
+			mmi.visibility_range_end_margin = 6.0
+		add_child(mmi)
+		_groups.append({"state": state, "node": mmi})
+		count += arr.size()
+	set_village_state("invaded")
+	_build_falls(gen.terrain)
+
+
+## Show / hide the village-state groups ("ruined" props while invaded or cleared, "clean" ones when repaired).
+func set_village_state(state: String) -> void:
+	if state == _state:
+		return
+	_state = state
+	var ruined: bool = state == "invaded" or state == "cleared"
+	for g: Dictionary in _groups:
+		var s: String = g["state"]
+		(g["node"] as Node3D).visible = s == "always" or (s == "ruined" and ruined) or (s == "clean" and state == "repaired")
+
+
+static func _mesh(model: String) -> Mesh:
+	var p: String = ArtAssets.path(model)
+	if not ResourceLoader.exists(p):
+		return null
+	var root: Node = (load(p) as PackedScene).instantiate()
+	var m: Mesh = ArtAssets._find(root).mesh
+	root.free()
+	return m
+
+
+static func _h(i: int, s: int) -> float:
+	return PropsPlace._hash(i, s)
+
+
+## Rocks along both sides of every cliff spine at the foot of the face (embedded), every ROCK_STEP u, hashed yaw /
+## scale / model; skipped in the river canyon and in water.
+static func cliff_rocks(t: Terrain) -> Array[Layout.Inst]:
+	var out: Array[Layout.Inst] = []
+	var n: int = 0
+	for ci: int in t.cliffs.size():
+		var c: Dictionary = t.cliffs[ci]
+		var pts: PackedFloat64Array = c["pts"]
+		var off: float = float(c["hw"]) + float(c["edge"]) * 0.55
+		var i: int = 0
+		while i + 3 < pts.size():
+			var ax: float = pts[i]
+			var az: float = pts[i + 1]
+			var dx: float = pts[i + 2] - ax
+			var dz: float = pts[i + 3] - az
+			var l: float = sqrt(dx * dx + dz * dz)
+			var steps: int = maxi(1, int(l / ROCK_STEP))
+			for k: int in steps + 1:
+				for side: float in [-1.0, 1.0]:
+					n += 1
+					var f: float = (float(k) + (_h(n, 3) - 0.5) * 0.6) / float(steps)
+					var o: float = off + (_h(n, 4) - 0.5) * 2.0
+					var x: float = ax + dx * f - dz / l * o * side
+					var z: float = az + dz * f + dx / l * o * side
+					# Only where the face really is (cliff factor mid-range) and dry.
+					var cf: float = t.cliff_f(x, z)
+					if cf < 0.12 or cf > 0.92 or t.near_water(x, z, 1.0):
+						continue
+					var it: Layout.Inst = Layout.Inst.new()
+					it.model = "cliff_rock" if _h(n, 5) < 0.55 else "cliff_rock_b"
+					it.x = x
+					it.z = z
+					it.y = t.height_at(x, z) - 0.9
+					it.rot_y = _h(n, 6) * TAU
+					it.scale = 0.9 + 0.7 * _h(n, 7) * (float(c["h"]) / 5.0)
+					out.append(it)
+			i += 2
+	# Spine ends: a rock cap at both ends of each ridge.
+	return out
+
+
+## Waterfall sheets (Aşama 27): a vertical quad across the river at every fall, lip at the upstream water level, foot
+## at the downstream one, slightly bowed outward; foam / mist come from VFX sources (SceneLights, kind "falls").
+func _build_falls(t: Terrain) -> void:
+	for f: PackedFloat64Array in t.falls:
+		var river: Terrain.Polyline = t.rivers[int(f[0])]
+		var s0: float = f[1]
+		var i: int = 0
+		while i < river.s.size() - 2 and river.s[i + 1] < s0:
+			i += 1
+		var dir: Vector2 = Vector2(river.xs[i + 1] - river.xs[i], river.zs[i + 1] - river.zs[i]).normalized()
+		var top: float = t.river_level(river, s0 - 1.2)
+		var bot: float = t.river_level(river, s0 + 1.2)
+		var c: Vector3 = Vector3(f[3], 0.0, f[4])
+		var across: Vector3 = Vector3(-dir.y, 0.0, dir.x)
+		var w: float = river.half_w + 0.6
+		var st: SurfaceTool = SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var cols: int = 8
+		var rows: int = 6
+		for r: int in rows + 1:
+			for k: int in cols + 1:
+				var u: float = float(k) / float(cols)
+				var v: float = float(r) / float(rows)
+				# Lip slightly upstream, foot downstream, bowed: water arcs out over the edge.
+				var along: float = -0.9 + 1.8 * v + sin(v * PI) * 0.35
+				var p: Vector3 = c + across * (u * 2.0 - 1.0) * w + Vector3(dir.x, 0.0, dir.y) * along
+				p.y = lerpf(top + 0.05, bot + 0.02, v * v * 0.6 + v * 0.4)
+				st.set_uv(Vector2(u, v))
+				st.set_normal(Vector3(dir.x, 0.4, dir.y).normalized())
+				st.add_vertex(p)
+		for r: int in rows:
+			for k: int in cols:
+				var a: int = r * (cols + 1) + k
+				st.add_index(a)
+				st.add_index(a + 1)
+				st.add_index(a + cols + 1)
+				st.add_index(a + 1)
+				st.add_index(a + cols + 2)
+				st.add_index(a + cols + 1)
+		var mi: MeshInstance3D = MeshInstance3D.new()
+		mi.name = "waterfall"
+		mi.mesh = st.commit()
+		var mat: ShaderMaterial = ShaderMaterial.new()
+		mat.shader = preload("res://render/shaders/waterfall.gdshader")
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		falls_at.append(Vector3(c.x, bot, c.z) + Vector3(dir.x, 0.0, dir.y) * 1.1)

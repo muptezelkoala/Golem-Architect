@@ -28,6 +28,14 @@ uniform float path_breakup = 0.6;
 uniform vec3 ember_color : source_color = vec3(1.0, 0.42, 0.12);
 uniform float ember_strength = 0.0; // S2 embers: veg layer alpha mask, slow flicker
 uniform float macro = 0.25; // large-scale brightness variation (anti tiling)
+// Aşama 27 relief: rock on steep faces and on the cliff masses (UV.y = cliff factor), triplanar rock texture.
+uniform sampler2D rock_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec3 rock_tint : source_color = vec3(0.42, 0.4, 0.37);
+uniform vec3 moss_tint : source_color = vec3(0.24, 0.26, 0.18);
+// Aşama 27 paths: broken flagstones in patches (irregular Worley cells, dark earth joints, some missing).
+uniform vec3 stone_tint : source_color = vec3(0.5, 0.48, 0.44);
+uniform float paving = 0.65;
+uniform float stone_size = 0.9;
 // Drifting cloud shadows (Aşama 23.8, DayNight): world-space value noise moved by cloud_offset.
 global uniform vec2 cloud_offset;
 global uniform float cloud_shadow;
@@ -35,11 +43,15 @@ global uniform float cloud_shadow;
 varying vec3 v_wpos;
 varying vec4 v_mask;
 varying float v_road;
+varying float v_cliff;
+varying vec3 v_wn;
 
 void vertex() {
 	v_wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_mask = COLOR;
 	v_road = UV.x;
+	v_cliff = UV.y;
+	v_wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	TANGENT = vec3(1.0, 0.0, 0.0);
 	BINORMAL = vec3(0.0, 0.0, 1.0);
 }
@@ -59,6 +71,25 @@ float cl_noise(vec2 p) {
 
 vec3 tex2(sampler2D t, vec2 a, vec2 b) {
 	return mix(texture(t, a).rgb, texture(t, b).rgb, 0.35);
+}
+
+// Worley F1 / F2 + cell id (flagstones).
+vec3 worley(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	float f1 = 8.0;
+	float f2 = 8.0;
+	float id = 0.0;
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 g = vec2(float(x), float(y));
+			vec2 o = vec2(cl_hash(i + g), cl_hash(i + g + 17.3)) * 0.8 + 0.1;
+			float d = length(g + o - f);
+			if (d < f1) { f2 = f1; f1 = d; id = cl_hash(i + g + 3.7); }
+			else if (d < f2) { f2 = d; }
+		}
+	}
+	return vec3(f1, f2, id);
 }
 
 float w_sharp(float w, vec3 col) {
@@ -122,11 +153,38 @@ void fragment() {
 		// Soft edge: grass / moss tufts decide the border pixel by pixel (height-blend), not a line.
 		float edge_n = dot(tuft, vec3(0.333)) * 2.2 - 0.35;
 		float wp = smoothstep(path_edge.x, path_edge.y, pm + (edge_n - 0.5) * 0.35 * (1.0 - pm));
+		// Flagstones (Aşama 27): irregular stones set into the packed earth in patches; joints are dark earth, a few
+		// stones missing (cell id), worn toward the edges of the patch; no regular pattern (Worley, two macro fields).
+		if (paving > 0.0 && detail >= 1) {
+			vec3 wc = worley(v_wpos.xz / stone_size + vec2(brk * 0.6));
+			float patch = smoothstep(0.42, 0.62, m + texture(grass_tex, v_wpos.xz * 0.031).b * 0.35 - 0.1) * paving;
+			float present = step(0.18, wc.z) * patch * (1.0 - smoothstep(0.55, 0.9, rd));
+			float stone = smoothstep(0.04, 0.12, wc.y - wc.x) * present;
+			vec3 st = stone_tint * (0.78 + 0.4 * wc.z) * (0.85 + 0.3 * gv.r);
+			gravel = mix(gravel * mix(1.0, 0.7, present), st, stone);
+			dry = mix(dry, 0.75, stone);
+		}
 		c = mix(c, gravel, wp);
 		dry = mix(dry, gv.a * (1.0 - rut * 0.45), wp);
 		if (nm) { n = mix(n, mix(texture(gravel_nrm, puv).rgb, texture(gravel_nrm, puv2).rgb, mk), wp * (1.0 - mid * 0.6)); }
 	}
 	c *= 1.0 + (m - 0.45) * macro;
+	// Rock: steep faces (slope) and the cliff mass (top stays rock with moss / dry grass patches), triplanar so the
+	// faces are not stretched.
+	float slope = 1.0 - clamp(v_wn.y, 0.0, 1.0);
+	float rk = max(smoothstep(0.22, 0.42, slope), smoothstep(0.35, 0.85, v_cliff));
+	if (rk > 0.01) {
+		vec3 bw = pow(abs(v_wn), vec3(4.0));
+		bw /= (bw.x + bw.y + bw.z);
+		vec3 r = texture(rock_tex, v_wpos.zy * 0.22).rgb * bw.x + texture(rock_tex, v_wpos.xz * 0.22).rgb * bw.y + texture(rock_tex, v_wpos.xy * 0.22).rgb * bw.z;
+		r *= rock_tint * 0.6;
+		// Strata: faint horizontal bands on the faces.
+		r *= 0.86 + 0.14 * sin(v_wpos.y * 5.3 + cl_noise(v_wpos.xz * 0.4) * 3.0);
+		float top = (1.0 - slope) * smoothstep(0.45, 0.9, v_cliff) * smoothstep(0.4, 0.7, cl_noise(v_wpos.xz * 0.35));
+		r = mix(r, moss_tint * (0.8 + 0.4 * m), top * 0.75);
+		c = mix(c, r, rk);
+		if (nm) { n = mix(n, vec3(0.5, 0.5, 1.0), rk * 0.6); }
+	}
 	if (cloud_shadow > 0.0) {
 		vec2 cp = v_wpos.xz * 0.025 + cloud_offset * 40.0;
 		float cn = cl_noise(cp) * 0.65 + cl_noise(cp * 2.1 + 5.3) * 0.35;

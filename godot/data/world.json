@@ -275,6 +275,16 @@
             -6,
             -30
           ]
+        ],
+        "falls": [
+          {
+            "at": [
+              76,
+              -73.5
+            ],
+            "drop": 3,
+            "radius": 3
+          }
         ]
       }
     ],
@@ -283,6 +293,119 @@
         "road": "north",
         "river": "brook"
       }
-    ]
+    ],
+    "cliffs": [
+      {
+        "id": "highland",
+        "points": [
+          [
+            84,
+            -130
+          ],
+          [
+            84,
+            -100
+          ],
+          [
+            88,
+            -78
+          ],
+          [
+            104,
+            -60
+          ],
+          [
+            132,
+            -50
+          ],
+          [
+            150,
+            -46
+          ]
+        ],
+        "halfWidth": 11,
+        "edge": 3,
+        "height": 6,
+        "wobble": 3,
+        "seed": 11
+      },
+      {
+        "id": "ridge_bridge",
+        "points": [
+          [
+            -13,
+            -66
+          ],
+          [
+            -9,
+            -78
+          ],
+          [
+            -15,
+            -92
+          ]
+        ],
+        "halfWidth": 3,
+        "edge": 2.5,
+        "height": 4.5,
+        "wobble": 2,
+        "seed": 12
+      },
+      {
+        "id": "ridge_west",
+        "points": [
+          [
+            -32,
+            28
+          ],
+          [
+            -28,
+            34
+          ]
+        ],
+        "halfWidth": 2.5,
+        "edge": 2,
+        "height": 4.5,
+        "wobble": 1.5,
+        "seed": 13
+      },
+      {
+        "id": "ridge_east",
+        "points": [
+          [
+            20,
+            40
+          ],
+          [
+            30,
+            42
+          ]
+        ],
+        "halfWidth": 2.5,
+        "edge": 2,
+        "height": 4.5,
+        "wobble": 1.5,
+        "seed": 14
+      },
+      {
+        "id": "ridge_sw",
+        "points": [
+          [
+            -40,
+            -9
+          ],
+          [
+            -41,
+            -17
+          ]
+        ],
+        "halfWidth": 2,
+        "edge": 2,
+        "height": 4.5,
+        "wobble": 1.5,
+        "seed": 15
+      }
+    ],
+    "_doc": "Aşama 27: cliffs = yükseltilmiş yürünmez kaya kütleleri (düz omurga parçaları; halfWidth + edge dik kenar, wobble gürültülü kıyı, height m; dere içinden geçince kanyon); rivers[].falls = şelale (at: dere üzerindeki nokta, drop: memba tarafında su seviyesi farkı, radius: yürünmez şelale bölgesi). Köy, kamplar ve yollar düzlükte; sırtlar kampların arkasında (yol ve rota dışında)."
   }
 }

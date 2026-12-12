@@ -74,7 +74,7 @@ func _center(c: int) -> Vector2:
 
 
 func _dry_at(x: float, z: float) -> bool:
-	return not _w.terrain.is_water(x, z)
+	return not _w.terrain.is_solid(x, z)
 
 
 func _walkable(c: int) -> bool:

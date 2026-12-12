@@ -70,6 +70,21 @@ func _columns() -> Array:
 			cols = four.call("well")
 			cols.append(["kapı", [["gate", -30.0, ""]]])
 			cols.append(["çit + direk", [["fence", -30.0, ""], ["post", -30.0, ""]]])
+		# Aşama 27 props (tools/art/make_props.gd), one 3/4 column per model.
+		"camp":
+			for m: String in ["tent", "palisade", "cart", "crate", "barrel", "cage", "brazier"]:
+				cols.append([m, [[m, -35.0, ""]]])
+		"lights":
+			for m: String in ["torch_post", "lamp_post", "brazier", "banner_legion", "banner_town"]:
+				cols.append([m, [[m, -35.0, ""]]])
+		"nature":
+			for m: String in ["tree_autumn", "tree_autumn_b", "bush_autumn", "tree_pine", "cliff_rock", "cliff_rock_b"]:
+				cols.append([m, [[m, -35.0, ""]]])
+		"gothic":
+			for m: String in ["ruin_wall", "ruin_wall_b", "ruin_gate", "ruin_column"]:
+				cols.append([m, [[m, -35.0, ""]]])
+		"tower":
+			cols.append(["tower_corrupt", [["tower_corrupt", -35.0, ""]]])
 	return cols
 
 

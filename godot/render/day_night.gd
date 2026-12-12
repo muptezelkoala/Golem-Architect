@@ -171,10 +171,15 @@ func apply_now(sky_too: bool) -> void:
 	env.fog_depth_begin = IsoCamera.DISTANCE + float(fog[1])
 	env.fog_depth_end = IsoCamera.DISTANCE + float(fog[2])
 	env.fog_density = float(fog[3])
+	# Height fog (Aşama 27): denser below heightFog.height (valleys, river bed), stronger at night.
+	var hf: Dictionary = ArtDirector.theme.get("heightFog", {})
+	if not hf.is_empty():
+		var night: float = clampf((float(v["fire"]) - 0.35) / 0.65, 0.0, 1.0)
+		env.fog_height = float(hf["height"])
+		env.fog_height_density = float(hf["density"]) * lerpf(float(hf.get("dayScale", 0.5)), 1.0, night)
 	env.tonemap_exposure = float(v["exposure"])
 	env.glow_intensity = float(v["glow"])
 	var rim: float = maxf(float(v["rim"]), float(fl["rim"]))
-	ArtDirector.golem_mat.set_shader_parameter("rim_glow", rim * 0.45)
 	for m: ShaderMaterial in ArtDirector._groups.get("enemy", []):
 		m.set_shader_parameter("rim_glow", rim)
 	if _lights != null:
