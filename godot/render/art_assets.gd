@@ -75,6 +75,8 @@ static func override(model: String) -> Material:
 		return null
 	if model.begins_with("banner_"):
 		return ArtDirector.banner_mat
+	if model.begins_with("tree_") or model.begins_with("house"):
+		return ArtDirector.occluder_mat
 	return ArtDirector.model_mat
 
 

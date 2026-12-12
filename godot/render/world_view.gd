@@ -180,6 +180,8 @@ func _setup_clutter() -> void:
 	var view: Dictionary = Data.json("art/view")
 	var cfg: Dictionary = view["clutter"]
 	_clutter_density = float(view["quality"][["low", "medium", "high"][quality]].get("clutter", 0.0))
+	if "noclutter" in ArtDirector.diag:
+		_clutter_density = 0.0
 	_clutter_r = float(cfg["radius"])
 	var tex: String = "res://assets/gen/pbr/tex/"
 	var st: ShaderMaterial = ShaderMaterial.new()

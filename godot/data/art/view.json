@@ -47,7 +47,7 @@
       "terrainDetail": 0,
       "shadowSplits": 1,
       "shadowSize": 2048,
-      "clutter": 0.7
+      "clutter": 0.5
     },
     "high": {
       "msaa": 2,
@@ -76,9 +76,9 @@
   },
   "clutter": {
     "_doc": "Aşama 29 zemin örtüsü (render/ground_clutter.gd): quality.*.clutter yoğunluk çarpanı (0 = yok), fadeNear/fadeFar golemden incelme mesafesi (m), radius bu mesafe içindeki chunk'larda örtü gösterilir.",
-    "fadeNear": 16,
-    "fadeFar": 26,
-    "radius": 30
+    "fadeNear": 12,
+    "fadeFar": 20,
+    "radius": 22
   },
   "camera": {
     "_doc": "Aşama 29 oyun kamerası (render/iso_camera.gd): perspektif, dar FOV (derece, dikey), pitch = yatayla açı (eski izometrik 35,26), yaw = 45. Mesafe görüş yüksekliğinden türetilir (hedefteki kadraj eski ortografik ile aynı). near/far kırpma (m).",

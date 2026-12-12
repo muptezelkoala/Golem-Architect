@@ -17,6 +17,8 @@ const PBR_TEX: String = "res://assets/gen/pbr/tex/"
 
 static var terrain_mat: ShaderMaterial
 static var model_mat: ShaderMaterial
+## Aşama 29: model material with the foreground dither around the golem (trees, houses only).
+static var occluder_mat: ShaderMaterial
 static var water_mat: StandardMaterial3D
 static var golem_mat: ShaderMaterial
 ## Aşama 27: model shader with the cloth sway on (Legion / village banners).
@@ -29,7 +31,7 @@ static var theme_id: String = ""
 ## 1 = Bone Lord occupation (theme values), 0 = freed (theme "freed" block); linear blend (--corruption).
 static var corruption: float = 1.0
 ## Perf diagnosis flags (launch arg --art-diag a,b): noshadow, split1, shadow2k, detail0|detail1|detail2, nofog,
-## noadjust. Debug only; the defaults come from quality.
+## noadjust, noclutter (Aşama 29 ground cover). Debug only; the defaults come from quality.
 static var diag: PackedStringArray = PackedStringArray()
 
 static var quality: int = 1
@@ -46,6 +48,9 @@ static func ensure_materials() -> void:
 	model_mat = ShaderMaterial.new()
 	model_mat.shader = MODEL_SHADER
 	register(model_mat, "models")
+	occluder_mat = ShaderMaterial.new()
+	occluder_mat.shader = load("res://render/shaders/model_occluder.gdshader")
+	register(occluder_mat, "models")
 	banner_mat = ShaderMaterial.new()
 	banner_mat.shader = MODEL_SHADER
 	banner_mat.set_shader_parameter("sway", 1.0)
@@ -58,7 +63,6 @@ static func ensure_materials() -> void:
 	# Aşama 28: the golem is a PBR hero asset (tools/art/blender/golem.py: baked atlas, no triplanar). Its theme
 	# values at creation: the main menu preview draws it before any apply().
 	golem_mat = pbr_mat("golem")
-	golem_mat.set_shader_parameter("occluder", false)
 	var tm: Dictionary = _json("res://data/themes/world.json")
 	if tm.has("golem"):
 		_apply_grade(golem_mat, tm["golem"], tm["models"])
@@ -236,6 +240,8 @@ func apply() -> void:
 	for k: int in 3:
 		if ("detail%d" % k) in diag:
 			detail = k
+	if "terrainflat" in diag:
+		detail = -1
 	terrain_mat.set_shader_parameter("detail", detail)
 	for group: String in _groups:
 		for m: ShaderMaterial in _groups[group]:

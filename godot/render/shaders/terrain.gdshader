@@ -9,8 +9,8 @@ render_mode cull_disabled;
 // banks) use world-aligned triplanar rock (no stretching), strata follow world Y. detail: 0 = albedo only (Low /
 // Medium), 1 = + normals / AO, 2 = same (High; kept for the quality table).
 
-uniform sampler2DArray layer_alb : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2DArray layer_nrm : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray layer_alb : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2DArray layer_nrm : filter_linear_mipmap, repeat_enable;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D rock_alb : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D rock_nrm : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -68,10 +68,21 @@ void layer_sample(float idx, vec2 uv, vec2 dx, vec2 dy, bool nm, out vec4 a, out
 	mat2 rb = rot4(hb);
 	vec2 ua = ra * uv + vec2(ha, fract(ha * 13.7));
 	vec2 ub = rb * uv + vec2(hb, fract(hb * 11.3));
-	vec4 aa = textureGrad(layer_alb, vec3(ua, idx), ra * dx, ra * dy);
-	vec4 ab = textureGrad(layer_alb, vec3(ub, idx), rb * dx, rb * dy);
 	vec2 fa = abs(fract(uv) - 0.5);
 	float wa = 1.0 - smoothstep(0.32, 0.48, max(fa.x, fa.y)); // 1 inside an A cell, 0 at its edges (B centres)
+	// Perf: inside an A cell (41 % of the area) only grid A is read.
+	if (wa > 0.999) {
+		a = textureGrad(layer_alb, vec3(ua, idx), ra * dx, ra * dy);
+		if (nm) {
+			vec4 na1 = textureGrad(layer_nrm, vec3(ua, idx), ra * dx, ra * dy);
+			n = vec4((transpose(ra) * (na1.xy * 2.0 - 1.0)) * 0.5 + 0.5, na1.z, na1.a);
+		} else {
+			n = vec4(0.5, 0.5, 1.0, 0.5);
+		}
+		return;
+	}
+	vec4 aa = textureGrad(layer_alb, vec3(ua, idx), ra * dx, ra * dy);
+	vec4 ab = textureGrad(layer_alb, vec3(ub, idx), rb * dx, rb * dy);
 	if (nm) {
 		vec4 na = textureGrad(layer_nrm, vec3(ua, idx), ra * dx, ra * dy);
 		vec4 nb = textureGrad(layer_nrm, vec3(ub, idx), rb * dx, rb * dy);
@@ -92,36 +103,39 @@ void fragment() {
 	vec2 dx = dFdx(uv);
 	vec2 dy = dFdy(uv);
 	bool nm = detail >= 1;
-	// Layer weights with noise-broken edges (two noise fetches -> 4 fields, shared by pairs of layers).
-	vec4 nz1 = texture(noise_tex, v_wpos.xz * 0.045);
-	vec4 nz2 = texture(noise_tex, v_wpos.xz * 0.11 + vec2(0.37, 0.61));
-	float e1 = nz1.b * 0.6 + nz2.a * 0.4;
-	float e2 = nz1.a * 0.6 + nz2.b * 0.4;
-	float w[8];
-	w[0] = v_w0.r * (0.55 + 0.9 * e1);
-	w[1] = v_w0.g * (0.55 + 0.9 * e2);
-	w[2] = v_w0.b * (0.45 + 1.1 * (1.0 - e1));
-	w[3] = v_w0.a * (0.45 + 1.1 * e2);
-	w[4] = v_w1.r * (0.55 + 0.9 * (1.0 - e2));
-	w[5] = v_w1.g * (0.8 + 0.4 * e1);
-	w[6] = v_w1.b * (0.55 + 0.9 * e1);
-	w[7] = v_w1.a * (0.45 + 1.1 * (1.0 - e2));
+	if (detail < 0) { // perf diagnosis (--art-diag terrainflat): one fetch
+		ALBEDO = texture(layer_alb, vec3(uv, 0.0)).rgb;
+		ROUGHNESS = 0.9;
+	} else {
+	// Layer weights with noise-broken edges (one noise fetch -> 2 fields, shared by pairs of layers).
+	vec4 nz1 = texture(noise_tex, v_wpos.xz * 0.06);
+	float e1 = nz1.b;
+	float e2 = nz1.a;
+	// Weights as two vec4s (no array / dynamic indexing: register-friendly on mobile GPUs).
+	vec4 A = v_w0 * vec4(0.55 + 0.9 * e1, 0.55 + 0.9 * e2, 0.45 + 1.1 * (1.0 - e1), 0.45 + 1.1 * e2);
+	vec4 B = v_w1 * vec4(0.55 + 0.9 * (1.0 - e2), 0.8 + 0.4 * e1, 0.55 + 0.9 * e1, 0.45 + 1.1 * (1.0 - e2));
 	// Road middle strip: dry grass creeps in between the ruts.
-	w[7] += (1.0 - smoothstep(0.08, 0.22, v_road)) * smoothstep(0.3, 0.6, v_w1.g + v_w1.r) * 0.6 * e1;
-	int i1 = 0;
-	int i2 = 1;
-	float b1 = -1.0;
-	float b2 = -1.0;
-	for (int i = 0; i < 8; i++) {
-		if (w[i] > b1) { b2 = b1; i2 = i1; b1 = w[i]; i1 = i; }
-		else if (w[i] > b2) { b2 = w[i]; i2 = i; }
-	}
+	B.w += (1.0 - smoothstep(0.08, 0.22, v_road)) * smoothstep(0.3, 0.6, v_w1.g + v_w1.r) * 0.6 * e1;
+	const vec4 IDX = vec4(0.0, 1.0, 2.0, 3.0);
+	float mA = max(max(A.x, A.y), max(A.z, A.w));
+	float mB = max(max(B.x, B.y), max(B.z, B.w));
+	float b1 = max(mA, mB);
+	vec4 eA = step(b1, A);
+	vec4 eB = step(b1, B) * (1.0 - step(0.5, dot(eA, vec4(1.0))));
+	eA *= 1.0 - step(1.5, dot(eA, vec4(1.0))) * vec4(0.0, 1.0, 1.0, 1.0); // ties: keep the first
+	float i1 = dot(eA, IDX) + dot(eB, IDX + 4.0);
+	vec4 A2 = A * (1.0 - eA);
+	vec4 B2 = B * (1.0 - eB);
+	float b2 = max(max(max(A2.x, A2.y), max(A2.z, A2.w)), max(max(B2.x, B2.y), max(B2.z, B2.w)));
+	vec4 fA = step(b2, A2);
+	vec4 fB = step(b2, B2) * (1.0 - step(0.5, dot(fA, vec4(1.0))));
+	float i2 = min(dot(fA, IDX), 3.0) * step(0.5, dot(fA, vec4(1.0))) + dot(fB, IDX + 4.0);
 	vec4 a1; vec4 n1; vec4 a2; vec4 n2;
-	layer_sample(float(i1), uv, dx, dy, nm, a1, n1);
+	layer_sample(i1, uv, dx, dy, nm, a1, n1);
 	vec4 c = a1;
 	vec4 nn = n1;
-	if (b2 > b1 * 0.08) {
-		layer_sample(float(i2), uv + 0.21, dx, dy, nm, a2, n2);
+	if (b2 > b1 * 0.2) {
+		layer_sample(i2, uv + 0.21, dx, dy, nm, a2, n2);
 		float hb = nm ? (n2.a - n1.a) : dot(a2.rgb - a1.rgb, vec3(0.6));
 		float t = clamp((b2 - b1) / max(b1 + b2, 0.001) * 3.0 + hb * 2.5 + 0.5, 0.0, 1.0);
 		c = mix(a1, a2, t);
@@ -133,13 +147,13 @@ void fragment() {
 	float rut = smoothstep(0.26, 0.38, v_road) * (1.0 - smoothstep(0.5, 0.64, v_road)) * smoothstep(0.2, 0.5, v_w0.r + v_w1.r + v_w1.g);
 	col *= 1.0 - rut * 0.18;
 	// Large-scale colour field: wet dark hollows and dry light patches (anti tiling at 30-80 m).
-	float mcr = texture(noise_tex, v_wpos.xz * 0.006).a * 0.6 + texture(noise_tex, v_wpos.xz * 0.017 + 0.5).b * 0.4;
+	float mcr = texture(noise_tex, v_wpos.xz * 0.008).a;
 	float wetf = clamp(v_w0.g * 0.9 + smoothstep(0.55, 0.3, mcr) * 0.35 + rut * 0.4, 0.0, 1.0);
 	col *= 1.0 + (mcr - 0.5) * macro * 2.0;
 	col *= 1.0 - wetf * 0.18;
 	rough = mix(rough, rough * 0.45, wetf * 0.8);
 	// Puddles: standing water in wet hollows and damp ruts (flat, dark, mirror-smooth; the ground shows through edges).
-	float pud = smoothstep(0.5, 0.62, (v_w0.g * 0.8 + rut * 0.35) * (0.55 + 0.9 * nz2.a) * (0.7 + 0.6 * (1.0 - mcr)));
+	float pud = smoothstep(0.5, 0.62, (v_w0.g * 0.8 + rut * 0.35) * (0.55 + 0.9 * nz1.g) * (0.7 + 0.6 * (1.0 - mcr)));
 	col *= 1.0 - pud * 0.5;
 	rough = mix(rough, 0.05, pud);
 	col *= brightness;
@@ -187,7 +201,7 @@ void fragment() {
 	}
 	if (cloud_shadow > 0.0) {
 		vec2 cp = v_wpos.xz * 0.025 + cloud_offset * 40.0;
-		float cn = texture(noise_tex, cp * 0.125).a * 0.65 + texture(noise_tex, cp * 0.26 + 0.66).a * 0.35;
+		float cn = texture(noise_tex, cp * 0.125).a;
 		col *= 1.0 - cloud_shadow * smoothstep(0.45, 0.72, cn);
 	}
 	float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
@@ -199,4 +213,5 @@ void fragment() {
 	}
 	ROUGHNESS = clamp(rough, 0.2, 1.0);
 	SPECULAR = mix(mix(0.12, 0.45, wetf), 0.5, pud);
+	}
 }
