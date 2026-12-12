@@ -1,2 +1,2 @@
-Phosphor Icons 2.1.1 (duotone weight), MIT License (docs/LICENSE-phosphor-icons.txt); the only ready-made art in the
-Godot port (CLAUDE.md rule 4). Copied from src/assets/icons/phosphor with currentColor -> #ffffff (tinted in the UI).
+Tab icons (map, bag, quests, codex, skills): drawn procedurally by `tools/art/make_icons.gd` (seeded, reproducible,
+no ready-made art; Aşama 25 replaced the Phosphor set). 128 px squares: engraved stone plate + aged-metal glyph.

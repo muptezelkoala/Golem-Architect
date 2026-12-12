@@ -2,7 +2,7 @@ class_name UiTheme
 extends RefCounted
 ## Window visual language (Aşama 24, TS-approved UI): dark minimal opaque panels, small readable type (body 13,
 ## label 11, title 16 px at a 1080 px reference height, times the UI size setting), text contrast >= 4.5:1,
-## Phosphor duotone icons, touch targets >= 48 dp. One Theme for every window (make_theme).
+## Procedural tab icons (assets/icons, tools/art/make_icons.gd), touch targets >= 48 dp. One Theme for every window (make_theme).
 
 const BG: Color = Color("#101216")
 const PANEL: Color = Color("#181b21")
@@ -125,5 +125,5 @@ static func label(text: String, size: float, k: float, color: Color = TEXT) -> L
 
 
 static func icon(name: String) -> Texture2D:
-	var p: String = "res://assets/icons/%s.svg" % name
+	var p: String = "res://assets/icons/%s.png" % name
 	return load(p) as Texture2D if ResourceLoader.exists(p) else null

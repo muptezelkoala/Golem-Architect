@@ -13,4 +13,4 @@ Tüm model ve dokular projenin kendi betikleriyle, seed'li ve tekrar üretilebil
 | Diğer aileler (ev, köprü, ağaç, kaya, çit/kapı/kuyu/meşale, köylü, uzuv) | `make_*.gd` (ayrıntı `tools/art/README` yerine `make-all`) |
 
 Ortak kütüphane: `tools/art/artkit.gd` (hash gürültü, mesh kurucu). Tümünü yeniden üret: `tools/art/make-all`.
-İstisna (arayüz): Phosphor ikonları (MIT, kök `CREDITS.md`, `docs/LICENSE-phosphor-icons.txt`).
+Arayüz ikonları (Aşama 25): `make_icons.gd` ile üretilir (taş levha + eskimiş metal simge); istisna yok. Phosphor (MIT) yalnız dondurulmuş TS sürümünde (kök `CREDITS.md`, `docs/LICENSE-phosphor-icons.txt`).

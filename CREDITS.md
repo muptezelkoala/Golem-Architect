@@ -22,4 +22,4 @@ The optimized files in `public/models/` are produced by `npm run assets`
 ## Simgeler (Aşama 20)
 - Alt sekme çubuğu ve pencere şeridi simgeleri: [Phosphor Icons](https://phosphoricons.com) 2.1.1, duotone ağırlığı (`map-trifold`, `backpack`, `scroll`, `book-open`, `lightning`), © 2023 Phosphor Icons, MIT Lisansı. SVG dosyaları `src/assets/icons/phosphor/`, lisans metni `docs/LICENSE-phosphor-icons.txt`. Ayarlar → "Hakkında / Atıflar" satırında anılır.
 
-Godot (Aşama 23.6+): üçüncü taraf model/doku yok; tüm varlıklar `tools/art/` betikleriyle üretilir (`docs/CREDITS.md`). Phosphor ikonları aşağıda.
+Godot (Aşama 23.6+): üçüncü taraf model/doku/ikon yok; tüm varlıklar (Aşama 25'ten beri sekme ikonları dahil: `tools/art/make_icons.gd`) `tools/art/` betikleriyle üretilir (`docs/CREDITS.md`). Phosphor yalnız dondurulmuş TS sürümünde kalır (yukarıdaki bölüm).

@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bnsip4pdw1rt6"
-path.etc2="res://.godot/imported/lightning.svg-2ef7be7097b4815dddf02897aad6f713.etc2.ctex"
+uid="uid://cn0a4ctfabmns"
+path.etc2="res://.godot/imported/quests.png-20ac4c4fe20ab430d5b1e057eb357510.etc2.ctex"
 metadata={
 "imported_formats": ["etc2_astc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/icons/lightning.svg"
-dest_files=["res://.godot/imported/lightning.svg-2ef7be7097b4815dddf02897aad6f713.etc2.ctex"]
+source_file="res://assets/icons/quests.png"
+dest_files=["res://.godot/imported/quests.png-20ac4c4fe20ab430d5b1e057eb357510.etc2.ctex"]
 
 [params]
 
@@ -39,6 +39,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=0
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

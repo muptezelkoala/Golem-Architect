@@ -60,7 +60,9 @@ func _fit() -> void:
 		controls._layout()
 		_bar = bar_rects(size, controls.joystick_rect(), _buttons_left(controls), k, touch, tabs.size())
 		_pause_rect = pause_rect(size, k, touch)
-		var bl: Array[Rect2] = _bar.duplicate()
+		var bl: Array[Rect2] = []
+		for br: Rect2 in _bar:
+			bl.append(br.grow_side(SIDE_BOTTOM, label_height(k)))
 		bl.append(_pause_rect)
 		controls.blocked = bl
 	queue_redraw()
@@ -90,13 +92,21 @@ static func bar_rects(view: Vector2, joy: Rect2, right_x: float, p_k: float, p_t
 	var gap: float = 8.0 * p_k
 	var left: float = joy.end.x + gap * 3.0
 	var right: float = right_x - gap * 3.0
-	var h: float = maxf(p_touch * 1.15, 62.0 * p_k)
-	var w: float = minf((right - left - gap * float(n - 1)) / float(n), maxf(h * 1.7, 128.0 * p_k))
+	# Aşama 25: square icon plates (the picture fills the rectangle); the label sits below, outside it.
+	var h: float = maxf(p_touch * 1.05, 52.0 * p_k)
+	var w: float = minf((right - left - gap * float(n - 1)) / float(n), h)
+	h = w
 	var total: float = w * float(n) + gap * float(n - 1)
 	var x0: float = left + (right - left - total) * 0.5
+	var label_h: float = label_height(p_k)
 	for i: int in n:
-		out.append(Rect2(x0 + float(i) * (w + gap), view.y - margin - h, w, h))
+		out.append(Rect2(x0 + float(i) * (w + gap), view.y - margin - label_h - h, w, h))
 	return out
+
+
+## Height reserved under a tab plate for its label.
+static func label_height(p_k: float) -> float:
+	return UiTheme.font(UiTheme.LABEL, p_k) * 1.35
 
 
 static func pause_rect(view: Vector2, p_k: float, p_touch: float) -> Rect2:
@@ -133,13 +143,13 @@ func _draw() -> void:
 	var fs: int = UiTheme.font(UiTheme.LABEL, k)
 	for i: int in _bar.size():
 		var r: Rect2 = _bar[i]
-		draw_style_box(UiTheme.box(Color(UiTheme.PANEL, 0.86), Color(UiTheme.LINE, 0.9), 8.0 * k, 0.0), r)
-		var isz: float = minf(r.size.y * 0.46, 30.0 * k)
 		if _icons[i] != null:
-			draw_texture_rect(_icons[i], Rect2(r.position.x + (r.size.x - isz) * 0.5, r.position.y + r.size.y * 0.14, isz, isz), false, UiTheme.TEXT)
+			draw_texture_rect(_icons[i], r, false)
 		var t: String = tr("tab." + str(tabs[i][0]))
 		var tw: float = _font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		draw_string(_font, Vector2(r.position.x + (r.size.x - tw) * 0.5, r.end.y - r.size.y * 0.13), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiTheme.TEXT)
+		var tp: Vector2 = Vector2(r.position.x + (r.size.x - tw) * 0.5, r.end.y + fs * 1.05)
+		draw_string_outline(_font, tp, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 3, Color(0, 0, 0, 0.7))
+		draw_string(_font, tp, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiTheme.TEXT)
 	# Pause: two bars.
 	var p: Rect2 = _pause_rect
 	draw_style_box(UiTheme.box(Color(UiTheme.PANEL, 0.86), Color(UiTheme.LINE, 0.9), 8.0 * k, 0.0), p)
@@ -168,7 +178,7 @@ func _input(event: InputEvent) -> void:
 ## Tab id / "pause" under a point of the in-game bar ("" = none).
 func hit_test(p: Vector2) -> String:
 	for i: int in _bar.size():
-		if _bar[i].has_point(p):
+		if _bar[i].grow_side(SIDE_BOTTOM, label_height(k)).grow(4.0 * k).has_point(p):
 			return str(tabs[i][0])
 	return "pause" if _pause_rect.has_point(p) else ""
 
@@ -282,7 +292,7 @@ func _build() -> void:
 			b.name = "Tab_" + id
 			b.icon = _icons[i]
 			b.expand_icon = true
-			b.add_theme_constant_override("icon_max_width", int(24.0 * k))
+			b.add_theme_constant_override("icon_max_width", int(touch * 0.9))
 			b.custom_minimum_size.y = strip_h
 			if id == current:
 				b.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PANEL_HI, UiTheme.ACCENT, 6.0 * k, 10.0 * k))

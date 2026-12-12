@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Regenerate every generated asset (Aşama 23.6/23.7): textures, vfx atlas, world models, golem, enemy looks
 # (make_skeleton: enemy_<look>.scn) -> godot/assets/gen/.
-# Seeded and reproducible (tools/art/artkit.gd hash noise, no randomness). Usage: tools/art/make-all [textures|vfx|models|golem|skeleton]
+# Seeded and reproducible (tools/art/artkit.gd hash noise, no randomness). Usage: tools/art/make-all [textures|vfx|models|golem|skeleton|icons]
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 GODOT="${GODOT:-godot}"
 run() { "$GODOT" --headless --path godot -s "$PWD/tools/art/$1.gd" 2>&1 | grep -E "^make_|ERROR|SCRIPT" || true; }
 want="${1:-all}"
-for s in textures vfx models golem skeleton; do
+for s in textures vfx models golem skeleton icons; do
   if [ "$want" = all ] || [ "$want" = "$s" ]; then run "make_$s"; fi
 done
