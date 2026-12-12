@@ -20,7 +20,7 @@ func build() -> void:
 		var b: Button = UiKit.button(tr("trade." + mode), k, ui.touch, _mode.bind(mode == "buy"), ui.touch * 2.0)
 		b.name = "Mode_" + mode
 		if (mode == "buy") == ui.trade_buy:
-			b.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PANEL_HI, UiTheme.ACCENT, 6.0 * k, 10.0 * k))
+			b.add_theme_stylebox_override("normal", UiTheme.frame("button_sel", k))
 		top.add_child(b)
 	var gold: Label = UiTheme.label(tr("trade.gold") % p.gold, UiTheme.BODY, k, UiTheme.GOLD)
 	gold.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -69,7 +69,7 @@ func _bar(k: float, p: SimEntity, w: SimWorld, shop: Dictionary) -> Control:
 		var qb: Button = UiKit.button("×%d" % q if q > 0 else "∞", k, ui.touch, _set_qty.bind(q), ui.touch * 0.9)
 		qb.name = "Qty%d" % q
 		if q == ui.trade_qty:
-			qb.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PANEL_HI, UiTheme.ACCENT, 6.0 * k, 10.0 * k))
+			qb.add_theme_stylebox_override("normal", UiTheme.frame("button_sel", k))
 		h.add_child(qb)
 	var n: int = _qty(p, ui.sel, int(shop["stock"].get(ui.sel, 0)))
 	var unit: int = EconOps.buy_price(w, ui.sel) if ui.trade_buy else EconOps.sell_price(w, ui.sel)

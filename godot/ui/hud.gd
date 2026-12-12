@@ -90,26 +90,33 @@ func _unit() -> float:
 
 func _draw() -> void:
 	var u: float = _unit()
-	var line: Color = Color(0.18, 0.24, 0.3, 0.7)
 	var hp: Rect2 = hp_rect()
 	var xr: Rect2 = xp_rect()
-	var fs: int = int(hp.size.y * 0.72)
-	# HP
-	draw_rect(hp, Color(0.16, 0.18, 0.22, 0.75))
+	var fs: int = int(hp.size.y * 0.66)
+	# Aşama 27 skin: iron-framed bars (assets/gen/ui/bar.png), blood-red HP with a dark core line, copper XP.
+	var ins: float = maxf(2.0, hp.size.y * 0.16)
+	var frame: StyleBox = UiTheme.frame("bar", 1.0, 0.0)
+	draw_style_box(frame, hp)
 	var hf: float = clampf(state.hp / maxf(1.0, state.max_hp), 0.0, 1.0)
-	draw_rect(Rect2(hp.position, Vector2(hp.size.x * hf, hp.size.y)), Color("#d9534f"))
+	var hi: Rect2 = hp.grow(-ins)
+	draw_rect(Rect2(hi.position, Vector2(hi.size.x * hf, hi.size.y)), Color("#9c2a22"))
+	draw_rect(Rect2(hi.position, Vector2(hi.size.x * hf, hi.size.y * 0.38)), Color("#c4463a"))
 	_text_center(hp, tr("hud.hp") % [int(state.hp), int(state.max_hp)], fs)
-	# XP: directly under the HP bar, same size, orange fill, white text.
-	draw_rect(xr, Color(0.16, 0.18, 0.22, 0.75))
+	# XP: directly under the HP bar, same size, copper fill, white text.
+	draw_style_box(frame, xr)
 	var xf: float = 0.0 if is_inf(state.xp_next) else clampf(state.xp / maxf(1.0, state.xp_next), 0.0, 1.0)
-	draw_rect(Rect2(xr.position, Vector2(xr.size.x * xf, xr.size.y)), Color("#f0932b"))
+	var xi: Rect2 = xr.grow(-ins)
+	draw_rect(Rect2(xi.position, Vector2(xi.size.x * xf, xi.size.y)), Color("#9a5a2e"))
+	draw_rect(Rect2(xi.position, Vector2(xi.size.x * xf, xi.size.y * 0.38)), Color("#c27a42"))
 	var xt: String = tr("hud.xp_max") if is_inf(state.xp_next) else tr("hud.xp") % [int(state.xp), int(state.xp_next)]
 	_text_center(xr, xt, fs)
-	draw_rect(Rect2(hp.position, Vector2(hp.size.x, hp.size.y * 2.0)), line, false, 2.0)
-	# Level badge, left of the bars.
+	# Level badge, left of the bars: the stone ring of the skill buttons.
 	var c: Vector2 = Vector2(u * 3.2, hp.position.y + hp.size.y)
-	draw_circle(c, u * 2.6, Color("#3c4652"))
-	draw_arc(c, u * 2.6, 0.0, TAU, 32, Color(1, 1, 1, 0.9), 2.5, true)
+	var ring: Texture2D = UiTheme.tex("ring")
+	if ring != null:
+		draw_texture_rect(ring, Rect2(c - Vector2(u * 2.8, u * 2.8), Vector2(u * 5.6, u * 5.6)), false)
+	else:
+		draw_circle(c, u * 2.6, Color("#2a282b"))
 	var lv: String = str(state.level)
 	var lfs: int = int(u * 2.2)
 	var lw: float = _font.get_string_size(lv, HORIZONTAL_ALIGNMENT_CENTER, -1, lfs).x
@@ -117,7 +124,7 @@ func _draw() -> void:
 	var tag: String = tr("hud.level_tag")
 	var tfs: int = int(u * 0.95)
 	var tw: float = _font.get_string_size(tag, HORIZONTAL_ALIGNMENT_CENTER, -1, tfs).x
-	draw_string(_font, c + Vector2(-tw * 0.5, -u * 1.25), tag, HORIZONTAL_ALIGNMENT_CENTER, -1, tfs, Color(1, 1, 1, 0.85))
+	draw_string(_font, c + Vector2(-tw * 0.5, -u * 1.15), tag, HORIZONTAL_ALIGNMENT_CENTER, -1, tfs, UiTheme.ACCENT)
 	# Gold and the inventory places are not on the HUD (Aşama 23.8 / 26: shown in the Bag).
 	if state.pending > 0:
 		var pc: Color = Color("#e0504a") if state.pending_full else Color("#d8a040")

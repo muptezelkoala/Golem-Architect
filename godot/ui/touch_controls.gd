@@ -222,43 +222,66 @@ func set_state(s: ControlsState) -> void:
 	queue_redraw()
 
 
+## Aşama 27 skin (assets/gen/ui, tools/art/make_ui.gd): iron joystick ring with copper notches and a stone knob;
+## buttons are stone rings with a translucent face and a chiselled rune (bone white; copper for skills), locked
+## skills show their unlock level, the cooldown is a dark sweep with a copper edge.
 func _draw() -> void:
-	var line: Color = Color(0.18, 0.24, 0.3, 0.55)
-	draw_circle(_base, _radius, Color(1, 1, 1, 0.3))
-	draw_arc(_base, _radius, 0.0, TAU, 48, line, 4.0, true)
-	draw_circle(_base + _knob, _radius * 0.42, Color(1, 1, 1, 0.8))
-	draw_arc(_base + _knob, _radius * 0.42, 0.0, TAU, 32, line, 3.0, true)
-	_button(B_ATTACK, tr("ui.attack"), state.attack_cd, false)
-	_button(B_DODGE, tr("ui.dodge"), state.dodge_cd, false)
+	var jb: Texture2D = UiTheme.tex("joy_base")
+	var jk: Texture2D = UiTheme.tex("joy_knob")
+	if jb != null and jk != null:
+		draw_texture_rect(jb, Rect2(_base - Vector2(_radius, _radius), Vector2(_radius, _radius) * 2.0), false)
+		var kr: float = _radius * 0.42
+		draw_texture_rect(jk, Rect2(_base + _knob - Vector2(kr, kr), Vector2(kr, kr) * 2.0), false)
+	else:
+		draw_circle(_base, _radius, Color(1, 1, 1, 0.3))
+		draw_circle(_base + _knob, _radius * 0.42, Color(1, 1, 1, 0.8))
+	_button(B_ATTACK, "", state.attack_cd, false, "attack")
+	_button(B_DODGE, "", state.dodge_cd, false, "dodge")
 	for i: int in 4:
 		var locked: bool = i < state.skill_unlock.size() and state.level < state.skill_unlock[i]
-		var label: String = tr("skill.short.%d" % i)
-		if locked:
-			label = tr("ui.level_short") % state.skill_unlock[i]
-		_button(B_SKILL0 + i, label, state.skill_cd[i] if i < state.skill_cd.size() else 0.0, locked)
+		var label: String = tr("ui.level_short") % state.skill_unlock[i] if locked else ""
+		_button(B_SKILL0 + i, label, state.skill_cd[i] if i < state.skill_cd.size() else 0.0, locked, "s%d" % i)
 	if state.interact != "":
-		_button(B_GATHER, state.interact, 0.0, false)
+		_button(B_GATHER, state.interact, 0.0, false, "talk")
 	elif state.gather:
-		_button(B_GATHER, tr("ui.gather"), 0.0, false)
+		_button(B_GATHER, tr("ui.gather"), 0.0, false, "gather")
 
 
-func _button(b: int, label: String, cd: float, locked: bool) -> void:
+func _button(b: int, label: String, cd: float, locked: bool, rune: String = "") -> void:
 	var c: Vector2 = _buttons[b][0]
 	var r: float = _buttons[b][1]
 	var pressed: bool = _held.values().has(b)
-	var line: Color = Color(0.18, 0.24, 0.3, 0.55)
-	var fill: Color = Color(1, 1, 1, 0.85 if pressed else 0.6)
-	if locked:
-		fill = Color(0.55, 0.58, 0.62, 0.45)
-	draw_circle(c, r, fill)
-	draw_arc(c, r, 0.0, TAU, 40, line, 4.0, true)
+	var rect: Rect2 = Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0)
+	var ring: Texture2D = UiTheme.tex("ring_lock" if locked else "ring")
+	if ring != null:
+		draw_texture_rect(ring, rect, false, Color(0.75, 0.75, 0.75) if pressed else Color.WHITE)
+	else:
+		draw_circle(c, r, Color(0.1, 0.1, 0.11, 0.6))
+	if pressed:
+		draw_circle(c, r * 0.8, Color(0.85, 0.55, 0.3, 0.16))
+	var icon: Texture2D = UiTheme.tex("rune_" + rune) if rune != "" and not locked else null
+	var skill: bool = b >= B_SKILL0
+	var tint: Color = UiTheme.ACCENT if skill else UiTheme.TEXT
+	if icon != null:
+		var ir: float = r * (0.5 if label == "" else 0.36)
+		var ic: Vector2 = c - Vector2(0, r * 0.12 if label != "" else 0.0)
+		draw_texture_rect(icon, Rect2(ic - Vector2(ir, ir), Vector2(ir, ir) * 2.0), false, Color(tint, 0.95 if cd <= 0.0 else 0.45))
 	if cd > 0.0 and not locked:
-		# Cooldown ring: the part still cooling, clockwise from the top; dimmed face.
-		draw_circle(c, r, Color(0.1, 0.12, 0.15, 0.25))
-		draw_arc(c, r - 5.0, -PI * 0.5, -PI * 0.5 + TAU * cd, 40, Color(0.2, 0.25, 0.32, 0.85), 8.0, true)
-	var fs: int = int(r * (0.36 if b == B_ATTACK else 0.42))
-	var w: float = _font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x
-	draw_string(_font, c + Vector2(-w * 0.5, fs * 0.35), label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs, Color("#36404a") if not locked else Color(1, 1, 1, 0.95))
+		# Cooldown: dark sweep over the part still cooling (clockwise from the top), copper edge.
+		var pts: PackedVector2Array = PackedVector2Array([c])
+		var steps: int = 32
+		for k2: int in steps + 1:
+			var a: float = -PI * 0.5 + TAU * cd * float(k2) / float(steps)
+			pts.append(c + Vector2(cos(a), sin(a)) * r * 0.8)
+		if pts.size() >= 3:
+			draw_colored_polygon(pts, Color(0, 0, 0, 0.5))
+		draw_arc(c, r * 0.86, -PI * 0.5, -PI * 0.5 + TAU * cd, 40, Color(UiTheme.ACCENT, 0.9), maxf(2.0, r * 0.07), true)
+	if label != "":
+		var fs: int = int(r * (0.3 if icon != null else 0.4))
+		var w: float = _font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x
+		var y: float = r * 0.5 if icon != null else fs * 0.35
+		draw_string_outline(_font, c + Vector2(-w * 0.5, y), label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs, 3, Color(0, 0, 0, 0.7))
+		draw_string(_font, c + Vector2(-w * 0.5, y), label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs, UiTheme.TEXT if not locked else UiTheme.TEXT_DIM)
 
 
 func joystick_rect() -> Rect2:

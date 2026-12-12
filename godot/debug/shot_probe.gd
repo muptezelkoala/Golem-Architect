@@ -89,6 +89,12 @@ func _process(dt: float) -> void:
 		var pl: SimEntity = Sim.player()
 		pl.facing = PI * 0.25
 		pl.prev_facing = pl.facing
+	if spot == "talk":
+		_t += dt
+		if _t > 2.5 and not main.get("game_ui").is_open() and _t < 4.0:
+			_t = 5.0
+			main.call("_on_interact")
+		return
 	if spot != "camp":
 		return
 	if fx != "":

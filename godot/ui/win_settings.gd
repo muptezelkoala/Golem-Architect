@@ -56,7 +56,7 @@ func _row(label: String, opts: Array, id: String) -> Control:
 	for o: Array in opts:
 		var b: Button = UiKit.button(str(o[0]), k, ui.touch, o[1], 150.0 * k)
 		if bool(o[2]):
-			b.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PANEL_HI, UiTheme.ACCENT, 6.0 * k, 10.0 * k))
+			b.add_theme_stylebox_override("normal", UiTheme.frame("button_sel", k))
 		if not (o[1] as Callable).is_valid():
 			b.disabled = true
 			b.add_theme_color_override("font_disabled_color", UiTheme.TEXT)

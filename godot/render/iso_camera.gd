@@ -11,6 +11,8 @@ const DISTANCE: float = 40.0
 var offset: Vector3 = Vector3.ZERO
 var view_width: float = 21.0
 var view_height: float = 13.0
+## Aşama 27 dialogue close-up: 1 = normal, < 1 = closer (ortho size scale).
+var zoom: float = 1.0
 
 
 func _ready() -> void:
@@ -30,9 +32,13 @@ func _resize() -> void:
 	var aspect: float = vs.x / maxf(1.0, vs.y)
 	view_width = clampf(BASE_HEIGHT * aspect, MIN_WIDTH, MAX_WIDTH)
 	view_height = view_width / aspect
-	size = view_height
+	size = view_height * zoom
 
 
-func follow(target: Vector3) -> void:
+func follow(target: Vector3, lift: float = 0.0) -> void:
+	size = view_height * zoom
 	global_position = target + offset
 	look_at(target, Vector3.UP)
+	# lift > 0 moves the subject up the screen (fraction of the view height), e.g. above the dialogue panel.
+	if lift != 0.0:
+		global_position -= global_transform.basis.y * size * lift

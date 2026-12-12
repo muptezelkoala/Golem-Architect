@@ -18,6 +18,8 @@ var world_nodes: Array[Node3D] = []
 var current: String = ""
 ## NPC window context (Aşama 25): the NPC, the dialogue node, the selected row, the trade mode / amount.
 var npc_id: String = ""
+## World x / z of the NPC talked to (dialogue camera; INF = unknown).
+var npc_at: Vector2 = Vector2.INF
 var dlg_node: String = ""
 var sel: String = ""
 var trade_buy: bool = true
@@ -62,7 +64,7 @@ func _fit() -> void:
 		_pause_rect = pause_rect(size, k, touch)
 		var bl: Array[Rect2] = []
 		for br: Rect2 in _bar:
-			bl.append(br.grow_side(SIDE_BOTTOM, label_height(k)))
+			bl.append(br)
 		bl.append(_pause_rect)
 		controls.blocked = bl
 	queue_redraw()
@@ -83,30 +85,39 @@ static func _buttons_left(c: TouchControls) -> float:
 	return x
 
 
-## In-game tab bar: n equal tabs centred between the joystick and the right-hand buttons, bottom aligned.
+## In-game tab bar: n equal tap areas (one touch size square each, >= 44 dp) centred between the joystick and the
+## right-hand buttons, bottom aligned. Aşama 27: the drawn icon plate is half the Aşama 25 size (plate_rect), its
+## label right under it, both inside the tap area.
 static func bar_rects(view: Vector2, joy: Rect2, right_x: float, p_k: float, p_touch: float, n: int) -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	if n <= 0:
 		return out
-	var margin: float = maxf(24.0, view.y * 0.04)
-	var gap: float = 8.0 * p_k
+	var margin: float = maxf(16.0, view.y * 0.025)
+	var gap: float = 6.0 * p_k
 	var left: float = joy.end.x + gap * 2.0
 	var right: float = right_x - gap * 2.0
-	# Aşama 25: square icon plates (the picture fills the rectangle); the label sits below, outside it.
-	var h: float = maxf(p_touch * 1.05, 52.0 * p_k)
-	var w: float = minf((right - left - gap * float(n - 1)) / float(n), h)
-	h = w
+	var w: float = maxf(p_touch, plate_size(p_touch, p_k) + 4.0 * p_k)
 	var total: float = w * float(n) + gap * float(n - 1)
 	var x0: float = left + (right - left - total) * 0.5
-	var label_h: float = label_height(p_k)
 	for i: int in n:
-		out.append(Rect2(x0 + float(i) * (w + gap), view.y - margin - label_h - h, w, h))
+		out.append(Rect2(x0 + float(i) * (w + gap), view.y - margin - w, w, w))
 	return out
 
 
-## Height reserved under a tab plate for its label.
+## Icon plate edge: half the Aşama 25 plate (touch * 1.05).
+static func plate_size(p_touch: float, p_k: float) -> float:
+	return maxf(p_touch * 0.53, 26.0 * p_k)
+
+
+## Drawn icon plate inside a tap area (top centred; the label goes under it).
+static func plate_rect(tap: Rect2, p_touch: float, p_k: float) -> Rect2:
+	var p: float = plate_size(p_touch, p_k)
+	return Rect2(tap.position.x + (tap.size.x - p) * 0.5, tap.position.y + (tap.size.y - p - label_height(p_k)) * 0.5, p, p)
+
+
+## Height of a tab label (under its plate, inside the tap area).
 static func label_height(p_k: float) -> float:
-	return UiTheme.font(UiTheme.LABEL, p_k) * 1.35
+	return UiTheme.font(UiTheme.LABEL * 0.8, p_k) * 1.3
 
 
 static func pause_rect(view: Vector2, p_k: float, p_touch: float) -> Rect2:
@@ -140,23 +151,25 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if menu_mode or current != "":
 		return
-	var fs: int = UiTheme.font(UiTheme.LABEL, k)
+	var fs: int = UiTheme.font(UiTheme.LABEL * 0.8, k)
 	for i: int in _bar.size():
-		var r: Rect2 = _bar[i]
+		var r: Rect2 = plate_rect(_bar[i], touch, k)
 		if _icons[i] != null:
 			draw_texture_rect(_icons[i], r, false)
 		var t: String = tr("tab." + str(tabs[i][0]))
 		var tw: float = _font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var tp: Vector2 = Vector2(r.position.x + (r.size.x - tw) * 0.5, r.end.y + fs * 1.05)
+		var tp: Vector2 = Vector2(r.position.x + (r.size.x - tw) * 0.5, r.end.y + fs * 1.0)
 		draw_string_outline(_font, tp, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 3, Color(0, 0, 0, 0.7))
 		draw_string(_font, tp, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiTheme.TEXT)
-	# Pause: two bars.
+	# Pause: iron-framed stone plate with two copper bars.
 	var p: Rect2 = _pause_rect
-	draw_style_box(UiTheme.box(Color(UiTheme.PANEL, 0.86), Color(UiTheme.LINE, 0.9), 8.0 * k, 0.0), p)
-	var bw: float = p.size.x * 0.12
-	var bh: float = p.size.y * 0.42
+	draw_style_box(UiTheme.frame("button", k, 0.0), p)
+	var bw: float = p.size.x * 0.11
+	var bh: float = p.size.y * 0.4
 	for sx: float in [-1.0, 1.0]:
-		draw_rect(Rect2(p.get_center() + Vector2(sx * bw * 1.1 - bw * 0.5, -bh * 0.5), Vector2(bw, bh)), UiTheme.TEXT)
+		var br2: Rect2 = Rect2(p.get_center() + Vector2(sx * bw * 1.1 - bw * 0.5, -bh * 0.5), Vector2(bw, bh))
+		draw_rect(br2.grow(1.5 * k), Color(0, 0, 0, 0.6))
+		draw_rect(br2, UiTheme.ACCENT)
 	if Settings.show_fps and _fps_text != "":
 		var w: float = _font.get_string_size(_fps_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		draw_string_outline(_font, Vector2(p.position.x - w - 12.0 * k, p.get_center().y + fs * 0.35), _fps_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 3, Color(0, 0, 0, 0.6))
@@ -178,7 +191,7 @@ func _input(event: InputEvent) -> void:
 ## Tab id / "pause" under a point of the in-game bar ("" = none).
 func hit_test(p: Vector2) -> String:
 	for i: int in _bar.size():
-		if _bar[i].grow_side(SIDE_BOTTOM, label_height(k)).grow(4.0 * k).has_point(p):
+		if _bar[i].grow(3.0 * k).has_point(p):
 			return str(tabs[i][0])
 	return "pause" if _pause_rect.has_point(p) else ""
 
@@ -195,8 +208,13 @@ func open(id: String) -> void:
 				controls.visible = false
 			for n: CanvasItem in hide_nodes:
 				n.visible = false
-			for n3: Node3D in world_nodes:
-				n3.visible = false
+			# Dialogue (Aşama 27): the world stays visible behind the bottom talk panel.
+			if id != "dialog":
+				for n3: Node3D in world_nodes:
+					n3.visible = false
+	elif not menu_mode and id != "dialog":
+		for n3: Node3D in world_nodes:
+			n3.visible = false
 	current = id
 	_build()
 	queue_redraw()
@@ -273,9 +291,13 @@ func _build() -> void:
 	_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_frame.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_frame)
-	var bg: ColorRect = ColorRect.new()
-	bg.color = UiTheme.BG
+	if current == "dialog":
+		_build_dialog()
+		return
+	var bg: Panel = Panel.new()
+	bg.add_theme_stylebox_override("panel", UiTheme.frame("panel", k, 0.0))
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_frame.add_child(bg)
 	var pad: float = 14.0 * k
 	var strip_h: float = touch * 1.2
@@ -295,7 +317,7 @@ func _build() -> void:
 			b.add_theme_constant_override("icon_max_width", int(touch * 0.9))
 			b.custom_minimum_size.y = strip_h
 			if id == current:
-				b.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PANEL_HI, UiTheme.ACCENT, 6.0 * k, 10.0 * k))
+				b.add_theme_stylebox_override("normal", UiTheme.frame("button_sel", k))
 			strip.add_child(b)
 	var title: Label = UiTheme.label(_title(), UiTheme.TITLE, k)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -318,6 +340,52 @@ func _build() -> void:
 	body.add_child(_window)
 	if _window.has_method("build"):
 		_window.call("build")
+
+
+## Dialogue (Aşama 27): no full-screen window; a translucent framed talk panel along the bottom (the world, eased
+## closer by the camera, stays visible above it). The whole screen still takes the touches (sim paused).
+func _build_dialog() -> void:
+	var pad: float = 18.0 * k
+	var h: float = clampf(size.y * 0.31, 200.0 * k, size.y * 0.45)
+	# Soft dark gradient behind the panel so the text never sits on a bright scene.
+	var shade: TextureRect = TextureRect.new()
+	var gt: GradientTexture2D = GradientTexture2D.new()
+	var gr: Gradient = Gradient.new()
+	gr.set_color(0, Color(0, 0, 0, 0))
+	gr.set_color(1, Color(0, 0, 0, 0.55))
+	gt.gradient = gr
+	gt.fill_from = Vector2(0, 0)
+	gt.fill_to = Vector2(0, 1)
+	shade.texture = gt
+	shade.stretch_mode = TextureRect.STRETCH_SCALE
+	shade.position = Vector2(0, size.y - h * 1.6)
+	shade.size = Vector2(size.x, h * 1.6)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_frame.add_child(shade)
+	var panel: PanelContainer = PanelContainer.new()
+	panel.name = "TalkPanel"
+	panel.add_theme_stylebox_override("panel", UiTheme.frame("panel_glass", k, 14.0))
+	var side: float = maxf(pad, size.x * 0.08)
+	panel.position = Vector2(side, size.y - h - pad)
+	panel.size = Vector2(size.x - side * 2.0, h)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_frame.add_child(panel)
+	_window = DialogWindow.new(self)
+	_window.name = "Content"
+	panel.add_child(_window)
+	_window.call("build")
+	var close_b: Button = UiKit.button("×", k, touch, close, touch)
+	close_b.name = "Close"
+	close_b.custom_minimum_size = Vector2(touch, touch)
+	close_b.size = Vector2(touch, touch)
+	close_b.position = Vector2(panel.position.x + panel.size.x - touch * 0.75, panel.position.y - touch * 0.3)
+	close_b.add_theme_font_size_override("font_size", UiTheme.font(UiTheme.TITLE * 1.3, k))
+	_frame.add_child(close_b)
+	# A tap anywhere finishes the typewriter text.
+	_frame.gui_input.connect(func(ev: InputEvent) -> void:
+		if (ev is InputEventScreenTouch and (ev as InputEventScreenTouch).pressed) or (ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed):
+			if _window != null and _window.has_method("finish"):
+				_window.call("finish"))
 
 
 func _title() -> String:

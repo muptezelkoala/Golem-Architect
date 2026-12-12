@@ -6,6 +6,7 @@ extends Control
 
 var gui: GameUi
 var _col: VBoxContainer
+var _box: PanelContainer
 
 
 func _ready() -> void:
@@ -25,18 +26,26 @@ func _ready() -> void:
 
 
 func _build() -> void:
-	if _col != null:
-		_col.free()
+	if _box != null:
+		_box.free()
 	var k: float = gui.k
 	var t: float = gui.touch
 	theme = UiTheme.make_theme(k)
 	_col = VBoxContainer.new()
 	_col.name = "Menu"
 	_col.add_theme_constant_override("separation", int(14.0 * k))
-	_col.position = Vector2(size.x * 0.07, size.y * 0.22)
-	add_child(_col)
-	move_child(_col, 1)
-	_col.add_child(UiTheme.label(tr("app.title"), UiTheme.TITLE * 2.0, k))
+	# Aşama 27 skin: translucent stone / iron panel with copper corners, title in copper over a copper rule.
+	_box = PanelContainer.new()
+	_box.add_theme_stylebox_override("panel", UiTheme.frame("panel_glass", k, 22.0))
+	_box.position = Vector2(size.x * 0.06, size.y * 0.16)
+	_box.add_child(_col)
+	add_child(_box)
+	move_child(_box, 1)
+	_col.add_child(UiTheme.label(tr("app.title"), UiTheme.TITLE * 2.0, k, UiTheme.ACCENT))
+	var rule: ColorRect = ColorRect.new()
+	rule.color = Color(UiTheme.COPPER, 0.6)
+	rule.custom_minimum_size = Vector2(0, maxf(1.0, 2.0 * k))
+	_col.add_child(rule)
 	_col.add_child(UiTheme.label(tr("menu.hint"), UiTheme.LABEL, k, UiTheme.TEXT_DIM))
 	var latest: String = Save.latest()
 	var cont: Button = UiKit.button(tr("menu.continue"), k, t, _continue, 340.0 * k)
@@ -51,7 +60,7 @@ func _build() -> void:
 		if it[0] == "Load":
 			b.disabled = latest == ""
 		_col.add_child(b)
-	_col.visible = gui.current == ""
+	_box.visible = gui.current == ""
 
 
 func _continue() -> void:

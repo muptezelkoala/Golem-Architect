@@ -30,6 +30,8 @@ var toast: LootToast
 var notice: Notice
 var debug_label: Label
 var game_ui: GameUi
+## Dialogue camera blend 0..1 (Aşama 27).
+var _dlg_t: float = 0.0
 var menu: MainMenu
 ## Normal play (not a bench / smoke / screenshot run): menu, settings quality, automatic saves.
 var plain: bool = false
@@ -305,11 +307,26 @@ func _notices(events: Array[Dictionary]) -> void:
 					notice.push(tr("toast.level_up") % int(ev["level"]))
 
 
+## Camera: the golem, eased toward the golem / NPC midpoint, closer and lifted above the dialogue panel while one
+## is open (_dlg_t 0..1, smoothstep).
+func _follow_camera(focus: Vector3) -> void:
+	var e: float = _dlg_t * _dlg_t * (3.0 - 2.0 * _dlg_t)
+	var target: Vector3 = focus + Vector3(0, 0.6, 0) + CombatFeel.shake_offset() * (1.0 - e)
+	if e > 0.0:
+		var npc: Vector3 = Vector3(game_ui.npc_at.x, focus.y, game_ui.npc_at.y)
+		if game_ui.npc_at == Vector2.INF:
+			npc = focus
+		target = target.lerp((focus + npc) * 0.5 + Vector3(0, 0.9, 0), e)
+	camera.zoom = lerpf(1.0, 0.6, e)
+	camera.follow(target, 0.16 * e)
+
+
 func _on_interact() -> void:
 	assert(Sim.readable(), "sim tick in flight: world not readable")
 	var p: SimEntity = Sim.player()
 	var it: Dictionary = VillageSys.nearest_interactable(Sim.world, p.x, p.z)
 	if not it.is_empty() and p.dead_ticks == 0:
+		game_ui.npc_at = Vector2(float(it["wx"]), float(it["wz"]))
 		game_ui.open_npc(str(it["npc"]))
 
 
@@ -337,7 +354,11 @@ func _on_ticked(events: Array[Dictionary]) -> void:
 func _process(delta: float) -> void:
 	if not Sim.has_world() or menu != null:
 		return
+	_dlg_t = move_toward(_dlg_t, 1.0 if game_ui.current == "dialog" else 0.0, delta * 2.2)
 	if game_ui.is_open():
+		# Dialogue (Aşama 27): the world stays on screen, the camera eases toward the NPC (sim paused).
+		if game_ui.current == "dialog":
+			_follow_camera(golem_view.position)
 		return
 	var t0: int = Time.get_ticks_usec()
 	if not get_tree().root.has_meta("bench_drive"):
@@ -437,7 +458,7 @@ func _sync() -> void:
 	vfx.sync(Sim.world, Sim.frame_dt, focus)
 	lights.sync(Sim.frame_dt, focus)
 	numbers.sync(Sim.frame_dt)
-	camera.follow(focus + Vector3(0, 0.6, 0) + CombatFeel.shake_offset())
+	_follow_camera(focus)
 	world_view.update_focus(focus.x, focus.z, warming)
 	if warming and prewarm.step():
 		for fx: String in vfx.effect_names():

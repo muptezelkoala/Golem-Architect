@@ -26,7 +26,7 @@ func _ready() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	# Aşama 27: same stage language as the game at night: low cold ambient, warm fire key from the side, cold moon rim.
 	env.ambient_light_color = Color("#5c6884")
-	env.ambient_light_energy = 0.55
+	env.ambient_light_energy = 1.1
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 1.25
 	var we: WorldEnvironment = WorldEnvironment.new()
@@ -34,12 +34,12 @@ func _ready() -> void:
 	_vp.add_child(we)
 	var key: DirectionalLight3D = DirectionalLight3D.new()
 	key.rotation_degrees = Vector3(-38, 32, 0)
-	key.light_energy = 1.7
-	key.light_color = Color("#ffb070")
+	key.light_energy = 1.05
+	key.light_color = Color("#e6c6a0")
 	_vp.add_child(key)
 	var rim: DirectionalLight3D = DirectionalLight3D.new()
 	rim.rotation_degrees = Vector3(-15, 200, 0)
-	rim.light_energy = 1.4
+	rim.light_energy = 1.0
 	rim.light_color = Color("#8ea4c8")
 	_vp.add_child(rim)
 	var cam: Camera3D = Camera3D.new()

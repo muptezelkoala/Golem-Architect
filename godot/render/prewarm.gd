@@ -19,18 +19,35 @@ var _was_paused: bool = false
 func _init(p_spots: Array[Vector3]) -> void:
 	spots = p_spots
 	layer = 100
-	var bg: ColorRect = ColorRect.new()
-	bg.color = Color("#0b0c0e")
+	# Aşama 27 skin: the stone / iron window frame full screen, the title and a copper rule above the loading line.
+	var bg: Panel = Panel.new()
+	bg.add_theme_stylebox_override("panel", UiTheme.frame("panel", 1.0, 0.0))
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
+	var v: VBoxContainer = VBoxContainer.new()
+	v.set_anchors_preset(Control.PRESET_CENTER)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 14)
+	var t: Label = Label.new()
+	t.text = tr("app.title")
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.add_theme_font_size_override("font_size", 52)
+	t.add_theme_color_override("font_color", UiTheme.ACCENT)
+	v.add_child(t)
+	var rule: ColorRect = ColorRect.new()
+	rule.color = Color(UiTheme.COPPER, 0.7)
+	rule.custom_minimum_size = Vector2(420, 2)
+	v.add_child(rule)
 	var l: Label = Label.new()
 	l.text = tr("ui.loading")
-	l.set_anchors_preset(Control.PRESET_FULL_RECT)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", 34)
-	l.add_theme_color_override("font_color", Color("#a9adb3"))
-	add_child(l)
+	l.add_theme_font_size_override("font_size", 30)
+	l.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+	v.add_child(l)
+	var c: CenterContainer = CenterContainer.new()
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.add_child(v)
+	add_child(c)
 
 
 func _ready() -> void:

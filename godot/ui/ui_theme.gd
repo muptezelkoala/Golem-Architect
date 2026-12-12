@@ -3,14 +3,22 @@ extends RefCounted
 ## Window visual language (Aşama 24, TS-approved UI): dark minimal opaque panels, small readable type (body 13,
 ## label 11, title 16 px at a 1080 px reference height, times the UI size setting), text contrast >= 4.5:1,
 ## Procedural tab icons (assets/icons, tools/art/make_icons.gd), touch targets >= 48 dp. One Theme for every window (make_theme).
+## Aşama 27 skin: dark stone / wrought-iron 9-slice frames with engraved edges and copper corner ornaments
+## (assets/gen/ui, tools/art/make_ui.gd); copper and blood red are the only accents.
 
-const BG: Color = Color("#101216")
-const PANEL: Color = Color("#181b21")
-const PANEL_HI: Color = Color("#222630")
-const LINE: Color = Color("#2c313c")
-const TEXT: Color = Color("#dfe3ea")
-const TEXT_DIM: Color = Color("#9aa3b1")
-const ACCENT: Color = Color("#7fb2ff")
+const BG: Color = Color("#121113")
+const PANEL: Color = Color("#1c1b1e")
+const PANEL_HI: Color = Color("#29272a")
+const LINE: Color = Color("#3a3634")
+const TEXT: Color = Color("#e6e0d6")
+const TEXT_DIM: Color = Color("#a59d92")
+const ACCENT: Color = Color("#d9a06a")
+## Blood red (Legion / danger accents, HP).
+const RED: Color = Color("#b3352b")
+const COPPER: Color = Color("#a5653d")
+const SKIN: String = "res://assets/gen/ui/"
+## 9-slice margins (texture px) per skin frame.
+const SKIN_MARGIN: Dictionary = {"panel": 44, "panel_glass": 44, "button": 24, "button_down": 24, "button_sel": 36, "bar": 12}
 const DANGER: Color = Color("#ff8a7a")
 const GOLD: Color = Color("#e8c45a")
 const RARITY: Dictionary = {"common": Color("#c9ced6"), "rare": Color("#6fb0ff"), "epic": Color("#c48cff"), "legendary": Color("#f0b450")}
@@ -23,6 +31,31 @@ const ROW_DP: float = 40.0
 
 static var _theme: Theme
 static var _theme_k: float = -1.0
+static var _tex: Dictionary = {}
+
+
+## Skin texture (cached; null when missing).
+static func tex(name: String) -> Texture2D:
+	if not _tex.has(name):
+		var p: String = SKIN + name + ".png"
+		_tex[name] = load(p) as Texture2D if ResourceLoader.exists(p) else null
+	return _tex[name]
+
+
+## 9-slice frame stylebox: name (SKIN_MARGIN), scale k (border drawn at k * margin), content padding.
+static func frame(name: String, k: float, pad: float = 10.0) -> StyleBox:
+	var t: Texture2D = tex(name)
+	if t == null:
+		return box(PANEL, LINE, 6.0 * k, pad * k)
+	var s: StyleBoxTexture = StyleBoxTexture.new()
+	s.texture = t
+	# The corners keep their texture size (1 texel = 1 px); the content clears the iron rim.
+	var m: float = float(SKIN_MARGIN.get(name, 12))
+	s.set_texture_margin_all(m)
+	s.set_content_margin_all(pad * k + m * 0.3)
+	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+	return s
 
 
 ## Scale for a viewport height and UI size: 1 at 1080 px and 100 %.
@@ -84,14 +117,12 @@ static func make_theme(k: float) -> Theme:
 	t.set_color("font_color", "Label", TEXT)
 	t.set_font_size("font_size", "Label", font(BODY, k))
 	for st: String in ["normal", "hover", "pressed", "disabled", "focus"]:
-		var c: Color = PANEL_HI
-		if st == "pressed":
-			c = LINE
-		elif st == "disabled":
-			c = PANEL
-		var b: StyleBoxFlat = box(c, LINE if st != "focus" else Color(0, 0, 0, 0), 6.0 * k, 10.0 * k)
 		if st == "focus":
-			b.draw_center = false
+			t.set_stylebox(st, "Button", StyleBoxEmpty.new())
+			continue
+		var b: StyleBox = frame({"pressed": "button_down", "hover": "button", "disabled": "button_down"}.get(st, "button"), k, 10.0)
+		if st == "disabled":
+			b.modulate_color = Color(1, 1, 1, 0.6)
 		t.set_stylebox(st, "Button", b)
 	t.set_color("font_color", "Button", TEXT)
 	t.set_color("font_hover_color", "Button", TEXT)
@@ -100,8 +131,8 @@ static func make_theme(k: float) -> Theme:
 	t.set_color("font_disabled_color", "Button", TEXT_DIM)
 	t.set_color("icon_normal_color", "Button", TEXT)
 	t.set_font_size("font_size", "Button", font(BODY, k))
-	t.set_stylebox("panel", "Panel", box(PANEL))
-	t.set_stylebox("panel", "PanelContainer", box(PANEL, Color(0, 0, 0, 0), 6.0 * k, 10.0 * k))
+	t.set_stylebox("panel", "Panel", frame("panel", k, 10.0))
+	t.set_stylebox("panel", "PanelContainer", frame("panel", k, 10.0))
 	t.set_constant("separation", "VBoxContainer", int(6.0 * k))
 	t.set_constant("separation", "HBoxContainer", int(8.0 * k))
 	t.set_stylebox("panel", "ScrollContainer", StyleBoxEmpty.new())

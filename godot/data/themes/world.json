@@ -74,8 +74,8 @@
   },
   "golem": {
     "tint": "#a49d92",
-    "brightness": 1.3,
-    "grime": 0.55
+    "brightness": 2,
+    "grime": 0.35
   },
   "enemy": {
     "saturation": 0.3,

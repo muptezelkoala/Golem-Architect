@@ -59,7 +59,7 @@ func build() -> void:
 		b.add_theme_font_size_override("font_size", UiTheme.font(UiTheme.LABEL, k))
 		b.add_theme_color_override("font_color", UiTheme.RARITY.get(limb.get("rarity", ""), UiTheme.TEXT_DIM))
 		if sel.get("slot", "") == slot:
-			b.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PANEL_HI, UiTheme.ACCENT, 6.0 * k, 10.0 * k))
+			b.add_theme_stylebox_override("normal", UiTheme.frame("button_sel", k))
 		(col_l if slot in ["head", "arm_l", "leg_l"] else col_r).add_child(b)
 	# Narrow stat column.
 	var stats: VBoxContainer = VBoxContainer.new()

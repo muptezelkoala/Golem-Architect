@@ -19,9 +19,9 @@ static func row(name: String, right: String, k: float, row_h: float, color: Colo
 	var b: Button = Button.new()
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(0, row_h)
-	b.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PANEL_HI if selected else UiTheme.PANEL, UiTheme.ACCENT if selected else Color(0, 0, 0, 0), 4.0 * k, 8.0 * k))
+	b.add_theme_stylebox_override("normal", UiTheme.frame("button_sel" if selected else "button", k, 8.0))
 	b.add_theme_stylebox_override("hover", b.get_theme_stylebox("normal"))
-	b.add_theme_stylebox_override("pressed", UiTheme.box(UiTheme.LINE, Color(0, 0, 0, 0), 4.0 * k, 8.0 * k))
+	b.add_theme_stylebox_override("pressed", UiTheme.frame("button_down", k, 8.0))
 	var h: HBoxContainer = HBoxContainer.new()
 	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	h.offset_left = 10.0 * k
@@ -59,7 +59,7 @@ static func scroll(child: Control) -> ScrollContainer:
 
 static func panel(child: Control, k: float, color: Color = UiTheme.PANEL) -> PanelContainer:
 	var p: PanelContainer = PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UiTheme.box(color, Color(0, 0, 0, 0), 6.0 * k, 12.0 * k))
+	p.add_theme_stylebox_override("panel", UiTheme.frame("panel", k, 12.0) if color == UiTheme.PANEL else UiTheme.box(color, Color(0, 0, 0, 0), 6.0 * k, 12.0 * k))
 	p.add_child(child)
 	return p
 
@@ -91,6 +91,6 @@ static func confirm(host: Control, text: String, k: float, touch: float, on_yes:
 	yes.name = "Yes"
 	h.add_child(yes)
 	v.add_child(h)
-	c.add_child(panel(v, k, UiTheme.PANEL_HI))
+	c.add_child(panel(v, k))
 	host.add_child(back)
 	return back
