@@ -7,20 +7,28 @@ tek dosya, seçim tablosu yok; kararları Claude verir ve gerekçesini yazar (`g
 ## Aşama 27: referans yönü (geçerli kurallar; aşağıdaki eski maddelerle çelişirse bu bölüm geçer)
 - **Işık havuzları + soğuk sis:** okunabilirlik genel ışıktan değil, yerel sıcak ışık havuzlarından ve silüet kontrastından gelir.
   Gece: soğuk mavi-gri ay (`daynight.json` ışık #93acd8 3,0, ortam #4e5c7c 3,2, `readabilityFloor` 0,9). Gündüz de kasvetli ve
-  az doygun. Doygun renk yalnız güz kırmızı-turuncusu ve sancak kırmızısı (`art_common` vurgu koruması: gerçek kırmızı/pas
-  turuncusu doygunluğunu korur, soğuk tona ve toza girmez); ateş tek sıcak ışık.
+  az doygun. Doygun renk yalnız sancak kırmızısı (`art_common` vurgu koruması: gerçek kırmızı/pas turuncusu doygunluğunu
+  korur, soğuk tona ve toza girmez); ateş tek sıcak ışık. Aşama 28: turuncu güz ağaçları/çalıları kaldırıldı.
 - **Ateş kaynakları (`render/scene_lights.gd`):** kamp ateşi, yanan harabe, mangal (kamp, köy), meşale (köy kapıları, köprü
   uçları, yol kenarı her 24 u), fener (onarılan köy). Gölgesiz nokta ışık en çok 8 (mesafe / öncelik: ateş 1,4 > mangal 1,2 >
-  meşale/fener 1); kalanı alev + kor + duman parçacığı ve yer parıltısı (sahte). Yükseklik sisi vadide yoğun (`heightFog`).
+  meşale/fener 1); kalanı alev + kor + duman parçacığı ve yer parıltısı (sahte). Alev sprite'ı yumuşak, yalayan dil (geniş yuvarlak taban,
+  yırtık uçlar, yumuşak alfa); sarı koni alev yok. Yükseklik sisi vadide yoğun (`heightFog`).
 - **Ölçü (yeni hedef, `docs/art/stage-27/README.md`):** 3B alanın lüma yüzdelikleri (HUD hariç). Gece: karanlık p25 0,03–0,08,
   havuz/karanlık p98/p25 ≥ 6, yanık piksel (> 0,35) %0,5–10. Gündüz: p50 0,15–0,25, oran 2–6. Eski "ortalama lüma" hedefi kalktı.
 - **Arazi:** uçurum/sırt (`world.json terrain.cliffs`, sim'de geçilmez), nehir kanyonu, şelale (`rivers[].falls`; perde
-  gölgelendiricisi + köpük/sis), taş döşeli toprak yol (Worley, düzensiz, eksik taşlar), dik yüz prosedürel kaya (hücre deseni
-  yok), düz tepeler yosunlu toprak, uçurum eteğinde kaya blokları.
+  gölgelendiricisi + köpük/sis), taş döşeli toprak yol (düzensiz, eksik taşlar), dik yüz kaya (hücre/çatlak deseni yok; Aşama 28'den beri
+  piksel başı gürültü yerine pişmiş `terrain_noise.png`), düz tepeler yosunlu toprak, uçurum eteğinde kaya blokları.
 - **Props (`tools/art/make_props.gd`, `data/props.json`):** gotik harabe (duvar, sivri kemer, sütun), çadır, çit, araba,
   sandık, fıçı, kafes, mangal, meşale, fener, Legion sancağı (kırmızı, kemik amblem, rüzgarda salınır), köy sancağı, uzak
-  bozulmuş kule (kırmızı yarıklar, yaylada, ulaşılmaz), güz ağaçları/çalıları. Ağaç ailesi: koyu çam + çıplak kuru + güz.
-- **Golem:** daha iri, kaba kaya kütlesi, göğüste ve bilekte zincir (V1 taş yüz korunur). Mat taş: parlama kaynağı (albedo
+  bozulmuş kule (kırmızı yarıklar, yaylada, ulaşılmaz). Ağaç ailesi: koyu çam + çıplak kuru ağaç. Yer bitkisi: ince yapraklı
+  kuru ot tutamı + alçak dallı kuru funda (koyu koni "ot kümeleri" yok).
+- **PBR hattı (Aşama 28, `tools/art/make-pbr`, Blender + numpy, seed'li):** aile malzemeleri (taş tuğla, kaya, ahşap, metal,
+  kumaş, kemik, props trim sheet) döşenebilir 1024 albedo / normal (OpenGL) / ORM, oyunda 512 (golem 1024), ETC2/ASTC + mipmap;
+  aile başına tek malzeme (`render/shaders/pbr.gdshader`, Düşük'te normal kapalı). Pilotlar: harabe duvarı/kemer, araba, uçurum
+  kayaları, golem. Hiçbir modelde triplanar çizgi/çatlak deseni yok.
+- **Golem (Aşama 28):** kaslara uyan kesme taş blok ve plakalar (39), derin derzler, iri omuz/ön kol, büyük yumruklar, öne eğik
+  duruş, aşınmış kenarlar, blok başına ton, derzde kir/yosun, insan dışı taş yüz; ZİNCİR YOK. Kendi UV atlası + yüksek -> düşük
+  normal / AO / ton bake (`tools/art/blender/golem.py`), triplanar yok. Mat taş: parlama kaynağı (albedo
   ×1,45 + fresnel rim emisyonu + göz parıltısı + enerji çizgisi, bloom'a taşıyordu) kaldırıldı; ROUGHNESS 1, speküler 0,04.
   Menü önizlemesi oyundaki malzemenin aynısı (tema değerleri malzeme oluşturulurken uygulanır).
 - **Arayüz dili (Aşama 24'ün yerine):** koyu taş / dövme demir 9-slice paneller, oyma iç kenar, bakır köşe süsleri ve perçin,
