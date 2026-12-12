@@ -68,7 +68,7 @@ static func lut_for(v: Dictionary) -> ImageTexture3D:
 ## Static reflection probes at the village, the camps and the bridges (quality reflection >= 2). Captured once.
 static func add_probes(parent: Node3D, gen: WorldGen, quality_cfg: Dictionary) -> void:
 	_probes.clear()
-	if int(quality_cfg.get("reflection", 0)) < 2:
+	if int(quality_cfg.get("reflection", 0)) < 2 or "noprobe" in ArtDirector.diag:
 		return
 	var pc: Dictionary = render_cfg().get("probes", {})
 	var size: Array = pc.get("size", [44, 14, 44])

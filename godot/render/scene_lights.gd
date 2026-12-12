@@ -40,7 +40,7 @@ var _local_shadows: int = 0
 func setup(gen: WorldGen, vfx: VfxView) -> void:
 	_gen = gen
 	_vfx = vfx
-	_local_shadows = int(ArtDirector.quality_settings().get("localShadows", 0))
+	_local_shadows = 0 if "nolocalsh" in ArtDirector.diag else int(ArtDirector.quality_settings().get("localShadows", 0))
 	for i: int in POOL + FLASH_POOL:
 		var l: OmniLight3D = OmniLight3D.new()
 		l.shadow_enabled = false

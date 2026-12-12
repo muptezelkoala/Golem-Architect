@@ -34,7 +34,7 @@ static var theme_id: String = ""
 ## 1 = Bone Lord occupation (theme values), 0 = freed (theme "freed" block); linear blend (--corruption).
 static var corruption: float = 1.0
 ## Perf diagnosis flags (launch arg --art-diag a,b): noshadow, split1, shadow2k, detail0|detail1|detail2, nofog,
-## noadjust, noclutter (Aşama 29 ground cover). Debug only; the defaults come from quality.
+## noadjust, noclutter (Aşama 29 ground cover); Aşama 30.5+31: agx|aces, nolut, norefl, nossao, noprobe, nolocalsh. Debug only; the defaults come from quality.
 static var diag: PackedStringArray = PackedStringArray()
 
 static var quality: int = 1
