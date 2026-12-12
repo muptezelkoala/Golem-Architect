@@ -45,12 +45,16 @@ static func lut_for(v: Dictionary) -> ImageTexture3D:
 		for g: int in LUT_N:
 			for r: int in LUT_N:
 				var c: Vector3 = Vector3(float(r), float(g), float(b)) / float(LUT_N - 1)
-				# split tone: shadows towards lift, highlights towards gain
-				c = Vector3(lift.r, lift.g, lift.b) + c * (Vector3(gain.r, gain.g, gain.b) - Vector3(lift.r, lift.g, lift.b))
+				var l0: float = c.dot(Vector3(0.2126, 0.7152, 0.0722))
+				# warm bright pixels (fire, torches) keep their hue and saturation: the cool grade is for the world, not the flame
+				var warm: float = smoothstep(0.35, 0.75, l0) * clampf((c.x - c.z) * 3.0, 0.0, 1.0)
+				# split tone: shadows towards lift, highlights towards gain (gain fades out on warm highlights)
+				var g3: Vector3 = Vector3(gain.r, gain.g, gain.b).lerp(Vector3.ONE, warm)
+				c = Vector3(lift.r, lift.g, lift.b) + c * (g3 - Vector3(lift.r, lift.g, lift.b))
 				# gentle S contrast around mid grey
 				c = (c - Vector3(0.5, 0.5, 0.5)) * con + Vector3(0.5, 0.5, 0.5)
 				var l: float = c.dot(Vector3(0.2126, 0.7152, 0.0722))
-				c = Vector3(l, l, l).lerp(c, sat)
+				c = Vector3(l, l, l).lerp(c, lerpf(sat, 1.1, warm))
 				img.set_pixel(r, g, Color(clampf(c.x, 0.0, 1.0), clampf(c.y, 0.0, 1.0), clampf(c.z, 0.0, 1.0)))
 		imgs.append(img)
 	if _lut_tex == null:

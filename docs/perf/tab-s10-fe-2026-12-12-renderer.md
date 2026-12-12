@@ -15,3 +15,4 @@ Karar kuralı: 10 dk sonra Yüksek %1 düşük ≥ 45 ve ortalama ≥ 55 ise For
 ilk 2 dakikada bile kalmıyor (41,6 / 29,1). **Karar: Mobile kalır** (tüm kademeler). Ayarlarda renderer seçeneği yok;
 override dosyası yalnız ölçüm/hata ayıklama içindir. SSAO ve hacimsel sis kapalı kalır; yerine pişmiş/temas AO (zemin UV2.x),
 PBR modellerin ORM AO'su, yükseklik + mesafe sisi.
+| Mobile 10 dk soak (gündüz, 5 tur) | 59,9 ort. / %1 53,8 / dakika başı 59,7-60,0 |

@@ -153,7 +153,8 @@ func setup(p_quality: int) -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	# Aşama 30.5+31: tone mapper from data (AgX: softer highlight roll-off, no hue skew on fire; ACES kept as option).
 	var rc: Dictionary = RenderFx.render_cfg()
-	env.tonemap_mode = Environment.TONE_MAPPER_AGX if str(rc.get("tonemap", "aces")) == "agx" else Environment.TONE_MAPPER_ACES
+	var tm: String = "agx" if "agx" in diag else ("aces" if "aces" in diag else str(rc.get("tonemap", "aces")))
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX if tm == "agx" else Environment.TONE_MAPPER_ACES
 	env.tonemap_white = float(rc.get("tonemapWhite", 16.0))
 	env.fog_mode = Environment.FOG_MODE_DEPTH
 	env.fog_depth_curve = 1.0

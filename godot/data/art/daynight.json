@@ -13,7 +13,7 @@
   },
   "moon": {
     "maxElevation": 34,
-    "minElevation": 18,
+    "minElevation": 28,
     "azimuthFrom": 120,
     "azimuthTo": 250,
     "angular": 1.6
@@ -368,7 +368,7 @@
     }
   ],
   "render": {
-    "_doc": "Aşama 30.5+31 ışık/render: tonemap agx|aces, ambientSky = ortam ışığında gökyüzü payı (gece-gündüz göğünü izler), probes = yansıma probları (statik, bir kez yakalanır; yoğunluk gün/gece eğrisi), shadow = PSSM ayrım oranları + bias, ssao (Forward+), lut = renk düzeltme 3B LUT (16^3; anahtarlardaki lut alanları saatle karışır: lift gölge tonu, gain ışık tonu, sat, contrast).",
+    "_doc": "Aşama 30.5+31 ışık/render: tonemap agx|aces, ambientSky = ortam ışığında gökyüzü payı (gece-gündüz göğünü izler), probes = yansıma probları (statik, bir kez yakalanır; yoğunluk gün/gece eğrisi), shadow = PSSM ayrım oranları + bias, ssao (Forward+), lut = renk düzeltme 3B LUT (16^3; anahtarlardaki lut alanları saatle karışır: lift gölge tonu, gain ışık tonu, sat, contrast). switchAmbient: güneş/ay geçişinde (ışık sönerken) ortam ışığına eklenen pay (alacakaranlık geceden karanlık olmasın).",
     "tonemap": "agx",
     "tonemapWhite": 16.0,
     "ambientSky": 0.35,
@@ -397,6 +397,7 @@
       "detail": 0.5,
       "lightAffect": 0.1
     },
-    "contactAO": 0.55
+    "contactAO": 0.55,
+    "switchAmbient": 0.9
   }
 }

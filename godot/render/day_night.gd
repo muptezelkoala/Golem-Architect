@@ -171,7 +171,10 @@ func apply_now(sky_too: bool) -> void:
 	var fl: Dictionary = cfg["readabilityFloor"]
 	var am: Array = v["ambient"]
 	env.ambient_light_color = Color(str(am[0]))
-	env.ambient_light_energy = maxf(float(am[1]), float(fl["ambient"]))
+	# Aşama 30.5+31: while the key light switches sun <-> moon (fade < 1) the ambient fills in, so dusk is never darker
+	# than night (render.switchAmbient).
+	var sw: float = 1.0 + (1.0 - float(ang[3])) * float(RenderFx.render_cfg().get("switchAmbient", 0.0))
+	env.ambient_light_energy = maxf(float(am[1]) * sw, float(fl["ambient"]))
 	var fog: Array = v["fog"]
 	env.fog_light_color = Color(str(fog[0]))
 	env.fog_depth_begin = IsoCamera.distance + float(fog[1])
