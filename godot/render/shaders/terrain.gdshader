@@ -180,6 +180,8 @@ void fragment() {
 	// texture rows, sampled with v = world Y on the vertical planes.
 	float slope = 1.0 - clamp(N.y, 0.0, 1.0);
 	float rk = smoothstep(0.28, 0.5, slope + (e1 - 0.5) * 0.12);
+	// Aşama 30: river / pond banks stay wet soil (no dark rock band at the waterline).
+	rk *= 1.0 - smoothstep(0.25, 0.6, v_w0.g + v_w1.r * 0.5) * 0.85;
 	if (rk > 0.01) {
 		vec3 bw = pow(abs(N), vec3(4.0));
 		bw /= (bw.x + bw.y + bw.z);

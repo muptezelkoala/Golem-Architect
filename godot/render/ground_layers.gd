@@ -48,7 +48,7 @@ func weights(v: Vector3, nrm: Vector3, path: float, wet: float, road_d: float, c
 	for c: Vector2 in _camp_xz:
 		camp = maxf(camp, 1.0 - smoothstep(6.0, 17.0, Vector2(x - c.x, z - c.y).length()))
 	var edge: float = 4.0 * path * (1.0 - path)
-	var g: float = 0.4 + 0.8 * wet + 0.55 * conc + 0.3 * cliff * (1.0 - slope) + (nw - 0.5) * 1.0 + (nb - 0.5) * 0.3
+	var g: float = 0.6 + 0.8 * wet + 0.55 * conc + 0.3 * cliff * (1.0 - slope) + (nw - 0.5) * 1.0 + (nb - 0.5) * 0.3
 	g -= path * 1.1 + vil * 0.6 + camp * 0.8 + slope * 0.4
 	g = clampf(g, 0.0, 1.0)
 	var bare: float = 1.0 - smoothstep(0.06, 0.3, g)

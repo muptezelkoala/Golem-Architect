@@ -261,15 +261,15 @@ def green_grass():
 
 def sparse_grass():
     """Aşama 30: transition layer: bare packed soil with scattered olive tufts and straw (green grass -> dry grass
-    -> bare earth chain); about a third of the ground covered."""
+    -> bare earth chain); about half the ground covered."""
     L = Layer(391, "#2c271f", "#433a2e", 0.9)
     gr = K.fbm(N, 140, 2, 392)
     L.col *= (0.9 + 0.14 * gr)[..., None]
     L.h += (gr - 0.5) * 0.025
     pebbles(L, 30, 0.015, 0.03, "#332e28", "#433c33", 0.4)
-    tufts = [L.rpos() for _ in range(140)]
-    grass_blades(L, tufts, 2200, "#363c26", "#4f5636", (4, 11), (0.4, 0.7), 0.03)
-    grass_blades(L, tufts[::2], 900, "#43392a", "#5e5340", (5, 13), (0.45, 0.8), 0.035)
+    tufts = [L.rpos() for _ in range(280)]
+    grass_blades(L, tufts, 4400, "#30361f", "#475030", (4, 10), (0.45, 0.75), 0.035)
+    grass_blades(L, tufts[::2], 1400, "#43392a", "#5e5340", (5, 13), (0.45, 0.8), 0.035)
     return finish(L, 2.5)
 
 

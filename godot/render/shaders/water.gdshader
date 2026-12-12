@@ -31,11 +31,12 @@ void vertex() {
 
 vec2 wave_n(vec2 p, float scale) {
 	// gradient of the baked noise (finite differences) -> tangent-space slope
-	float e = 0.02;
-	float h = texture(noise_tex, p * scale).r;
-	float hx = texture(noise_tex, p * scale + vec2(e, 0.0)).r;
-	float hy = texture(noise_tex, p * scale + vec2(0.0, e)).r;
-	return vec2(hx - h, hy - h) / e;
+	// B channel: smooth value noise (8 + 28 cells per tile; R / G are Worley cells, not usable for water)
+	float e = 0.006;
+	float h = texture(noise_tex, p * scale).b;
+	float hx = texture(noise_tex, p * scale + vec2(e, 0.0)).b;
+	float hy = texture(noise_tex, p * scale + vec2(0.0, e)).b;
+	return clamp(vec2(hx - h, hy - h) / e * 0.04, vec2(-1.0), vec2(1.0));
 }
 
 void fragment() {
@@ -44,11 +45,11 @@ void fragment() {
 	vec2 p;
 	vec2 p2;
 	if (v_moving > 0.5) {
-		p = v_flow * vec2(0.35, 0.12) - vec2(0.0, t * 0.6);
-		p2 = v_flow.yx * vec2(0.09, 0.5) + vec2(t * 0.35, t * 0.11);
+		p = v_flow * vec2(0.035, 0.022) - vec2(0.0, t * 0.035);
+		p2 = v_flow.yx * vec2(0.03, 0.05) + vec2(t * 0.024, t * 0.006) + 0.37;
 	} else {
-		p = wpos.xz * 0.12 + vec2(t * 0.05, t * 0.03);
-		p2 = wpos.zx * 0.21 - vec2(t * 0.04, -t * 0.06);
+		p = wpos.xz * 0.03 + vec2(t * 0.004, t * 0.003);
+		p2 = wpos.zx * 0.045 - vec2(t * 0.003, -t * 0.005) + 0.37;
 	}
 	vec2 g = wave_n(p, 1.0) * 0.6 + wave_n(p2, 1.0) * 0.4;
 	vec3 n_world = normalize(vec3(-g.x * wave, 1.0, -g.y * wave));
@@ -61,7 +62,7 @@ void fragment() {
 	float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
 	col = mix(col, sky_tint, fr * 0.35);
 	// shore foam: thin, broken, flowing
-	float nz = texture(noise_tex, p * 2.3).g;
+	float nz = texture(noise_tex, p * 3.0).b;
 	float f = smoothstep(0.78, 0.95, edge) * smoothstep(0.5, 0.75, nz) * (0.4 + 0.6 * v_moving);
 	col = mix(col, foam, f * 0.5);
 	ALBEDO = col;
