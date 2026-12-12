@@ -19,8 +19,11 @@ uniform float layer_tile[12];    // metres per tile of each biome slot (data/bio
 uniform vec4 wet_mask0 = vec4(0.0); // how "wet" each slot is (mud, bog: 1): darkening, low roughness, puddles
 uniform vec4 wet_mask1 = vec4(0.0);
 uniform vec4 wet_mask2 = vec4(0.0);
-uniform float blend_depth = 0.22;   // height blend softness (wider = softer transitions)
+uniform float blend_depth = 0.34;   // height blend softness (wider = softer transitions)
 uniform float height_mix = 0.6;     // how much the layer height maps decide the blend
+uniform float contact_ao = 0.55;
+uniform float reflections = 0.0;     // Aşama 30.5+31: 1 when the sky / probes give reflections (puddles may mirror)
+uniform float damp_tone = 0.35;      // large-scale moisture tone (damp: darker, cooler, greener; dry: lighter, warmer)    // Aşama 30.5+31: baked contact shadow at trunk / rock / wall feet (UV2.x)
 uniform float rock_tile_m = 3.0; // metres per rock tile
 uniform float saturation = 0.8;
 uniform float brightness = 1.0;
@@ -40,6 +43,8 @@ varying vec4 v_w2;
 varying float v_road;
 varying float v_cliff;
 varying vec3 v_wn;
+varying float v_contact;
+varying float v_damp;
 
 void vertex() {
 	v_wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -49,6 +54,8 @@ void vertex() {
 	v_road = UV.x;
 	v_cliff = UV.y;
 	v_wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	v_contact = UV2.x;
+	v_damp = UV2.y;
 }
 
 float hash12(vec2 p) {
@@ -126,9 +133,11 @@ void fragment() {
 	float b1 = -1.0; float b2 = -1.0; float b3 = 0.0;
 	int i1 = 0; int i2 = 0;
 	// smooth noise only (B / A; R / G hold Worley cells, which would draw polygons): four fields e1, e2, 1-e1, 1-e2
-	vec4 en = vec4(e1, e2, 1.0 - e1, 1.0 - e2);
+	// + a fine field (~3 m) so region edges never follow the 1 m vertex grid (no straight / stepped borders)
+	vec2 fn = texture(noise_tex, wp * 0.31 + 0.17).ba;
+	vec4 en = vec4(e1, e2, 1.0 - e1, 1.0 - e2) * 0.65 + vec4(fn.x, fn.y, 1.0 - fn.y, 1.0 - fn.x) * 0.35;
 	for (int i = 0; i < 12; i++) {
-		float x = wt[i] * (0.6 + 0.8 * en[i & 3]);
+		float x = wt[i] * (0.55 + 0.9 * en[i & 3]);
 		if (x > b1) { b3 = max(b2, 0.0); b2 = b1; i2 = i1; b1 = x; i1 = i; }
 		else if (x > b2) { b3 = max(b2, 0.0); b2 = x; i2 = i; }
 		else if (x > b3) { b3 = x; }
@@ -166,12 +175,21 @@ void fragment() {
 	float mcr = texture(noise_tex, v_wpos.xz * 0.008).a;
 	float wetf = clamp(wetl * 0.9 + smoothstep(0.55, 0.3, mcr) * 0.35 + rut * 0.4, 0.0, 1.0);
 	col *= 1.0 + (mcr - 0.5) * macro * 2.0;
+	// Aşama 30.5+31 macro variation from the ecological moisture field (vertex UV2.y) + a slow hue drift
+	float dt = (v_damp - 0.5) * 2.0;
+	col *= 1.0 - dt * damp_tone * 0.45;
+	col *= mix(vec3(1.0), dt > 0.0 ? vec3(0.93, 1.0, 0.97) : vec3(1.06, 1.0, 0.9), abs(dt) * damp_tone);
+	float hue = texture(noise_tex, v_wpos.xz * 0.0031 + 0.5).b;
+	col *= mix(vec3(1.04, 1.0, 0.94), vec3(0.95, 1.0, 1.03), hue);
 	col *= 1.0 - wetf * 0.18;
 	rough = mix(rough, rough * 0.45, wetf * 0.8);
 	// Puddles: standing water in wet hollows and damp ruts (flat, dark, mirror-smooth; the ground shows through edges).
-	float pud = smoothstep(0.5, 0.62, (wetl * 0.8 + rut * 0.35) * (0.55 + 0.9 * nz1.g) * (0.7 + 0.6 * (1.0 - mcr)));
-	col *= 1.0 - pud * 0.5;
-	rough = mix(rough, 0.05, pud);
+	float pud = smoothstep(0.5, 0.62, (wetl * 0.6 + rut * 0.35) * (0.5 + 0.9 * fn.x) * (0.7 + 0.6 * (1.0 - mcr)));
+	// Without reflections a mirror-smooth surface renders near black ("oil stains"): puddles are then only darker,
+	// damp ground; with reflections they become smooth water.
+	pud *= mix(0.55, 1.0, reflections);
+	col *= 1.0 - pud * mix(0.22, 0.4, reflections);
+	rough = mix(rough, mix(0.35, 0.08, reflections), pud);
 	col *= brightness;
 	// World-space normal (ground tangent frame: T = +X, B = +Z, OpenGL +v = +Z).
 	vec3 N = v_wn;
@@ -222,6 +240,10 @@ void fragment() {
 		float cn = texture(noise_tex, cp * 0.125).a;
 		col *= 1.0 - cloud_shadow * smoothstep(0.45, 0.72, cn);
 	}
+	// contact shadow (all qualities; with AO on High it also dims the ambient)
+	float cao = 1.0 - v_contact * contact_ao;
+	col *= mix(1.0, cao, 0.55);
+	ao *= cao;
 	float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
 	ALBEDO = mix(vec3(l), col, saturation);
 	if (nm) {

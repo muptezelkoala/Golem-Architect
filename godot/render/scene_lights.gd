@@ -33,11 +33,14 @@ const PRIORITY: Dictionary = {"campfire": 1.4, "villageFire": 1.4, "brazier": 1.
 const FLAME: Dictionary = {"torch": Vector3(0, 2.3, 0.22), "brazier": Vector3(0, 1.22, 0), "lamp": Vector3(0.55, 2.14, 0)}
 ## State / stage / fire-on key of the village sources last built (a change rebuilds them).
 var _village_key: String = ""
+## Aşama 30.5+31: how many of the pooled fire lights cast shadows (quality table localShadows, High 2).
+var _local_shadows: int = 0
 
 
 func setup(gen: WorldGen, vfx: VfxView) -> void:
 	_gen = gen
 	_vfx = vfx
+	_local_shadows = int(ArtDirector.quality_settings().get("localShadows", 0))
 	for i: int in POOL + FLASH_POOL:
 		var l: OmniLight3D = OmniLight3D.new()
 		l.shadow_enabled = false
@@ -282,6 +285,8 @@ func sync(dt: float, focus: Vector3) -> void:
 		var fk: float = float(pts.get("flicker", 0.0))
 		var wob: float = 0.5 + 0.5 * sin(_t * 7.3 + float(best) * 1.7) * sin(_t * 11.9 + float(best) * 0.9)
 		l.light_energy = float(p["energy"]) * fade * (1.0 - fk * wob) * fire_scale * float(s2.get("k", 1.0))
+		# Aşama 30.5+31 shadow budget: only the first localShadows lights (nearest / highest priority) cast shadows.
+		l.shadow_enabled = k < _local_shadows
 		l.visible = true
 		light_count += 1
 	for k: int in range(light_count, POOL):

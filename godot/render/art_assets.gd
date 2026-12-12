@@ -77,7 +77,26 @@ static func override(model: String) -> Material:
 		return ArtDirector.banner_mat
 	if model.begins_with("tree_") or model.begins_with("house"):
 		return ArtDirector.occluder_mat
+	# Aşama 30.5+31: untextured stone blocks get the library stone (triplanar) until their Aşama 33 rebuild.
+	if LIB_STONE.has(model):
+		return lib_stone_mat(str(LIB_STONE[model]))
 	return ArtDirector.model_mat
+
+
+const LIB_STONE: Dictionary = {"ruin_block": "stone_brick", "ruin_column": "stone_brick", "rock_shard": "rock"}
+static var _lib_mats: Dictionary = {}
+
+
+static func lib_stone_mat(lib: String) -> ShaderMaterial:
+	if _lib_mats.has(lib):
+		return _lib_mats[lib]
+	var m: ShaderMaterial = ShaderMaterial.new()
+	m.shader = load("res://render/shaders/lib_triplanar.gdshader")
+	for k: String in ["albedo", "normal", "orm"]:
+		m.set_shader_parameter(k + "_tex", load(ArtDirector.LIB + lib + "/" + k + ".webp"))
+	m.set_shader_parameter("tile_m", 1.7 if lib == "stone_brick" else 2.0)
+	_lib_mats[lib] = m
+	return m
 
 
 ## Render kind for one instance: "asset:<model>|<kind>|<fit>" or the procedural kind itself.

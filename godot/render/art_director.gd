@@ -151,8 +151,10 @@ func setup(p_quality: int) -> void:
 	env = Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_white = 16.0
+	# Aşama 30.5+31: tone mapper from data (AgX: softer highlight roll-off, no hue skew on fire; ACES kept as option).
+	var rc: Dictionary = RenderFx.render_cfg()
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX if str(rc.get("tonemap", "aces")) == "agx" else Environment.TONE_MAPPER_ACES
+	env.tonemap_white = float(rc.get("tonemapWhite", 16.0))
 	env.fog_mode = Environment.FOG_MODE_DEPTH
 	env.fog_depth_curve = 1.0
 	env.fog_sky_affect = 0.0
@@ -162,11 +164,27 @@ func setup(p_quality: int) -> void:
 	add_child(we)
 	sun = DirectionalLight3D.new()
 	var q: Dictionary = quality_settings()
-	var one: bool = int(q["shadowSplits"]) <= 1 or "split1" in diag
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if one else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	var splits: int = 1 if "split1" in diag else int(q["shadowSplits"])
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if splits <= 1 else (DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if splits == 2 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS)
 	RenderingServer.directional_shadow_atlas_set_size(2048 if "shadow2k" in diag else int(q["shadowSize"]), true)
-	sun.shadow_bias = 0.12
-	sun.shadow_normal_bias = 2.0
+	# Aşama 30.5+31: cascades fitted to the fixed game camera (near the golem sharp, far soft), split blend on High,
+	# bias tuned against acne / peter-panning (daynight.json render.shadow).
+	var sh: Dictionary = rc.get("shadow", {})
+	sun.directional_shadow_split_1 = float(sh.get("split1", 0.1))
+	sun.directional_shadow_split_2 = float(sh.get("split2", 0.2))
+	sun.directional_shadow_split_3 = float(sh.get("split3", 0.5))
+	sun.directional_shadow_blend_splits = bool(q.get("shadowBlend", false))
+	sun.directional_shadow_fade_start = float(sh.get("fadeStart", 0.8))
+	sun.shadow_bias = float(sh.get("bias", 0.12))
+	sun.shadow_normal_bias = float(sh.get("normalBias", 2.0))
+	# Forward+ only: SSAO on High (Mobile has none; there the ground gets baked contact AO, PBR models baked AO).
+	var ss: Dictionary = rc.get("ssao", {})
+	env.ssao_enabled = RenderFx.forward_plus() and bool(q.get("ssao", false)) and not "nossao" in diag
+	env.ssao_radius = float(ss.get("radius", 1.4))
+	env.ssao_intensity = float(ss.get("intensity", 1.6))
+	env.ssao_power = float(ss.get("power", 1.4))
+	env.ssao_detail = float(ss.get("detail", 0.5))
+	env.ssao_light_affect = float(ss.get("lightAffect", 0.1))
 	add_child(sun)
 	var vp: Viewport = get_viewport()
 	if vp != null:
@@ -258,6 +276,8 @@ func apply() -> void:
 	terrain_mat.set_shader_parameter("rock_brightness", float(t.get("rockBrightness", 0.55)))
 	terrain_mat.set_shader_parameter("normal_depth", float(t["normal"]))
 	terrain_mat.set_shader_parameter("macro", float(bgrade.get("macro", t["macro"])))
+	terrain_mat.set_shader_parameter("reflections", 1.0 if int(quality_settings().get("reflection", 0)) >= 1 else 0.0)
+	terrain_mat.set_shader_parameter("contact_ao", float(RenderFx.render_cfg().get("contactAO", 0.55)) if bool(quality_settings().get("contactAO", true)) else 0.0)
 	if t.has("moss"):
 		terrain_mat.set_shader_parameter("moss_tint", Color(str(t["moss"])))
 	var detail: int = int(quality_settings()["terrainDetail"])

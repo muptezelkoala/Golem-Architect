@@ -123,6 +123,11 @@ def grade(name, group, alb, rough, metal):
         m = float((l2s(lin * k) @ LUMA).mean())
         k *= (g["mean"] / max(m, 1e-4)) ** 1.6
     lin *= k
+    # 3b. local contrast around the mean (luma exponent; > 1 = more structure readable at game distance)
+    if g.get("contrast", 1.0) != 1.0:
+        L = lin @ LUMA
+        m = float(L.mean())
+        lin *= (np.power(np.maximum(L, 1e-5) / m, g["contrast"] - 1.0))[..., None]
     # 4. soft ceiling: sRGB luma above the group maximum is compressed (p98 stays under it)
     s = l2s(lin)
     Ls = s @ LUMA

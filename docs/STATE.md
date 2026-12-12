@@ -3,14 +3,15 @@ Son güncelleme: 2026-12-12 · son aşama: 30 (arayüz ölçeği + düzenleyici,
 
 ## Çalışan aşama
 Aşama 30.5+31 (A varlık kuralı + kütüphane + biyom; B ışık/render; C ince ayar). Durum:
-- A0 bitti: CI test adımı 10 dk sınır + tamponsuz çıktı; CLAUDE.md varlık kuralı; ART_DIRECTION görsel yön + özgün stil katmanı.
-- A1 bitti (görüntü/MATERIALS.md hariç): `tools/assets/{resolve.py,sources.json,fetch.sh,process.py,grade.json,credits.py}`, 27 CC0 malzeme
-  (Poly Haven + ambientCG) → `godot/assets/materials/` (nesne/kaya klasörleri, zemin/iklim yalnız `biomes/<biyom>_{alb,nrm}.webp`), CREDITS.md.
-- A2 yarım: `data/biomes.json` + `render/ground_layers.gd` (alanlar: wet, slope, height, conc, road, village, camp, forest, built, settle,
-  damp, zone...) + terrain.gdshader 12 katman / katman ölçeği / sürekli yükseklik karışımı + örtü ada göre + map-audit ekran sayımı. Kalan:
-  `--biome-test` debug alanı (kar/bataklık/kül), görsel ince ayar.
-- A3 kısmen: uçurum triplanar + PBR kaya ailesi + örtü taşı kütüphane kayasında (`pbr.json` "lib"). A4, B, C başlanmadı.
-- Aşama başı görüntüleri: `docs/art/stage-30.5-31/base/` (tools/art/stage-shots). Sıradaki: biyom test alanı, kütüphane sayfası, A4 görüntüleri.
+- A0 bitti (CI 10 dk + tamponsuz, CLAUDE.md varlık kuralı, ART_DIRECTION görsel yön + özgün stil + referans kullanım kuralı).
+- A1 bitti: `tools/assets/*` (resolve, sources.json, fetch.sh, process.py, grade.json, credits.py), 27 CC0 malzeme, `docs/art/MATERIALS.md`, CREDITS.md.
+- A2 bitti: `data/biomes.json` + `GroundLayers` (ekolojik alanlar + damp/contact) + terrain.gdshader (12 katman, sürekli yükseklik karışımı,
+  makro nem tonu, birikinti yansımasız koyu); `--material-sheet library|biomes`. Kullanıcı gözlemleri 1-6 uygulandı (zemin p50 0,26 → 0,17).
+- A3 bitti: kaya (uçurum, PBR kayalar, örtü taşı) + eski beyaz bloklar (ruin_block/column, rock_shard) kütüphane taşında (lib_triplanar).
+- A4 yarım: aşama başı kareleri `docs/art/stage-30.5-31/base/` 13/30 (eksikler: base APK `git worktree` abcc7c2'den derlenip çekilecek).
+- B yarım: kod hazır (AgX, gök ortam ışığı, gök yansıması + problar, 4 kademe gölge, yerel gölge ≤ 2, LUT gündüz/gece, SSAO yalnız
+  Forward+, temas AO, `user://renderer.cfg` override, walkthrough `--soak`). Kalan: B1 ölçümü (Forward+ / Mobile), ayarlar seçeneği.
+- C başlanmadı. Referanslar `~/golem-ref/` (repo dışı): tablette /sdcard/Download/ref1-4.png bulunamadı, kullanıcıdan beklenir.
 
 ## Oyun (godot/; ayrıntı CODEMAP, PORT_SPEC §1 ve §9)
 - Godot 4.7.2 Mobile, GDScript statik tip (untyped = hata), autoload Data/Loc/Save/Sim/Settings, `sim/` saf (RefCounted), `render/`, `ui/`, `tests/` (GUT 9.7.1, MIT). Paket com.golemarchitect.godot.

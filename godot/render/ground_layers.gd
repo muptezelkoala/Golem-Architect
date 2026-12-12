@@ -49,6 +49,9 @@ var _camp_xz: PackedVector2Array = PackedVector2Array()
 var _forest: PackedFloat32Array = PackedFloat32Array()
 var _forest_n: int = 0
 var _forest_half: float = 0.0
+## Aşama 30.5+31 contact AO: occluders (x, z, radius) bucketed in 8 m cells (trees, rocks, structures, props).
+const OCC_CELL: float = 8.0
+var _occ: Dictionary = {}
 ## Structure nearness grid (ruins, houses, walls, fences, camp gear), same cells as the forest grid.
 var _built: PackedFloat32Array = PackedFloat32Array()
 ## Field buffer template (FIELDS.size()).
@@ -127,6 +130,19 @@ func _build_forest(gen: WorldGen) -> void:
 			cnt[cz * _forest_n + cx] += 1.0
 		elif i.model.find("ruin") >= 0 or i.model.find("house") >= 0 or i.model.find("fence") >= 0 or i.model.find("wall") >= 0:
 			built.append(i)
+	for i: Layout.Inst in gen.layout.instances:
+		var m: String = i.model
+		var r: float = 0.0
+		if m.find("tree") >= 0 and m.find("log") < 0:
+			r = 0.45 * i.scale
+		elif m.find("stone_large") >= 0 or m.find("rock") >= 0 or m.find("cliff") >= 0 or m.find("stump") >= 0 or m.find("log") >= 0:
+			r = 0.7 * i.scale
+		elif m.find("bush") >= 0:
+			r = 0.5 * i.scale
+		if r > 0.0:
+			_add_occ(i.x, i.z, r)
+	for i: Layout.Inst in built:
+		_add_occ(i.x, i.z, 1.2 * i.scale)
 	for i: Layout.Inst in built:
 		if i.model.find("torch") >= 0 or i.model.find("banner") >= 0 or i.model.find("lamp") >= 0:
 			continue
@@ -154,6 +170,35 @@ func _build_forest(gen: WorldGen) -> void:
 					s += cnt[jj * _forest_n + ii]
 			# 9 cells = 144 m²: ~4 trees = open wood, 9+ = closed forest
 			_forest[j * _forest_n + i] = clampf(s / 9.0, 0.0, 1.0)
+
+
+func _add_occ(x: float, z: float, r: float) -> void:
+	var k: Vector2i = Vector2i(floori(x / OCC_CELL), floori(z / OCC_CELL))
+	if not _occ.has(k):
+		_occ[k] = PackedFloat32Array()
+	var a: PackedFloat32Array = _occ[k]
+	a.append_array(PackedFloat32Array([x, z, r]))
+	_occ[k] = a
+
+
+## Contact occlusion at a ground point (0 open .. 1 at the foot of a trunk / rock / wall): soft ring ~1.6 m wide.
+func contact_at(x: float, z: float) -> float:
+	var o: float = 0.0
+	var cx: int = floori(x / OCC_CELL)
+	var cz: int = floori(z / OCC_CELL)
+	for dz: int in range(-1, 2):
+		for dx: int in range(-1, 2):
+			var a: Variant = _occ.get(Vector2i(cx + dx, cz + dz))
+			if a == null:
+				continue
+			var arr: PackedFloat32Array = a
+			var q: int = 0
+			while q < arr.size():
+				var d: float = Vector2(x - arr[q], z - arr[q + 1]).length() - arr[q + 2]
+				if d < 1.6:
+					o = maxf(o, 1.0 - smoothstep(-0.2, 1.6, d))
+				q += 3
+	return o
 
 
 func forest_at(x: float, z: float) -> float:
@@ -281,6 +326,13 @@ func weights_from_fields(f: PackedFloat32Array) -> PackedFloat32Array:
 	return w
 
 
+## Moisture of the last weights() call (macro tone, UV2.y). Per worker: each chunk thread has its own GroundLayers
+## call sequence (weights then read).
+var last_damp: float = 0.5
+
+
 ## Ground layer weights (sum 1, biome slot order) at a terrain vertex.
 func weights(v: Vector3, nrm: Vector3, path: float, wet: float, road_d: float, cliff: float, conc: float = 0.0) -> PackedFloat32Array:
-	return weights_from_fields(fields(v, nrm, path, wet, road_d, cliff, conc))
+	var f: PackedFloat32Array = fields(v, nrm, path, wet, road_d, cliff, conc)
+	last_damp = f[F_DAMP]
+	return weights_from_fields(f)

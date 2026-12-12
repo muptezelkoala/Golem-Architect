@@ -55,8 +55,8 @@
           "wet": 0.4
         }
       ],
-      "regionSharp": 2.0,
-      "layerSharp": 1.6,
+      "regionSharp": 1.6,
+      "layerSharp": 1.15,
       "regions": {
         "road": {
           "base": 0.0,
@@ -359,15 +359,15 @@
               0.0,
               [
                 "forest",
-                0.3,
-                0.12,
+                0.25,
+                0.1,
                 0.4
               ],
               [
                 "damp",
-                0.4,
-                0.2,
-                0.5
+                0.3,
+                0.1,
+                0.4
               ]
             ]
           }
@@ -461,13 +461,13 @@
           }
         },
         "meadow": {
-          "base": 0.3,
+          "base": 0.4,
           "terms": [
             [
               "zone",
-              0.42,
-              0.68,
-              0.9
+              0.3,
+              0.6,
+              1.0
             ],
             [
               "damp",
@@ -491,9 +491,15 @@
               0.05,
               [
                 "damp",
-                0.4,
-                0.15,
-                1.0
+                0.35,
+                0.1,
+                0.8
+              ],
+              [
+                "conc",
+                -0.3,
+                -0.8,
+                0.5
               ]
             ],
             "mud": [
@@ -529,17 +535,17 @@
           }
         },
         "heath": {
-          "base": 0.3,
+          "base": 0.2,
           "terms": [
             [
               "zone",
-              0.58,
-              0.32,
+              0.62,
+              0.38,
               0.9
             ],
             [
               "damp",
-              0.45,
+              0.4,
               0.2,
               0.5
             ]
@@ -605,8 +611,8 @@
       },
       "grade": {
         "saturation": 0.85,
-        "brightness": 1.0,
-        "macro": 0.22
+        "brightness": 0.82,
+        "macro": 0.28
       },
       "fog": {
         "colorMul": [
@@ -646,8 +652,8 @@
           "tile": 2.6
         }
       ],
-      "regionSharp": 2.0,
-      "layerSharp": 1.6,
+      "regionSharp": 1.6,
+      "layerSharp": 1.15,
       "regions": {
         "road": {
           "base": 0.0,
@@ -784,8 +790,8 @@
           "tile": 2.2
         }
       ],
-      "regionSharp": 2.0,
-      "layerSharp": 1.6,
+      "regionSharp": 1.6,
+      "layerSharp": 1.15,
       "regions": {
         "bog": {
           "base": 0.4,
@@ -901,8 +907,8 @@
           "tile": 2.6
         }
       ],
-      "regionSharp": 2.0,
-      "layerSharp": 1.6,
+      "regionSharp": 1.6,
+      "layerSharp": 1.15,
       "regions": {
         "road": {
           "base": 0.0,

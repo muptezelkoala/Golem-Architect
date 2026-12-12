@@ -170,6 +170,7 @@ func _ready() -> void:
 	day_night = DayNight.new()
 	add_child(day_night)
 	day_night.setup(art, lights, vfx, camera, self)
+	RenderFx.add_probes(self, Sim.gen, ArtDirector.quality_settings())
 	art.theme_changed.connect(func(_id: String) -> void: day_night.apply_now(true))
 	var ui: CanvasLayer = CanvasLayer.new()
 	add_child(ui)
@@ -237,8 +238,15 @@ func _ready() -> void:
 		if fxi >= 0 and fxi + 1 < args.size():
 			sh.set("fx", args[fxi + 1])
 		add_child(sh)
+	# Aşama 30.5+31 (debug): material library page / biome test area (debug/material_sheet.gd).
+	var msh: int = args.find("--material-sheet")
+	if msh >= 0 and OS.is_debug_build():
+		var ms: Node = (load("res://debug/material_sheet.gd") as GDScript).new()
+		ms.set("main", self)
+		ms.set("mode", args[msh + 1] if msh + 1 < args.size() else "library")
+		add_child(ms)
 	# Loading screen + shader pre-warm (Aşama 23.8): start, village, camps, west forest road; not for screenshots.
-	if not "--shot" in args and not "--no-prewarm" in args:
+	if not "--shot" in args and not "--no-prewarm" in args and msh < 0:
 		var p0: SimEntity = Sim.player()
 		var spots: Array[Vector3] = [Vector3(p0.x, 0.0, p0.z)]
 		var vd: Dictionary = Sim.gen.world_def["village"]
@@ -254,6 +262,10 @@ func _ready() -> void:
 		# Walkthrough bench (Aşama 23.8): normal new game, fixed route, day / night (bench/walkthrough.gd).
 		var wk: Node = (load("res://bench/walkthrough.gd") as GDScript).new()
 		wk.set("main", self)
+		# Aşama 30.5+31: --soak SEC repeats the route for SEC seconds (thermal / sustained FPS, renderer trial).
+		var ski: int = args.find("--soak")
+		if ski >= 0 and ski + 1 < args.size():
+			wk.set("soak_s", float(args[ski + 1]))
 		add_child(wk)
 	elif bench:
 		var b: Node = (load("res://bench/bench.gd") as GDScript).new()

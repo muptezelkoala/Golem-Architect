@@ -272,6 +272,8 @@ func _chunk_arrays(k: Vector2i, terrain: Terrain) -> Array:
 	# Aşama 30.5+31: biome ground layer weights (data/biomes.json, up to 12 slots) per vertex, render only:
 	# COLOR = slots 0-3, CUSTOM0 = 4-7, CUSTOM1 = 8-11 (terrain.gdshader); lws keeps the floats for the clutter.
 	var nl: int = _layers.layer_count()
+	var uv2: PackedVector2Array = PackedVector2Array()
+	uv2.resize(n * n)
 	var lws: PackedFloat32Array = PackedFloat32Array()
 	lws.resize(n * n * nl)
 	var w8: PackedByteArray = PackedByteArray()
@@ -296,6 +298,8 @@ func _chunk_arrays(k: Vector2i, terrain: Terrain) -> Array:
 		for q: int in 4:
 			w8[vi * 4 + q] = clampi(roundi(c4[4 + q] * 255.0), 0, 255)
 			w9[vi * 4 + q] = clampi(roundi(c4[8 + q] * 255.0), 0, 255)
+		# Aşama 30.5+31: contact AO at the foot of trees / rocks / walls (UV2.x, terrain.gdshader).
+		uv2[vi] = Vector2(_layers.contact_at(verts[vi].x, verts[vi].z), _layers.last_damp)
 	var idx: PackedInt32Array = PackedInt32Array()
 	for j: int in res:
 		for i: int in res:
@@ -310,6 +314,7 @@ func _chunk_arrays(k: Vector2i, terrain: Terrain) -> Array:
 	arrays[Mesh.ARRAY_NORMAL] = norms
 	arrays[Mesh.ARRAY_COLOR] = cols
 	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_TEX_UV2] = uv2
 	arrays[Mesh.ARRAY_CUSTOM0] = w8
 	arrays[Mesh.ARRAY_CUSTOM1] = w9
 	arrays[Mesh.ARRAY_INDEX] = idx

@@ -1,5 +1,5 @@
 {
-  "_doc": "Düşman çizimi (yalnız render). enemyView: placeholder | skinned | vat (--enemy-view). types: tür -> saldırı klibi, vuruş anı (klip oranı). Model: assets/gen/models/enemy_<tür>_v<N>.scn (tools/art/make_skeleton.gd; görünüm seçimi data/art/enemies.json + choices.json enemy_<tür>, Aşama 23.7). clips: ortak klip adları. scale: model ölçeği. vatFps: VAT örnekleme hızı. shadows: düşman gölgesi. quality: kalite başına render ayarı (msaa 0/2/4, scale = 3B çözünürlük oranı, terrainDetail 0 albedo / 1 +normal / 2 +ikinci örnek, shadowSplits, shadowSize). eyes: tür (rütbe) -> göz parıltısı rengi (okunabilirlik, ART_DIRECTION).",
+  "_doc": "Düşman çizimi (yalnız render). enemyView: placeholder | skinned | vat (--enemy-view). types: tür -> saldırı klibi, vuruş anı (klip oranı). Model: assets/gen/models/enemy_<tür>_v<N>.scn (tools/art/make_skeleton.gd; görünüm seçimi data/art/enemies.json + choices.json enemy_<tür>, Aşama 23.7). clips: ortak klip adları. scale: model ölçeği. vatFps: VAT örnekleme hızı. shadows: düşman gölgesi. quality: kalite başına render ayarı (msaa 0/2/4, scale = 3B çözünürlük oranı, terrainDetail 0 albedo / 1 +normal / 2 +ikinci örnek, shadowSplits, shadowSize). eyes: tür (rütbe) -> göz parıltısı rengi (okunabilirlik, ART_DIRECTION). Aşama 30.5+31: shadowSplits 1/2/4 (PSSM, ayrım oranları daynight.json render.shadow), shadowBlend (kademe geçişi), localShadows (gölgeli ateş ışığı sayısı, en yakın/öncelikli), reflection 0 yok / 1 gök yansıması / 2 gök + yansıma probları (köy, kamp, köprü), ssao (yalnız Forward+), contactAO (zemin temas gölgesi: ağaç, kaya, yapı dibi).",
   "enemyView": "vat",
   "scale": 0.9,
   "types": {
@@ -39,23 +39,38 @@
       "terrainDetail": 0,
       "shadowSplits": 1,
       "shadowSize": 2048,
-      "clutter": 0
+      "clutter": 0,
+      "shadowBlend": false,
+      "localShadows": 0,
+      "reflection": 0,
+      "ssao": false,
+      "contactAO": true
     },
     "medium": {
       "msaa": 0,
       "scale": 0.75,
       "terrainDetail": 0,
-      "shadowSplits": 1,
+      "shadowSplits": 2,
       "shadowSize": 2048,
-      "clutter": 0.5
+      "clutter": 0.5,
+      "shadowBlend": false,
+      "localShadows": 0,
+      "reflection": 1,
+      "ssao": false,
+      "contactAO": true
     },
     "high": {
       "msaa": 2,
       "scale": 1,
       "terrainDetail": 2,
-      "shadowSplits": 2,
+      "shadowSplits": 4,
       "shadowSize": 4096,
-      "clutter": 1
+      "clutter": 1,
+      "shadowBlend": true,
+      "localShadows": 2,
+      "reflection": 2,
+      "ssao": true,
+      "contactAO": true
     }
   },
   "eyes": {

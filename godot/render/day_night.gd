@@ -51,8 +51,14 @@ func setup(art: ArtDirector, lights: SceneLights, vfx: VfxView, cam: Camera3D, o
 	sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	env.sky = sky
 	env.background_mode = Environment.BG_SKY
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	# Aşama 30.5+31: ambient = key colour blended with the day-night sky (consistent with the sky at every hour);
+	# reflections from the sky radiance on Medium / High (wet ground, metal, water), probes at village / camps / bridge.
+	var rc: Dictionary = RenderFx.render_cfg()
+	var refl: int = int(ArtDirector.quality_settings().get("reflection", 0))
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_sky_contribution = float(rc.get("ambientSky", 0.0))
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY if refl >= 1 and not "norefl" in ArtDirector.diag else Environment.REFLECTION_SOURCE_DISABLED
+	env.adjustment_enabled = true
 	env.fog_sky_affect = 0.0
 	var q: int = ArtDirector.quality
 	env.glow_enabled = q > 0 and not "noglow" in ArtDirector.diag
@@ -179,6 +185,10 @@ func apply_now(sky_too: bool) -> void:
 		env.fog_height_density = float(hf["density"]) * lerpf(float(hf.get("dayScale", 0.5)), 1.0, night)
 	env.tonemap_exposure = float(v["exposure"])
 	env.glow_intensity = float(v["glow"])
+	# Aşama 30.5+31: colour grading LUT blended by hour (day / dusk / night), reflection probe strength by daylight.
+	if not "nolut" in ArtDirector.diag:
+		env.adjustment_color_correction = RenderFx.lut_for(v.get("lut", {}))
+	RenderFx.set_probe_light(1.0 - float(v["stars"]))
 	var rim: float = maxf(float(v["rim"]), float(fl["rim"]))
 	for m: ShaderMaterial in ArtDirector._groups.get("enemy", []):
 		m.set_shader_parameter("rim_glow", rim)

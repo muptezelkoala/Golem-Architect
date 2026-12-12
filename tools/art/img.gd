@@ -45,6 +45,33 @@ func _init() -> void:
 			im2.resize(cell, cell, Image.INTERPOLATE_BILINEAR)
 			g.blit_rect(im2, Rect2i(0, 0, cell, cell), Vector2i((i % cols) * (cell + 4), (i / cols) * (cell + 4)))
 		g.save_jpg(a[1], 0.85)
+	elif a.size() >= 2 and a[0] == "stats":
+		# stats IN [x0 y0 x1 y1 as 0..1 fractions]: sRGB luma p10/p25/p50/p75/p90/p98, mean, mean colour, 8-bin histogram
+		var im3: Image = Image.load_from_file(a[1])
+		im3.convert(Image.FORMAT_RGB8)
+		var r: Array[float] = [0.0, 0.0, 1.0, 1.0]
+		for i: int in 4:
+			if a.size() > 2 + i:
+				r[i] = a[2 + i].to_float()
+		var ls: PackedFloat32Array = PackedFloat32Array()
+		var sum: Color = Color(0, 0, 0)
+		var hist: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0])
+		var w3: int = im3.get_width()
+		var h3: int = im3.get_height()
+		for y: int in range(int(r[1] * h3), int(r[3] * h3), 4):
+			for x: int in range(int(r[0] * w3), int(r[2] * w3), 4):
+				var c: Color = im3.get_pixel(x, y)
+				var l: float = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
+				ls.append(l)
+				sum += c
+				hist[mini(int(l * 8.0), 7)] += 1
+		ls.sort()
+		var n: int = ls.size()
+		sum /= float(n)
+		var hs: Array[String] = []
+		for i: int in 8:
+			hs.append("%d" % roundi(100.0 * hist[i] / n))
+		print("STATS p10 %.3f p25 %.3f p50 %.3f p75 %.3f p90 %.3f p98 %.3f mean_rgb %.3f %.3f %.3f hist%% %s" % [ls[n / 10], ls[n / 4], ls[n / 2], ls[n * 3 / 4], ls[n * 9 / 10], ls[n * 98 / 100], sum.r, sum.g, sum.b, "/".join(hs)])
 	else:
 		push_error("usage: jpg IN OUT [W] [Q] | strip OUT W A B ...")
 	quit()

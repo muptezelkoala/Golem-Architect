@@ -3,7 +3,8 @@
 # start (bridge -> north road -> ruined village -> south / west road -> 3 camps with fights), day and night, on the
 # device, full screen. Result json per run -> docs/perf/data/godot-walk-<date>-<day|night>.json + a short table.
 #   tools/walkthrough [--no-install] [day|night|both]   (default both; export: tools/godot-check --export)
-#   env WALK_EXTRA="--art-diag noshadow" (extra args), WALK_TAG=x (file name tag)
+#   env WALK_EXTRA="--art-diag noshadow" (extra args), WALK_TAG=x (file name tag), WALK_WAIT=s (result wait, default 330;
+#   Aşama 30.5+31: WALK_EXTRA="--soak 600" repeats the route for 10 min -> fps_per_min, use WALK_WAIT=800)
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 PKG=com.golemarchitect.godot
@@ -29,7 +30,7 @@ for r in "${runs[@]}"; do
   tid=$(adb shell am stack list 2>/dev/null | grep "$PKG" | grep -o "taskId=[0-9]*" | head -1 | cut -d= -f2)
   [ -n "$tid" ] && adb shell am task resize "$tid" 0 0 $(adb shell wm size | grep -o "[0-9]*x[0-9]*" | tail -1 | awk -Fx "{print (\$1>\$2?\$1:\$2), (\$1>\$2?\$2:\$1)}") > /dev/null 2>&1
   line=""
-  for _ in $(seq 1 330); do
+  for _ in $(seq 1 "${WALK_WAIT:-330}"); do
     line=$(adb logcat -d -s godot:I | grep -o "GOLEM_WALK .*" | head -1)
     [ -n "$line" ] && break
     sleep 1
@@ -45,6 +46,7 @@ for r in "${runs[@]}"; do
     "  legs: \([.legs | to_entries[] | "\(.key) \(.value.fps)fps gpu\(.value.gpu_ms) sh\(.value.shadow_draws)"] | join(" | "))",
     "  spikes: \([.spikes[] | "\(.ms)ms@\(.leg)/\(.t)s L\(.lights) P\(.particles) E\(.enemies) C\(.chunks) main\(.main_ms) gpu\(.gpu_ms) tick\(.tick_ms) @\(.x),\(.z)"] | join(" "))",
     "  leg start s: \(.leg_start_s)",
+    "  laps \(.laps // 0), fps per min: \(.fps_per_min // [])",
     "  diag @\(.heaviest_leg) \(.diag_at): \([.diag | to_entries[] | "\(.key) \(.value.fps)fps gpu\(.value.gpu_ms) d\(.value.draws)"] | join(" | "))"'
 done
 adb shell am force-stop "$PKG"

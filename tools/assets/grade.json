@@ -51,11 +51,13 @@
  "materials": {
   "forest_soil": {
    "mean": 0.115,
-   "sat": 0.75
+   "sat": 0.75,
+   "contrast": 1.15
   },
   "packed_earth": {
-   "mean": 0.165,
-   "sat": 0.7
+   "mean": 0.15,
+   "sat": 0.7,
+   "contrast": 1.1
   },
   "mud": {
    "mean": 0.09,
@@ -67,19 +69,26 @@
   },
   "moss": {
    "mean": 0.13,
-   "sat": 0.62
+   "sat": 0.62,
+   "rough": [
+    0.75,
+    1.0
+   ]
   },
   "leaf_litter": {
    "mean": 0.125,
-   "sat": 0.55
+   "sat": 0.55,
+   "contrast": 1.2
   },
   "dry_heath": {
-   "mean": 0.2,
-   "sat": 0.55
+   "mean": 0.155,
+   "sat": 0.6,
+   "contrast": 1.35
   },
   "grass": {
-   "mean": 0.14,
-   "sat": 0.75
+   "mean": 0.13,
+   "sat": 0.8,
+   "contrast": 1.2
   },
   "gravel": {
    "mean": 0.175,
@@ -112,14 +121,18 @@
   },
   "frozen_soil": {
    "mean": 0.3,
-   "sat": 0.55
+   "sat": 0.55,
+   "rough": [
+    0.6,
+    0.95
+   ]
   },
   "bog_mud": {
    "mean": 0.07,
    "sat": 0.65,
    "rough": [
-    0.25,
-    0.6
+    0.4,
+    0.75
    ]
   },
   "reeds": {
@@ -167,7 +180,11 @@
   },
   "leather": {
    "mean": 0.12,
-   "sat": 0.7
+   "sat": 0.7,
+   "rough": [
+    0.55,
+    0.9
+   ]
   },
   "rusty_metal": {
    "mean": 0.17,

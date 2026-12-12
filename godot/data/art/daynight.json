@@ -54,7 +54,13 @@
       "clouds": 0.35,
       "cloudShadow": 0,
       "shadow": 0.55,
-      "flare": 0
+      "flare": 0,
+      "lut": {
+        "lift": "#0a0e18",
+        "gain": "#c8d4ff",
+        "sat": 0.85,
+        "contrast": 1.06
+      }
     },
     {
       "h": 4.6,
@@ -86,7 +92,13 @@
       "clouds": 0.35,
       "cloudShadow": 0,
       "shadow": 0.55,
-      "flare": 0
+      "flare": 0,
+      "lut": {
+        "lift": "#0a0e18",
+        "gain": "#c8d4ff",
+        "sat": 0.85,
+        "contrast": 1.06
+      }
     },
     {
       "h": 6,
@@ -118,7 +130,13 @@
       "clouds": 0.45,
       "cloudShadow": 0.05,
       "shadow": 0.6,
-      "flare": 0
+      "flare": 0,
+      "lut": {
+        "lift": "#120c0c",
+        "gain": "#ffe2c8",
+        "sat": 0.9,
+        "contrast": 1.05
+      }
     },
     {
       "h": 7.5,
@@ -150,7 +168,13 @@
       "clouds": 0.5,
       "cloudShadow": 0.14,
       "shadow": 0.75,
-      "flare": 0
+      "flare": 0,
+      "lut": {
+        "lift": "#0c0c0e",
+        "gain": "#f4ece0",
+        "sat": 0.92,
+        "contrast": 1.05
+      }
     },
     {
       "h": 12,
@@ -182,7 +206,13 @@
       "clouds": 0.55,
       "cloudShadow": 0.18,
       "shadow": 0.75,
-      "flare": 0
+      "flare": 0,
+      "lut": {
+        "lift": "#0a0b0d",
+        "gain": "#f2f0ea",
+        "sat": 0.9,
+        "contrast": 1.06
+      }
     },
     {
       "h": 16.3,
@@ -214,7 +244,13 @@
       "clouds": 0.5,
       "cloudShadow": 0.14,
       "shadow": 0.75,
-      "flare": 0
+      "flare": 0,
+      "lut": {
+        "lift": "#0c0b0c",
+        "gain": "#f6e8d8",
+        "sat": 0.92,
+        "contrast": 1.05
+      }
     },
     {
       "h": 17.5,
@@ -246,7 +282,13 @@
       "clouds": 0.45,
       "cloudShadow": 0.05,
       "shadow": 0.6,
-      "flare": 0
+      "flare": 0,
+      "lut": {
+        "lift": "#140c0c",
+        "gain": "#ffdcc0",
+        "sat": 0.92,
+        "contrast": 1.05
+      }
     },
     {
       "h": 18.7,
@@ -278,7 +320,13 @@
       "clouds": 0.4,
       "cloudShadow": 0,
       "shadow": 0.6,
-      "flare": 0
+      "flare": 0,
+      "lut": {
+        "lift": "#0a0e18",
+        "gain": "#c8d4ff",
+        "sat": 0.85,
+        "contrast": 1.06
+      }
     },
     {
       "h": 19.5,
@@ -310,7 +358,45 @@
       "clouds": 0.35,
       "cloudShadow": 0,
       "shadow": 0.55,
-      "flare": 0
+      "flare": 0,
+      "lut": {
+        "lift": "#0a0e18",
+        "gain": "#c8d4ff",
+        "sat": 0.85,
+        "contrast": 1.06
+      }
     }
-  ]
+  ],
+  "render": {
+    "_doc": "Aşama 30.5+31 ışık/render: tonemap agx|aces, ambientSky = ortam ışığında gökyüzü payı (gece-gündüz göğünü izler), probes = yansıma probları (statik, bir kez yakalanır; yoğunluk gün/gece eğrisi), shadow = PSSM ayrım oranları + bias, ssao (Forward+), lut = renk düzeltme 3B LUT (16^3; anahtarlardaki lut alanları saatle karışır: lift gölge tonu, gain ışık tonu, sat, contrast).",
+    "tonemap": "agx",
+    "tonemapWhite": 16.0,
+    "ambientSky": 0.35,
+    "probes": {
+      "size": [
+        44,
+        14,
+        44
+      ],
+      "intensityDay": 0.7,
+      "intensityNight": 0.3,
+      "maxDistance": 80
+    },
+    "shadow": {
+      "split1": 0.08,
+      "split2": 0.2,
+      "split3": 0.45,
+      "fadeStart": 0.85,
+      "bias": 0.1,
+      "normalBias": 1.6
+    },
+    "ssao": {
+      "radius": 1.4,
+      "intensity": 1.6,
+      "power": 1.4,
+      "detail": 0.5,
+      "lightAffect": 0.1
+    },
+    "contactAO": 0.55
+  }
 }

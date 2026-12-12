@@ -20,6 +20,11 @@ const DIAG_S: float = 4.0
 const DIAG: PackedStringArray = ["base", "noshadow", "nodecor", "noglow", "novfx", "nofog"]
 
 var main: Node3D
+## Aşama 30.5+31: > 0 = repeat the route until this many seconds (sustained / thermal run); per-minute FPS.
+var soak_s: float = 0.0
+var _laps: int = 0
+var _min_frames: PackedFloat32Array = PackedFloat32Array()
+var _min_ms: PackedFloat32Array = PackedFloat32Array()
 var _legs: Array = []
 var _leg: int = 0
 var _wp: int = 0
@@ -153,7 +158,20 @@ func _process(delta: float) -> void:
 		_spikes.append({"ms": snappedf(delta * 1000.0, 0.1), "t": snappedf(_t, 0.01), "leg": _legs[mini(_leg, _legs.size() - 1)][0], "lights": "%d->%d" % [_prev[0], now[0]], "particles": "%d->%d" % [_prev[1], now[1]], "enemies": "%d->%d" % [_prev[2], now[2]], "chunks": "%d->%d" % [_prev[3], now[3]], "main_ms": snappedf(row[9], 0.1), "gpu_ms": snappedf(row[5], 0.1), "tick_ms": snappedf(row[11], 0.1), "x": snappedf(row[3], 0.1), "z": snappedf(row[4], 0.1), "events": ",".join(_ev_types), "split": split, "prev": prev_split, "sim_frame_ms": snappedf(Sim.process_ms, 0.1)})
 	_prev = now
 	_ev_types.clear()
-	if _leg >= _legs.size() or _t >= MAX_T:
+	var mi: int = int(_t / 60.0)
+	while _min_frames.size() <= mi:
+		_min_frames.append(0.0)
+		_min_ms.append(0.0)
+	_min_frames[mi] += 1.0
+	_min_ms[mi] += delta * 1000.0
+	if soak_s > 0.0 and _leg >= _legs.size() and _t < soak_s:
+		# lap: drive the route again from its first waypoint (the last leg returns near the start)
+		_laps += 1
+		_leg = 0
+		_wp = 0
+		_fight_t = 0.0
+		_idle_t = 0.0
+	if (_leg >= _legs.size() or _t >= MAX_T) and (soak_s <= 0.0 or _t >= soak_s):
 		_summarize()
 		_start_diag()
 
@@ -324,6 +342,9 @@ func _summarize() -> void:
 		"cpu_main_ms": snappedf(avg[4] / n, 0.01),
 		"cpu_render_ms": snappedf(avg[5] / n, 0.01),
 		"sim_tick_ms": snappedf(avg[6] / n, 0.01),
+		"soak_s": soak_s,
+		"laps": _laps,
+		"fps_per_min": Array(range(_min_frames.size())).map(func(i: int) -> float: return snappedf(1000.0 * _min_frames[i] / maxf(1.0, _min_ms[i]), 0.1)),
 		"startup_ms": _start_ms,
 		"loading_ms": _load_ms,
 		"spikes": _spikes,

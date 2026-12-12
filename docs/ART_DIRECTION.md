@@ -14,6 +14,14 @@ stilize, düşük poligon, oyuncak/kil görünümü, düz renkli yüzey ve abart
 - **Zemin = ekoloji:** dağılım nem, eğim, yükseklik, suya/yola/yerleşime uzaklık ve büyük bölgelerden gelir (`data/biomes.json`);
   rastgele yama yok, geçişler yükseklik tabanlı ve geniş (ot toprak çatlağından, toprak çakıl arasından çıkar).
 
+## Referans kullanım kuralı (Aşama 30.5+31, kullanıcı)
+Kullanıcının hedef görselleri (`~/golem-ref/`, repo dışı; kaynağı belirsiz, depo herkese açık) yalnız ölçüm ve nitelik için kullanılır.
+- **Alınır (nitelik):** palet ve parlaklık dağılımı (histogram, ortalama renk), ışık oranı (karanlık zemin + küçük sıcak ateş/meşale
+  adacıkları + soğuk ay ışığı), katmanlı sis ve uzak plan derinliği, düşük boş zemin oranı (örtü yoğun), aşınmış/ıslak/kirli malzeme hissi.
+- **Alınmaz (öğe):** belirli bina/kule/kale tasarımları, sancak sembolü, zincirli golem, sahne yerleşiminin aynısı. Görseller repoya,
+  belgelere veya karşılaştırma kareleri dışında hiçbir çıktıya girmez; belgelerde yalnız sayısal ölçüm ve nitelik tarifi yer alır.
+- Ölçüm: aynı kamera açısından oyun karesi ile referansın lüma histogramı ve ortalama rengi (3B alan, HUD hariç); hedef atmosfer, detay değil.
+
 ## Özgün stil katmanı (gerçekçi tabanın üstünde oyunun kendi imzası; tüm projeye özgü modeller buna uyar)
 - **Ortak şekil dili:** köşeli, ağır, aşınmış. Kalın kütleler, pahlı ve kırık kenarlar, yontulmuş yüzeyler; ince, zarif, yuvarlak
   "sevimli" form yok. Ahşap kaba yontulmuş, taş kesme ve çatlak, metal dövme ve paslı; her nesnede kullanım izi (aşınma, kir, onarım).

@@ -74,8 +74,8 @@ static func build(k: Vector2i, chunk: float, n: int, verts: PackedVector3Array, 
 			var on_road: float = (1.0 - smoothstep(0.9, 1.3, rd)) * (1.0 - w_pave)
 			var p_stone: float = (0.02 + 0.09 * w_earth + 0.3 * w_grav + 0.4 * w_scree + 0.02 * w_moss + 0.02 * w_pave) * (1.0 - on_road * 0.7)
 			# Aşama 30: dry tufts on dry grass, fewer on sparse grass; green (tinted) tufts on green / sparse grass
-			var p_grass: float = (0.34 * w_grass + 0.12 * w_sparse + 0.03 * w_earth) * (1.0 - on_road * 0.8)
-			var p_green: float = (0.3 * w_moss + 0.1 * w_sparse) * (1.0 - on_road * 0.8)
+			var p_grass: float = (0.62 * w_grass + 0.16 * w_sparse + 0.05 * w_earth) * (1.0 - on_road * 0.8)
+			var p_green: float = (0.3 * w_moss + 0.42 * w_sparse) * (1.0 - on_road * 0.8)
 			var p_weed: float = (0.035 * w_grass + 0.012 * w_earth + 0.02 * w_moss) * (1.0 - on_road)
 			var p_leaf: float = (0.16 * w_leaf + 0.02 * w_moss + 0.01 * w_earth) * (1.0 - on_road * 0.8) * (1.0 - w_mud)
 			var p_twig: float = (0.012 + 0.05 * w_leaf + 0.015 * w_grass) * (1.0 - on_road * 0.8) * (1.0 - w_mud * 0.7)
