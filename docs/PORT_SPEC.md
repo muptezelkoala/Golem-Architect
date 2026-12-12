@@ -81,3 +81,32 @@ Okuma engeli: `docs/golden/**` (CLAUDE.md); gerekirse `jq` ile özetle.
 - **Bilinen hata (TS):** envanter doluyken (100 yer) yeni türdeki görev ödülü malzemesi kayboluyor (`completeQuest` → `addMaterial` 0 döner). **Godot (Aşama 23): düzeltildi**: `Loot.give_or_drop` sığmayanı golemin yanına yere bırakır (malzeme, altın, uzuv); yer üst sınırında kimsede yer yoksa yığın silinmez (port bayrağı `dropWhenFull`). Görev ödülü Aşama 25'te bu yolu kullanır.
 - **Port sapmaları (Aşama 23, `godot/data/port/sim.json`):** `campKeepHp` (uyuyan↔aktif geçişte HP korunur; TS tam can), `groundGrid` (varlık y'si 1 u ızgaradan, yalnız çizim), `dropWhenFull`; 23.7 `lootMode` (direct: yerde görünmez, bekleyen kuyruk); golden testleri TS davranışıyla koşar (combat golden direct modda da 2785/0: zar/id/olay aynı).
 - **Golden başlangıcı köy içi:** `docs/golden/bot-ideal.json` koşusu köy içinde başlar; köprüde doğma + Muhtar eşliği yolunu kapsamaz. Eşitlikte bu fark bilinerek karşılaştırılır.
+
+## 9. Eşitlik denetimi (Aşama 26, TS → Godot)
+Ölçüt: TS'de var / Godot'ta var / bilinçli sapma. Bot: `tests/test_bot_parity.gd` seed 1 ve 2 `docs/golden/bot-ideal.json` ile bit düzeyinde eşit (TS loot/kamp kurallarıyla).
+| Özellik (TS) | Godot | Not |
+|---|---|---|
+| Sim çekirdeği, RNG, hareket, çarpışma, kayma yardımı | var | 26: kayma yardımına NPC gövdeleri + moveSpeedOf eklendi (botun ilk farkı) |
+| Savaş, skill/rank, durumlar, AI, kamp aktivasyonu | var | golden combat/skills/enemies birebir |
+| Loot / envanter / üretim (yalnız Demirci) | var | sapma: lootMode direct + bekleyen kuyruk, dropWhenFull (hiçbir şey silinmez) |
+| Kamp uyku ↔ aktif | var | sapma: campKeepHp (TS tam can) |
+| Toplama düğümleri, kuyu, doğma kuralı | var | — |
+| Köy durum makinesi, yağmacılar, onarım, güvenli bölge | var | — |
+| NPC'ler, diyalog, görev zinciri, tekrarlı görevler, Usta, Tüccar | var | economy golden birebir |
+| Muhtar eşliği, balonlar (story bayrakları) | var | — |
+| Görev ipuçları (malzeme kaynağı: düşman – kamp; düğüm) | **26'da eklendi** | diyalog eksik bloğu + Görevler penceresi (`ui/hints.gd`) |
+| Seviye atlama duyurusu (HUD banner) | **26'da eklendi** | Notice satırı |
+| Açılış anlatısı (intro.json, bir kez; Ayarlar'dan yeniden) | **26'da eklendi** | `ui/win_intro.gd`, metin yer tutucu (İngilizce) |
+| Haritada keşfedilen toplama düğümleri (15 u, kayıtta) | **26'da eklendi** | Kodeks `nodes` |
+| Kodeks: düşman (öldürünce), gözlenen düşüşler, loot | var | toplama kaynakları Kodeks'te gösterilmez (küçük) |
+| Kayıt yuvaları, oto kayıt, ana menü, duraklat, ayarlar | var | TS kayıtları Godot'a taşınmaz (ayrı paket) |
+| Türkçe | sapma | donduruldu: yeni metinler İngilizce, boş tr = İngilizce |
+| Gece-gündüz, karanlık fantezi aydınlatma | Godot'a özgü | TS gündüz çayırı |
+| Haritadan hareket (A*), elle çizilmiş ikonlar | Godot'a özgü | — |
+| Kontrol yerleşim düzenleyicisi (sürükle, boyut, opaklık), joystick tarafı/boyutu | yok (sapma) | yerine Arayüz boyutu %80–120 (26'dan beri HUD dahil) |
+| Güvenli bölge sınır halkası (ZoneRing) | yok | küçük görsel |
+| Ağaç tepesi kesme (canopyCut) | yok | küçük görsel (kamera açısı ve seyrek ağaç) |
+| Yerdeki yığınlar (Pickups) | yok | lootMode direct sonucu |
+| Dinamik çözünürlük | yok | Tab'de gereksiz (Kalite ön ayarı var) |
+| Loot izi (?debugloot), düzen editörü, stres sahnesi | yok | geliştirici aracı; Godot'ta bench/walkthrough/stress |
+Sayılar: oynanışı etkileyen eksik 4 (hepsi 26'da tamamlandı), bilinçli sapma 6, küçük görsel/araç farkı 5.

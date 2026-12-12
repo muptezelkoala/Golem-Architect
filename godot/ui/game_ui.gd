@@ -334,6 +334,8 @@ func _title() -> String:
 			return tr("saves.title_save")
 		"saves_load":
 			return tr("saves.title_load")
+		"intro":
+			return tr("intro.title")
 	return tr("tab." + current) if not menu_mode else ""
 
 
@@ -365,6 +367,8 @@ func _make(id: String) -> Control:
 			return SavesWindow.new(self, true)
 		"saves_load":
 			return SavesWindow.new(self, false)
+		"intro":
+			return IntroWindow.new(self)
 	return Control.new()
 
 
@@ -396,6 +400,13 @@ func discover(px: float, pz: float) -> void:
 	for c: SimWorld.CampState in Sim.world.camps:
 		if not Save.discovered.has(c.id) and Vector2(c.x - px, c.z - pz).length() <= r:
 			Save.discovered.append(c.id)
+	# Gathering nodes (TS codex v2, nodes.json discoverRadius): map icon from then on; depletion is never stored.
+	var nr: float = float(Sim.data.nodes.get("discoverRadius", 15.0))
+	var seen: Array = Save.codex["nodes"]
+	for n: Dictionary in Sim.world.nodes:
+		var nid: String = str(n["id"])
+		if Vector2(float(n["x"]) - px, float(n["z"]) - pz).length() <= nr and not seen.has(nid):
+			seen.append(nid)
 
 
 ## Scene reload into the main menu, or into the game with a slot to apply ("" = new game).

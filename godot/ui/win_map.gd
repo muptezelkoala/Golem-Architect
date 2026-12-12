@@ -170,6 +170,18 @@ func _draw() -> void:
 		var ap: Vector2 = to_map(float(al["x"]), float(al["z"]))
 		draw_circle(ap, 9.0 * k, Color("#4a8ae8"))
 		_text(ap + Vector2(0, -14.0 * k), str(al.get("name", tr("map.alliance"))), fb, Color("#9cc4ff"))
+	# Discovered gathering nodes (TS map icons): small diamonds in the node type's map colour.
+	var types: Dictionary = Sim.data.nodes["types"]
+	var seen: Array = Save.codex.get("nodes", [])
+	var nd: float = 4.0 * k
+	for n: Dictionary in Sim.world.nodes:
+		if not seen.has(str(n["id"])):
+			continue
+		var np: Vector2 = to_map(float(n["x"]), float(n["z"]))
+		var nc: Color = Color(str((types.get(n["type"], {}) as Dictionary).get("mapColor", "#c8c4ba")))
+		var dia: PackedVector2Array = PackedVector2Array([np + Vector2(0, -nd), np + Vector2(nd, 0), np + Vector2(0, nd), np + Vector2(-nd, 0)])
+		draw_colored_polygon(dia, nc)
+		draw_polyline(dia + PackedVector2Array([dia[0]]), Color(0, 0, 0, 0.7), 1.0 * k, true)
 	# Camps.
 	for c: SimWorld.CampState in Sim.world.camps:
 		var cp: Vector2 = to_map(c.x, c.z)

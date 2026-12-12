@@ -369,3 +369,16 @@ toast.crafted,Crafted: %s,
 toast.escort_done,Orin waits at the village gate,
 quests.available,Available,
 craft.line,%s: %s%s,
+hint.no_camp,no camp,
+toast.level_up,"Level %d · healed, stronger",
+"intro.title","Golem Architect","Golem Architect"
+"intro.1.title","The Guardian","Koruyucu"
+"intro.1.text","Once the stone golem was the guardian of a small mountain village. The villagers carved it, named it and hung flowers on it every spring.","Bir zamanlar taş golem, küçük bir dağ köyünün koruyucusuydu. Köylüler onu yonttu, adını verdi, her bahar ona çiçek taktı."
+"intro.2.title","The Loss","Kayıp"
+"intro.2.text","One night the raiders came. The golem fought, but it could not save its village and its friends. Only ash and silence were left.","Bir gece yağmacılar geldi. Golem savaştı ama köyünü ve dostlarını kurtaramadı. Geriye yalnız kül ve sessizlik kaldı."
+"intro.3.title","The Road","Yol"
+"intro.3.text","Since that day the golem walks the empty lands. It helps every village it finds and guards it from raiders. Another village; smoke rises on the horizon…","O günden beri golem ıssız diyarlarda yürüyor. Gördüğü her köye yardım ediyor, yağmacılardan koruyor. Bir köy daha, ufukta duman tütüyor…"
+"intro.next","Next",""
+"intro.skip","Skip",""
+"intro.start","Begin",""
+"settings.intro","Replay the opening story",""

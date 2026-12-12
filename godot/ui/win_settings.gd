@@ -30,6 +30,10 @@ func build() -> void:
 		_about = not _about
 		build(), 320.0 * k)
 	ab.name = "About"
+	var ib: Button = UiKit.button(tr("settings.intro"), k, t, func() -> void: ui.open("intro"), 320.0 * k)
+	ib.name = "Intro"
+	ib.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	col.add_child(ib)
 	ab.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	col.add_child(ab)
 	if _about:

@@ -57,6 +57,8 @@ func _card(q: Dictionary, k: float, w: SimWorld, p: SimEntity) -> Control:
 		var name: String = tr("material." + str(o["mat"])) if o.has("mat") else tr(str(o["key"]))
 		var mark: String = "✓ " if bool(o["done"]) else "• "
 		lines.append(["%s%s  %d/%d" % [mark, name, int(o["have"]), int(o["need"])], UiTheme.TEXT if not bool(o["done"]) else UiTheme.TEXT_DIM])
+		if o.has("mat") and not bool(o["done"]) and q["status"] == "active":
+			lines.append(["   " + Hints.source_line(w.data, str(o["mat"])), UiTheme.TEXT_DIM, UiTheme.LABEL])
 	if q["status"] == "ready":
 		lines.append([tr("quests.hand_to") % tr("npc." + str(q["turn_in"])), Color("#9fd8ff"), UiTheme.LABEL])
 	if q["status"] == "done" and def.get("repeatable") == true:

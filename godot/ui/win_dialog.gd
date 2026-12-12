@@ -62,6 +62,11 @@ func _missing(quest: String, k: float, p: SimEntity) -> Control:
 		for m: String in o["materials"]:
 			var have: int = mini(int(p.materials.get(m, 0)), int(o["materials"][m]))
 			v.add_child(UiTheme.label("%s  %d/%d" % [tr("material." + m), have, int(o["materials"][m])], UiTheme.BODY, k, UiTheme.TEXT if have >= int(o["materials"][m]) else UiTheme.GOLD))
+			# Where it comes from (TS hints sourceLine, Aşama 26).
+			if have < int(o["materials"][m]):
+				var src: Label = UiTheme.label("   " + Hints.source_line(Sim.data, m), UiTheme.LABEL, k, UiTheme.TEXT_DIM)
+				src.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				v.add_child(src)
 	return v
 
 

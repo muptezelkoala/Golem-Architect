@@ -13,6 +13,8 @@ var quality: int = 1
 var shake: bool = true
 var lang: String = "en"
 var show_fps: bool = false
+## Opening story seen once (TS save introSeen; Aşama 26): a new game shows it until then, Settings replays it.
+var intro_seen: bool = false
 
 
 func _ready() -> void:
@@ -32,13 +34,14 @@ func load_file() -> void:
 	shake = bool(s.get("shake", shake))
 	lang = str(s.get("lang", lang))
 	show_fps = bool(s.get("showFps", show_fps))
+	intro_seen = bool(s.get("introSeen", intro_seen))
 
 
 func save_file() -> void:
 	var f: FileAccess = FileAccess.open(PATH, FileAccess.WRITE)
 	if f == null:
 		return
-	f.store_string(JSON.stringify({"uiScale": ui_scale, "quality": quality, "shake": shake, "lang": lang, "showFps": show_fps}))
+	f.store_string(JSON.stringify({"uiScale": ui_scale, "quality": quality, "shake": shake, "lang": lang, "showFps": show_fps, "introSeen": intro_seen}))
 	f.close()
 
 

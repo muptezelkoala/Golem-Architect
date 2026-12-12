@@ -109,3 +109,30 @@ func test_map_tap_sets_destination_and_go_walks() -> void:
 	Sim.step_tick()
 	assert_true(TravelSys.active(p))
 	assert_lt(Vector2(p.path_goal_x, p.path_goal_z).distance_to(target), 3.0)
+
+
+func test_intro_pages_and_seen_flag() -> void:
+	var old: bool = Settings.intro_seen
+	Settings.intro_seen = false
+	gu.open("intro")
+	await wait_process_frames(1)
+	var n: int = (Data.json("intro")["pages"] as Array).size()
+	for i: int in n:
+		assert_eq((gu.window().find_child("Title", true, false) as Label).text, tr("intro.%d.title" % (i + 1)))
+		(gu.window().find_child("Next", true, false) as Button).pressed.emit()
+		await wait_process_frames(1)
+	assert_false(gu.is_open())
+	assert_true(Settings.intro_seen)
+	Settings.intro_seen = old
+	Settings.save_file()
+
+
+func test_hint_lines_and_node_discovery() -> void:
+	# Stone: skeleton warriors (east camp) and rocks (TS sourceLine).
+	var line: String = Hints.source_line(Sim.data, "stone")
+	assert_string_contains(line, tr("enemy.warrior"))
+	assert_string_contains(line, tr("node.rock"))
+	var n: Dictionary = Sim.world.nodes[0]
+	Save.codex["nodes"] = []
+	gu.discover(float(n["x"]) + 3.0, float(n["z"]))
+	assert_true((Save.codex["nodes"] as Array).has(str(n["id"])))

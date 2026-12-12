@@ -94,6 +94,8 @@ func _ready() -> void:
 	else:
 		Save.reset_progress()
 		VillageSys.escort_begin(Sim.world, Sim.player())
+		if plain and not Settings.intro_seen:
+			_open_at_start = "intro"
 	var vi: int = args.find("--village")
 	if vi >= 0 and vi + 1 < args.size():
 		VillageSys.force_state(Sim.world, "start", args[vi + 1])
@@ -297,6 +299,10 @@ func _notices(events: Array[Dictionary]) -> void:
 					notice.push(tr("travel.stopped"))
 			"escortDone":
 				notice.push(tr("toast.escort_done"))
+			"levelUp":
+				# TS HUD banner (Aşama 26 parity): "Level N" + healed / stronger.
+				if int(ev["id"]) == Sim.player_id:
+					notice.push(tr("toast.level_up") % int(ev["level"]))
 
 
 func _on_interact() -> void:
