@@ -8,8 +8,9 @@ const VIEWS: Array[Vector2] = [Vector2(1920, 1200), Vector2(1920, 1440), Vector2
 const SCALES: Array[float] = [0.8, 1.0, 1.2]
 
 
-func _controls(v: Vector2) -> TouchControls:
+func _controls(v: Vector2, s: float = 1.0) -> TouchControls:
 	var c: TouchControls = TouchControls.new()
+	c.ui_scale = s
 	c.size = v
 	c._layout()
 	return c
@@ -23,7 +24,7 @@ func _tap(c: TouchControls, b: int) -> Rect2:
 func test_bar_between_joystick_and_buttons() -> void:
 	for v: Vector2 in VIEWS:
 		for s: float in SCALES:
-			var c: TouchControls = _controls(v)
+			var c: TouchControls = _controls(v, s)
 			var k: float = UiTheme.k_for(v.y, s)
 			# Device-like touch size: 48 dp at the Tab S10 FE density (~1.3 viewport px per dp at 100 %).
 			var touch: float = 48.0 * maxf(k, 1.3 * s)
@@ -34,6 +35,16 @@ func test_bar_between_joystick_and_buttons() -> void:
 			for i: int in 4:
 				others.append(_tap(c, TouchControls.B_SKILL0 + i))
 			var screen: Rect2 = Rect2(Vector2.ZERO, v)
+			# Aşama 26: joystick and every right-hand button (with its tap margin) stay on the screen, none overlap.
+			var ctl: Array[Rect2] = [c.joystick_rect()]
+			for b: int in [TouchControls.B_ATTACK, TouchControls.B_DODGE, TouchControls.B_GATHER, TouchControls.B_SKILL0, TouchControls.B_SKILL0 + 1, TouchControls.B_SKILL0 + 2, TouchControls.B_SKILL0 + 3]:
+				ctl.append(c.button_rect(b))
+			for i0: int in ctl.size():
+				assert_true(screen.encloses(ctl[i0]), "control %d off screen %s" % [i0, tag])
+				for j0: int in range(i0 + 1, ctl.size()):
+					# Round controls: circles (centre distance >= sum of radii), not their bounding boxes.
+					var d0: float = ctl[i0].get_center().distance_to(ctl[j0].get_center())
+					assert_gte(d0 + 0.01, (ctl[i0].size.x + ctl[j0].size.x) * 0.5, "controls %d / %d overlap %s" % [i0, j0, tag])
 			for i: int in bar.size():
 				var r: Rect2 = bar[i]
 				assert_true(screen.encloses(r), "tab off screen " + tag)

@@ -1,7 +1,7 @@
 class_name Hud
 extends Control
 ## Top-left HUD: level badge, HP bar with the XP bar directly under it (same size, orange fill, white text),
-## inventory place counter ("Slots N/100"), pending loot ("Pending: N", Aşama 23.7). Death fade + line. Drawn in one Control (_draw); fed a HudState
+## pending loot ("Pending: N", Aşama 23.7). Death fade + line. Drawn in one Control (_draw); fed a HudState
 ## snapshot by main.gd (no sim access). All text through tr().
 
 class HudState:
@@ -31,6 +31,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_font = ThemeDB.fallback_font
 	get_viewport().size_changed.connect(_fit)
+	Settings.changed.connect(queue_redraw)
 	_fit()
 
 
@@ -76,14 +77,15 @@ func xp_rect() -> Rect2:
 	return Rect2(r.position + Vector2(0, r.size.y), r.size)
 
 
-## Baseline of the "Pending: N" line (under the slots line); the loot toast starts below it.
+## Baseline of the "Pending: N" line (under the bars); the loot toast starts below it.
 func pending_pos() -> Vector2:
 	var u: float = _unit()
-	return Vector2(hp_rect().position.x, xp_rect().end.y + u * 3.5)
+	return Vector2(hp_rect().position.x, xp_rect().end.y + u * 1.8)
 
 
 func _unit() -> float:
-	return clampf(size.y / 100.0, 8.0, 16.0)
+	# Aşama 26: Settings "UI scale" (80–120 %) applies to the HUD bars and lines too.
+	return clampf(size.y / 100.0, 8.0, 16.0) * Settings.ui_scale
 
 
 func _draw() -> void:
@@ -116,12 +118,7 @@ func _draw() -> void:
 	var tfs: int = int(u * 0.95)
 	var tw: float = _font.get_string_size(tag, HORIZONTAL_ALIGNMENT_CENTER, -1, tfs).x
 	draw_string(_font, c + Vector2(-tw * 0.5, -u * 1.25), tag, HORIZONTAL_ALIGNMENT_CENTER, -1, tfs, Color(1, 1, 1, 0.85))
-	# Inventory places under the bars.
-	# Gold is not on the HUD (Aşama 23.8; shown in the bag from Aşama 24).
-	var info: String = tr("hud.slots") % [state.slots_used, state.slots_max]
-	# Light text + dark outline: readable on the dark S3 lighting sets (was dark grey for the bright TS meadow).
-	draw_string_outline(_font, Vector2(hp.position.x, xr.end.y + u * 1.6), info, HORIZONTAL_ALIGNMENT_LEFT, -1, int(u * 1.6), 4, Color(0, 0, 0, 0.55))
-	draw_string(_font, Vector2(hp.position.x, xr.end.y + u * 1.6), info, HORIZONTAL_ALIGNMENT_LEFT, -1, int(u * 1.6), Color("#d2d6dc"))
+	# Gold and the inventory places are not on the HUD (Aşama 23.8 / 26: shown in the Bag).
 	if state.pending > 0:
 		var pc: Color = Color("#e0504a") if state.pending_full else Color("#d8a040")
 		draw_string_outline(_font, pending_pos(), tr("hud.pending") % state.pending, HORIZONTAL_ALIGNMENT_LEFT, -1, int(u * 1.5), 4, Color(0, 0, 0, 0.5))

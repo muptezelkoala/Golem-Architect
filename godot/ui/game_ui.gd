@@ -90,8 +90,8 @@ static func bar_rects(view: Vector2, joy: Rect2, right_x: float, p_k: float, p_t
 		return out
 	var margin: float = maxf(24.0, view.y * 0.04)
 	var gap: float = 8.0 * p_k
-	var left: float = joy.end.x + gap * 3.0
-	var right: float = right_x - gap * 3.0
+	var left: float = joy.end.x + gap * 2.0
+	var right: float = right_x - gap * 2.0
 	# Aşama 25: square icon plates (the picture fills the rectangle); the label sits below, outside it.
 	var h: float = maxf(p_touch * 1.05, 52.0 * p_k)
 	var w: float = minf((right - left - gap * float(n - 1)) / float(n), h)

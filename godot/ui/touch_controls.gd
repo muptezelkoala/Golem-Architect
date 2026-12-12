@@ -56,6 +56,8 @@ var _buttons: Dictionary = {}
 ## Screen rects the controls leave alone (Aşama 24: bottom tab bar, pause button; set by GameUi).
 var blocked: Array[Rect2] = []
 var _font: Font
+## UI size (Settings "UI scale" 80–120 %, Aşama 26: the HUD follows it too); < 0 = read Settings.ui_scale.
+var ui_scale: float = -1.0
 
 
 func _ready() -> void:
@@ -63,6 +65,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_font = ThemeDB.fallback_font
 	get_viewport().size_changed.connect(_fit)
+	Settings.changed.connect(_fit)
 	_fit()
 
 
@@ -75,10 +78,12 @@ func _fit() -> void:
 
 func _layout() -> void:
 	var s: Vector2 = size
+	var sc: float = ui_scale if ui_scale > 0.0 else Settings.ui_scale
 	var margin: float = maxf(24.0, s.y * 0.04)
-	_radius = clampf(s.y * 0.11, 80.0, 160.0)
+	# Aşama 26: joystick clearly bigger (0.11 -> 0.14 of the height), right-hand buttons a little (0.085 -> 0.093).
+	_radius = clampf(s.y * 0.14, 100.0, 210.0) * sc
 	_base = Vector2(margin + _radius, s.y - margin - _radius)
-	var big: float = clampf(s.y * 0.085, 60.0, 120.0)
+	var big: float = clampf(s.y * 0.093, 66.0, 132.0) * sc
 	var small: float = big * 0.58
 	var attack: Vector2 = Vector2(s.x - margin - big * 1.15, s.y - margin - big * 1.15)
 	_buttons[B_ATTACK] = [attack, big]

@@ -13,6 +13,7 @@ var _t: float = 0.0
 ## Last line shown (tests).
 var last_text: String = ""
 var _tracker_key: String = ""
+var _scale: float = 1.0
 
 
 func _ready() -> void:
@@ -37,12 +38,19 @@ func _ready() -> void:
 		_tracker.append(l)
 
 
+## Lays out the line and the tracker; Settings "UI scale" sizes the fonts (Aşama 26).
 func place(view: Vector2, tracker_top: float) -> void:
-	_label.size = Vector2(view.x, 40)
+	var s: float = Settings.ui_scale
+	if not is_equal_approx(s, _scale):
+		_scale = s
+		_label.add_theme_font_size_override("font_size", int(roundf(24.0 * s)))
+		for l: Label in _tracker:
+			l.add_theme_font_size_override("font_size", int(roundf(15.0 * s)))
+	_label.size = Vector2(view.x, 40.0 * s)
 	_label.position = Vector2(0, view.y * 0.16)
 	for i: int in _tracker.size():
-		_tracker[i].size = Vector2(view.x * 0.4, 22)
-		_tracker[i].position = Vector2(view.x * 0.6 - 16.0, tracker_top + 22.0 * float(i))
+		_tracker[i].size = Vector2(view.x * 0.4, 22.0 * s)
+		_tracker[i].position = Vector2(view.x * 0.6 - 16.0, tracker_top + 22.0 * s * float(i))
 
 
 func push(text: String) -> void:
