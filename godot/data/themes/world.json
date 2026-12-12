@@ -40,8 +40,8 @@
   },
   "fog": {
     "color": "#3e4656",
-    "near": 4,
-    "far": 48,
+    "near": 2,
+    "far": 32,
     "density": 0.8
   },
   "background": "#1e242e",

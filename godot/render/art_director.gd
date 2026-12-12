@@ -58,6 +58,7 @@ static func ensure_materials() -> void:
 	# Aşama 28: the golem is a PBR hero asset (tools/art/blender/golem.py: baked atlas, no triplanar). Its theme
 	# values at creation: the main menu preview draws it before any apply().
 	golem_mat = pbr_mat("golem")
+	golem_mat.set_shader_parameter("occluder", false)
 	var tm: Dictionary = _json("res://data/themes/world.json")
 	if tm.has("golem"):
 		_apply_grade(golem_mat, tm["golem"], tm["models"])
@@ -269,8 +270,8 @@ func _apply_environment() -> void:
 	var fog: Dictionary = theme["fog"]
 	env.fog_enabled = quality > 0 and not "nofog" in diag
 	env.fog_light_color = Color(str(fog["color"]))
-	env.fog_depth_begin = IsoCamera.DISTANCE + float(fog["near"])
-	env.fog_depth_end = IsoCamera.DISTANCE + float(fog["far"])
+	env.fog_depth_begin = IsoCamera.distance + float(fog["near"])
+	env.fog_depth_end = IsoCamera.distance + float(fog["far"])
 	env.fog_density = float(fog["density"])
 	var s: Dictionary = theme["sun"]
 	sun.light_color = Color(str(s["color"]))

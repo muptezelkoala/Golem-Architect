@@ -1,30 +1,41 @@
 class_name IsoCamera
 extends Camera3D
-## Orthographic isometric camera locked onto a target (port of src/render/IsoCamera.ts):
-## yaw 45°, pitch atan(1/√2) (true isometric), distance 40; view width clamp(13·aspect, 21, 25).
+## Game camera locked onto a target. Aşama 29: narrow-FOV perspective at a lower angle (data/art/view.json "camera":
+## fov, pitch, yaw) instead of the true-isometric ortho of the TS port: depth toward the horizon, foreground
+## silhouettes, distant layers fade in the fog. The distance is derived so the view height at the target stays the
+## old framing (width clamp(13·aspect, 21, 25)): combat around the golem reads the same.
 
 const BASE_HEIGHT: float = 13.0
 const MIN_WIDTH: float = 21.0
 const MAX_WIDTH: float = 25.0
-const DISTANCE: float = 40.0
+## Fallback camera-to-target distance (fog depth before the camera exists); the live value is `distance`.
+const DISTANCE: float = 30.0
+
+## Camera-to-target distance of the current framing (fog depth offset, ArtDirector / DayNight).
+static var distance: float = DISTANCE
 
 var offset: Vector3 = Vector3.ZERO
 var view_width: float = 21.0
 var view_height: float = 13.0
-## Aşama 27 dialogue close-up: 1 = normal, < 1 = closer (ortho size scale).
+## Aşama 27 dialogue close-up: 1 = normal, < 1 = closer (distance scale).
 var zoom: float = 1.0
 ## Debug (--zoom Z, screenshots): extra scale on top of zoom.
 var debug_zoom: float = 1.0
+var _dir: Vector3 = Vector3.ONE.normalized()
+var _tan_half: float = 0.25
 
 
 func _ready() -> void:
-	projection = PROJECTION_ORTHOGONAL
+	var cfg: Dictionary = Data.json("art/view").get("camera", {})
+	projection = PROJECTION_PERSPECTIVE
 	keep_aspect = KEEP_HEIGHT
-	near = 0.1
-	far = 200.0
-	var yaw: float = PI / 4.0
-	var pitch: float = atan(1.0 / sqrt(2.0))
-	offset = Vector3(sin(yaw) * cos(pitch) * DISTANCE, sin(pitch) * DISTANCE, cos(yaw) * cos(pitch) * DISTANCE)
+	fov = float(cfg.get("fov", 28.0))
+	near = float(cfg.get("near", 1.0))
+	far = float(cfg.get("far", 220.0))
+	var yaw: float = deg_to_rad(float(cfg.get("yaw", 45.0)))
+	var pitch: float = deg_to_rad(float(cfg.get("pitch", 30.0)))
+	_dir = Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
+	_tan_half = tan(deg_to_rad(fov) * 0.5)
 	get_viewport().size_changed.connect(_resize)
 	_resize()
 
@@ -34,13 +45,19 @@ func _resize() -> void:
 	var aspect: float = vs.x / maxf(1.0, vs.y)
 	view_width = clampf(BASE_HEIGHT * aspect, MIN_WIDTH, MAX_WIDTH)
 	view_height = view_width / aspect
-	size = view_height * zoom * debug_zoom
+	_update_offset()
+
+
+func _update_offset() -> void:
+	var d: float = view_height * 0.5 / _tan_half
+	distance = d
+	offset = _dir * d * zoom * debug_zoom
 
 
 func follow(target: Vector3, lift: float = 0.0) -> void:
-	size = view_height * zoom * debug_zoom
+	_update_offset()
 	global_position = target + offset
 	look_at(target, Vector3.UP)
-	# lift > 0 moves the subject up the screen (fraction of the view height), e.g. above the dialogue panel.
+	# lift > 0 moves the subject up the screen (fraction of the view height at the target), e.g. above the dialogue panel.
 	if lift != 0.0:
-		global_position -= global_transform.basis.y * size * lift
+		global_position -= global_transform.basis.y * view_height * zoom * debug_zoom * lift

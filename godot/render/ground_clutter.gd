@@ -6,7 +6,8 @@ extends RefCounted
 ## alpha-card surface (atlas tools/art/blender/ground.py ground_clutter.png: dry grass tufts and withered weeds as
 ## crossed vertical cards, rotten-leaf clumps and fallen twigs as flat cards on the ground). Placement follows the
 ## per-vertex ground layer weights (GroundLayers): stones on gravel / scree, grass on dry grass, leaves on rotten
-## leaves, little on mud / paving / roads. UV2.x = per-piece hash (distance thinning in the shaders).
+## leaves, little on mud / paving / roads. UV2 = the piece's XZ anchor (distance thinning in the shaders: the
+## whole piece stays or goes, its hash comes from the anchor).
 
 ## Jittered candidate grid spacing (m).
 const CELL: float = 0.5
@@ -64,7 +65,7 @@ static func build(k: Vector2i, chunk: float, n: int, verts: PackedVector3Array, 
 			var p_twig: float = (0.012 + 0.05 * w_leaf + 0.015 * w_grass) * (1.0 - on_road * 0.8) * (1.0 - w_mud * 0.7)
 			var r: float = rng.randf() / maxf(density, 0.01)
 			var p: Vector3 = Vector3(x0 + lx, y, z0 + lz)
-			var hsh: float = rng.randf()
+			var hsh: Vector2 = Vector2(p.x, p.z)
 			if r < p_stone:
 				var big: float = pow(rng.randf(), 3.0)
 				var rad: float = 0.06 + big * (0.2 + 0.25 * w_scree)
@@ -107,7 +108,7 @@ static func build(k: Vector2i, chunk: float, n: int, verts: PackedVector3Array, 
 
 
 ## Faceted stone: buried base ring, jittered shoulder ring, top ring, cap (6 sides = 30 triangles, flat normals).
-static func _stone(rng: RandomNumberGenerator, p: Vector3, up: Vector3, rad: float, hsh: float, v: PackedVector3Array, nn: PackedVector3Array, c: PackedColorArray, u2: PackedVector2Array) -> void:
+static func _stone(rng: RandomNumberGenerator, p: Vector3, up: Vector3, rad: float, hsh: Vector2, v: PackedVector3Array, nn: PackedVector3Array, c: PackedColorArray, u2: PackedVector2Array) -> void:
 	var sides: int = rng.randi_range(5, 7)
 	var hgt: float = rad * rng.randf_range(0.5, 0.95)
 	var squash: float = rng.randf_range(0.6, 1.0)
@@ -140,17 +141,17 @@ static func _stone(rng: RandomNumberGenerator, p: Vector3, up: Vector3, rad: flo
 		_tri(top[s], top[s1], cap, ct, ct, ct, hsh, v, nn, c, u2)
 
 
-static func _tri(a: Vector3, b: Vector3, d: Vector3, ca: Color, cb: Color, cd: Color, hsh: float, v: PackedVector3Array, nn: PackedVector3Array, c: PackedColorArray, u2: PackedVector2Array) -> void:
+static func _tri(a: Vector3, b: Vector3, d: Vector3, ca: Color, cb: Color, cd: Color, hsh: Vector2, v: PackedVector3Array, nn: PackedVector3Array, c: PackedColorArray, u2: PackedVector2Array) -> void:
 	# Godot front faces wind clockwise seen from outside: (a, d, b) for counter-clockwise input.
 	var fn: Vector3 = (d - a).cross(b - a).normalized()
 	v.append_array([a, d, b])
 	nn.append_array([fn, fn, fn])
 	c.append_array([ca, cd, cb])
-	u2.append_array([Vector2(hsh, 0), Vector2(hsh, 0), Vector2(hsh, 0)])
+	u2.append_array([hsh, hsh, hsh])
 
 
 ## Two crossed vertical cards (grass tuft / weed); u0 = atlas column (0 or 0.5), top row of the atlas.
-static func _cross(rng: RandomNumberGenerator, p: Vector3, w: float, h: float, u0: float, hsh: float, v: PackedVector3Array, nn: PackedVector3Array, c: PackedColorArray, uv: PackedVector2Array, u2: PackedVector2Array) -> void:
+static func _cross(rng: RandomNumberGenerator, p: Vector3, w: float, h: float, u0: float, hsh: Vector2, v: PackedVector3Array, nn: PackedVector3Array, c: PackedColorArray, uv: PackedVector2Array, u2: PackedVector2Array) -> void:
 	var rot: float = rng.randf() * TAU
 	var g: float = rng.randf_range(0.8, 1.15)
 	var tint: Color = Color(g, g, g * rng.randf_range(0.9, 1.0))
@@ -166,7 +167,7 @@ static func _cross(rng: RandomNumberGenerator, p: Vector3, w: float, h: float, u
 
 
 ## Flat card on the ground (leaf clump / twigs); u0 = atlas column, bottom row of the atlas.
-static func _flat(rng: RandomNumberGenerator, p: Vector3, up: Vector3, s: float, u0: float, hsh: float, v: PackedVector3Array, nn: PackedVector3Array, c: PackedColorArray, uv: PackedVector2Array, u2: PackedVector2Array) -> void:
+static func _flat(rng: RandomNumberGenerator, p: Vector3, up: Vector3, s: float, u0: float, hsh: Vector2, v: PackedVector3Array, nn: PackedVector3Array, c: PackedColorArray, uv: PackedVector2Array, u2: PackedVector2Array) -> void:
 	var rot: float = rng.randf() * TAU
 	var t: Vector3 = Vector3(cos(rot), 0, sin(rot))
 	t = (t - up * t.dot(up)).normalized() * s * 0.5
@@ -177,7 +178,7 @@ static func _flat(rng: RandomNumberGenerator, p: Vector3, up: Vector3, s: float,
 
 
 ## Quad b0-b1-t1-t0 (double-sided material); uv_lo at b0, uv_hi at t1; bottom edge AO (0.55) on vertical cards.
-static func _quad(b0: Vector3, b1: Vector3, t1: Vector3, t0: Vector3, uv_lo: Vector2, uv_hi: Vector2, tint: Color, ao_top: float, hsh: float, nrm: Vector3, v: PackedVector3Array, nn: PackedVector3Array, c: PackedColorArray, uv: PackedVector2Array, u2: PackedVector2Array) -> void:
+static func _quad(b0: Vector3, b1: Vector3, t1: Vector3, t0: Vector3, uv_lo: Vector2, uv_hi: Vector2, tint: Color, ao_top: float, hsh: Vector2, nrm: Vector3, v: PackedVector3Array, nn: PackedVector3Array, c: PackedColorArray, uv: PackedVector2Array, u2: PackedVector2Array) -> void:
 	var cb: Color = tint * (0.55 if ao_top < 1.0 else 1.0)
 	cb.a = 1.0
 	var ct: Color = tint
@@ -190,5 +191,5 @@ static func _quad(b0: Vector3, b1: Vector3, t1: Vector3, t0: Vector3, uv_lo: Vec
 	nn.append_array([nrm, nrm, nrm, nrm, nrm, nrm])
 	c.append_array([cb, ct, cb, cb, ct, ct])
 	uv.append_array([ub0, ut1, ub1, ub0, ut0, ut1])
-	var hv: Vector2 = Vector2(hsh, 0)
+	var hv: Vector2 = hsh
 	u2.append_array([hv, hv, hv, hv, hv, hv])

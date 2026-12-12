@@ -30,6 +30,9 @@ void vertex() {
 }
 
 void fragment() {
+	if (art_occluded(v_wpos, VIEW_MATRIX, PROJECTION_MATRIX, FRAGCOORD.xy, VIEWPORT_SIZE)) {
+		discard;
+	}
 	vec2 uv = UV * uv_scale;
 	vec3 c = texture(albedo_tex, uv).rgb * COLOR.rgb;
 	vec3 orm = texture(orm_tex, uv).rgb;

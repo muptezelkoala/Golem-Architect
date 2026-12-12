@@ -79,5 +79,13 @@
     "fadeNear": 16,
     "fadeFar": 26,
     "radius": 30
+  },
+  "camera": {
+    "_doc": "Aşama 29 oyun kamerası (render/iso_camera.gd): perspektif, dar FOV (derece, dikey), pitch = yatayla açı (eski izometrik 35,26), yaw = 45. Mesafe görüş yüksekliğinden türetilir (hedefteki kadraj eski ortografik ile aynı). near/far kırpma (m).",
+    "fov": 28,
+    "pitch": 30,
+    "yaw": 45,
+    "near": 1,
+    "far": 220
   }
 }

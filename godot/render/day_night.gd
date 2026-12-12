@@ -168,8 +168,8 @@ func apply_now(sky_too: bool) -> void:
 	env.ambient_light_energy = maxf(float(am[1]), float(fl["ambient"]))
 	var fog: Array = v["fog"]
 	env.fog_light_color = Color(str(fog[0]))
-	env.fog_depth_begin = IsoCamera.DISTANCE + float(fog[1])
-	env.fog_depth_end = IsoCamera.DISTANCE + float(fog[2])
+	env.fog_depth_begin = IsoCamera.distance + float(fog[1])
+	env.fog_depth_end = IsoCamera.distance + float(fog[2])
 	env.fog_density = float(fog[3])
 	# Height fog (Aşama 27): denser below heightFog.height (valleys, river bed), stronger at night.
 	var hf: Dictionary = ArtDirector.theme.get("heightFog", {})

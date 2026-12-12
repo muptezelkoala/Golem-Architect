@@ -81,10 +81,10 @@ static func road_point(gen: WorldGen, min_d: float) -> PackedFloat64Array:
 func _process(dt: float) -> void:
 	if spot == "road":
 		# Close-up for the road texture (before/after); golem moved 3 u aside so the road is in the middle.
-		(main.get("camera") as Camera3D).size = 5.0
+		(main.get("camera") as IsoCamera).debug_zoom = 0.38
 	if spot == "face":
-		var cam: Camera3D = main.get("camera")
-		cam.size = 3.0
+		var cam: IsoCamera = main.get("camera")
+		cam.debug_zoom = 0.23
 		cam.v_offset = 0.55
 		var pl: SimEntity = Sim.player()
 		pl.facing = PI * 0.25

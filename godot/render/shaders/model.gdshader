@@ -28,6 +28,9 @@ void vertex() {
 }
 
 void fragment() {
+	if (art_occluded(v_wpos, VIEW_MATRIX, PROJECTION_MATRIX, FRAGCOORD.xy, VIEWPORT_SIZE)) {
+		discard;
+	}
 	vec3 vc = vertex_color_srgb ? art_srgb_to_linear(COLOR.rgb) : COLOR.rgb;
 	vec3 c = texture(albedo_tex, UV).rgb * vc;
 	ALBEDO = art_grade(c, v_wpos, v_wnormal);

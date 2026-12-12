@@ -3,7 +3,7 @@ render_mode cull_disabled;
 // Ground clutter cards (Aşama 29, render/ground_clutter.gd): dry grass tufts / weeds (crossed vertical cards, up
 // normal so they shade like the ground under them) and rotten-leaf clumps / twigs (flat cards), alpha-tested atlas
 // (tools/art/blender/ground.py ground_clutter.png), COLOR = tint x baked base AO. Thinned with the distance to the
-// golem (focus_pos, per-piece hash in UV2.x).
+// golem (focus_pos, per-piece XZ anchor in UV2).
 
 uniform sampler2D atlas : source_color, filter_linear_mipmap, repeat_disable;
 uniform float brightness = 1.0;
@@ -14,8 +14,9 @@ global uniform vec3 focus_pos;
 
 void vertex() {
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	float keep = 1.0 - smoothstep(fade_near, fade_far, length(wp.xz - focus_pos.xz));
-	POSITION = UV2.x < keep ? PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)) : vec4(2.0, 2.0, 2.0, 1.0);
+	float keep = 1.0 - smoothstep(fade_near, fade_far, length(UV2 - focus_pos.xz));
+	float hsh = fract(sin(dot(UV2, vec2(12.9898, 78.233))) * 43758.5453);
+	POSITION = hsh < keep ? PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)) : vec4(2.0, 2.0, 2.0, 1.0);
 }
 
 void fragment() {
