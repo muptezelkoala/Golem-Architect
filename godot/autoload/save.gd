@@ -10,7 +10,7 @@ extends Node
 ## The TS save format is v12 (src/save/save.ts); kept as "v" for the later TS import (rule 8 in CLAUDE.md).
 
 const VERSION: int = 12
-const SCHEMA: int = 2
+const SCHEMA: int = 3
 const DIR: String = "user://saves/"
 const AUTO: String = "auto"
 
@@ -73,13 +73,14 @@ func to_dict(slot: String) -> Dictionary:
 			"date": Time.get_datetime_string_from_system(false, true), "villageState": Sim.world.village_state},
 		"tick": Sim.world.tick,
 		"timeOfDay": DayNight.hour,
-		"world": {"x": p.x, "z": p.z, "villageState": Sim.world.village_state, "villageRepaired": Sim.village_repaired,
+		"world": {"x": p.x, "z": p.z, "villageState": Sim.world.village_state, "villageRepaired": Sim.village_repaired, "villages": VillageSys.save_villages(Sim.world),
 			"discovered": Array(discovered), "codex": codex.duplicate(true)},
 		"golem": SaveModel.golem_to_dict(p),
-		# Forward fields (Aşama 25: quests, village rebuild, trade / craft state).
+		# Aşama 25: quests live in the golem block (log + NPC / dialog flags + escort flags); the villages are in
+		# world.villages (state, seconds in it, killed raiders); the traders' stock here.
 		"quests": {},
 		"village": {},
-		"trade": {},
+		"trade": VillageSys.save_trade(Sim.world),
 	}
 
 
@@ -158,9 +159,13 @@ func apply(slot: String) -> Error:
 		p.z = float(w["z"])
 		p.prev_x = p.x
 		p.prev_z = p.z
-	if w.has("villageState"):
-		Sim.world.village_state = str(w["villageState"])
-		Sim.village_repaired = bool(w.get("villageRepaired", false))
+	if w.has("villages"):
+		VillageSys.apply_saved(Sim.world, w["villages"])
+	elif w.has("villageState"):
+		# Schema 1 / 2: one state flag.
+		VillageSys.force_state(Sim.world, "start", str(w["villageState"]))
+	VillageSys.apply_trade(Sim.world, d.get("trade", {}))
+	VillageSys.escort_skip(p)
 	discovered = PackedStringArray(w.get("discovered", []))
 	codex = {"enemies": {}, "loot": {}}
 	var cx: Dictionary = w.get("codex", {})

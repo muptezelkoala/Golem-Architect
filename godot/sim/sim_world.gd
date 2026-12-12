@@ -38,6 +38,25 @@ class CampState:
 	var slots: Array[CampSlot] = []
 
 
+## One village's state machine entry (ticks spent in the state).
+class VillageSim:
+	extends RefCounted
+	var id: String = ""
+	var state: String = "invaded"
+	var t: int = 0
+
+
+## Village safe zone circle: enemies stay out, a golem inside is nobody's target (and may not fight when combat is false).
+class SafeZone:
+	extends RefCounted
+	var x: float = 0.0
+	var z: float = 0.0
+	var r: float = 0.0
+	var combat: bool = false
+	var village: String = ""
+	var off: bool = false
+
+
 ## A skill zone (Taş Tozu follows its owner, Deprem stays).
 class Zone:
 	extends RefCounted
@@ -85,8 +104,24 @@ var pending_every: int = 6
 ## Gathering nodes (static placement) and their regrow tick (0 = ready).
 var nodes: Array[Dictionary] = []
 var node_regrow_at: PackedInt32Array = PackedInt32Array()
-## Village state flag until Aşama 25 ("invaded" | "cleared" | "repairing" | "repaired").
-var village_state: String = "invaded"
+## First village's state ("invaded" | "cleared" | "repairing" | "repaired"): the Aşama 25 state machine (VillageSys)
+## keeps it in villages[0]; a world without villages (golden / combat tests) keeps this plain flag.
+var _village_flag: String = "invaded"
+var village_state: String:
+	get:
+		return villages[0].state if not villages.is_empty() else _village_flag
+	set(v):
+		_village_flag = v
+		if not villages.is_empty():
+			villages[0].state = v
+## Aşama 25 (VillageSys / QuestSys / EconOps): village states, safe zones, NPC places, trader stock, elder escort.
+var villages: Array[VillageSim] = []
+var safe_zones: Array[SafeZone] = []
+var interactables: Array[Dictionary] = []
+## Golem-only circles (NPC bodies, villagers outside): flat x, z, r triples.
+var npc_blockers: PackedFloat64Array = PackedFloat64Array()
+var shops: Dictionary = {}
+var escort: Dictionary = {}
 ## Per-system wall time (usec, summed) when profile is on (bench).
 var profile: bool = false
 var prof: Dictionary = {}
@@ -271,6 +306,28 @@ func is_alive(e: SimEntity) -> bool:
 	return e != null and e.dead_ticks == 0 and e.kind != "projectile"
 
 
+## Index of the safe zone containing (x, z) (pad widens it), or -1.
+func zone_at(x: float, z: float, pad: float = 0.0) -> int:
+	for i: int in safe_zones.size():
+		var s: SafeZone = safe_zones[i]
+		if s.off:
+			continue
+		var dx: float = x - s.x
+		var dz: float = z - s.z
+		var r: float = s.r + pad
+		if dx * dx + dz * dz < r * r:
+			return i
+	return -1
+
+
+## A golem inside a safe zone that forbids combat.
+func combat_blocked_at(x: float, z: float) -> bool:
+	if safe_zones.is_empty():
+		return false
+	var i: int = zone_at(x, z)
+	return i >= 0 and not safe_zones[i].combat
+
+
 func get_entity(id: int) -> SimEntity:
 	return entities.get(id, null)
 
@@ -419,6 +476,10 @@ func step(commands: Array[Dictionary]) -> void:
 	Loot.pending_system(self)
 	ProgressSys.node_system(self)
 	ProgressSys.well_system(self)
+	if not villages.is_empty():
+		VillageSys.village_system(self)
+		VillageSys.escort_system(self)
+	QuestSys.quest_system(self)
 	_cleanup()
 	_p("other", t)
 	tick += 1
@@ -454,6 +515,22 @@ func _apply(c: Dictionary) -> void:
 			Loot.take_pending(self, e)
 		"Gather":
 			ProgressSys.start_gather(self, e, int(c["node"]))
+		"Dialog":
+			# Only next to that NPC; the quest rules are checked in QuestSys.apply_action.
+			var npc: String = str(c["npc"])
+			for it: Dictionary in interactables:
+				if str(it.get("npc", "")) == npc:
+					if SimMath.hypot(e.x - float(it["wx"]), e.z - float(it["wz"])) <= float(it["range"]) + 1.0:
+						QuestSys.apply_action(self, e, npc, c["action"])
+					break
+		"Trade":
+			if EconOps.npc_in_reach(self, e, str(c["npc"]), "trade"):
+				EconOps.trade(self, e, str(c["npc"]), str(c["material"]), int(c["count"]), bool(c["buy"]))
+		"RankUp":
+			if EconOps.npc_in_reach(self, e, str(c["npc"]), "master"):
+				EconOps.rank_up(self, e, str(c["skill"]))
+		"Craft":
+			EconOps.craft(self, e, str(c["limb"]))
 		"MoveTo":
 			var lim: float = walk_half - e.radius
 			e.target_x = clampf(float(c["x"]), -lim, lim)
@@ -687,6 +764,18 @@ func collision_system() -> void:
 				if grid != null and grid.push(x, z, rs) and not terrain.is_water(grid.px, grid.pz) and not grid.hits(grid.px, grid.pz, rs - _slack):
 					x = grid.px
 					z = grid.pz
+		if e.kind == "player" and npc_blockers.size() > 0:
+			var bi: int = 0
+			while bi < npc_blockers.size():
+				var bdx: float = x - npc_blockers[bi]
+				var bdz: float = z - npc_blockers[bi + 1]
+				var bmin: float = npc_blockers[bi + 2] + rs
+				var bd2: float = bdx * bdx + bdz * bdz
+				if bd2 < bmin * bmin:
+					var bd: float = sqrt(bd2)
+					x = npc_blockers[bi] + (bdx / bd) * bmin if bd > 1e-6 else npc_blockers[bi] + bmin
+					z = npc_blockers[bi + 1] + (bdz / bd) * bmin if bd > 1e-6 else npc_blockers[bi + 1]
+				bi += 3
 		if e.kind == "player" and grid != null and has_safe and _slide_assist(e, sx, sz, x, z, rs):
 			x = _slid_x
 			z = _slid_z

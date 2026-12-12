@@ -25,7 +25,9 @@ var dodge_count: int = 0
 var attack_count: int = 0
 var skill_count: int = 0
 ## Port flag until Aşama 25 (village state machine): repaired -> respawn beside the well.
-var village_repaired: bool = false
+var village_repaired: bool:
+	get:
+		return world != null and world.village_state == "repaired"
 var _respawn_timer: int = -1
 var _queue: Array[Dictionary] = []
 ## Frame pacing (Aşama 23.6): the next due tick runs on a WorkerThreadPool thread while the frame renders
@@ -93,11 +95,11 @@ func start_new(seed: int = 1, with_camps: bool = true) -> void:
 	gen = WorldGen.new().build(Data.json)
 	world = SimWorld.new(seed)
 	world.setup(gen, data)
-	village_repaired = bool(data.k["port"]["villageRepaired"])
 	var p: SimEntity = world.spawn_player(GolemStats.DEFAULT_LOADOUT, gen.spawn["x"], gen.spawn["z"])
 	player_id = p.id
 	if with_camps:
 		world.spawn_camps(gen)
+	VillageSys.setup(world, {}, with_camps)
 	clock.reset()
 	_respawn_timer = -1
 	print("GOLEM world built in %d ms: %d decor, %d nodes, %d colliders" % [Time.get_ticks_msec() - t0, gen.layout.instances.size(), gen.nodes.size(), gen.grid.count()])
@@ -160,9 +162,7 @@ func gather(node: int) -> void:
 
 ## Respawn point: bridge (village outsideSpawn) until repaired, then beside the well (insideSpawn).
 func respawn_point() -> Vector2:
-	var v: Dictionary = data.village
-	var s: Dictionary = v["insideSpawn"] if village_repaired else v["outsideSpawn"]
-	return Vector2(float(v["x"]) + float(s["x"]), float(v["z"]) + float(s["z"]))
+	return VillageSys.respawn_point(world)
 
 
 func _process(delta: float) -> void:

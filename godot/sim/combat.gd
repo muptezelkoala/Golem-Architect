@@ -17,8 +17,18 @@ static func nearest_enemy(w: SimWorld, from: SimEntity, max_dist: float) -> SimE
 	return best
 
 
+## Golem in a no-combat safe zone: the command is refused (event for the HUD warning).
+static func refuse_in_zone(w: SimWorld, e: SimEntity) -> bool:
+	if e.kind != "player" or not w.combat_blocked_at(e.x, e.z):
+		return false
+	w.events.append({"type": "combatBlocked", "id": e.id})
+	return true
+
+
 static func apply_attack_command(w: SimWorld, e: SimEntity) -> void:
 	if e.cooldown_ticks > 0 or e.windup_ticks > 0 or e.dodge_active > 0:
+		return
+	if refuse_in_zone(w, e):
 		return
 	var t: SimEntity = nearest_enemy(w, e, float(w.data.k["combat"]["autoTargetRange"]))
 	if t != null:
@@ -50,6 +60,8 @@ static func apply_skill_command(w: SimWorld, e: SimEntity, slot: int) -> void:
 	var sid: String = e.skill_ids[slot]
 	var def: Dictionary = w.data.skills_by_id.get(sid, {})
 	if def.is_empty() or e.skill_cd[slot] > 0 or e.dodge_active > 0 or e.level < int(def["unlockLevel"]):
+		return
+	if refuse_in_zone(w, e):
 		return
 	var rk: Dictionary = rank_of(e, def)
 	var sd: Dictionary = w.data.k["skillDefaults"]
@@ -112,6 +124,8 @@ static func deal_damage(w: SimWorld, src: SimEntity, target: SimEntity, raw: flo
 		return
 	if target.dodge_active > 0:
 		return
+	if target.kind == "player" and src.kind != "player" and not w.safe_zones.is_empty() and w.zone_at(target.x, target.z) >= 0:
+		return # village safe zone
 	var c: Dictionary = w.data.k["combat"]
 	if knockback < 0.0:
 		knockback = float(c["knockback"])
@@ -174,6 +188,10 @@ static func attack_system(w: SimWorld) -> void:
 			continue
 		e.windup_ticks -= 1
 		if e.windup_ticks > 0:
+			continue
+		# Swing started outside, golem stepped into a no-combat zone meanwhile: no strike.
+		if e.kind == "player" and w.combat_blocked_at(e.x, e.z):
+			w.events.append({"type": "combatBlocked", "id": e.id})
 			continue
 		if e.is_disabled():
 			continue

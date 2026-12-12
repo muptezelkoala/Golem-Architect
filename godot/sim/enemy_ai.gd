@@ -3,7 +3,7 @@ extends RefCounted
 ## Data-driven monster brains (port of src/sim/systems/ai.ts). Camp members: idle (wake on notice distance or
 ## when hurt; the whole camp joins) -> chase/attack -> return home past the leash (heals on the way, full at
 ## home). Ranged keep distance. Rooted while winding up. Thinking runs every port aiThinkTicks (1 = TS).
-## Safe zones (village) arrive with Aşama 25.
+## Safe zones (Aşama 25): a golem inside is nobody's target, enemies never walk in (keep_out).
 
 ## Derived state names for debug / render (sim keeps the TS modes).
 const STATE_IDLE: String = "idle"
@@ -28,8 +28,10 @@ static func ai_system(w: SimWorld) -> void:
 	var ai: Dictionary = w.data.k["ai"]
 	var think: int = maxi(1, int(ai["thinkTicks"]))
 	var players: Array[SimEntity] = []
+	var zoned: bool = not w.safe_zones.is_empty()
+	# A golem inside a village safe zone is nobody's target; the elder on his escort is not a target either (he is no entity).
 	for e: SimEntity in w.entities.values():
-		if e.kind == "player" and w.is_alive(e):
+		if e.kind == "player" and w.is_alive(e) and (not zoned or w.zone_at(e.x, e.z) < 0):
 			players.append(e)
 	var regen: float = float(w.data.camps["defaults"]["regenPerSec"])
 	for e: SimEntity in w.entities.values():
@@ -49,6 +51,8 @@ static func ai_system(w: SimWorld) -> void:
 				e.dir_x = SimMath.quantize(sin(h))
 				e.dir_z = SimMath.quantize(cos(h))
 				_steer(w, e)
+				if zoned:
+					_keep_out(w, e)
 				continue
 		if e.spawn_ticks > 0 or e.windup_ticks > 0:
 			continue
@@ -67,6 +71,8 @@ static func ai_system(w: SimWorld) -> void:
 				e.dir_x = SimMath.quantize(hx / hd)
 				e.dir_z = SimMath.quantize(hz / hd)
 				_steer(w, e)
+				if zoned:
+					_keep_out(w, e)
 			continue
 
 		var target: SimEntity = null
@@ -89,6 +95,8 @@ static func ai_system(w: SimWorld) -> void:
 					e.has_nav = false
 					continue
 		if target == null:
+			if zoned:
+				_keep_out(w, e) # knocked / spawned inside: walk out
 			continue
 
 		var dx: float = target.x - e.x
@@ -106,6 +114,8 @@ static func ai_system(w: SimWorld) -> void:
 			e.dir_x = SimMath.quantize((dx / dd) * sgn)
 			e.dir_z = SimMath.quantize((dz / dd) * sgn)
 			_steer(w, e)
+			if zoned:
+				_keep_out(w, e)
 			continue
 
 		if edge <= reach:
@@ -117,6 +127,8 @@ static func ai_system(w: SimWorld) -> void:
 		e.dir_x = SimMath.quantize(dx / dd)
 		e.dir_z = SimMath.quantize(dz / dd)
 		_steer(w, e)
+		if zoned:
+			_keep_out(w, e)
 
 
 ## One camp member noticed a golem: the rest of the camp (still calm) joins in.
@@ -172,3 +184,40 @@ static func _steer(w: SimWorld, e: SimEntity) -> void:
 		e.nav_x = e.x
 		e.nav_z = e.z
 		e.nav_t = 0
+
+
+## Enemy next to / inside a safe zone: heads straight out; near the edge the inward part of its step is removed and it
+## slides along the border at full speed (head-on: side picked by id), so a chase around a village still arrives.
+static func _keep_out(w: SimWorld, e: SimEntity) -> void:
+	var edge: float = float(w.data.k["ai"]["zoneEdge"])
+	var i: int = w.zone_at(e.x, e.z, e.radius + edge)
+	if i < 0:
+		return
+	var s: SimWorld.SafeZone = w.safe_zones[i]
+	var ox: float = e.x - s.x
+	var oz: float = e.z - s.z
+	var d: float = SimMath.hypot(ox, oz)
+	if d == 0.0:
+		d = 1.0
+	ox /= d
+	oz /= d
+	if d < s.r + e.radius:
+		e.dir_x = SimMath.quantize(ox)
+		e.dir_z = SimMath.quantize(oz)
+		return
+	var dx: float = e.dir_x
+	var dz: float = e.dir_z
+	var out: float = dx * ox + dz * oz
+	if out >= 0.0:
+		return
+	var tx: float = dx - out * ox
+	var tz: float = dz - out * oz
+	var tl: float = SimMath.hypot(tx, tz)
+	if tl < 0.15:
+		var side: float = 1.0 if e.id % 2 != 0 else -1.0
+		tx = -oz * side
+		tz = ox * side
+		tl = 1.0
+	var len: float = SimMath.hypot(dx, dz)
+	e.dir_x = SimMath.quantize((tx / tl) * len)
+	e.dir_z = SimMath.quantize((tz / tl) * len)

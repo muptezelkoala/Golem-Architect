@@ -21,6 +21,8 @@ static func golem_to_dict(e: SimEntity) -> Dictionary:
 		"materials": e.materials.duplicate(),
 		"gold": e.gold,
 		"pendingLoot": pend,
+		"skillRanks": e.skill_ranks.duplicate(),
+		"quests": e.quests.duplicate(true),
 	}
 
 
@@ -43,3 +45,19 @@ static func apply_golem(e: SimEntity, d: Dictionary) -> void:
 	for p: Variant in d.get("pendingLoot", []):
 		var pd: Dictionary = p
 		e.pending_loot.append({"id": str(pd["id"]), "n": int(pd["n"])})
+
+	e.skill_ranks.clear()
+	for k: String in (d.get("skillRanks", {}) as Dictionary):
+		e.skill_ranks[k] = int(d["skillRanks"][k])
+	e.quests = {"q": {}, "flags": [], "cd": {}}
+	var q: Dictionary = d.get("quests", {})
+	for id: String in q.get("q", {}):
+		var en: Dictionary = q["q"][id]
+		var pz: Array = []
+		for x: Variant in en.get("p", []):
+			pz.append(int(x))
+		e.quests["q"][id] = {"s": str(en.get("s", "active")), "p": pz}
+	for f: Variant in q.get("flags", []):
+		e.quests["flags"].append(str(f))
+	for id: String in q.get("cd", {}):
+		e.quests["cd"][id] = int(q["cd"][id])

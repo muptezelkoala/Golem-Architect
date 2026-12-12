@@ -154,7 +154,7 @@ static func status_system(w: SimWorld) -> void:
 				else:
 					var nx: float = e.x + e.st_vx * SimWorld.DT
 					var nz: float = e.z + e.st_vz * SimWorld.DT
-					if absf(nx) > lim or absf(nz) > lim:
+					if absf(nx) > lim or absf(nz) > lim or (not w.safe_zones.is_empty() and w.zone_at(nx, nz, e.radius) >= 0):
 						e.st_vx = 0.0
 						e.st_vz = 0.0
 					else:

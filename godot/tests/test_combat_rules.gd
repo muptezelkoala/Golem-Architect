@@ -360,7 +360,7 @@ func test_death_and_respawn_point_flag() -> void:
 	var w: SimWorld = SimFixture.world(16)
 	s.set("world", w)
 	for repaired: bool in [false, true]:
-		s.set("village_repaired", repaired)
+		w.village_state = "repaired" if repaired else "invaded"
 		var g: SimEntity = SimFixture.golem(w, 5.0, 5.0)
 		s.set("player_id", g.id)
 		var e: SimEntity = _enemy(w, "warrior", 5.0, 6.5)

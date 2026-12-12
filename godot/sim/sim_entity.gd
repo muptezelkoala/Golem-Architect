@@ -103,6 +103,17 @@ var xp: float = 0.0
 var loadout: Dictionary = {}
 ## Unequipped limbs (ids, newest last).
 var inventory: Array[String] = []
+## Aşama 25 quest log (sim state, saved): {q: {id: {s: "active"|"done", p: [progress per objective]}}, flags: [...],
+## cd: {repeatable quest id: ticks left}}.
+var quests: Dictionary = {"q": {}, "flags": [], "cd": {}}
+## Aşama 25 travel (map "Go"): waypoints (flat x,z pairs) and the next index; empty = not travelling.
+var path: PackedFloat64Array = PackedFloat64Array()
+var path_i: int = 0
+var path_goal_x: float = 0.0
+var path_goal_z: float = 0.0
+var path_stuck: int = 0
+var path_px: float = 0.0
+var path_pz: float = 0.0
 ## material id -> amount (insertion order like a JS object).
 var materials: Dictionary = {}
 var gold: int = 0

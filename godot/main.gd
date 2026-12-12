@@ -87,10 +87,10 @@ func _ready() -> void:
 		Save.pending_slot = ""
 	else:
 		Save.reset_progress()
+		VillageSys.escort_begin(Sim.world, Sim.player())
 	var vi: int = args.find("--village")
 	if vi >= 0 and vi + 1 < args.size():
-		Sim.world.village_state = args[vi + 1]
-		Sim.village_repaired = args[vi + 1] == "repaired"
+		VillageSys.force_state(Sim.world, "start", args[vi + 1])
 	var adi: int = args.find("--art-diag")
 	if adi >= 0 and adi + 1 < args.size():
 		ArtDirector.diag = args[adi + 1].split(",")

@@ -20,6 +20,19 @@ var materials: Dictionary = {}
 var activation: Dictionary = {}
 var village: Dictionary = {}
 var death: Dictionary = {}
+## Aşama 25: villages.json (all), npcs.json, quests.json, dialogs.json, economy.json, recipes.json, bubbles.json.
+var villages: Array = []
+var villages_by_id: Dictionary = {}
+var npcs: Array = []
+var npcs_by_id: Dictionary = {}
+var npc_roles: Dictionary = {}
+var quests: Array = []
+var quests_by_id: Dictionary = {}
+var dialogs: Dictionary = {}
+var economy: Dictionary = {}
+var recipes_by_limb: Dictionary = {}
+var bubbles: Dictionary = {}
+var village_layout: Dictionary = {}
 ## data/port/sim.json
 var k: Dictionary = {}
 var tick_rate: int = 30
@@ -48,6 +61,24 @@ static func from_loader(json_of: Callable) -> SimData:
 	d.activation = json_of.call("activation")
 	var vs: Array = (json_of.call("villages") as Dictionary)["villages"]
 	d.village = vs[0] if not vs.is_empty() else {}
+	d.villages = vs
+	for v: Dictionary in vs:
+		d.villages_by_id[v["id"]] = v
+	var nj: Dictionary = json_of.call("npcs")
+	d.npcs = nj["npcs"]
+	d.npc_roles = nj["roles"]
+	for n: Dictionary in d.npcs:
+		d.npcs_by_id[n["id"]] = n
+	d.quests = (json_of.call("quests") as Dictionary)["quests"]
+	for q: Dictionary in d.quests:
+		d.quests_by_id[q["id"]] = q
+	for dl: Dictionary in (json_of.call("dialogs") as Dictionary)["dialogs"]:
+		d.dialogs[dl["id"]] = dl
+	d.economy = json_of.call("economy")
+	for r: Dictionary in (json_of.call("recipes") as Dictionary)["recipes"]:
+		d.recipes_by_limb[r["limb"]] = r
+	d.bubbles = json_of.call("bubbles")
+	d.village_layout = json_of.call("village")
 	d.death = (json_of.call("world") as Dictionary).get("death", {})
 	d.gold_cap = int((json_of.call("economy") as Dictionary).get("goldCap", 999999))
 	return d
