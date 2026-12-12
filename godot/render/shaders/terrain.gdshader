@@ -172,12 +172,18 @@ void fragment() {
 	// Rock: steep faces (slope) and the cliff mass (top stays rock with moss / dry grass patches), triplanar so the
 	// faces are not stretched.
 	float slope = 1.0 - clamp(v_wn.y, 0.0, 1.0);
-	float rk = max(smoothstep(0.22, 0.42, slope), smoothstep(0.35, 0.85, v_cliff));
+	// Rock only where the ground is steep (faces); the flat tops stay earth with moss / rock patches.
+	float rk = smoothstep(0.2, 0.42, slope) + smoothstep(0.55, 0.95, v_cliff) * smoothstep(0.55, 0.75, cl_noise(v_wpos.xz * 0.21)) * 0.6;
+	rk = clamp(rk, 0.0, 1.0);
+	c = mix(c, c * moss_tint * 2.2, smoothstep(0.4, 0.9, v_cliff) * (1.0 - rk) * 0.55);
 	if (rk > 0.01) {
 		vec3 bw = pow(abs(v_wn), vec3(4.0));
 		bw /= (bw.x + bw.y + bw.z);
-		vec3 r = texture(rock_tex, v_wpos.zy * 0.22).rgb * bw.x + texture(rock_tex, v_wpos.xz * 0.22).rgb * bw.y + texture(rock_tex, v_wpos.xy * 0.22).rgb * bw.z;
-		r *= rock_tint * 0.6;
+		// Procedural rock (no cell pattern): triplanar value noise in two octaves, sharpened into ledges.
+		float rn = (cl_noise(v_wpos.zy * 0.9) * bw.x + cl_noise(v_wpos.xz * 0.9) * bw.y + cl_noise(v_wpos.xy * 0.9) * bw.z) * 0.6
+			+ (cl_noise(v_wpos.zy * 3.1) * bw.x + cl_noise(v_wpos.xz * 3.1) * bw.y + cl_noise(v_wpos.xy * 3.1) * bw.z) * 0.4;
+		// Faces take the full sun while the flat ground (brightness ~2) gets it at a grazing angle: much darker albedo.
+		vec3 r = rock_tint * (0.11 + 0.17 * smoothstep(0.25, 0.8, rn));
 		// Strata: faint horizontal bands on the faces.
 		r *= 0.86 + 0.14 * sin(v_wpos.y * 5.3 + cl_noise(v_wpos.xz * 0.4) * 3.0);
 		float top = (1.0 - slope) * smoothstep(0.45, 0.9, v_cliff) * smoothstep(0.4, 0.7, cl_noise(v_wpos.xz * 0.35));

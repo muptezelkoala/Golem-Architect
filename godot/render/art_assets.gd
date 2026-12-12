@@ -83,8 +83,11 @@ static func mesh(render_kind: String) -> Mesh:
 	return out
 
 
-static func material(_render_kind: String) -> Material:
+static func material(render_kind: String) -> Material:
 	ArtDirector.ensure_materials()
+	# Aşama 27: banners sway (model shader "sway").
+	if render_kind.begins_with("asset:banner_"):
+		return ArtDirector.banner_mat
 	return ArtDirector.model_mat
 
 

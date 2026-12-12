@@ -53,7 +53,9 @@ static func kind_of(model: String) -> String:
 		return "path_stone"
 	if model.begins_with("k_stall") or model.begins_with("k_cart") or model.begins_with("k_wheel"):
 		return "stall"
-	if model.begins_with("k_lantern") or model.begins_with("k_banner"):
+	if model.begins_with("k_banner"):
+		return "banner"
+	if model.begins_with("k_lantern"):
 		return "pole"
 	return "box"
 
@@ -145,7 +147,7 @@ static func mesh(kind: String) -> ArrayMesh:
 		"stall":
 			k.box(Vector3(0.8, 0.3, 0.5), MeshKit.at(0, 0.15, 0), WOOD)
 			k.roof(0.9, 0.6, 0.2, MeshKit.at(0, 0.55, 0), Color(1, 1, 1))
-		"pole":
+		"pole", "banner":
 			k.cyl(0.03, 0.03, 0.7, 4, MeshKit.at(0, 0, 0), WOOD.darkened(0.1))
 			k.box(Vector3(0.12, 0.12, 0.12), MeshKit.at(0, 0.72, 0), Color(1, 1, 1))
 		_:
