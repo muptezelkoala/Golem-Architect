@@ -453,6 +453,7 @@ func step(commands: Array[Dictionary]) -> void:
 		e.prev_facing = e.facing
 	for c: Dictionary in commands:
 		_apply(c)
+	TravelSys.system(self)
 	var t: int = _t()
 	camp_system()
 	t = _p("camps", t)
@@ -504,6 +505,8 @@ func _apply(c: Dictionary) -> void:
 		return
 	if e == null or e.dead_ticks > 0:
 		return
+	if not e.path.is_empty() and (type == "MoveTo" or type == "Attack" or type == "UseSkill" or type == "Dodge" or type == "Stop" or type == "Gather" or (type == "MoveDir" and (float(c["x"]) != 0.0 or float(c["z"]) != 0.0))):
+		TravelSys.cancel(self, e, "input")
 	if e.gather_node >= 0 and (type == "MoveTo" or type == "Attack" or type == "UseSkill" or type == "Dodge" or (type == "MoveDir" and (float(c["x"]) != 0.0 or float(c["z"]) != 0.0))):
 		ProgressSys.cancel_gather(self, e)
 	match type:
@@ -515,6 +518,8 @@ func _apply(c: Dictionary) -> void:
 			Loot.take_pending(self, e)
 		"Gather":
 			ProgressSys.start_gather(self, e, int(c["node"]))
+		"Travel":
+			TravelSys.start(self, e, float(c["x"]), float(c["z"]), c.get("points", []))
 		"Dialog":
 			# Only next to that NPC; the quest rules are checked in QuestSys.apply_action.
 			var npc: String = str(c["npc"])

@@ -108,7 +108,7 @@ stat.dodgeCooldown,Dodge cooldown,Atılma bekleme
 map.village,Village,Köy
 map.camp_unknown,Unknown camp,Bilinmeyen kamp
 map.loot,Loot: %s,Loot: %s
-map.hint,"Pinch to zoom, drag to move","İki parmakla yakınlaştır, sürükleyerek kaydır"
+map.hint,"Pinch to zoom, drag to move, tap to pick a destination",
 map.alliance,Allied village,Müttefik köy
 quests.state,Not started,Başlamadı
 quests.rewards,Rewards: %s,Ödül: %s

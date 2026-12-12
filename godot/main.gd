@@ -13,6 +13,7 @@ var art: ArtDirector
 var world_view: WorldView
 var village_view: VillageView
 var bubbles: Bubbles
+var travel_marker: TravelMarker
 var golem_view: GolemView
 var enemy_view: EnemyView
 var fx_view: CombatFxView
@@ -125,6 +126,8 @@ func _ready() -> void:
 	village_view.setup(Sim.gen)
 	bubbles = Bubbles.new()
 	add_child(bubbles)
+	travel_marker = TravelMarker.new()
+	add_child(travel_marker)
 	golem_view = GolemView.new()
 	add_child(golem_view)
 	var evi: int = args.find("--enemy-view")
@@ -283,6 +286,15 @@ func _notices(events: Array[Dictionary]) -> void:
 			"combatBlocked":
 				if int(ev["id"]) == Sim.player_id:
 					notice.push(tr("toast.combat_blocked"))
+			"travel":
+				if int(ev["id"]) != Sim.player_id:
+					continue
+				if ev["what"] == "done":
+					notice.push(tr("travel.arrived"))
+				elif ev["what"] == "stop" and ev["reason"] == "enemy":
+					notice.push(tr("travel.enemy"))
+				elif ev["what"] == "stop" and ev["reason"] == "blocked":
+					notice.push(tr("travel.stopped"))
 			"escortDone":
 				notice.push(tr("toast.escort_done"))
 
@@ -426,6 +438,7 @@ func _sync() -> void:
 			vfx.play(fx, focus.x + 2.0, focus.z + 2.0)
 	village_view.sync(Sim.world, Sim.frame_dt, focus, p)
 	bubbles.sync(Sim.world, Sim.frame_dt, village_view, p, game_ui.is_open())
+	travel_marker.sync(p, Sim.gen.terrain, Sim.frame_dt)
 	var vsim: SimWorld.VillageSim = Sim.world.villages[0] if not Sim.world.villages.is_empty() else null
 	if vsim != null:
 		world_view.set_village_stages(VillageSys.stages_done(Sim.data.village, vsim.state, vsim.t))

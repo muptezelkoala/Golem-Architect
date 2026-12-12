@@ -91,3 +91,21 @@ func test_forge_crafts_when_affordable() -> void:
 	mk.pressed.emit()
 	assert_true(p.inventory.has("head_rare"))
 	assert_true(p.materials.is_empty())
+
+
+func test_map_tap_sets_destination_and_go_walks() -> void:
+	var p: SimEntity = Sim.player()
+	gu.open("map")
+	await wait_process_frames(2)
+	var m: MapWindow = gu.window() as MapWindow
+	var target: Vector2 = Vector2(p.x + 14.0, p.z + 6.0)
+	m._tap(m.to_map(target.x, target.y))
+	assert_true(m._has_target)
+	var go: Button = m.find_child("Go", true, false)
+	assert_true(go.visible)
+	go.pressed.emit()
+	assert_false(gu.is_open())
+	assert_false(Sim.paused)
+	Sim.step_tick()
+	assert_true(TravelSys.active(p))
+	assert_lt(Vector2(p.path_goal_x, p.path_goal_z).distance_to(target), 3.0)

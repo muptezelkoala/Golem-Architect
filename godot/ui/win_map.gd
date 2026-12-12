@@ -4,7 +4,8 @@ extends Control
 ## once and cached), turned like the isometric camera (screen up on the map = screen up in the game). Golem, the
 ## village, camps as red dots: a camp's name and loot appear once the golem has come near it (Save.discovered).
 ## The allied village field (data/port/ui.json allianceVillage, Aşama 28) is drawn in blue when set.
-## Pinch to zoom, drag to move.
+## Pinch to zoom, drag to move. Aşama 25: tap a point -> destination marker + route line (Pathfind, same code the sim
+## uses) -> "Go" closes the map and the golem walks there (Travel command, ends on joystick / enemy / arrival).
 
 static var _tex: ImageTexture
 static var _tex_key: String = ""
@@ -16,6 +17,14 @@ var _fit_zoom: float = 1.0
 var _touches: Dictionary = {}
 var _font: Font
 var _cfg: Dictionary = {}
+var _press: Dictionary = {}
+var _moved: Dictionary = {}
+var _has_target: bool = false
+var _target: Vector2 = Vector2.ZERO
+var _route: PackedVector2Array = PackedVector2Array()
+var _reached: bool = true
+var _go: Button
+var _clear: Button
 
 
 func _init(p_ui: GameUi) -> void:
@@ -31,6 +40,14 @@ func build() -> void:
 	var p: SimEntity = Sim.player()
 	center = Vector2(p.x, p.z)
 	resized.connect(_refit)
+	_go = UiKit.button(tr("map.go"), ui.k, ui.touch, _on_go, ui.touch * 2.6)
+	_go.name = "Go"
+	_go.visible = false
+	add_child(_go)
+	_clear = UiKit.button(tr("map.cancel"), ui.k, ui.touch, _on_clear, ui.touch * 2.0)
+	_clear.name = "Clear"
+	_clear.visible = false
+	add_child(_clear)
 	_refit()
 
 
@@ -38,6 +55,9 @@ func _refit() -> void:
 	var span: float = Sim.gen.half_size * 2.0 * 1.4142
 	_fit_zoom = minf(size.x, size.y) / maxf(1.0, span)
 	zoom = _fit_zoom * 1.6
+	if _go != null:
+		_go.position = Vector2(size.x * 0.5 - _go.custom_minimum_size.x - 8.0 * ui.k, size.y - ui.touch * 1.9)
+		_clear.position = Vector2(size.x * 0.5 + 8.0 * ui.k, size.y - ui.touch * 1.9)
 	queue_redraw()
 
 
@@ -46,6 +66,49 @@ func to_map(x: float, z: float) -> Vector2:
 	var dx: float = x - center.x
 	var dz: float = z - center.y
 	return size * 0.5 + Vector2(dx - dz, dx + dz) * 0.70710678 * zoom
+
+
+## Map point -> world (inverse of to_map).
+func to_world(p: Vector2) -> Vector2:
+	var s: Vector2 = (p - size * 0.5) / (0.70710678 * zoom)
+	return center + Vector2((s.x + s.y) * 0.5, (s.y - s.x) * 0.5)
+
+
+func _on_clear() -> void:
+	_has_target = false
+	_route = PackedVector2Array()
+	_go.visible = false
+	_clear.visible = false
+	queue_redraw()
+
+
+func _on_go() -> void:
+	if not _has_target or _route.is_empty():
+		return
+	var flat: Array = []
+	for p: Vector2 in _route:
+		flat.append(p.x)
+		flat.append(p.y)
+	var end: Vector2 = _route[_route.size() - 1]
+	var gu: GameUi = ui
+	gu.close()
+	Sim.enqueue({"type": "Travel", "entity": Sim.player_id, "x": end.x, "z": end.y, "points": flat})
+
+
+## A tap: destination marker and route (computed here, handed to the sim by Go).
+func _tap(at: Vector2) -> void:
+	var w: Vector2 = to_world(at)
+	var lim: float = Sim.world.walk_half - 1.0
+	w = Vector2(clampf(w.x, -lim, lim), clampf(w.y, -lim, lim))
+	var p: SimEntity = Sim.player()
+	var r: Dictionary = Pathfind.find(Sim.world, Vector2(p.x, p.z), w)
+	_target = w
+	_route = r["points"]
+	_reached = bool(r["reached"])
+	_has_target = not _route.is_empty()
+	_go.visible = _has_target
+	_clear.visible = _has_target
+	queue_redraw()
 
 
 ## Terrain picture (cached per world size): hill-shaded ground, water, roads.
@@ -126,6 +189,18 @@ func _draw() -> void:
 	var r: float = 11.0 * k
 	draw_colored_polygon(PackedVector2Array([gp + f * r * 1.3, gp + sd * r * 0.75 - f * r * 0.7, gp - sd * r * 0.75 - f * r * 0.7]), Color("#8cc8ff"))
 	draw_polyline(PackedVector2Array([gp + f * r * 1.3, gp + sd * r * 0.75 - f * r * 0.7, gp - sd * r * 0.75 - f * r * 0.7, gp + f * r * 1.3]), Color("#0c1420"), 1.5 * k, true)
+	if _has_target:
+		var pts: PackedVector2Array = PackedVector2Array([gp])
+		for rp: Vector2 in _route:
+			pts.append(to_map(rp.x, rp.y))
+		draw_polyline(pts, Color(0, 0, 0, 0.8), 5.0 * k, true)
+		draw_polyline(pts, Color("#f2c94c"), 2.5 * k, true)
+		var tp: Vector2 = pts[pts.size() - 1]
+		draw_circle(tp, 6.0 * k, Color("#f2c94c"))
+		draw_arc(tp, 11.0 * k, 0.0, TAU, 24, Color("#f2c94c"), 2.0 * k, true)
+		draw_arc(tp, 11.0 * k, 0.0, TAU, 24, Color(0, 0, 0, 0.5), 1.0 * k, true)
+		if not _reached:
+			_text(Vector2(size.x * 0.5, size.y - ui.touch * 2.1), tr("map.unreachable"), fs, UiTheme.DANGER)
 	_text(Vector2(size.x * 0.5, size.y - 10.0 * k), tr("map.hint"), fs, UiTheme.TEXT_DIM)
 
 
@@ -153,11 +228,20 @@ func _gui_input(event: InputEvent) -> void:
 		var t: InputEventScreenTouch = event
 		if t.pressed:
 			_touches[t.index] = t.position
+			_press[t.index] = t.position
+			_moved[t.index] = _touches.size() > 1
 		else:
+			# A short tap with one finger sets the destination.
+			if _press.has(t.index) and not bool(_moved.get(t.index, false)) and _touches.size() == 1 and (_press[t.index] as Vector2).distance_to(t.position) < 14.0 * ui.k + 8.0:
+				_tap(t.position)
 			_touches.erase(t.index)
+			_press.erase(t.index)
+			_moved.erase(t.index)
 		accept_event()
 	elif event is InputEventScreenDrag:
 		var d: InputEventScreenDrag = event
+		if _press.has(d.index) and (_press[d.index] as Vector2).distance_to(d.position) > 14.0 * ui.k + 8.0:
+			_moved[d.index] = true
 		if _touches.size() >= 2 and _touches.has(d.index):
 			var ids: Array = _touches.keys()
 			var other: Vector2 = _touches[ids[0] if ids[0] != d.index else ids[1]]
