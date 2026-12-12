@@ -159,3 +159,35 @@ func test_escort_walks_with_golem_and_waits() -> void:
 		VillageSys.escort_system(w)
 	assert_eq(str(w.escort["phase"]), "done")
 	assert_true(QuestSys.has_flag(g, "escort_done"))
+
+
+## Aşama 26 (1a): NPC walk routes (outside / door -> path -> spot, the route VillageView walks) never overshoot the
+## spot and stay clear of houses: the elder used to walk 11 u past his spot (path [-4, 9]) and come back.
+func test_npc_routes_go_straight_to_their_spot() -> void:
+	var w: SimWorld = _w()
+	var vd: Dictionary = w.data.village
+	var base: Vector2 = Vector2(float(vd["x"]), float(vd["z"]))
+	for n: Dictionary in w.data.npcs:
+		var start: Vector2
+		if n.has("outside"):
+			start = Vector2(float(n["outside"]["x"]), float(n["outside"]["z"]))
+		else:
+			var house: int = int(n["from"]["house"])
+			for b: Dictionary in vd["buildings"]:
+				if int(b["item"]) == house:
+					start = Vector2(float(b["door"][0]), float(b["door"][1]))
+		var spot: Vector2 = Vector2(float(n["x"]), float(n["z"]))
+		var pts: Array[Vector2] = [start]
+		for m: Array in n.get("path", []):
+			pts.append(Vector2(float(m[0]), float(m[1])))
+		pts.append(spot)
+		var length: float = 0.0
+		for i: int in pts.size() - 1:
+			length += pts[i].distance_to(pts[i + 1])
+			# Each waypoint is no farther from the spot than the one before (no detour past it).
+			assert_lte(pts[i + 1].distance_to(spot), pts[i].distance_to(spot) + 0.01, "%s waypoint %d moves away from the spot" % [n["id"], i + 1])
+			var steps: int = int(pts[i].distance_to(pts[i + 1]) / 0.2) + 1
+			for s: int in steps + 1:
+				var q: Vector2 = base + pts[i].lerp(pts[i + 1], float(s) / float(steps))
+				assert_false(w.statics.hits(q.x, q.y, 0.3), "%s walks through a collider at %s" % [n["id"], q])
+		assert_lte(length, start.distance_to(spot) * 1.6 + 1.0, "%s route too long" % n["id"])

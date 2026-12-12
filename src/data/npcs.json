@@ -9,7 +9,7 @@
   },
   "npcs": [
     { "id": "elder", "role": "elder", "name": "Köy Muhtarı", "village": "start", "x": -1.5, "z": -2.5, "rot": 40, "dialog": "elder", "range": 3, "radius": 0.45, "color": "#c9a46a", "scale": 1.08,
-      "unlock": { "state": "invaded" }, "outside": { "x": -2.7, "z": -18.5, "rot": 180 }, "path": [[-4, 9], [-1.5, 4]] },
+      "unlock": { "state": "invaded" }, "outside": { "x": -2.7, "z": -18.5, "rot": 180 }, "path": [] },
     { "id": "smith", "role": "smith", "name": "Demirci Ferhat", "village": "start", "x": 6.6, "z": -1.6, "rot": 200, "dialog": "smith", "range": 3, "radius": 0.45, "color": "#9aa3b5", "scale": 1.12,
       "unlock": { "state": "cleared" }, "from": { "house": 4 }, "path": [], "open": "craft" },
     { "id": "gatherer", "role": "gatherer", "name": "Toplayıcı Elif", "village": "start", "x": -3.5, "z": 4.5, "rot": 150, "dialog": "gatherer", "range": 3, "radius": 0.45, "color": "#8fc78a", "scale": 0.95,
