@@ -35,6 +35,26 @@ func _drops(d: Dictionary) -> int:
 	return n
 
 
+## GOLEM_RETAKE=bot: rewrites docs/golden/bot-ideal.json from this build (every field a run reports and the golden
+## holds; same layout). Aşama 28: retaken on purpose when village gate torches got colliders (seed 2 walks round
+## them, takes another camp on the Q2 trip: 1.81 -> 2.44 min, no stuck episode).
+func test_a_retake_bot() -> void:
+	if OS.get_environment("GOLEM_RETAKE") != "bot":
+		pass_test("retake off")
+		return
+	var gold: Array = _golden()
+	for g: Dictionary in gold:
+		var r: Dictionary = _run(int(g["seed"]), true)
+		for key: String in g.keys():
+			if r.has(key):
+				g[key] = r[key]
+	var fa: FileAccess = FileAccess.open(GoldenIO.repo_path("docs/golden/bot-ideal.json"), FileAccess.WRITE)
+	fa.store_string(JSON.stringify(gold, "  ", false) + "\n")
+	fa.close()
+	print("GOLDEN bot retaken")
+	pass_test("retaken")
+
+
 func test_ideal_bot_matches_ts_golden() -> void:
 	var gold: Array = _golden()
 	assert_eq(gold.size(), 2, "golden runs")

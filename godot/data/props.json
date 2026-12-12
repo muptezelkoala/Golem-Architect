@@ -1,5 +1,5 @@
 {
-  "_doc": "Aşama 27 dünya props'u (sim/props_place.gd, deterministik, RNG yok; çarpıştırıcılar WorldGen'de statik ızgaraya eklenir, görünüm render/world_props.gd). Modeller tools/art/make_props.gd. colliders: model -> yerel şekiller (circle [x, z, r], box [x, z, yarıGenişlik, yarıDerinlik]; ölçekle çarpılır). camp: her kamp için; a = köyden uzak yöne göre açı (derece, 0 = kampın arkası), r = merkezden uzaklık, yaw = merkeze bakan yöne göre (derece), s = ölçek, light = ışık türü (SceneLights: campfire / villageFire / brazier / torch / lamp). village.gates: köye giren her yolun köy sınırında iki yanına meşale (r = sınırdan dışarı, across = yol yarı genişliğinden yana); village.items: köy merkezine göre sabit noktalar (durum: always / clean / ruined). bridge: her köprü ucunun iki yanına. road: yol kenarı meşaleleri (her 'every' u'da bir, iki yana sırayla; her bannerEvery'inci yerine Legion sancağı); köy, kamp, köprü, su ve uçurum yakınında atlanır. ruins: gotik harabe kümeleri (x, z merkez, rot derece; items kümeye göre). landmarks: ulaşılamaz uzak dekor (bozulmuş kule). Her nokta su, yol ortası, uçurum ve mevcut çarpıştırıcı denetiminden geçer; geçemeyen atlanır. campColliders: kamp props'u çarpıştırıcılı mı (false: yalnız görünüm; kamp savaşı ve bot rotası değişmesin).",
+  "_doc": "Aşama 27 dünya props'u (sim/props_place.gd, deterministik, RNG yok; çarpıştırıcılar WorldGen'de statik ızgaraya eklenir, görünüm render/world_props.gd). Modeller tools/art/make_props.gd. colliders: model -> yerel şekiller (circle [x, z, r], box [x, z, yarıGenişlik, yarıDerinlik]; ölçekle çarpılır). camp: her kamp için; a = köyden uzak yöne göre açı (derece, 0 = kampın arkası), r = merkezden uzaklık, yaw = merkeze bakan yöne göre (derece), s = ölçek, light = ışık türü (SceneLights: campfire / villageFire / brazier / torch / lamp). village.gates: köye giren her yolun köy sınırında iki yanına meşale (r = sınırdan dışarı, across = yol yarı genişliğinden yana); village.items: köy merkezine göre sabit noktalar (durum: always / clean / ruined). bridge: her köprü ucunun iki yanına. road: yol kenarı meşaleleri (her 'every' u'da bir, iki yana sırayla; her bannerEvery'inci yerine Legion sancağı); köy, kamp, köprü, su ve uçurum yakınında atlanır. ruins: gotik harabe kümeleri (x, z merkez, rot derece; items kümeye göre). landmarks: ulaşılamaz uzak dekor (bozulmuş kule). Her nokta su, yol ortası, uçurum ve mevcut çarpıştırıcı denetiminden geçer; geçemeyen atlanır. campColliders: kamp props'u çarpıştırıcılı mı (Aşama 28: true; köy kapısı meşaleleri de collide true; bot goldeni bilerek yeniden alındı).",
   "colliders": {
     "tent": [
       {
@@ -294,7 +294,7 @@
       "r": 1.5,
       "across": 1.4,
       "light": "torch",
-      "collide": false
+      "collide": true
     },
     "items": [
       {
@@ -494,5 +494,5 @@
       "s": 1
     }
   ],
-  "campColliders": false
+  "campColliders": true
 }
