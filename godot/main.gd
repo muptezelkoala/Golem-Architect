@@ -98,6 +98,10 @@ func _ready() -> void:
 	Save.menu_done = true
 	if plain:
 		quality = Settings.quality
+	# Aşama 30.5+31: bench / walkthrough / shot runs may pick the preset (0 Low, 1 Medium, 2 High; default Medium).
+	var qi: int = args.find("--quality")
+	if qi >= 0 and qi + 1 < args.size():
+		quality = clampi(int(args[qi + 1]), 0, 2)
 	Sim.start_new(1, not bench)
 	if Save.pending_slot != "":
 		var err: Error = Save.apply(Save.pending_slot)

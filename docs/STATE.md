@@ -8,10 +8,13 @@ Aşama 30.5+31 (A varlık kuralı + kütüphane + biyom; B ışık/render; C inc
 - A2 bitti: `data/biomes.json` + `GroundLayers` (ekolojik alanlar + damp/contact) + terrain.gdshader (12 katman, sürekli yükseklik karışımı,
   makro nem tonu, birikinti yansımasız koyu); `--material-sheet library|biomes`. Kullanıcı gözlemleri 1-6 uygulandı (zemin p50 0,26 → 0,17).
 - A3 bitti: kaya (uçurum, PBR kayalar, örtü taşı) + eski beyaz bloklar (ruin_block/column, rock_shard) kütüphane taşında (lib_triplanar).
-- A4 yarım: aşama başı kareleri `docs/art/stage-30.5-31/base/` 13/30 (eksikler: base APK `git worktree` abcc7c2'den derlenip çekilecek).
-- B yarım: kod hazır (AgX, gök ortam ışığı, gök yansıması + problar, 4 kademe gölge, yerel gölge ≤ 2, LUT gündüz/gece, SSAO yalnız
-  Forward+, temas AO, `user://renderer.cfg` override, walkthrough `--soak`). Kalan: B1 ölçümü (Forward+ / Mobile), ayarlar seçeneği.
-- C başlanmadı. Referanslar `~/golem-ref/` (repo dışı): tablette /sdcard/Download/ref1-4.png bulunamadı, kullanıcıdan beklenir.
+- A4 bitti: `docs/art/stage-30.5-31/{base,A}` (30+30 kare, kütüphane/biyom sayfaları); README yazıldı (C kareleri bekliyor).
+- B bitti (Mobile): B1 Forward+ Orta'da bile 41,6 / %1 29,1 → Mobile (`docs/perf/tab-s10-fe-2026-12-12-renderer.md`); AgX, LUT sıcak
+  vurgu korumalı, ay ≥ 28°, geçiş ortam ışığı, 4 kademe gölge, yerel gölge ≤ 2, gök ortam/yansıma, problar, temas AO.
+- C yarım: C1 (old_wood/leather pürüzlülük), C2 (albedo tavanı 0,45/0,52, ASSET_AUDIT) bitti. C3: bench önceden hep Orta'ydı
+  (`--quality N` eklendi); Yüksek 21 FPS (GPU 40-60 ms) → maliyet matrisi (nomsaa / detail0 / scale85) koşuyor; Düşük gündüz 60/57,4.
+  C4 başlanmadı (`$S/shots_c.sh` hazır: C seti + base köprü gece yeniden).
+- Referanslar `~/golem-ref/` (repo dışı): tablette /sdcard/Download/ref1-4.png bulunamadı, kullanıcıdan beklenir.
 
 ## Oyun (godot/; ayrıntı CODEMAP, PORT_SPEC §1 ve §9)
 - Godot 4.7.2 Mobile, GDScript statik tip (untyped = hata), autoload Data/Loc/Save/Sim/Settings, `sim/` saf (RefCounted), `render/`, `ui/`, `tests/` (GUT 9.7.1, MIT). Paket com.golemarchitect.godot.
