@@ -19,6 +19,8 @@ const LIB: String = "res://assets/materials/"
 
 static var terrain_mat: ShaderMaterial
 static var model_mat: ShaderMaterial
+## Aşama 31.1 ground mist sheets (render/shaders/fog_sheet.gdshader; colour per hour from DayNight, fires from SceneLights).
+static var mist_mat: ShaderMaterial
 ## Aşama 29: model material with the foreground dither around the golem (trees, houses only).
 static var occluder_mat: ShaderMaterial
 ## Aşama 30: river / pond surface shader (render/shaders/water.gdshader).
@@ -50,6 +52,9 @@ static func ensure_materials() -> void:
 	terrain_mat.shader = TERRAIN_SHADER
 	model_mat = ShaderMaterial.new()
 	model_mat.shader = MODEL_SHADER
+	mist_mat = ShaderMaterial.new()
+	mist_mat.shader = load("res://render/shaders/fog_sheet.gdshader")
+	mist_mat.render_priority = 1
 	register(model_mat, "models")
 	occluder_mat = ShaderMaterial.new()
 	occluder_mat.shader = load("res://render/shaders/model_occluder.gdshader")
@@ -293,6 +298,8 @@ func apply() -> void:
 			_apply_grade(m, theme.get(group, theme["models"]))
 	var w: Dictionary = theme["water"]
 	water_mat.set_shader_parameter("noise_tex", load(TEX + "terrain_noise.png"))
+	mist_mat.set_shader_parameter("noise_tex", load(TEX + "terrain_noise.png"))
+	mist_mat.set_shader_parameter("density", float(quality_settings().get("mist", 0.0)))
 	water_mat.set_shader_parameter("deep", Color(str(w.get("deep", w["color"]))))
 	water_mat.set_shader_parameter("shallow", Color(str(w.get("shallow", "#2b2a22"))))
 	water_mat.set_shader_parameter("sky_tint", Color(str(w.get("sky", "#525c66"))))

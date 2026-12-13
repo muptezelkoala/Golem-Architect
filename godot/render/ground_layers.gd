@@ -326,13 +326,6 @@ func weights_from_fields(f: PackedFloat32Array) -> PackedFloat32Array:
 	return w
 
 
-## Moisture of the last weights() call (macro tone, UV2.y). Per worker: each chunk thread has its own GroundLayers
-## call sequence (weights then read).
-var last_damp: float = 0.5
-
-
 ## Ground layer weights (sum 1, biome slot order) at a terrain vertex.
 func weights(v: Vector3, nrm: Vector3, path: float, wet: float, road_d: float, cliff: float, conc: float = 0.0) -> PackedFloat32Array:
-	var f: PackedFloat32Array = fields(v, nrm, path, wet, road_d, cliff, conc)
-	last_damp = f[F_DAMP]
-	return weights_from_fields(f)
+	return weights_from_fields(fields(v, nrm, path, wet, road_d, cliff, conc))

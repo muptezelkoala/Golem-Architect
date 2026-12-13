@@ -610,7 +610,7 @@
         }
       },
       "grade": {
-        "saturation": 0.85,
+        "saturation": 0.95,
         "brightness": 0.82,
         "macro": 0.28
       },

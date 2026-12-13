@@ -26,6 +26,8 @@ var _material: Material
 var _village_groups: Array[Dictionary] = []
 var village_stages: int = -2
 var _ground_mat: Material
+## Aşama 31.1 ground mist sheets (quality table "mist" > 0).
+var _mist_on: bool = false
 ## Ground layer weights (Aşama 29; read by the chunk worker, set once).
 var _layers: GroundLayers
 ## Ground cover (Aşama 29): density (view.json quality.*.clutter, 0 = off), materials [stones, cards], radius (m).
@@ -59,6 +61,7 @@ func setup(gen: WorldGen, theme: Dictionary, p_quality: int) -> void:
 	ArtDirector.ensure_materials()
 	_material = ArtDirector.model_mat
 	_ground_mat = ArtDirector.terrain_mat
+	_mist_on = float(ArtDirector.quality_settings().get("mist", 0.0)) > 0.0 and not "nomist" in ArtDirector.diag
 	_layers = GroundLayers.new(gen)
 	_setup_clutter()
 	_worker_terrain = Terrain.new(gen.terrain.def)
@@ -274,6 +277,8 @@ func _chunk_arrays(k: Vector2i, terrain: Terrain) -> Array:
 	var nl: int = _layers.layer_count()
 	var uv2: PackedVector2Array = PackedVector2Array()
 	uv2.resize(n * n)
+	var mist: PackedFloat32Array = PackedFloat32Array()
+	mist.resize(n * n)
 	var lws: PackedFloat32Array = PackedFloat32Array()
 	lws.resize(n * n * nl)
 	var w8: PackedByteArray = PackedByteArray()
@@ -288,7 +293,9 @@ func _chunk_arrays(k: Vector2i, terrain: Terrain) -> Array:
 		var tx: float = fx - float(ix)
 		var tz: float = fz - float(iz)
 		var conc: float = lerpf(lerpf(lap[iz * 5 + ix], lap[iz * 5 + ix + 1], tx), lerpf(lap[(iz + 1) * 5 + ix], lap[(iz + 1) * 5 + ix + 1], tx), tz)
-		var lw: PackedFloat32Array = _layers.weights(verts[vi], norms[vi], info[vi * 4], info[vi * 4 + 1], uvs[vi].x, uvs[vi].y, conc)
+		# fields then weights (no shared state: the main thread and the chunk worker both build chunks)
+		var fl: PackedFloat32Array = _layers.fields(verts[vi], norms[vi], info[vi * 4], info[vi * 4 + 1], uvs[vi].x, uvs[vi].y, conc)
+		var lw: PackedFloat32Array = _layers.weights_from_fields(fl)
 		for q: int in nl:
 			lws[vi * nl + q] = lw[q]
 		var c4: PackedFloat32Array = PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
@@ -299,7 +306,8 @@ func _chunk_arrays(k: Vector2i, terrain: Terrain) -> Array:
 			w8[vi * 4 + q] = clampi(roundi(c4[4 + q] * 255.0), 0, 255)
 			w9[vi * 4 + q] = clampi(roundi(c4[8 + q] * 255.0), 0, 255)
 		# Aşama 30.5+31: contact AO at the foot of trees / rocks / walls (UV2.x, terrain.gdshader).
-		uv2[vi] = Vector2(_layers.contact_at(verts[vi].x, verts[vi].z), _layers.last_damp)
+		uv2[vi] = Vector2(_layers.contact_at(verts[vi].x, verts[vi].z), fl[GroundLayers.F_DAMP])
+		mist[vi] = clampf(conc * 2.4 + info[vi * 4 + 1] * 1.1 + (fl[GroundLayers.F_DAMP] - 0.55) * 0.9 - fl[GroundLayers.F_SETTLE] * 0.5 + fl[GroundLayers.F_FOREST] * 0.15, 0.0, 1.0)
 	var idx: PackedInt32Array = PackedInt32Array()
 	for j: int in res:
 		for i: int in res:
@@ -318,7 +326,39 @@ func _chunk_arrays(k: Vector2i, terrain: Terrain) -> Array:
 	arrays[Mesh.ARRAY_CUSTOM0] = w8
 	arrays[Mesh.ARRAY_CUSTOM1] = w9
 	arrays[Mesh.ARRAY_INDEX] = idx
-	return [arrays, clutter]
+	return [arrays, clutter, _mist_arrays(n, res, verts, mist) if _mist_on else []]
+
+
+## Aşama 31.1 ground mist sheet for a chunk: every 2nd vertex (2 m), raised 0.4-0.9 m (more over deeper mist),
+## triangles only where some corner is foggy (no overdraw on clear ground).
+static func _mist_arrays(n: int, res: int, verts: PackedVector3Array, mist: PackedFloat32Array) -> Array:
+	var st: int = 2 if res == CHUNK_RES else 4
+	var m: int = res / st + 1
+	var pv: PackedVector3Array = PackedVector3Array()
+	var pc: PackedColorArray = PackedColorArray()
+	pv.resize(m * m)
+	pc.resize(m * m)
+	for j: int in m:
+		for i: int in m:
+			var vi: int = (j * st) * n + i * st
+			var f: float = mist[vi]
+			pv[j * m + i] = verts[vi] + Vector3(0.0, 0.4 + 0.5 * f, 0.0)
+			pc[j * m + i] = Color(1, 1, 1, f)
+	var idx: PackedInt32Array = PackedInt32Array()
+	for j: int in m - 1:
+		for i: int in m - 1:
+			var a: int = j * m + i
+			if maxf(maxf(pc[a].a, pc[a + 1].a), maxf(pc[a + m].a, pc[a + m + 1].a)) < 0.06:
+				continue
+			idx.append_array([a, a + 1, a + m, a + 1, a + m + 1, a + m])
+	if idx.is_empty():
+		return []
+	var arr: Array = []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = pv
+	arr[Mesh.ARRAY_COLOR] = pc
+	arr[Mesh.ARRAY_INDEX] = idx
+	return arr
 
 
 static func _chunk_has_relief(k: Vector2i, terrain: Terrain) -> bool:
@@ -355,6 +395,15 @@ func _make_chunk_node(_k: Vector2i, data: Array) -> Node3D:
 		ci.mesh = cm
 		ci.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.add_child(ci)
+	if data.size() > 2 and not (data[2] as Array).is_empty():
+		var fm: ArrayMesh = ArrayMesh.new()
+		fm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data[2])
+		var fi: MeshInstance3D = MeshInstance3D.new()
+		fi.name = "Mist"
+		fi.mesh = fm
+		fi.material_override = ArtDirector.mist_mat
+		fi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.add_child(fi)
 	return mi
 
 

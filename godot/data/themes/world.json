@@ -361,6 +361,61 @@
       "color": "#c8d0e0",
       "alpha": 0.5,
       "y": 1.4
+    },
+    "ash": {
+      "rate": 3,
+      "add": false,
+      "cell": 0,
+      "count": 1,
+      "radius": 16,
+      "inner": 0,
+      "speed": [
+        0.05,
+        0.25
+      ],
+      "up": [
+        -0.12,
+        -0.03
+      ],
+      "life": [
+        6,
+        9
+      ],
+      "size": [
+        0.05,
+        0.05
+      ],
+      "color": "#5a5650",
+      "alpha": 0.55,
+      "y": 3.2
+    },
+    "insects": {
+      "rate": 2.2,
+      "add": true,
+      "cell": 0,
+      "count": 1,
+      "radius": 13,
+      "inner": 3,
+      "speed": [
+        0.15,
+        0.45
+      ],
+      "up": [
+        -0.05,
+        0.08
+      ],
+      "life": [
+        3,
+        6
+      ],
+      "size": [
+        0.06,
+        0.06
+      ],
+      "color": "#d8c070",
+      "alpha": 0.8,
+      "hdr": 2.2,
+      "y": 0.7
     }
   },
   "particleTint": "#8a92a0",

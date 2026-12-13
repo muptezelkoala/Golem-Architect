@@ -11,7 +11,7 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"; TMP="$(mktemp -d)"
 # Aşama 31.1: fixed coordinates (named spots depend on the build: "bridge" is the spawn), "ref" = wide bridge view
 # closest to the reference angle (zoom 1.8), measured with img.gd stats against ~/golem-ref/ref1.png.
-declare -A PLACE=( [bridge]="--shot at:19,-56" [camp]="--shot at:-19,22" [village]="--shot at:26,-8" [wild]="--shot at:-55,40" [water]="--shot at:47,-64" [ref]="--shot at:19,-56 --zoom 1.8" )
+declare -A PLACE=( [bridge]="--shot at:19,-56" [camp]="--shot camp" [village]="--shot at:26,-8" [wild]="--shot at:-55,40" [water]="--shot at:47,-64" [ref]="--shot at:19,-56 --zoom 1.8" )
 PLACES="${SHOT_PLACES:-bridge camp village wild water}"
 declare -A HOUR=( [day]=11 [night]=23 [dusk]=18.5 )
 for t in $TIMES; do

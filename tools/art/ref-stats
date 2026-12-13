@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Aşama 31.1: reference measurement (img.gd stats) of game frames vs ~/golem-ref/ref1.png (not in the repo).
+# Usage: tools/art/ref-stats FRAME.jpg...  -> one line per frame: p10 p50 p90 sat warm% far_mean far_std near_std mean_rgb
+# Game frames: 3D area without the HUD (x 0.2-0.75, y 0.06-0.62); the reference: whole image.
+[ -f "$HOME/.local/golem-env.sh" ] && source "$HOME/.local/golem-env.sh"
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+row() {
+  local o; o=$("$GODOT" --headless --path "$ROOT/godot" -s "$ROOT/tools/art/img.gd" -- stats "$1" $2 2>/dev/null)
+  local s e; s=$(echo "$o" | grep STATS); e=$(echo "$o" | grep EXTRA)
+  printf "%-34s p10 %s p50 %s p90 %s sat %s warm%% %s far %s far_std %s near_std %s rgb %s %s %s\n" "$(basename "$1")" \
+    "$(echo $s | awk '{print $3}')" "$(echo $s | awk '{print $7}')" "$(echo $s | awk '{print $11}')" \
+    "$(echo $e | awk '{print $3}')" "$(echo $e | awk '{print $5}')" "$(echo $e | awk '{print $11}')" "$(echo $e | awk '{print $7}')" "$(echo $e | awk '{print $9}')" \
+    "$(echo $s | awk '{print $15}')" "$(echo $s | awk '{print $16}')" "$(echo $s | awk '{print $17}')"
+}
+[ -f "$HOME/golem-ref/ref1.png" ] && row "$HOME/golem-ref/ref1.png" "0 0 1 1"
+for f in "$@"; do row "$(cd "$(dirname "$f")" && pwd)/$(basename "$f")" "0.2 0.06 0.75 0.62"; done

@@ -1,5 +1,5 @@
 {
-  "_doc": "Gece-gündüz döngüsü (Aşama 23.8; yalnız görsel, oynanış etkisi yok; render/day_night.gd). daySec: tam gün (gerçek sn; 24 dk = 1440: 10 dk gündüz 07–17, 2 dk alacakaranlık 17–19, 10 dk gece 19–05, 2 dk şafak 05–07; 1 oyun saati = 60 sn). startHour: yeni oyun (alacakaranlık başı). Saat kayda girer (Save.save_golem timeOfDay). sun / moon: tek DirectionalLight; gündüz güneş yayı (06–18), gece ay yayı; geçişte enerji söner (switchFade saat). keys: saat -> değer (doğrusal ara değer, 24 = 0): light (renk, enerji), ambient, fog (renk, near, far, density), sky (üst, ufuk, bulut rengi), exposure (ton eşleme pozlaması, ACES), glow (bloom yoğunluğu), fire (kamp/köy ateşi ışık çarpanı), shafts (alçak güneş huzme kartları oranı), motes (toz zerresi oranı), rim (golem/düşman kenar ışığı), stars, clouds (gökyüzü bulut örtüsü), cloudShadow (arazide kayan bulut gölgesi), shadow (gölge opaklığı), flare (güneşe bakarken lens kartı). Okunabilirlik: en karanlık saatte ortam + rim tabanı (readabilityFloor) altına inilmez. Aşama 23.9: flare 0 (ekranda bulanık leke gibi okunuyordu), huzme kartları kaldırıldı.",
+  "_doc": "Gece-gündüz döngüsü (Aşama 23.8; yalnız görsel, oynanış etkisi yok; render/day_night.gd). daySec: tam gün (gerçek sn; 24 dk = 1440: 10 dk gündüz 07–17, 2 dk alacakaranlık 17–19, 10 dk gece 19–05, 2 dk şafak 05–07; 1 oyun saati = 60 sn). startHour: yeni oyun (alacakaranlık başı). Saat kayda girer (Save.save_golem timeOfDay). sun / moon: tek DirectionalLight; gündüz güneş yayı (06–18), gece ay yayı; geçişte enerji söner (switchFade saat). keys: saat -> değer (doğrusal ara değer, 24 = 0): light (renk, enerji), ambient, fog (renk, near, far, density), sky (üst, ufuk, bulut rengi), exposure (ton eşleme pozlaması, ACES), glow (bloom yoğunluğu), fire (kamp/köy ateşi ışık çarpanı), shafts (alçak güneş huzme kartları oranı), motes (toz zerresi oranı), rim (golem/düşman kenar ışığı), stars, clouds (gökyüzü bulut örtüsü), cloudShadow (arazide kayan bulut gölgesi), shadow (gölge opaklığı), flare (güneşe bakarken lens kartı). Okunabilirlik: en karanlık saatte ortam + rim tabanı (readabilityFloor) altına inilmez. Aşama 23.9: flare 0 (ekranda bulanık leke gibi okunuyordu), huzme kartları kaldırıldı. Aşama 31.1: mist [renk, yoğunluk] = yer sisi örtüsü (fog_sheet.gdshader).",
   "daySec": 1440,
   "startHour": 17,
   "sun": {
@@ -27,25 +27,25 @@
     {
       "h": 0,
       "light": [
-        "#93acd8",
+        "#a4adc6",
         3
       ],
       "ambient": [
-        "#4e5c7c",
+        "#535a6c",
         3.2
       ],
       "fog": [
         "#262e3c",
         3,
         38,
-        0.6
+        0.45
       ],
       "sky": [
         "#070b14",
         "#1a2232",
         "#3a4252"
       ],
-      "exposure": 1.36,
+      "exposure": 1.45,
       "glow": 0.45,
       "fire": 1,
       "motes": 1,
@@ -56,34 +56,42 @@
       "shadow": 0.55,
       "flare": 0,
       "lut": {
-        "lift": "#0a0e18",
-        "gain": "#c8d4ff",
-        "sat": 0.85,
-        "contrast": 1.06
+        "lift": "#0b0c12",
+        "gain": "#d8def0",
+        "sat": 0.7,
+        "contrast": 1.12
+      },
+      "mist": [
+        "#262f40",
+        0.55
+      ],
+      "particles": {
+        "ash": 0.2,
+        "insects": 0.6
       }
     },
     {
       "h": 4.6,
       "light": [
-        "#93acd8",
+        "#a4adc6",
         3
       ],
       "ambient": [
-        "#4e5c7c",
+        "#535a6c",
         3.2
       ],
       "fog": [
         "#262e3c",
         3,
         38,
-        0.6
+        0.45
       ],
       "sky": [
         "#0a0e18",
         "#202838",
         "#3a4252"
       ],
-      "exposure": 1.36,
+      "exposure": 1.45,
       "glow": 0.45,
       "fire": 1,
       "motes": 1,
@@ -94,10 +102,18 @@
       "shadow": 0.55,
       "flare": 0,
       "lut": {
-        "lift": "#0a0e18",
-        "gain": "#c8d4ff",
-        "sat": 0.85,
-        "contrast": 1.06
+        "lift": "#0b0c12",
+        "gain": "#d8def0",
+        "sat": 0.7,
+        "contrast": 1.12
+      },
+      "mist": [
+        "#262f40",
+        0.55
+      ],
+      "particles": {
+        "ash": 0.2,
+        "insects": 0.5
       }
     },
     {
@@ -134,8 +150,16 @@
       "lut": {
         "lift": "#120c0c",
         "gain": "#ffe2c8",
-        "sat": 0.9,
-        "contrast": 1.05
+        "sat": 1.0,
+        "contrast": 1.1
+      },
+      "mist": [
+        "#7d7470",
+        0.6
+      ],
+      "particles": {
+        "ash": 0.6,
+        "insects": 0.1
       }
     },
     {
@@ -146,13 +170,13 @@
       ],
       "ambient": [
         "#70747e",
-        1.74
+        1.36
       ],
       "fog": [
-        "#6a6c6c",
+        "#4e4c4c",
         3,
-        43,
-        0.55
+        49,
+        0.32
       ],
       "sky": [
         "#40587a",
@@ -172,8 +196,16 @@
       "lut": {
         "lift": "#0c0c0e",
         "gain": "#f4ece0",
-        "sat": 0.92,
-        "contrast": 1.05
+        "sat": 1.0,
+        "contrast": 1.12
+      },
+      "mist": [
+        "#7a7b7e",
+        0.35
+      ],
+      "particles": {
+        "ash": 0.8,
+        "insects": 0
       }
     },
     {
@@ -184,13 +216,13 @@
       ],
       "ambient": [
         "#767c88",
-        1.67
+        1.3
       ],
       "fog": [
-        "#6a6c6c",
+        "#4c4e52",
         5,
-        49,
-        0.5
+        55,
+        0.32
       ],
       "sky": [
         "#4a6486",
@@ -210,8 +242,16 @@
       "lut": {
         "lift": "#0a0b0d",
         "gain": "#f2f0ea",
-        "sat": 0.9,
-        "contrast": 1.06
+        "sat": 1.0,
+        "contrast": 1.12
+      },
+      "mist": [
+        "#8a8c90",
+        0.22
+      ],
+      "particles": {
+        "ash": 0.7,
+        "insects": 0
       }
     },
     {
@@ -222,13 +262,13 @@
       ],
       "ambient": [
         "#727078",
-        1.74
+        1.36
       ],
       "fog": [
-        "#6a6c6c",
+        "#4e4c4c",
         3,
-        43,
-        0.55
+        49,
+        0.32
       ],
       "sky": [
         "#465a7a",
@@ -248,8 +288,16 @@
       "lut": {
         "lift": "#0c0b0c",
         "gain": "#f6e8d8",
-        "sat": 0.92,
-        "contrast": 1.05
+        "sat": 1.0,
+        "contrast": 1.12
+      },
+      "mist": [
+        "#7e7c7c",
+        0.32
+      ],
+      "particles": {
+        "ash": 0.9,
+        "insects": 0
       }
     },
     {
@@ -273,7 +321,7 @@
         "#d0744c",
         "#a06048"
       ],
-      "exposure": 1.56,
+      "exposure": 1.62,
       "glow": 0.45,
       "fire": 0.85,
       "motes": 1.2,
@@ -286,32 +334,40 @@
       "lut": {
         "lift": "#140c0c",
         "gain": "#ffdcc0",
-        "sat": 0.92,
-        "contrast": 1.05
+        "sat": 1.0,
+        "contrast": 1.1
+      },
+      "mist": [
+        "#7a6e6a",
+        0.55
+      ],
+      "particles": {
+        "ash": 1.0,
+        "insects": 0.4
       }
     },
     {
       "h": 18.7,
       "light": [
-        "#93acd8",
+        "#b8b4c0",
         3
       ],
       "ambient": [
-        "#4e5c7c",
-        3.2
+        "#625c62",
+        3.4
       ],
       "fog": [
-        "#262e3c",
+        "#3c3739",
         2,
         37,
-        0.62
+        0.45
       ],
       "sky": [
         "#0e1220",
         "#3a3446",
         "#3a3a48"
       ],
-      "exposure": 1.36,
+      "exposure": 1.6,
       "glow": 0.45,
       "fire": 1,
       "motes": 1,
@@ -322,34 +378,42 @@
       "shadow": 0.6,
       "flare": 0,
       "lut": {
-        "lift": "#0a0e18",
-        "gain": "#c8d4ff",
+        "lift": "#110d0d",
+        "gain": "#f0e6e0",
         "sat": 0.85,
-        "contrast": 1.06
+        "contrast": 1.12
+      },
+      "mist": [
+        "#4a4446",
+        0.6
+      ],
+      "particles": {
+        "ash": 0.5,
+        "insects": 0.9
       }
     },
     {
       "h": 19.5,
       "light": [
-        "#93acd8",
+        "#a4adc6",
         3
       ],
       "ambient": [
-        "#4e5c7c",
+        "#535a6c",
         3.2
       ],
       "fog": [
         "#262e3c",
         3,
         38,
-        0.6
+        0.45
       ],
       "sky": [
         "#070b14",
         "#1a2232",
         "#3a4252"
       ],
-      "exposure": 1.36,
+      "exposure": 1.45,
       "glow": 0.45,
       "fire": 1,
       "motes": 1,
@@ -360,10 +424,18 @@
       "shadow": 0.55,
       "flare": 0,
       "lut": {
-        "lift": "#0a0e18",
-        "gain": "#c8d4ff",
-        "sat": 0.85,
-        "contrast": 1.06
+        "lift": "#0b0c12",
+        "gain": "#d8def0",
+        "sat": 0.7,
+        "contrast": 1.12
+      },
+      "mist": [
+        "#262f40",
+        0.55
+      ],
+      "particles": {
+        "ash": 0.25,
+        "insects": 1.0
       }
     }
   ],

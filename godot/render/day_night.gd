@@ -187,6 +187,11 @@ func apply_now(sky_too: bool) -> void:
 		env.fog_height = float(hf["height"])
 		env.fog_height_density = float(hf["density"]) * lerpf(float(hf.get("dayScale", 0.5)), 1.0, night)
 	env.tonemap_exposure = float(v["exposure"])
+	# Aşama 31.1 ground mist colour / strength by hour (cold at dusk and night, pale grey by day).
+	if v.has("mist") and ArtDirector.mist_mat != null:
+		var mi: Array = v["mist"]
+		ArtDirector.mist_mat.set_shader_parameter("mist_color", Color(str(mi[0])))
+		ArtDirector.mist_mat.set_shader_parameter("density", float(mi[1]) * float(ArtDirector.quality_settings().get("mist", 0.0)))
 	env.glow_intensity = float(v["glow"])
 	# Aşama 30.5+31: colour grading LUT blended by hour (day / dusk / night), reflection probe strength by daylight.
 	if not "nolut" in ArtDirector.diag:
@@ -199,6 +204,11 @@ func apply_now(sky_too: bool) -> void:
 		_lights.fire_scale = float(v["fire"])
 	if _vfx != null:
 		_vfx.ambient_scale["motes"] = float(v["motes"])
+		# Aşama 31.1 hanging particles: ash / dust by day and dusk, insects at night (rates × quality "particles").
+		var pq: float = float(ArtDirector.quality_settings().get("particles", 1.0))
+		var pt: Dictionary = v.get("particles", {})
+		for pk: String in pt:
+			_vfx.ambient_scale[pk] = float(pt[pk]) * pq
 	RenderingServer.global_shader_parameter_set("cloud_offset", _cloud)
 	RenderingServer.global_shader_parameter_set("cloud_shadow", float(v["cloudShadow"]) if ArtDirector.quality > 0 else 0.0)
 	if sky_too:

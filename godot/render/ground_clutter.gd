@@ -77,8 +77,19 @@ static func build(k: Vector2i, chunk: float, n: int, verts: PackedVector3Array, 
 			var p_grass: float = (0.62 * w_grass + 0.16 * w_sparse + 0.05 * w_earth) * (1.0 - on_road * 0.8)
 			var p_green: float = (0.3 * w_moss + 0.42 * w_sparse) * (1.0 - on_road * 0.8)
 			var p_weed: float = (0.035 * w_grass + 0.012 * w_earth + 0.02 * w_moss) * (1.0 - on_road)
-			var p_leaf: float = (0.16 * w_leaf + 0.02 * w_moss + 0.01 * w_earth) * (1.0 - on_road * 0.8) * (1.0 - w_mud)
-			var p_twig: float = (0.012 + 0.05 * w_leaf + 0.015 * w_grass) * (1.0 - on_road * 0.8) * (1.0 - w_mud * 0.7)
+			var p_leaf: float = (0.22 * w_leaf + 0.03 * w_moss + 0.02 * w_earth + 0.02 * w_grass) * (1.0 - on_road * 0.8) * (1.0 - w_mud)
+			var p_twig: float = (0.02 + 0.07 * w_leaf + 0.03 * w_grass + 0.02 * w_earth) * (1.0 - on_road * 0.8) * (1.0 - w_mud * 0.7)
+			# Aşama 31.1: second vegetation candidate in meadow / heath / moss (dense cover, little bare ground)
+			var veg: float = (w_grass + w_sparse + w_moss * 0.5) * (1.0 - on_road) * (1.0 - w_mud)
+			if veg > 0.2 and rng.randf() < veg * 0.9 * minf(density * 1.4, 1.0):
+				var p2: Vector3 = Vector3(x0 + clampf(lx + rng.randf_range(-0.5, 0.5) * CELL, 0.0, chunk), y, z0 + clampf(lz + rng.randf_range(-0.5, 0.5) * CELL, 0.0, chunk))
+				var green: bool = rng.randf() < (w_sparse + w_moss) / maxf(veg, 0.001)
+				var c1: int = cc.size()
+				_cross(rng, p2, rng.randf_range(0.3, 0.55), rng.randf_range(0.2, 0.4), 0.0, Vector2(p2.x, p2.z), cv, cn, cc, cu, c2)
+				if green:
+					var gt2: Color = Color(0.62, 0.8, 0.48) * rng.randf_range(0.85, 1.05)
+					for q: int in range(c1, cc.size()):
+						cc[q] = Color(cc[q].r * gt2.r, cc[q].g * gt2.g, cc[q].b * gt2.b, cc[q].a)
 			var r: float = rng.randf() / maxf(density, 0.01)
 			var p: Vector3 = Vector3(x0 + lx, y, z0 + lz)
 			var hsh: Vector2 = Vector2(p.x, p.z)

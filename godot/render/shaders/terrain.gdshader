@@ -23,7 +23,11 @@ uniform float blend_depth = 0.34;   // height blend softness (wider = softer tra
 uniform float height_mix = 0.6;     // how much the layer height maps decide the blend
 uniform float contact_ao = 0.55;
 uniform float reflections = 0.0;     // Aşama 30.5+31: 1 when the sky / probes give reflections (puddles may mirror)
-uniform float damp_tone = 0.35;      // large-scale moisture tone (damp: darker, cooler, greener; dry: lighter, warmer)    // Aşama 30.5+31: baked contact shadow at trunk / rock / wall feet (UV2.x)
+uniform float damp_tone = 0.35;
+uniform float macro_patch = 0.36;    // Aşama 31.1 40-60 m dark / light patches
+uniform float trodden = 0.6;         // trodden lanes strength
+uniform float far_normal = 0.9;      // extra normal depth at game distance (mips flatten the detail)
+uniform float ao_albedo = 0.4;       // AO darkens the albedo too (crevices read in direct light)      // large-scale moisture tone (damp: darker, cooler, greener; dry: lighter, warmer)    // Aşama 30.5+31: baked contact shadow at trunk / rock / wall feet (UV2.x)
 uniform float rock_tile_m = 3.0; // metres per rock tile
 uniform float saturation = 0.8;
 uniform float brightness = 1.0;
@@ -165,6 +169,21 @@ void fragment() {
 		c = mix(a1, a2, t);
 		nn = mix(n1, n2, t);
 	}
+	// Aşama 31.1 lite normals (detail 0 = Low / Medium / High): one normal/AO/height fetch of the dominant layer on
+	// grid A only, faded to flat at the A cell edges (no seam where the albedo blends with grid B).
+	bool nl = nm;
+	if (!nm && detail == 0) {
+		vec2 uvl = wp / t1;
+		float hl = hash12(floor(uvl) + float(i1) * 7.31);
+		mat2 rl = rot4(hl);
+		vec2 ul = rl * uvl + vec2(hl, fract(hl * 13.7));
+		vec4 nq = textureGrad(layer_nrm, vec3(ul, float(i1)), rl * dwx / t1, rl * dwy / t1);
+		vec2 fl = abs(fract(uvl) - 0.5);
+		float wl = (1.0 - smoothstep(0.3, 0.48, max(fl.x, fl.y))) * clamp(wa / max(wa + wb, 0.0001) * 1.6 - 0.3, 0.0, 1.0);
+		vec2 nx = transpose(rl) * (nq.xy * 2.0 - 1.0);
+		nn = vec4(mix(vec2(0.0), nx, wl) * 0.5 + 0.5, mix(1.0, nq.z, wl), nq.a);
+		nl = true;
+	}
 	vec3 col = c.rgb;
 	float rough = c.a;
 	float wetl = dot(v_w0, wet_mask0) + dot(v_w1, wet_mask1) + dot(v_w2, wet_mask2);
@@ -181,6 +200,15 @@ void fragment() {
 	col *= mix(vec3(1.0), dt > 0.0 ? vec3(0.93, 1.0, 0.97) : vec3(1.06, 1.0, 0.9), abs(dt) * damp_tone);
 	float hue = texture(noise_tex, v_wpos.xz * 0.0031 + 0.5).b;
 	col *= mix(vec3(1.04, 1.0, 0.94), vec3(0.95, 1.0, 1.03), hue);
+	// Aşama 31.1 macro patches at 40-60 m (dark / light, damp / dry) and trodden lanes (thin winding packed-earth
+	// tracks off the roads: contour lines of a slow noise, kept in a few places by a second field).
+	float pm = texture(noise_tex, v_wpos.xz * 0.0019 + 0.31).b * 0.65 + texture(noise_tex, v_wpos.xz * 0.0047 + 0.77).a * 0.35;
+	col *= 1.0 + (pm - 0.5) * macro_patch;
+	float ln = texture(noise_tex, v_wpos.xz * 0.0042 + 0.13).a;
+	float lane = (1.0 - smoothstep(0.006, 0.02, abs(ln - 0.5))) * smoothstep(0.52, 0.66, texture(noise_tex, v_wpos.xz * 0.0013 + 0.6).b);
+	lane *= (1.0 - smoothstep(0.0, 1.2, 1.4 - v_road)) * (1.0 - wetl);
+	col = mix(col, col * vec3(0.78, 0.74, 0.7), lane * trodden);
+	rough = mix(rough, 0.7, lane * trodden * 0.5);
 	col *= 1.0 - wetf * 0.18;
 	rough = mix(rough, rough * 0.45, wetf * 0.8);
 	// Puddles: standing water in wet hollows and damp ruts (flat, dark, mirror-smooth; the ground shows through edges).
@@ -195,8 +223,10 @@ void fragment() {
 	vec3 N = v_wn;
 	vec3 nw = N;
 	float ao = 1.0;
-	if (nm) {
-		vec2 t2 = (nn.xy * 2.0 - 1.0) * normal_depth;
+	if (nl) {
+		float vd = length(v_wpos - CAMERA_POSITION_WORLD);
+		vec2 t2 = (nn.xy * 2.0 - 1.0) * normal_depth * (1.0 + far_normal * smoothstep(12.0, 40.0, vd));
+		t2 = clamp(t2, vec2(-0.85), vec2(0.85));
 		nw = normalize(vec3(t2.x, 0.0, t2.y) + N * sqrt(max(0.0, 1.0 - dot(t2, t2))));
 		ao = nn.z;
 		nw = normalize(mix(nw, N, pud));
@@ -243,10 +273,11 @@ void fragment() {
 	// contact shadow (all qualities; with AO on High it also dims the ambient)
 	float cao = 1.0 - v_contact * contact_ao;
 	col *= mix(1.0, cao, 0.55);
+	col *= mix(1.0, ao, ao_albedo);
 	ao *= cao;
 	float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
 	ALBEDO = mix(vec3(l), col, saturation);
-	if (nm) {
+	if (nl) {
 		NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
 		AO = ao;
 		AO_LIGHT_AFFECT = 0.3;

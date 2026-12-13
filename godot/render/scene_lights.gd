@@ -244,6 +244,7 @@ func sync(dt: float, focus: Vector3) -> void:
 	_village_sync()
 	if _glow_mat != null:
 		_glow_mat.set_shader_parameter("fx_time", _t)
+	_mist_fires()
 	var pts: Dictionary = _cfg.get("points", {})
 	var cap: int = mini(int(pts.get("max", 0)), POOL)
 	light_count = 0
@@ -301,3 +302,19 @@ func sync(dt: float, focus: Vector3) -> void:
 		_flash[i].visible = _flash_t[i] > 0.0
 		if _flash[i].visible:
 			light_count += 1
+
+
+## Aşama 31.1: warm scattering in the ground mist around the active fire lights (fog_sheet.gdshader fire_pos[8]).
+func _mist_fires() -> void:
+	var mm: ShaderMaterial = ArtDirector.mist_mat
+	if mm == null:
+		return
+	var arr: Array[Vector4] = []
+	for k: int in 8:
+		if k < light_count and k < _lights.size() and _lights[k].visible:
+			var l: OmniLight3D = _lights[k]
+			arr.append(Vector4(l.position.x, l.position.y - 0.6, l.position.z, minf(1.0, l.light_energy * 0.25)))
+		else:
+			arr.append(Vector4.ZERO)
+	mm.set_shader_parameter("fire_pos", arr)
+	mm.set_shader_parameter("time_s", _t)
