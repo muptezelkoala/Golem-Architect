@@ -32,7 +32,21 @@ Yakın kareler (`*_near_*`) aynı klasörlerde.
 | Biyomlar (son ışık) | ![](C/biomes_11.jpg) | ![](C/biomes_23.jpg) |
 
 ## Ölçümler (3B alan, HUD hariç orta bölge; sRGB lüma)
-LUMA_TABLE
+| Yer / saat | aşama başı p50 / p90 | A | C | C ortalama RGB |
+|---|---|---|---|---|
+| bridge day | 0.202 / 0.321 | 0.168 / 0.336 | 0.169 / 0.333 | 0.202 0.184 0.161 |
+| bridge night | 0.126 / 0.247 | 0.062 / 0.185 | 0.061 / 0.184 | 0.064 0.082 0.141 |
+| bridge dusk | 0.059 / 0.172 | 0.028 / 0.143 | 0.039 / 0.174 | 0.058 0.068 0.112 |
+| village day | 0.380 / 0.646 | 0.212 / 0.508 | 0.214 / 0.507 | 0.302 0.256 0.221 |
+| village night | 0.238 / 0.627 | 0.149 / 0.476 | 0.146 / 0.446 | 0.234 0.201 0.234 |
+| village dusk | 0.196 / 0.603 | 0.144 / 0.462 | 0.160 / 0.474 | 0.248 0.210 0.230 |
+| wild day | 0.258 / 0.326 | 0.166 / 0.223 | 0.166 / 0.223 | 0.151 0.140 0.128 |
+| wild night | 0.094 / 0.137 | 0.058 / 0.093 | 0.058 / 0.093 | 0.041 0.060 0.117 |
+| wild dusk | 0.032 / 0.071 | 0.027 / 0.053 | 0.033 / 0.065 | 0.033 0.045 0.088 |
+
+Orta bölge (x 0,25-0,75, y 0,2-0,6), 4 px adım. Zemin gündüz p50 0,20-0,38 → 0,17-0,21 (kullanıcı gözlemi 1: bej-beyaz zemin); gece soğuk mavi ay ışığı, sıcak yalnız ateşte.
+Görüntü kareleri Orta kademe (bench varsayılanı).
+
 
 ## Forward+ / Mobile
 Forward+ yan yana görüntü yok: B1 ölçümünde kural dışı kaldı (Orta kademede bile 41,6 FPS / %1 29,1), ayrıntı

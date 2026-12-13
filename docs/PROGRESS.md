@@ -105,3 +105,7 @@ Aşama 17 (demir madeni beneği, XP yazısı/altın satırı, doğma noktası, k
   Arayüz düzenleyici: sürükle (ızgara, ekran içi, çakışma reddi), öğe boyutu, Varsayılana dön, kayıt (cihaz/ekran başına). Zemin 9 katman: yeşil çimen → seyrek çimen → kuru ot → toprak zinciri, yeşillik ıslak/çukur/gölgede, çorak yol/kamp/köy/sırtta; örtü aynı geçişi izler.
   Su shader'ı: akış dalgası, kırık yumuşak parlama (şerit yok), derinlik rengi, yumuşak kıyı + ıslak toprak şevi. Atmosfer ilkesi belgelendi; ROADMAP 31 karakterler … 35 ses. device-shot odak kontrolü; CLAUDE.md ilerleme kaydı kuralı.
   Godot test 132 + goldenlar; device-smoke OK; yürüyüş gündüz 60,0 / %1 55,2, gece 60,0 / 56,3. Görüntüler `docs/art/stage-30/`.
+- **Aşama 30.5+31 (varlık kuralı + CC0 kütüphane + biyom + ışık/render):** 27 CC0 fotogrametri malzemesi (Poly Haven, ambientCG; fetch.sh +
+  sha256, Blender process.py renk düzeltmesi), veri odaklı biyomlar (biomes.json; ekolojik alanlar, 12 katman yükseklik karışımı, makro nem tonu, temas AO;
+  kar/bataklık/kül tanımlı, yerleşmedi). Renderer: Forward+ 41,6 / %1 29 → Mobile. AgX, gök ortam/yansıma, LUT (sıcak vurgu korumalı), ay ≥ 28°.
+  Yüksek kademe ölçümle yeniden tanımlandı (eski 21 FPS → 59,8 / %1 48,3). Görüntüler `docs/art/stage-30.5-31/`. Referans görseller tablette bulunamadı.
