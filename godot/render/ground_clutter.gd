@@ -99,7 +99,9 @@ static func build(k: Vector2i, chunk: float, n: int, verts: PackedVector3Array, 
 				flow = fc.g
 			var wetband: float = smoothstep(0.3, 0.6, moist) * (1.0 - smoothstep(0.85, 1.0, moist))
 			clump = clampf(0.25 + 0.55 * wetband + 0.35 * smoothstep(0.15, 0.6, flow) + (clump - 0.5) * 0.5, 0.0, 1.0)
-			var veg_k: float = (1.0 - on_road * 0.85) * (1.0 - w_mud * 0.3) * (0.35 + 1.1 * clump)
+			# trodden ground in villages / camps: little cover (also the budget: settlements are the heaviest views)
+			var trod: float = gl.settle_at(x0 + lx, z0 + lz)
+			var veg_k: float = (1.0 - on_road * 0.85) * (1.0 - w_mud * 0.3) * (0.35 + 1.1 * clump) * (1.0 - 0.75 * trod)
 			var p_dry: float = (0.95 * w_grass + 0.3 * w_sparse + 0.14 * w_earth + 0.12 * w_leaf + 0.1 * w_mud) * veg_k * (1.0 - smoothstep(0.55, 0.8, moist) * 0.6)
 			var p_mead: float = (0.5 * w_moss + 0.85 * w_sparse + 0.15 * w_grass + 0.12 * w_mud) * veg_k * (0.5 + smoothstep(0.35, 0.65, moist))
 			var p_plant: float = (0.04 * w_sparse + 0.05 * w_moss + 0.02 * w_grass + 0.03 * w_leaf) * veg_k * (0.4 + 1.2 * wetband)

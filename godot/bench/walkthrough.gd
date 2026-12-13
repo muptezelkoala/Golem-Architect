@@ -17,7 +17,7 @@ const FIGHT_R: float = 10.0
 const FIGHT_MAX: float = 26.0
 const MAX_T: float = 210.0
 const DIAG_S: float = 4.0
-const DIAG: PackedStringArray = ["base", "noshadow", "nodecor", "noglow", "novfx", "nofog"]
+const DIAG: PackedStringArray = ["base", "noshadow", "nodecor", "noglow", "novfx", "nofog", "nocover", "nomist", "terrainflat", "t_surf", "t_two", "t_ral"]
 
 var main: Node3D
 ## Aşama 30.5+31: > 0 = repeat the route until this many seconds (sustained / thermal run); per-minute FPS.
@@ -424,6 +424,25 @@ func _apply_diag(what: String, on: bool) -> void:
 			(main.get("vfx") as Node3D).visible = not on
 		"nofog":
 			art.env.fog_enabled = not on
+		# Aşama 32: ground cover cards (+ rocks), ground mist sheet, terrain shader (flat colour = its fragment cost)
+		"nocover":
+			# cards / stones collapse in the vertex shader (fade distance 0): no fragments, the overdraw cost shows
+			var wv: Node = main.get("world_view")
+			var view: Dictionary = Data.json("art/view")
+			var cfg: Dictionary = view["clutter"]
+			var cf: Array = view["quality"][["low", "medium", "high"][ArtDirector.quality]].get("clutterFade", [cfg["fadeNear"], cfg["fadeFar"]])
+			for m: ShaderMaterial in wv.get("_clutter_mats"):
+				m.set_shader_parameter("fade_near", -2.0 if on else float(cf[0]))
+				m.set_shader_parameter("fade_far", -1.0 if on else float(cf[1]))
+		"nomist":
+			for c: Node in (main.get("world_view") as Node).get_children():
+				for k: Node in c.get_children():
+					if k.name == "Mist":
+						(k as Node3D).visible = not on
+		"t_surf", "t_two", "t_ral":
+			ArtDirector.terrain_mat.set_shader_parameter("dbg", ({"t_surf": 1, "t_two": 2, "t_ral": 4}[what] as int) if on else 0)
+		"terrainflat":
+			ArtDirector.terrain_mat.set_shader_parameter("detail", -1 if on else int(ArtDirector.quality_settings()["terrainDetail"]))
 
 
 func _finish() -> void:

@@ -240,8 +240,10 @@ func _setup_clutter() -> void:
 	cd.shader = load("res://render/shaders/clutter_card.gdshader")
 	cd.set_shader_parameter("atlas", load("res://assets/terrain/cover_atlas.png"))
 	for m: ShaderMaterial in [st, cd]:
-		m.set_shader_parameter("fade_near", float(cfg["fadeNear"]))
-		m.set_shader_parameter("fade_far", float(cfg["fadeFar"]))
+		# Aşama 32: per-quality cover fade (quality.*.clutterFade [near, far], default clutter.fadeNear / fadeFar)
+		var cf: Array = view["quality"][["low", "medium", "high"][quality]].get("clutterFade", [cfg["fadeNear"], cfg["fadeFar"]])
+		m.set_shader_parameter("fade_near", float(cf[0]))
+		m.set_shader_parameter("fade_far", float(cf[1]))
 	_clutter_mats = [st, cd]
 	_rock_mat = st.duplicate() as ShaderMaterial
 	_rock_mat.set_shader_parameter("fade_near", 10000.0)

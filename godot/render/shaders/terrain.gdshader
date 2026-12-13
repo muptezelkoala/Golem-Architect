@@ -52,6 +52,7 @@ uniform sampler2D splat2 : filter_linear_mipmap, repeat_disable;
 uniform sampler2D tfield : filter_linear_mipmap, repeat_disable;
 uniform sampler2D tsurf : filter_linear_mipmap, repeat_disable;
 uniform vec3 splat_map = vec3(-152.25, -152.25, 0.0032841);
+uniform int dbg = 0; // perf A/B (walkthrough diag): 1 no field / surface fetch, 2 at most 2 layers, 4 no road-aligned UV
 uniform bool full_dominant = false; // Aşama 32: full (two-grid) normal / AO / height for the dominant layer at detail 0
 uniform float moist_tone = 0.5;     // damp ground darker and cooler, dry lighter and warmer
 uniform float flow_wet = 0.5;       // water channels: darker, smoother
@@ -101,7 +102,7 @@ mat2 rot4(float h) {
 // Stochastic tile sample of one layer: grid A (cells of 1 tile) and grid B (offset by half a cell), each cell with
 // a random 90° rotation and offset; the grids cross-fade by the distance to the cell edges, weighted by height so
 // stones keep their outline. Returns albedo+rough in a, normal+ao+height in n.
-void layer_sample(float idx, vec2 uv, vec2 dx, vec2 dy, bool nm, bool aligned, out vec4 a, out vec4 n) {
+void layer_sample(float idx, vec2 uv, vec2 dx, vec2 dy, bool nm, bool aligned, bool cheap, out vec4 a, out vec4 n) {
 	vec2 ca = floor(uv);
 	vec2 cb = floor(uv + 0.5);
 	float ha = hash12(ca + idx * 7.31);
@@ -113,8 +114,9 @@ void layer_sample(float idx, vec2 uv, vec2 dx, vec2 dy, bool nm, bool aligned, o
 	vec2 ub = rb * uv + vec2(hb, fract(hb * 11.3));
 	vec2 fa = abs(fract(uv) - 0.5);
 	float wa = 1.0 - smoothstep(0.32, 0.48, max(fa.x, fa.y)); // 1 inside an A cell, 0 at its edges (B centres)
-	// Perf: inside an A cell (41 % of the area) only grid A is read.
-	if (wa > 0.999) {
+	// Perf: inside an A cell (41 % of the area) only grid A is read; cheap = grid A only (grid A only, Aşama 32
+	// third layer at detail 0: it only shows where its height wins, the stochastic seam is hidden by the blend)
+	if (wa > 0.999 || cheap) {
 		a = textureGrad(layer_alb, vec3(ua, idx), ra * dx, ra * dy);
 		if (nm) {
 			vec4 na1 = textureGrad(layer_nrm, vec3(ua, idx), ra * dx, ra * dy);
@@ -168,9 +170,11 @@ void fragment() {
 		wt[0] = s0.x; wt[1] = s0.y; wt[2] = s0.z; wt[3] = s0.w;
 		wt[4] = s1.x; wt[5] = s1.y; wt[6] = s1.z; wt[7] = s1.w;
 		wt[8] = s2.x; wt[9] = s2.y; wt[10] = s2.z; wt[11] = s2.w;
-		fld = texture(tfield, su);
-		srf = texture(tsurf, su);
-		vec2 nxz = srf.xy * 2.0 - 1.0;
+		if ((dbg & 1) == 0) {
+			fld = texture(tfield, su);
+			srf = texture(tsurf, su);
+		}
+		vec2 nxz = (dbg & 1) == 0 ? srf.xy * 2.0 - 1.0 : v_wn.xz;
 		N = normalize(vec3(nxz.x, sqrt(max(0.0, 1.0 - dot(nxz, nxz))), nxz.y));
 		// cliff faces / bridge dips: the mesh normal where it is much steeper than the baked one
 		N = normalize(mix(N, v_wn, smoothstep(0.15, 0.4, N.y - v_wn.y)));
@@ -201,23 +205,23 @@ void fragment() {
 	bool nm1 = nm || (full_dominant && detail == 0);
 	// Aşama 32: on the road (and its edge ridge) every layer is sampled in road-aligned metres (across, along);
 	// the switch sits in the outer edge band, broken by the fine field
-	bool ral = use_splat && v_road + (fn.x - 0.5) * 0.3 < 1.3;
+	bool ral = use_splat && v_road + (fn.x - 0.5) * 0.3 < 1.3 && (dbg & 4) == 0;
 	vec2 lp = ral ? vec2(v_ruv.y, v_ruv.x) : wp;
 	vec2 ldx = ral ? dFdx(lp) : dwx;
 	vec2 ldy = ral ? dFdy(lp) : dwy;
 	vec4 a1; vec4 n1; vec4 a2; vec4 n2; vec4 a3; vec4 n3;
-	layer_sample(float(i1), lp / t1, ldx / t1, ldy / t1, nm1, ral, a1, n1);
+	layer_sample(float(i1), lp / t1, ldx / t1, ldy / t1, nm1, ral, false, a1, n1);
 	vec4 c = a1;
 	vec4 nn = n1;
 	float s1 = 1.0;
 	// Perf (Aşama 32): a 2nd / 3rd layer is only read where it can show through the height blend
 	if (wb > wsum * 0.08) {
 		float t2 = layer_tile[i2] > 0.01 ? layer_tile[i2] : tile_m;
-		layer_sample(float(i2), lp / t2 + 0.21, ldx / t2, ldy / t2, nm, ral, a2, n2);
-		bool use3 = wc > wsum * 0.15;
+		layer_sample(float(i2), lp / t2 + 0.21, ldx / t2, ldy / t2, nm, ral, false, a2, n2);
+		bool use3 = wc > wsum * 0.15 && (dbg & 2) == 0;
 		if (use3) {
 			float t3 = layer_tile[i3] > 0.01 ? layer_tile[i3] : tile_m;
-			layer_sample(float(i3), lp / t3 + 0.53, ldx / t3, ldy / t3, nm, ral, a3, n3);
+			layer_sample(float(i3), lp / t3 + 0.53, ldx / t3, ldy / t3, nm, ral, !nm, a3, n3);
 		} else {
 			a3 = a2; n3 = n2; wc = 0.0;
 		}
