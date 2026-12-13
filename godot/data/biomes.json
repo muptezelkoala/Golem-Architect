@@ -624,7 +624,8 @@
       },
       "light": {
         "ambientMul": 1.0
-      }
+      },
+      "nrmSize": 512
     },
     "snow": {
       "label": "Snowfield (debug only)",

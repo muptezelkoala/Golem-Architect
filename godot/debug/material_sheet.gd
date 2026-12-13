@@ -88,6 +88,9 @@ func _library() -> void:
 func _biomes() -> void:
 	var ids: Array[String] = ["temperate", "snow", "swamp", "ash"]
 	for bi: int in ids.size():
+		# Aşama 31.1: biomes not placed in the world are not exported (APK size): skip when the array is missing.
+		if not ResourceLoader.exists(ArtDirector.LIB + "biomes/" + ids[bi] + "_alb.webp"):
+			continue
 		var gl: GroundLayers = GroundLayers.new(null, ids[bi])
 		var mat: ShaderMaterial = (ArtDirector.terrain_mat as ShaderMaterial).duplicate() as ShaderMaterial
 		var grade: Dictionary = ArtDirector.apply_biome(mat, ids[bi])

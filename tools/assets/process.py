@@ -178,17 +178,22 @@ def main():
         if any(l["mat"] not in packed for l in b["layers"]):
             log("skip biome", bname, "(materials not processed in this run)")
             continue
+        # Aşama 31.1 (APK size): the normal/AO/height array may be smaller than the albedo (nrmSize, integer factor):
+        # at game distance the normal detail is below a screen pixel, the albedo carries the read.
+        ns = int(b.get("nrmSize", ts))
+
+        def ds(x, t):
+            st = size // t
+            if st <= 1:
+                return x
+            sh = (t, st, t, st) + x.shape[2:]
+            return x.reshape(sh).mean(axis=(1, 3))
         al, nr = [], []
         for l in b["layers"]:
             a, r, nrm, ao, hgt = packed[l["mat"]]
-            st = size // ts
-            if st > 1:  # box downsample
-                def ds(x):
-                    sh = (ts, st, ts, st) + x.shape[2:]
-                    return x.reshape(sh).mean(axis=(1, 3))
-                a, r, nrm, ao, hgt = ds(a), ds(r), ds(nrm), ds(ao), ds(hgt)
-            al.append(np.concatenate([a, r[..., None]], -1))
-            nr.append(np.stack([nrm[..., 0], nrm[..., 1], ao, hgt], -1))
+            al.append(np.concatenate([ds(a, ts), ds(r, ts)[..., None]], -1))
+            n2 = ds(nrm, ns)
+            nr.append(np.stack([n2[..., 0], n2[..., 1], ds(ao, ns), ds(hgt, ns)], -1))
         save(np.concatenate(al, 0), os.path.join(OUT, "biomes", f"{bname}_alb.webp"), 90)
         save(np.concatenate(nr, 0), os.path.join(OUT, "biomes", f"{bname}_nrm.webp"), 88)
         log("biome", bname, len(b["layers"]), ts)
