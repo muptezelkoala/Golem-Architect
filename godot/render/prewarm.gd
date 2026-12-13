@@ -8,6 +8,7 @@ extends CanvasLayer
 ## (Sim.paused) until done. Bench / walkthrough timing starts after it (done_ms).
 
 const FRAMES: int = 3
+const HOLD_LAST: int = 20
 
 var spots: Array[Vector3] = []
 var done_ms: int = -1
@@ -70,7 +71,9 @@ func step() -> bool:
 		return false
 	var first: bool = _f == 0
 	_f += 1
-	if _f >= FRAMES:
+	# Aşama 31.1: the last spot (the start) is held HOLD_LAST frames: late pipelines (mist, new particle kinds, the
+	# full light set) compile behind the panel, not in the first second of play.
+	if _f >= (HOLD_LAST if _i == spots.size() - 1 else FRAMES):
 		_f = 0
 		_i += 1
 		if _i >= spots.size():

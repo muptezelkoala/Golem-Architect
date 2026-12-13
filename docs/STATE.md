@@ -2,11 +2,14 @@
 Son güncelleme: 2026-12-12 · son aşama: 30 (arayüz ölçeği + düzenleyici, zemin geçişleri, su, atmosfer ilkesi) · 29 (görsel standart + 8 katman zemin/örtü + triplanar uçurum + kaya + perspektif kamera/dither + kalıntılar) · 28 (PBR hattı pilotu: aile malzemeleri + pilotlar + kesme taş golem; güz/koni alev/koni ot kalktı; Arayüz boyutu ekrana sığar; perf; kamp/kapı çarpıştırıcıları) · 27 (görsel yeniden yapım: ışık havuzları, uçurum/şelale, props; oyun içi diyalog; arayüz kaplaması) · 26 (TS eşitliği + kapanış) · 25 (köy/NPC/ekonomi/görev/diyalog + haritadan hareket + sekme ikonları) · 24 (UI pencereleri, kayıt yuvaları) · 23.x (savaş, karanlık fantezi görünüm, gece-gündüz). Tek sürüm Godot; TS `legacy-ts/` (etiket `ts-final`).
 
 ## Çalışan aşama
-Aşama 30.5+31 tamamlandı (A, B, C bitti). Görüntüler `docs/art/stage-30.5-31/`, perf `docs/perf/tab-s10-fe-2026-12-12-renderer.md`.
-- Renderer Mobile (Forward+ 41,6 / %1 29). Yüksek ölçümle yeniden tanımlı (0,75, 2 kademe 2048, örtü 0,6, gök yansıması): 59,8 / %1 48,3 / 44,7.
-- Açık: Orta %1 düşük 48,1 / 42,5 (hedef 50; ilk 30 s takılması), problar ve gölgeli yerel ışık hiçbir kademede açık değil (bütçe yok),
-  referans görseller (`~/golem-ref/`, repo dışı) tablette bulunamadı: ref1 ölçümü ve yan yana kare bekliyor.
-- Sonraki: Aşama 32 karakterler (ASSET_AUDIT C2 notları: iskelet, köylü kütüphane dokusu).
+Aşama 31.1 (referansa göre atmosfer + zemin + performans). Referanslar `~/golem-ref/ref1-3.png` (repo dışı; ref4 tablette yok).
+- 0 bitti (ref çekildi, ART_DIRECTION vizyon). 5 bitti (ASSET_AUDIT kapsam listesi; sonda durum güncellenir). 6 bitti (ROADMAP 31.1-41).
+- 1 bitti: `tools/art/ref-stats` (ref1 p50 0,160 / doygunluk 0,20 / uzak 0,194); base ref açısı gündüz 0,282 / 0,085 / 0,312.
+- 2-3 bitti (ince ayar sürebilir): fog_sheet yer sisi, kül/böcek parçacıkları, gece/alacakaranlık nötr, zemin hafif normal + makro + patika,
+  bitki 2. aday + öbek. Base kareleri `docs/art/stage-31.1/base/` (33, kamp `--shot camp`).
+- 4 yarım: APK (yerleşmemiş biyom dışarı, nrmSize 512) bitti; prewarm son nokta 20 kare; kademe ölçümü koşuyor. Kalan: Yüksek geri getirme
+  testleri (4 kademe / prob / gölgeli meşale), bellek dağılımı, 10 dk soak.
+- 7 başlanmadı (sonrası kareleri + README). Sonra: v2 doğrulama, CI.
 
 ## Oyun (godot/; ayrıntı CODEMAP, PORT_SPEC §1 ve §9)
 - Godot 4.7.2 Mobile, GDScript statik tip (untyped = hata), autoload Data/Loc/Save/Sim/Settings, `sim/` saf (RefCounted), `render/`, `ui/`, `tests/` (GUT 9.7.1, MIT). Paket com.golemarchitect.godot.
