@@ -2,19 +2,11 @@
 Son güncelleme: 2026-12-12 · son aşama: 30 (arayüz ölçeği + düzenleyici, zemin geçişleri, su, atmosfer ilkesi) · 29 (görsel standart + 8 katman zemin/örtü + triplanar uçurum + kaya + perspektif kamera/dither + kalıntılar) · 28 (PBR hattı pilotu: aile malzemeleri + pilotlar + kesme taş golem; güz/koni alev/koni ot kalktı; Arayüz boyutu ekrana sığar; perf; kamp/kapı çarpıştırıcıları) · 27 (görsel yeniden yapım: ışık havuzları, uçurum/şelale, props; oyun içi diyalog; arayüz kaplaması) · 26 (TS eşitliği + kapanış) · 25 (köy/NPC/ekonomi/görev/diyalog + haritadan hareket + sekme ikonları) · 24 (UI pencereleri, kayıt yuvaları) · 23.x (savaş, karanlık fantezi görünüm, gece-gündüz). Tek sürüm Godot; TS `legacy-ts/` (etiket `ts-final`).
 
 ## Çalışan aşama
-Aşama 30.5+31 (A varlık kuralı + kütüphane + biyom; B ışık/render; C ince ayar). Durum:
-- A0 bitti (CI 10 dk + tamponsuz, CLAUDE.md varlık kuralı, ART_DIRECTION görsel yön + özgün stil + referans kullanım kuralı).
-- A1 bitti: `tools/assets/*` (resolve, sources.json, fetch.sh, process.py, grade.json, credits.py), 27 CC0 malzeme, `docs/art/MATERIALS.md`, CREDITS.md.
-- A2 bitti: `data/biomes.json` + `GroundLayers` (ekolojik alanlar + damp/contact) + terrain.gdshader (12 katman, sürekli yükseklik karışımı,
-  makro nem tonu, birikinti yansımasız koyu); `--material-sheet library|biomes`. Kullanıcı gözlemleri 1-6 uygulandı (zemin p50 0,26 → 0,17).
-- A3 bitti: kaya (uçurum, PBR kayalar, örtü taşı) + eski beyaz bloklar (ruin_block/column, rock_shard) kütüphane taşında (lib_triplanar).
-- A4 bitti: `docs/art/stage-30.5-31/{base,A}` (30+30 kare, kütüphane/biyom sayfaları); README yazıldı (C kareleri bekliyor).
-- B bitti (Mobile): B1 Forward+ Orta'da bile 41,6 / %1 29,1 → Mobile (`docs/perf/tab-s10-fe-2026-12-12-renderer.md`); AgX, LUT sıcak
-  vurgu korumalı, ay ≥ 28°, geçiş ortam ışığı, 4 kademe gölge, yerel gölge ≤ 2, gök ortam/yansıma, problar, temas AO.
-- C yarım: C1 (old_wood/leather pürüzlülük), C2 (albedo tavanı 0,45/0,52, ASSET_AUDIT) bitti. C3: bench önceden hep Orta'ydı
-  (`--quality N` eklendi); Yüksek 21 FPS (GPU 40-60 ms) → maliyet matrisi (nomsaa / detail0 / scale85) koşuyor; Düşük gündüz 60/57,4.
-  C4 başlanmadı (`$S/shots_c.sh` hazır: C seti + base köprü gece yeniden).
-- Referanslar `~/golem-ref/` (repo dışı): tablette /sdcard/Download/ref1-4.png bulunamadı, kullanıcıdan beklenir.
+Aşama 30.5+31 tamamlandı (A, B, C bitti). Görüntüler `docs/art/stage-30.5-31/`, perf `docs/perf/tab-s10-fe-2026-12-12-renderer.md`.
+- Renderer Mobile (Forward+ 41,6 / %1 29). Yüksek ölçümle yeniden tanımlı (0,75, 2 kademe 2048, örtü 0,6, gök yansıması): 59,8 / %1 48,3 / 44,7.
+- Açık: Orta %1 düşük 48,1 / 42,5 (hedef 50; ilk 30 s takılması), problar ve gölgeli yerel ışık hiçbir kademede açık değil (bütçe yok),
+  referans görseller (`~/golem-ref/`, repo dışı) tablette bulunamadı: ref1 ölçümü ve yan yana kare bekliyor.
+- Sonraki: Aşama 32 karakterler (ASSET_AUDIT C2 notları: iskelet, köylü kütüphane dokusu).
 
 ## Oyun (godot/; ayrıntı CODEMAP, PORT_SPEC §1 ve §9)
 - Godot 4.7.2 Mobile, GDScript statik tip (untyped = hata), autoload Data/Loc/Save/Sim/Settings, `sim/` saf (RefCounted), `render/`, `ui/`, `tests/` (GUT 9.7.1, MIT). Paket com.golemarchitect.godot.
