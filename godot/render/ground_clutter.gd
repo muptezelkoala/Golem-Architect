@@ -12,6 +12,16 @@ extends RefCounted
 
 ## Jittered candidate grid spacing (m).
 const CELL: float = 0.5
+## Aşama 31.1 vegetation clumping field (render only, fixed seed).
+static var _CLUMP: FastNoiseLite = _make_clump()
+
+
+static func _make_clump() -> FastNoiseLite:
+	var nz: FastNoiseLite = FastNoiseLite.new()
+	nz.seed = 9137
+	nz.frequency = 0.22
+	nz.fractal_octaves = 2
+	return nz
 
 
 ## Returns [stone_arrays, card_arrays]; an entry is an empty Array when the chunk has no piece of that kind.
@@ -69,23 +79,26 @@ static func build(k: Vector2i, chunk: float, n: int, verts: PackedVector3Array, 
 			var w_pave: float = lws[o + i_pave] if i_pave >= 0 else 0.0
 			var w_scree: float = lws[o + i_scree] if i_scree >= 0 else 0.0
 			var w_grass: float = lws[o + i_heath] if i_heath >= 0 else 0.0
+			# clumps (3-6 m): dense tussocks and thinner gaps, not evenly spaced dots
+			var clump: float = clampf(_CLUMP.get_noise_2d(x0 + lx, z0 + lz) * 0.5 + 0.5, 0.0, 1.0)
 			# road surface (ruts) stays clean, the middle strip keeps a little grass
 			var rd: float = road[vi].x
 			var on_road: float = (1.0 - smoothstep(0.9, 1.3, rd)) * (1.0 - w_pave)
 			var p_stone: float = (0.02 + 0.09 * w_earth + 0.3 * w_grav + 0.4 * w_scree + 0.02 * w_moss + 0.02 * w_pave) * (1.0 - on_road * 0.7)
 			# Aşama 30: dry tufts on dry grass, fewer on sparse grass; green (tinted) tufts on green / sparse grass
-			var p_grass: float = (0.62 * w_grass + 0.16 * w_sparse + 0.05 * w_earth) * (1.0 - on_road * 0.8)
+			var p_grass: float = (0.62 * w_grass + 0.16 * w_sparse + 0.05 * w_earth) * (1.0 - on_road * 0.8) * (0.55 + 0.7 * clump)
 			var p_green: float = (0.3 * w_moss + 0.42 * w_sparse) * (1.0 - on_road * 0.8)
 			var p_weed: float = (0.035 * w_grass + 0.012 * w_earth + 0.02 * w_moss) * (1.0 - on_road)
 			var p_leaf: float = (0.22 * w_leaf + 0.03 * w_moss + 0.02 * w_earth + 0.02 * w_grass) * (1.0 - on_road * 0.8) * (1.0 - w_mud)
 			var p_twig: float = (0.02 + 0.07 * w_leaf + 0.03 * w_grass + 0.02 * w_earth) * (1.0 - on_road * 0.8) * (1.0 - w_mud * 0.7)
 			# Aşama 31.1: second vegetation candidate in meadow / heath / moss (dense cover, little bare ground)
 			var veg: float = (w_grass + w_sparse + w_moss * 0.5) * (1.0 - on_road) * (1.0 - w_mud)
-			if veg > 0.2 and rng.randf() < veg * 0.9 * minf(density * 1.4, 1.0):
+			var ck: float = 0.25 + 1.5 * clump * clump
+			if veg > 0.2 and rng.randf() < veg * 0.9 * minf(density * 1.4, 1.0) * ck:
 				var p2: Vector3 = Vector3(x0 + clampf(lx + rng.randf_range(-0.5, 0.5) * CELL, 0.0, chunk), y, z0 + clampf(lz + rng.randf_range(-0.5, 0.5) * CELL, 0.0, chunk))
 				var green: bool = rng.randf() < (w_sparse + w_moss) / maxf(veg, 0.001)
 				var c1: int = cc.size()
-				_cross(rng, p2, rng.randf_range(0.3, 0.55), rng.randf_range(0.2, 0.4), 0.0, Vector2(p2.x, p2.z), cv, cn, cc, cu, c2)
+				_cross(rng, p2, rng.randf_range(0.3, 0.55) * (0.8 + 0.5 * clump), rng.randf_range(0.2, 0.4) * (0.8 + 0.6 * clump), 0.0, Vector2(p2.x, p2.z), cv, cn, cc, cu, c2)
 				if green:
 					var gt2: Color = Color(0.62, 0.8, 0.48) * rng.randf_range(0.85, 1.05)
 					for q: int in range(c1, cc.size()):
