@@ -76,6 +76,7 @@ func setup(gen: WorldGen, theme: Dictionary, p_quality: int) -> void:
 	_bake = TerrainBake.load_for(gen.world_def) if not "nosplat" in ArtDirector.diag else null
 	if _bake != null:
 		_bake.apply(_ground_mat as ShaderMaterial)
+	GroundClutter.bake = _bake
 	var qs: Dictionary = ArtDirector.quality_settings()
 	_res_near = roundi(CHUNK / float(qs.get("meshNear", 0.5)))
 	_res_far = roundi(CHUNK / float(qs.get("meshFar", 1.0)))
@@ -229,7 +230,7 @@ func _setup_clutter() -> void:
 	st.set_shader_parameter("rock_alb", load(ArtDirector.LIB + "rock/albedo.webp"))
 	var cd: ShaderMaterial = ShaderMaterial.new()
 	cd.shader = load("res://render/shaders/clutter_card.gdshader")
-	cd.set_shader_parameter("atlas", load(tex + "ground_clutter.png"))
+	cd.set_shader_parameter("atlas", load("res://assets/terrain/cover_atlas.png"))
 	for m: ShaderMaterial in [st, cd]:
 		m.set_shader_parameter("fade_near", float(cfg["fadeNear"]))
 		m.set_shader_parameter("fade_far", float(cfg["fadeFar"]))

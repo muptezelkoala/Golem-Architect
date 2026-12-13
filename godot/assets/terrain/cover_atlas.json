@@ -1,0 +1,77 @@
+{
+ "comment": "A\u015fama 32 photo cover cards (tools/terrain/cover_cards.py): 4 x 2 cells, row 0 = top row of the image",
+ "cells": [
+  {
+   "cell": 0,
+   "src": "cover_grass_a",
+   "kind": "grass",
+   "view": "front",
+   "size_m": 0.1922,
+   "w_m": 0.1848,
+   "h_m": 0.1404
+  },
+  {
+   "cell": 1,
+   "src": "cover_grass_b",
+   "kind": "grass",
+   "view": "front",
+   "size_m": 0.1632,
+   "w_m": 0.1191,
+   "h_m": 0.1569
+  },
+  {
+   "cell": 2,
+   "src": "cover_grass_a",
+   "kind": "grass",
+   "view": "side",
+   "size_m": 0.1975,
+   "w_m": 0.1899,
+   "h_m": 0.0999
+  },
+  {
+   "cell": 3,
+   "src": "cover_nettle",
+   "kind": "plant",
+   "view": "front",
+   "size_m": 0.1368,
+   "w_m": 0.0773,
+   "h_m": 0.1315
+  },
+  {
+   "cell": 4,
+   "src": "cover_weed",
+   "kind": "plant",
+   "view": "front",
+   "size_m": 0.2282,
+   "w_m": 0.2194,
+   "h_m": 0.0725
+  },
+  {
+   "cell": 5,
+   "src": "cover_dandelion",
+   "kind": "plant",
+   "view": "front",
+   "size_m": 0.2292,
+   "w_m": 0.2203,
+   "h_m": 0.1642
+  },
+  {
+   "cell": 6,
+   "src": "cover_celandine",
+   "kind": "plant",
+   "view": "front",
+   "size_m": 0.2868,
+   "w_m": 0.2757,
+   "h_m": 0.1859
+  },
+  {
+   "cell": 7,
+   "src": "cover_twigs",
+   "kind": "debris",
+   "view": "top",
+   "size_m": 0.8082,
+   "w_m": 0.1306,
+   "h_m": 0.7771
+  }
+ ]
+}

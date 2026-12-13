@@ -16,6 +16,8 @@ const CELL: float = 0.5
 static var _CLUMP: FastNoiseLite = _make_clump()
 ## Second vegetation candidate (quality clutterExtra; set by WorldView before the chunk worker starts).
 static var _extra: bool = false
+## Aşama 32 baked ground fields (moisture / flow for clumping); set by WorldView before the chunk worker starts.
+static var bake: TerrainBake
 
 
 static func _make_clump() -> FastNoiseLite:
@@ -87,24 +89,27 @@ static func build(k: Vector2i, chunk: float, n: int, verts: PackedVector3Array, 
 			var rd: float = road[vi].x
 			var on_road: float = (1.0 - smoothstep(0.9, 1.3, rd)) * (1.0 - w_pave)
 			var p_stone: float = (0.02 + 0.09 * w_earth + 0.3 * w_grav + 0.4 * w_scree + 0.02 * w_moss + 0.02 * w_pave) * (1.0 - on_road * 0.7)
-			# Aşama 30: dry tufts on dry grass, fewer on sparse grass; green (tinted) tufts on green / sparse grass
-			var p_grass: float = (0.62 * w_grass + 0.16 * w_sparse + 0.05 * w_earth) * (1.0 - on_road * 0.8) * (0.55 + 0.7 * clump)
-			var p_green: float = (0.3 * w_moss + 0.42 * w_sparse) * (1.0 - on_road * 0.8)
-			var p_weed: float = (0.035 * w_grass + 0.012 * w_earth + 0.02 * w_moss) * (1.0 - on_road)
-			var p_leaf: float = (0.22 * w_leaf + 0.03 * w_moss + 0.02 * w_earth + 0.02 * w_grass) * (1.0 - on_road * 0.8) * (1.0 - w_mud)
-			var p_twig: float = (0.02 + 0.07 * w_leaf + 0.03 * w_grass + 0.02 * w_earth) * (1.0 - on_road * 0.8) * (1.0 - w_mud * 0.7)
-			# Aşama 31.1: second vegetation candidate in meadow / heath / moss (dense cover, little bare ground)
+			# Aşama 32: photo cards (CC0, tools/terrain/cover_cards.py atlas). Clumps follow the baked moisture / flow
+			# (damp hollows and channel banks dense, dry crests sparse) with a light noise term.
+			var moist: float = 0.45
+			var flow: float = 0.0
+			if bake != null:
+				var fc: Color = bake.rgba(3, x0 + lx, z0 + lz)
+				moist = fc.r
+				flow = fc.g
+			var wetband: float = smoothstep(0.3, 0.6, moist) * (1.0 - smoothstep(0.85, 1.0, moist))
+			clump = clampf(0.25 + 0.55 * wetband + 0.35 * smoothstep(0.15, 0.6, flow) + (clump - 0.5) * 0.5, 0.0, 1.0)
+			var veg_k: float = (1.0 - on_road * 0.85) * (1.0 - w_mud * 0.3) * (0.35 + 1.1 * clump)
+			var p_dry: float = (0.95 * w_grass + 0.3 * w_sparse + 0.14 * w_earth + 0.12 * w_leaf + 0.1 * w_mud) * veg_k * (1.0 - smoothstep(0.55, 0.8, moist) * 0.6)
+			var p_mead: float = (0.5 * w_moss + 0.85 * w_sparse + 0.15 * w_grass + 0.12 * w_mud) * veg_k * (0.5 + smoothstep(0.35, 0.65, moist))
+			var p_plant: float = (0.04 * w_sparse + 0.05 * w_moss + 0.02 * w_grass + 0.03 * w_leaf) * veg_k * (0.4 + 1.2 * wetband)
+			var p_twig: float = (0.015 + 0.06 * w_leaf + 0.02 * w_grass + 0.015 * w_earth) * (1.0 - on_road * 0.8) * (1.0 - w_mud * 0.7)
+			# Aşama 31.1: second vegetation candidate (quality clutterExtra): denser cover, little bare ground
 			var veg: float = (w_grass + w_sparse + w_moss * 0.5) * (1.0 - on_road) * (1.0 - w_mud)
-			var ck: float = 0.25 + 1.5 * clump * clump
-			if _extra and veg > 0.2 and rng.randf() < veg * 0.9 * minf(density * 1.4, 1.0) * ck:
+			if _extra and veg > 0.2 and rng.randf() < veg * 0.8 * minf(density * 1.4, 1.0) * (0.2 + 1.2 * clump * clump):
 				var p2: Vector3 = Vector3(x0 + clampf(lx + rng.randf_range(-0.5, 0.5) * CELL, 0.0, chunk), y, z0 + clampf(lz + rng.randf_range(-0.5, 0.5) * CELL, 0.0, chunk))
-				var green: bool = rng.randf() < (w_sparse + w_moss) / maxf(veg, 0.001)
-				var c1: int = cc.size()
-				_cross(rng, p2, rng.randf_range(0.3, 0.55) * (0.8 + 0.5 * clump), rng.randf_range(0.2, 0.4) * (0.8 + 0.6 * clump), 0.0, Vector2(p2.x, p2.z), cv, cn, cc, cu, c2)
-				if green:
-					var gt2: Color = Color(0.62, 0.8, 0.48) * rng.randf_range(0.85, 1.05)
-					for q: int in range(c1, cc.size()):
-						cc[q] = Color(cc[q].r * gt2.r, cc[q].g * gt2.g, cc[q].b * gt2.b, cc[q].a)
+				var dry2: bool = rng.randf() < (w_grass + 0.1) / maxf(veg + 0.1, 0.001) * (1.0 - smoothstep(0.55, 0.8, moist) * 0.5)
+				_cross(rng, p2, rng.randf_range(0.6, 0.95) * (0.8 + 0.4 * clump), rng.randf_range(0.45, 0.7) * (0.8 + 0.5 * clump), ([0, 2] as Array[int])[rng.randi() % 2] if dry2 else 1, Vector2(p2.x, p2.z), cv, cn, cc, cu, c2)
 			var r: float = rng.randf() / maxf(density, 0.01)
 			var p: Vector3 = Vector3(x0 + lx, y, z0 + lz)
 			var hsh: Vector2 = Vector2(p.x, p.z)
@@ -114,29 +119,25 @@ static func build(k: Vector2i, chunk: float, n: int, verts: PackedVector3Array, 
 				_stone(rng, p, nrm, rad, hsh, sv, sn, sc, s2)
 				continue
 			r -= p_stone
-			if r < p_grass:
-				_cross(rng, p, rng.randf_range(0.35, 0.6), rng.randf_range(0.22, 0.42), 0.0, hsh, cv, cn, cc, cu, c2)
+			if r < p_dry:
+				# dry grass tussock (front or side photo view)
+				_cross(rng, p, rng.randf_range(0.7, 1.05), rng.randf_range(0.5, 0.75), 0 if rng.randf() < 0.55 else 2, hsh, cv, cn, cc, cu, c2)
 				continue
-			r -= p_grass
-			if r < p_green:
-				var c0: int = cc.size()
-				_cross(rng, p, rng.randf_range(0.3, 0.5), rng.randf_range(0.18, 0.34), 0.0, hsh, cv, cn, cc, cu, c2)
-				# olive-green tint over the dry tuft card (same season: muted, not summer green)
-				var gt: Color = Color(0.62, 0.8, 0.48) * rng.randf_range(0.85, 1.05)
-				for q: int in range(c0, cc.size()):
-					cc[q] = Color(cc[q].r * gt.r, cc[q].g * gt.g, cc[q].b * gt.b, cc[q].a)
+			r -= p_dry
+			if r < p_mead:
+				_cross(rng, p, rng.randf_range(0.6, 0.9), rng.randf_range(0.5, 0.75), 1, hsh, cv, cn, cc, cu, c2)
 				continue
-			r -= p_green
-			if r < p_weed:
-				_cross(rng, p, rng.randf_range(0.35, 0.55), rng.randf_range(0.35, 0.6), 0.5, hsh, cv, cn, cc, cu, c2)
+			r -= p_mead
+			if r < p_plant:
+				# small wild plants: nettle (damp, settlement edges), weed, dandelion / celandine rosettes (meadow)
+				var pk: float = rng.randf()
+				var cell: int = 3 if pk < 0.3 else (4 if pk < 0.6 else (6 if pk < 0.85 else 5))
+				var ph: float = 0.75 if cell == 3 else (0.5 if cell == 4 else 0.4)
+				_cross(rng, p, ph * rng.randf_range(0.8, 1.2), ph * rng.randf_range(0.8, 1.2), cell, hsh, cv, cn, cc, cu, c2)
 				continue
-			r -= p_weed
-			if r < p_leaf:
-				_flat(rng, p, nrm, rng.randf_range(0.45, 0.85), 0.0, hsh, cv, cn, cc, cu, c2)
-				continue
-			r -= p_leaf
+			r -= p_plant
 			if r < p_twig:
-				_flat(rng, p, nrm, rng.randf_range(0.5, 0.95), 0.5, hsh, cv, cn, cc, cu, c2)
+				_flat(rng, p, nrm, rng.randf_range(0.5, 0.9), 7, hsh, cv, cn, cc, cu, c2)
 	var out: Array = [[], []]
 	if not sv.is_empty():
 		var sa: Array = []
@@ -201,12 +202,22 @@ static func _tri(a: Vector3, b: Vector3, d: Vector3, ca: Color, cb: Color, cd: C
 	u2.append_array([hsh, hsh, hsh])
 
 
-## Two crossed vertical cards (grass tuft / weed); u0 = atlas column (0 or 0.5), top row of the atlas.
-static func _cross(rng: RandomNumberGenerator, p: Vector3, w: float, h: float, u0: float, hsh: Vector2, v: PackedVector3Array, nn: PackedVector3Array, c: PackedColorArray, uv: PackedVector2Array, u2: PackedVector2Array) -> void:
+## Aşama 32 photo atlas cell (4 x 2): [uv at the bottom-left, uv at the top-right].
+static func _cell_uv(cell: int) -> Array[Vector2]:
+	var u0: float = float(cell % 4) * 0.25
+	var v0: float = float(cell / 4) * 0.5
+	return [Vector2(u0 + 0.004, v0 + 0.5), Vector2(u0 + 0.246, v0 + 0.004)]
+
+
+## Two crossed vertical cards (grass tussock / wild plant), base fixed in the ground; cell = atlas cell.
+static func _cross(rng: RandomNumberGenerator, p: Vector3, w: float, h: float, cell: int, hsh: Vector2, v: PackedVector3Array, nn: PackedVector3Array, c: PackedColorArray, uv: PackedVector2Array, u2: PackedVector2Array) -> void:
 	var rot: float = rng.randf() * TAU
 	var g: float = rng.randf_range(0.8, 1.15)
 	var tint: Color = Color(g, g, g * rng.randf_range(0.9, 1.0))
-	var lean: Vector3 = Vector3(rng.randf_range(-0.12, 0.12), 0.0, rng.randf_range(-0.12, 0.12)) * h
+	# photo cells are square (the plant framed with its base at the bottom): square cards
+	w = maxf(w, h)
+	h = w
+	var lean: Vector3 = Vector3(rng.randf_range(-0.08, 0.08), 0.0, rng.randf_range(-0.08, 0.08)) * h
 	for q: int in 2:
 		var a: float = rot + float(q) * PI * 0.5
 		var d: Vector3 = Vector3(cos(a), 0, sin(a)) * w * 0.5
@@ -214,26 +225,28 @@ static func _cross(rng: RandomNumberGenerator, p: Vector3, w: float, h: float, u
 		var b1: Vector3 = p + d + Vector3(0, -0.03, 0)
 		var t0: Vector3 = b0 + Vector3(0, h, 0) + lean
 		var t1: Vector3 = b1 + Vector3(0, h, 0) + lean
-		_quad(b0, b1, t1, t0, Vector2(u0, 0.5), Vector2(u0 + 0.5, 0.0), tint, 0.5, hsh, Vector3.UP, v, nn, c, uv, u2)
+		var cu: Array[Vector2] = _cell_uv(cell)
+		_quad(b0, b1, t1, t0, cu[0], cu[1], tint, 0.5, hsh, Vector3.UP, v, nn, c, uv, u2)
 
 
-## Flat card on the ground (leaf clump / twigs); u0 = atlas column, bottom row of the atlas.
-static func _flat(rng: RandomNumberGenerator, p: Vector3, up: Vector3, s: float, u0: float, hsh: Vector2, v: PackedVector3Array, nn: PackedVector3Array, c: PackedColorArray, uv: PackedVector2Array, u2: PackedVector2Array) -> void:
+## Flat card on the ground (twigs, top view photo); cell = atlas cell.
+static func _flat(rng: RandomNumberGenerator, p: Vector3, up: Vector3, s: float, cell: int, hsh: Vector2, v: PackedVector3Array, nn: PackedVector3Array, c: PackedColorArray, uv: PackedVector2Array, u2: PackedVector2Array) -> void:
 	var rot: float = rng.randf() * TAU
 	var t: Vector3 = Vector3(cos(rot), 0, sin(rot))
 	t = (t - up * t.dot(up)).normalized() * s * 0.5
 	var b: Vector3 = up.cross(t).normalized() * s * 0.5
 	var o: Vector3 = p + up * 0.015
 	var g: float = rng.randf_range(0.85, 1.12)
-	_quad(o - t - b, o + t - b, o + t + b, o - t + b, Vector2(u0, 1.0), Vector2(u0 + 0.5, 0.5), Color(g, g, g), 1.0, hsh, up, v, nn, c, uv, u2)
+	var cu: Array[Vector2] = _cell_uv(cell)
+	_quad(o - t - b, o + t - b, o + t + b, o - t + b, cu[0], cu[1], Color(g, g, g), 1.0, hsh, up, v, nn, c, uv, u2)
 
 
 ## Quad b0-b1-t1-t0 (double-sided material); uv_lo at b0, uv_hi at t1; bottom edge AO (0.55) on vertical cards.
 static func _quad(b0: Vector3, b1: Vector3, t1: Vector3, t0: Vector3, uv_lo: Vector2, uv_hi: Vector2, tint: Color, ao_top: float, hsh: Vector2, nrm: Vector3, v: PackedVector3Array, nn: PackedVector3Array, c: PackedColorArray, uv: PackedVector2Array, u2: PackedVector2Array) -> void:
-	var cb: Color = tint * (0.55 if ao_top < 1.0 else 1.0)
-	cb.a = 1.0
+	var cb: Color = tint * (0.5 if ao_top < 1.0 else 1.0)
+	cb.a = 0.0
 	var ct: Color = tint
-	ct.a = 1.0
+	ct.a = 1.0 if ao_top < 1.0 else 0.0  # wind bend weight: tops of standing cards only
 	var ub0: Vector2 = uv_lo
 	var ub1: Vector2 = Vector2(uv_hi.x, uv_lo.y)
 	var ut1: Vector2 = uv_hi

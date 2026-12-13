@@ -39,3 +39,14 @@ Changes for every texture: downscaled to 1024 px (ground layers of debug-only bi
 ## Code
 
 - GUT (Godot Unit Test) 9.7.1, MIT, `godot/addons/gut/` (tests only, not exported).
+
+## Aşama 32 ground cover (CC0, Poly Haven; rendered to photo cards by tools/terrain/cover_cards.py, colour graded in clutter_card.gdshader)
+| Asset | Author | License | Use / change |
+|---|---|---|---|
+| grass_medium_01 (dry) | Rob Tuytel (photo), Rico Cilliers (model) | CC0 | dry grass tussock cards (front + side render) |
+| grass_medium_02 | Rico Cilliers | CC0 | meadow grass card |
+| nettle_plant | Rob Tuytel, Rico Cilliers | CC0 | nettle card |
+| weed_plant_02 | Rob Tuytel, Rico Cilliers | CC0 | weed card |
+| dandelion_01 | Rob Tuytel, Rico Cilliers | CC0 | dandelion card |
+| celandine_01 | Rob Tuytel, Rico Cilliers | CC0 | celandine card |
+| dry_branches_medium_01 | Rico Cilliers | CC0 | twigs (top view flat card) |

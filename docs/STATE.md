@@ -9,7 +9,8 @@ Aşama 32 (zemini kökten yeniden kurma; pilot köprü + kamplar, x -77..73, z -
 - 2 bitti (ayar sürüyor): `bake_splat.gd` → `data/terrain/splat.bin` (zstd, 5 düzlem 0,5 m), `render/terrain_bake.gd`, shader 3 katman + kabartma normali,
   gürültü renk katmanları kalktı (bulut + döşeme kaldı), biomes channel/fan bölgeleri; hata ayıklama `tools/terrain/splat_view.gd`.
 - 3 yarım: gömük yol + kenar sırtı (yükseklik), yön UV'si (CUSTOM0), kenar yaprak; kalan: yakın planda gerçek taş + aradaki ot.
-- 4-6 başlanmadı. Pilot "start" kareleri alındı (docs/art/stage-32/pilot). ref4-9 tablette yok (yalnız ref1-3).
+- 4 yarım: CC0 fotoğraf kartları (Poly Haven 7 varlık, sources.json group cover, `tools/terrain/cover_cards.py` → `assets/terrain/cover_atlas.png`), çapraz kart, keskin alfa, dither, rüzgâr, ortak renk; nem/akış öbekleri. Kalan: ölçüm.
+- 5-6 başlanmadı. Pilot "start" kareleri alındı (docs/art/stage-32/pilot). ref4-9 tablette yok (yalnız ref1-3).
 - Son SHA: (bu commit). Sıradaki: ağ LOD, sonra splat (madde 2).
 
 ## Oyun (godot/; ayrıntı CODEMAP, PORT_SPEC §1 ve §9)
