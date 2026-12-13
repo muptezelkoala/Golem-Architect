@@ -16,3 +16,14 @@ ilk 2 dakikada bile kalmıyor (41,6 / 29,1). **Karar: Mobile kalır** (tüm kade
 override dosyası yalnız ölçüm/hata ayıklama içindir. SSAO ve hacimsel sis kapalı kalır; yerine pişmiş/temas AO (zemin UV2.x),
 PBR modellerin ORM AO'su, yükseklik + mesafe sisi.
 | Mobile 10 dk soak (gündüz, 5 tur) | 59,9 ort. / %1 53,8 / dakika başı 59,7-60,0 |
+
+## C3: kademeler (Mobile, soğuk cihazda; bench önceden hep Orta'ydı, `--quality N` eklendi)
+| Kademe | Gündüz ort. / %1 | Gece ort. / %1 | Not |
+|---|---|---|---|
+| Düşük (0,67, 1 kademe) | 60,0 / 57,4 | 60,0 / 56,4 | |
+| Orta (0,75, 2 kademe, örtü 0,5) | 59,9 / 46,9 | 60,0 / 55,8 | gündüz %1 hedefin (50) altında: ilk 30 s takılması (150 ms) |
+| Yüksek eski (1,0 + MSAA 2x + detay 2 + 4 kademe 4096 + prob + 2 yerel gölge) | 21,2 / 14,2 | 21,6 / 14,4 | GPU 40-60 ms |
+| Yüksek ara (0,8, detay 1, 4 kademe, 1 yerel gölge) | 49,8 / 26,8 | 49,4 / 22,6 | |
+| Yüksek ara (0,75, 4 kademe, örtü 0,6) | 59,3 / 37,1 | 58,8 / 33,6 | |
+| **Yüksek son** (0,75, 2 kademe 2048, örtü 0,6, gök yansıması) | **59,8 / 48,3** | **59,8 / 44,7** | |
+Isınma: arka arkaya koşularda termal durum 3 (yüzey 45 °C) ve Orta %1 40'a iniyor; ölçümler durum ≤ 1'de alındı.
