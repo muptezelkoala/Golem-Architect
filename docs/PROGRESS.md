@@ -112,3 +112,7 @@ Aşama 17 (demir madeni beneği, XP yazısı/altın satırı, doğma noktası, k
 - **Aşama 31.1 (referansa göre atmosfer + zemin + performans):** ref1 ölçümü (`tools/art/ref-stats`): gündüz p50 0,282 → 0,189 (ref 0,160), doygunluk
   0,085 → 0,186 (0,20), uzak plan 0,312 → 0,200 (0,194); gece/alacakaranlık maviden nötre. Yer sisi örtüsü, kül/böcek parçacıkları, zemin hafif normal + makro + patika,
   öbekli örtü. Orta/Yüksek ölçek 0,70: Düşük 60/58, Orta 60/59 (gece 48), Yüksek 60/46. APK biyom dizileri −23 MB, PSS 986 → 870 MB. Gök shader'ı yapılmadı. ARA EK: gece nötr gri, sıcak ışık havuzu (parıltı boyutu değil alfa), gölge tabanı, döşeme 8 yön + taş tonu.
+- **Aşama 32 pilot (zemini kökten, köprü + kamplar; onay bekliyor):** C üretici + hidrolik/termal erozyon → `data/terrain/height.bin` (sim bilineer, yürünebilir maske aynı,
+  world golden yalnız y), 0,5 m pişmiş splat (3 katman + yükseklik geçişi, gürültü renkleri kalktı), gömük yol + yön UV + yakında gerçek taş, Poly Haven CC0
+  fotoğraf kartları, doğal kaya ailesi; dağılım/taş/kaya yalnız pilotta. 31.1 kalanları: soğuk alacakaranlık, sis tutamı, geniş ateş havuzu.
+  Perf (31.1 kontrol 59,9): Düşük 60, Orta 57,2 (pilot 59-60, köy 48-50), Yüksek 51,2, 10 dk 53/31,5 takılmasız. 0,5 m ağ bütçeye sığmadı (1 m).
