@@ -85,6 +85,8 @@ func setup(gen: WorldGen, theme: Dictionary, p_quality: int) -> void:
 	var qs: Dictionary = ArtDirector.quality_settings()
 	_res_near = roundi(CHUNK / float(qs.get("meshNear", 0.5)))
 	_res_far = roundi(CHUNK / float(qs.get("meshFar", 1.0)))
+	if "meshcoarse" in ArtDirector.diag:  # A/B: near ring at the far resolution (geometry cost of the 0.5 m ring)
+		_res_near = _res_far
 	_setup_clutter()
 	_worker_terrain = Terrain.new(gen.terrain.def)
 	_build_water()
