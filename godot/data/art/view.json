@@ -33,7 +33,7 @@
   "walkSpeed": 1.6,
   "shadows": true,
   "quality": {
-    "low": {"meshNear": 1.0, "meshFar": 1.0, 
+    "low": {"rocks": 0.6, "meshNear": 1.0, "meshFar": 1.0, 
       "msaa": 0,
       "scale": 0.67,
       "terrainDetail": 0,
@@ -49,7 +49,7 @@
       "particles": 0.3,
       "clutterExtra": false
     },
-    "medium": {"meshNear": 0.5, "meshFar": 1.0, 
+    "medium": {"rocks": 1.0, "meshNear": 0.5, "meshFar": 1.0, 
       "msaa": 0,
       "scale": 0.7,
       "terrainDetail": 0,
@@ -65,7 +65,7 @@
       "particles": 0.5,
       "clutterExtra": false
     },
-    "high": {"meshNear": 0.5, "meshFar": 1.0, 
+    "high": {"rocks": 1.0, "meshNear": 0.5, "meshFar": 1.0, 
       "msaa": 0,
       "scale": 0.7,
       "terrainDetail": 0,

@@ -53,6 +53,9 @@ var _bake: TerrainBake
 var _chunk_res: Dictionary = {}
 var _res_near: int = 32
 var _res_far: int = 16
+## Aşama 32 erosion rocks per chunk (quality "rocks": count multiplier) and their material (not thinned).
+var _rock_amount: float = 1.0
+var _rock_mat: ShaderMaterial
 ## Skirt depth under chunk borders (hides T-junction cracks between LODs).
 const SKIRT: float = 0.35
 var stats_draw_blocks: int = 0
@@ -77,6 +80,8 @@ func setup(gen: WorldGen, theme: Dictionary, p_quality: int) -> void:
 	if _bake != null:
 		_bake.apply(_ground_mat as ShaderMaterial)
 	GroundClutter.bake = _bake
+	GroundClutter.prepare()
+	_rock_amount = float(ArtDirector.quality_settings().get("rocks", 1.0))
 	var qs: Dictionary = ArtDirector.quality_settings()
 	_res_near = roundi(CHUNK / float(qs.get("meshNear", 0.5)))
 	_res_far = roundi(CHUNK / float(qs.get("meshFar", 1.0)))
@@ -179,9 +184,10 @@ func update_focus(x: float, z: float, build_now: bool = false) -> void:
 	# Drop far chunks (one ring of slack); ground cover only within _clutter_r of the focus.
 	for k: Vector2i in _chunks.keys():
 		var cn: Node3D = _chunks[k]
-		if cn != null and cn.get_child_count() > 0:
+		var cl: Node3D = cn.get_node_or_null("Clutter") as Node3D if cn != null else null
+		if cl != null:
 			var d: float = Vector2((float(k.x) + 0.5) * CHUNK - x, (float(k.y) + 0.5) * CHUNK - z).length()
-			(cn.get_child(0) as Node3D).visible = d < _clutter_r + CHUNK * 0.71
+			cl.visible = d < _clutter_r + CHUNK * 0.71
 		if absi(k.x - cx) > load_radius + 1 or absi(k.y - cz) > load_radius + 1:
 			var n: Node3D = _chunks[k]
 			if n != null:
@@ -235,6 +241,9 @@ func _setup_clutter() -> void:
 		m.set_shader_parameter("fade_near", float(cfg["fadeNear"]))
 		m.set_shader_parameter("fade_far", float(cfg["fadeFar"]))
 	_clutter_mats = [st, cd]
+	_rock_mat = st.duplicate() as ShaderMaterial
+	_rock_mat.set_shader_parameter("fade_near", 10000.0)
+	_rock_mat.set_shader_parameter("fade_far", 10001.0)
 
 
 func _worker() -> void:
@@ -468,6 +477,7 @@ func _chunk_arrays_baked(k: Vector2i, terrain: Terrain, res: int) -> Array:
 				for q: int in nl:
 					lws[ci * nl + q] = w[q]
 		clutter = GroundClutter.build(k, CHUNK, cn, cv, cnr, _layers, lws, cuv, _clutter_density)
+	var rocks: Array = GroundClutter.build_rocks(k, CHUNK, n, verts, norms, uvs, _rock_amount)
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
@@ -477,7 +487,7 @@ func _chunk_arrays_baked(k: Vector2i, terrain: Terrain, res: int) -> Array:
 	arrays[Mesh.ARRAY_CUSTOM0] = ruv
 	arrays[Mesh.ARRAY_INDEX] = idx
 	var mverts: PackedVector3Array = verts.slice(0, n * n)
-	return [arrays, clutter, _mist_arrays(n, res, mverts, mist) if _mist_on else []]
+	return [arrays, clutter, _mist_arrays(n, res, mverts, mist) if _mist_on else [], rocks]
 
 
 static func _mist_arrays(n: int, res: int, verts: PackedVector3Array, mist: PackedFloat32Array) -> Array:
@@ -547,6 +557,15 @@ func _make_chunk_node(_k: Vector2i, data: Array) -> Node3D:
 		ci.mesh = cm
 		ci.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.add_child(ci)
+	if data.size() > 3 and not (data[3] as Array).is_empty():
+		var rm: ArrayMesh = ArrayMesh.new()
+		rm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data[3])
+		var ri: MeshInstance3D = MeshInstance3D.new()
+		ri.name = "Rocks"
+		ri.mesh = rm
+		ri.material_override = _rock_mat
+		ri.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.add_child(ri)
 	if data.size() > 2 and not (data[2] as Array).is_empty():
 		var fm: ArrayMesh = ArrayMesh.new()
 		fm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data[2])

@@ -113,6 +113,17 @@ static func build(k: Vector2i, chunk: float, n: int, verts: PackedVector3Array, 
 			var r: float = rng.randf() / maxf(density, 0.01)
 			var p: Vector3 = Vector3(x0 + lx, y, z0 + lz)
 			var hsh: Vector2 = Vector2(p.x, p.z)
+			# Aşama 32 road surface near the camera: real stone meshes (flattened natural rocks, half buried) on the
+			# paving / packed road, grass tufts between them
+			var p_cob: float = (0.55 * w_pave + 0.07 * w_earth + 0.12 * w_grav) * clampf(1.0 - smoothstep(0.8, 1.15, rd), 0.0, 1.0)
+			if r < p_cob:
+				var cr: float = rng.randf_range(0.1, 0.22) * (1.25 if w_pave > 0.4 else 1.0)
+				_natural_rock(rng, 0, p + Vector3(0.0, -cr * 0.32, 0.0), nrm, Vector3(cr, cr * rng.randf_range(0.35, 0.55), cr * rng.randf_range(0.7, 1.0)), Color(1, 1, 1), hsh, sv, sn, sc, s2)
+				if rng.randf() < 0.35 + 0.4 * w_pave:
+					var pg: Vector3 = p + Vector3(rng.randf_range(-0.25, 0.25), 0.0, rng.randf_range(-0.25, 0.25))
+					_cross(rng, pg, rng.randf_range(0.35, 0.55), 0.4, 1 if rng.randf() < 0.6 else 0, Vector2(pg.x, pg.z), cv, cn, cc, cu, c2)
+				continue
+			r -= p_cob
 			if r < p_stone:
 				var big: float = pow(rng.randf(), 3.0)
 				var rad: float = 0.06 + big * (0.2 + 0.25 * w_scree)
@@ -157,6 +168,170 @@ static func build(k: Vector2i, chunk: float, n: int, verts: PackedVector3Array, 
 		ca[Mesh.ARRAY_TEX_UV2] = c2
 		out[1] = ca
 	return out
+
+
+## Aşama 32 natural rock family (render only): displaced icospheres with eroded tops (rounded crowns, sharp
+## ridges from |noise|, flat buried base), smooth normals, baked AO darker towards the base. Variant 0 / 1 = small
+## (80 tris, road stones, scree), 2-5 = large (320 tris, boulders out of steep / eroded ground). Built once in
+## prepare() (main thread) before the chunk worker reads them.
+static var _rocks: Array[Array] = []
+
+
+static func prepare() -> void:
+	if not _rocks.is_empty():
+		return
+	for v: int in 6:
+		_rocks.append(_make_rock(v, 1 if v < 2 else 2))
+
+
+static func _make_rock(seed: int, subdiv: int) -> Array:
+	# icosahedron
+	var t: float = (1.0 + sqrt(5.0)) / 2.0
+	var pts: PackedVector3Array = PackedVector3Array([Vector3(-1, t, 0), Vector3(1, t, 0), Vector3(-1, -t, 0), Vector3(1, -t, 0), Vector3(0, -1, t), Vector3(0, 1, t), Vector3(0, -1, -t), Vector3(0, 1, -t), Vector3(t, 0, -1), Vector3(t, 0, 1), Vector3(-t, 0, -1), Vector3(-t, 0, 1)])
+	var tris: PackedInt32Array = PackedInt32Array([0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1])
+	for i: int in pts.size():
+		pts[i] = pts[i].normalized()
+	for _s: int in subdiv:
+		var mid: Dictionary = {}
+		var nt: PackedInt32Array = PackedInt32Array()
+		for f: int in tris.size() / 3:
+			var ids: Array[int] = [tris[f * 3], tris[f * 3 + 1], tris[f * 3 + 2]]
+			var m: Array[int] = []
+			for e: int in 3:
+				var a: int = ids[e]
+				var b: int = ids[(e + 1) % 3]
+				var key: int = mini(a, b) * 100000 + maxi(a, b)
+				if not mid.has(key):
+					pts.append(((pts[a] + pts[b]) * 0.5).normalized())
+					mid[key] = pts.size() - 1
+				m.append(mid[key])
+			nt.append_array([ids[0], m[0], m[2], ids[1], m[1], m[0], ids[2], m[2], m[1], m[0], m[1], m[2]])
+		tris = nt
+	var nz: FastNoiseLite = FastNoiseLite.new()
+	nz.seed = 4100 + seed * 17
+	nz.frequency = 1.1
+	nz.fractal_octaves = 3
+	var ridge: FastNoiseLite = FastNoiseLite.new()
+	ridge.seed = 5200 + seed * 31
+	ridge.frequency = 1.9
+	var sq: Vector3 = Vector3(1.0 + 0.25 * sin(float(seed) * 1.7), 0.75 + 0.2 * cos(float(seed) * 2.3), 1.0 - 0.2 * sin(float(seed) * 0.9))
+	var ao: PackedFloat32Array = PackedFloat32Array()
+	ao.resize(pts.size())
+	for i: int in pts.size():
+		var d: Vector3 = pts[i]
+		var r: float = 1.0 + 0.22 * nz.get_noise_3dv(d * 1.3) - 0.12 * absf(ridge.get_noise_3dv(d * 1.6))
+		var q: Vector3 = d * r * sq
+		# eroded crown: the top flattens a little, the base is cut flat (buried)
+		if q.y > 0.45:
+			q.y = 0.45 + (q.y - 0.45) * 0.7
+		q.y = maxf(q.y, -0.35)
+		pts[i] = q
+		ao[i] = clampf(0.45 + 0.75 * (q.y + 0.35), 0.45, 1.0)
+	var nrm: PackedVector3Array = PackedVector3Array()
+	nrm.resize(pts.size())
+	for f: int in tris.size() / 3:
+		var a: Vector3 = pts[tris[f * 3]]
+		var b: Vector3 = pts[tris[f * 3 + 1]]
+		var c: Vector3 = pts[tris[f * 3 + 2]]
+		var fn: Vector3 = (b - a).cross(c - a)
+		for e: int in 3:
+			nrm[tris[f * 3 + e]] += fn
+	for i: int in nrm.size():
+		nrm[i] = nrm[i].normalized()
+	return [pts, nrm, ao, tris]
+
+
+## Appends rock variant v, scaled by size (half extents), yawed at random, tilted to the ground, at p.
+static func _natural_rock(rng: RandomNumberGenerator, v: int, p: Vector3, up: Vector3, size: Vector3, tint: Color, hsh: Vector2, sv: PackedVector3Array, sn: PackedVector3Array, sc: PackedColorArray, s2: PackedVector2Array) -> void:
+	var rk: Array = _rocks[(v + rng.randi_range(0, 1)) if v < 2 else v]
+	var pts: PackedVector3Array = rk[0]
+	var nrm: PackedVector3Array = rk[1]
+	var ao: PackedFloat32Array = rk[2]
+	var tris: PackedInt32Array = rk[3]
+	var tilt: Basis = Basis(Vector3(0, 1, 0).cross(up).normalized(), acos(clampf(up.y, -1.0, 1.0)) * 0.8) if up.y < 0.999 else Basis.IDENTITY
+	var b: Basis = tilt * Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(size)
+	var nb: Basis = b.inverse().transposed()
+	var g: float = rng.randf_range(0.82, 1.12)
+	var tc: Color = Color(tint.r * g * rng.randf_range(0.97, 1.04), tint.g * g, tint.b * g * rng.randf_range(0.93, 1.0))
+	for i: int in tris.size():
+		var vi: int = tris[i]
+		sv.append(p + b * pts[vi])
+		sn.append((nb * nrm[vi]).normalized())
+		sc.append(tc * ao[vi])
+		s2.append(hsh)
+	# winding: Godot front faces are clockwise; the icosphere is counter-clockwise from outside
+	var n0: int = sv.size() - tris.size()
+	for f: int in tris.size() / 3:
+		var a: int = n0 + f * 3
+		var tv: Vector3 = sv[a + 1]
+		sv[a + 1] = sv[a + 2]
+		sv[a + 2] = tv
+		var tn: Vector3 = sn[a + 1]
+		sn[a + 1] = sn[a + 2]
+		sn[a + 2] = tn
+		var tcc: Color = sc[a + 1]
+		sc[a + 1] = sc[a + 2]
+		sc[a + 2] = tcc
+
+
+## Aşama 32 rocks out of the eroded ground (all chunks, all qualities; count scaled by `amount`): boulders where the
+## ground is steep, eroded or at a cliff foot, half buried, with a few scree stones around the base. Candidates on a
+## 2 m jittered grid, chances from the baked fields (erosion, debris) + slope + cliff factor (UV.y).
+static func build_rocks(k: Vector2i, chunk: float, n: int, verts: PackedVector3Array, norms: PackedVector3Array, road: PackedVector2Array, amount: float) -> Array:
+	var sv: PackedVector3Array = PackedVector3Array()
+	var sn: PackedVector3Array = PackedVector3Array()
+	var sc: PackedColorArray = PackedColorArray()
+	var s2: PackedVector2Array = PackedVector2Array()
+	if bake == null or amount <= 0.0 or _rocks.is_empty():
+		return []
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = hash(Vector2i(k.x * 31337 + 5, k.y * 7177 + 3))
+	var step: float = chunk / float(n - 1)
+	var x0: float = verts[0].x
+	var z0: float = verts[0].z
+	var g: int = int(chunk / 2.0)
+	for cj: int in g:
+		for ci: int in g:
+			var lx: float = (float(ci) + rng.randf()) * 2.0
+			var lz: float = (float(cj) + rng.randf()) * 2.0
+			var vi: int = mini(int(lz / step + 0.5), n - 1) * n + mini(int(lx / step + 0.5), n - 1)
+			var x: float = x0 + lx
+			var z: float = z0 + lz
+			var fl: Color = bake.rgba(3, x, z)
+			var su: Color = bake.rgba(4, x, z)
+			var nrm: Vector3 = norms[vi]
+			var slope: float = 1.0 - nrm.y
+			var cliff: float = road[vi].y
+			var rd: float = road[vi].x
+			if rd < 1.6:
+				continue
+			var p_rock: float = (fl.a * 0.25 + su.a * 0.8 + smoothstep(0.04, 0.2, slope) * 0.25 + smoothstep(0.05, 0.3, cliff) * (1.0 - smoothstep(0.5, 0.9, cliff)) * 0.45) * amount
+			if rng.randf() >= p_rock:
+				continue
+			var big: float = rng.randf()
+			var rad: float = 0.35 + big * big * (0.9 + 0.6 * cliff)
+			var p: Vector3 = Vector3(x, verts[vi].y, z)
+			var hsh: Vector2 = Vector2(x, z)
+			# half buried: the centre sits 35-50 % of the height below the ground
+			var hy: float = rad * rng.randf_range(0.55, 0.85)
+			_natural_rock(rng, 2 + rng.randi_range(0, 3), p + Vector3(0.0, -hy * rng.randf_range(0.2, 0.45), 0.0), nrm.lerp(Vector3.UP, 0.5).normalized(), Vector3(rad, hy, rad * rng.randf_range(0.7, 1.05)), Color(1, 1, 1), hsh, sv, sn, sc, s2)
+			# scree at the base (downhill side)
+			var down: Vector3 = Vector3(nrm.x, 0.0, nrm.z).normalized() if slope > 0.02 else Vector3(1, 0, 0).rotated(Vector3.UP, rng.randf() * TAU)
+			for q: int in rng.randi_range(2, 5):
+				var off: Vector3 = (down * rng.randf_range(0.6, 1.6) + Vector3(rng.randf_range(-0.7, 0.7), 0.0, rng.randf_range(-0.7, 0.7))) * rad
+				var pr: float = rng.randf_range(0.07, 0.16) * (1.0 + rad * 0.3)
+				var pp: Vector3 = p + off
+				pp.y = verts[vi].y + (off.x * -nrm.x + off.z * -nrm.z) / maxf(nrm.y, 0.3) - pr * 0.3
+				_natural_rock(rng, 0, pp, nrm, Vector3(pr, pr * 0.6, pr * 0.85), Color(0.95, 0.95, 0.95), hsh, sv, sn, sc, s2)
+	if sv.is_empty():
+		return []
+	var sa: Array = []
+	sa.resize(Mesh.ARRAY_MAX)
+	sa[Mesh.ARRAY_VERTEX] = sv
+	sa[Mesh.ARRAY_NORMAL] = sn
+	sa[Mesh.ARRAY_COLOR] = sc
+	sa[Mesh.ARRAY_TEX_UV2] = s2
+	return sa
 
 
 ## Faceted stone: buried base ring, jittered shoulder ring, top ring, cap (6 sides = 30 triangles, flat normals).
