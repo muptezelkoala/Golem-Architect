@@ -56,6 +56,10 @@ func _init() -> void:
 		var ls: PackedFloat32Array = PackedFloat32Array()
 		var sum: Color = Color(0, 0, 0)
 		var hist: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0])
+		var sat_sum: float = 0.0
+		var warm_n: int = 0
+		var far_l: PackedFloat32Array = PackedFloat32Array()
+		var near_l: PackedFloat32Array = PackedFloat32Array()
 		var w3: int = im3.get_width()
 		var h3: int = im3.get_height()
 		for y: int in range(int(r[1] * h3), int(r[3] * h3), 4):
@@ -64,6 +68,14 @@ func _init() -> void:
 				var l: float = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
 				ls.append(l)
 				sum += c
+				sat_sum += c.s
+				if l > 0.4 and c.r > c.b * 1.5 and c.s > 0.35:
+					warm_n += 1
+				var fy: float = float(y - int(r[1] * h3)) / maxf(1.0, (r[3] - r[1]) * h3)
+				if fy < 0.3:
+					far_l.append(l)
+				elif fy > 0.7:
+					near_l.append(l)
 				hist[mini(int(l * 8.0), 7)] += 1
 		ls.sort()
 		var n: int = ls.size()
@@ -71,7 +83,23 @@ func _init() -> void:
 		var hs: Array[String] = []
 		for i: int in 8:
 			hs.append("%d" % roundi(100.0 * hist[i] / n))
+		print("EXTRA sat %.3f warm%% %.2f far_std %.3f near_std %.3f far_mean %.3f" % [sat_sum / n, 100.0 * warm_n / n, _std(far_l), _std(near_l), _mean(far_l)])
 		print("STATS p10 %.3f p25 %.3f p50 %.3f p75 %.3f p90 %.3f p98 %.3f mean_rgb %.3f %.3f %.3f hist%% %s" % [ls[n / 10], ls[n / 4], ls[n / 2], ls[n * 3 / 4], ls[n * 9 / 10], ls[n * 98 / 100], sum.r, sum.g, sum.b, "/".join(hs)])
 	else:
 		push_error("usage: jpg IN OUT [W] [Q] | strip OUT W A B ...")
 	quit()
+
+
+func _mean(a: PackedFloat32Array) -> float:
+	var t: float = 0.0
+	for v: float in a:
+		t += v
+	return t / maxf(1.0, float(a.size()))
+
+
+func _std(a: PackedFloat32Array) -> float:
+	var m: float = _mean(a)
+	var t: float = 0.0
+	for v: float in a:
+		t += (v - m) * (v - m)
+	return sqrt(t / maxf(1.0, float(a.size())))

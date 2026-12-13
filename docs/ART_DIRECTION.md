@@ -1,5 +1,13 @@
 # Sanat yönü: karanlık fantezi dünyası (Aşama 23.6'dan itibaren)
 
+## Oyunun vizyonu (Aşama 31.1, kullanıcı)
+- **Mobilde iyi seviye:** Android tablet ve telefonda akıcı (60 FPS hedef, kademe bütçeleri), görsel kalite mobil sınırında en iyisi.
+- **Çocuksu değil:** oyuncak, çizgi film, parlak doygun renk, yuvarlak sevimli biçim yok.
+- **Gerçekçi karanlık fantezi:** gerçek malzeme, gerçek ölçek, aşınmış ve kirli dünya (Kenshi, Wartales, KCD).
+- **Atmosferik, iç karartıcı ama içine çeken:** karanlık zemin, katmanlı sis, uzak planda derinlik, küçük sıcak ateş adacıkları,
+  soğuk ay ışığı; kasvetli ama oyuncuyu dışlamayan, keşfe çağıran.
+- **Akıcı ve sürükleyici:** takılmasız kare süresi, okunur dövüş, kesintisiz dünya.
+
 Golem, Bone Lord'un işgal ettiği krallıklarda yağmalanmış köyleri kurtarır. İşgal altındaki dünya karanlık, sisli ve soğuktur;
 kurtarılan yerler ısınır ve açılır. **Aşama 23.8'den itibaren tek dil:** tek tema (`godot/data/themes/world.json`), her model
 tek dosya, seçim tablosu yok; kararları Claude verir ve gerekçesini yazar (`godot/data/art/choices.json` tek değerli kayıt).

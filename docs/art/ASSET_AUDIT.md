@@ -77,3 +77,23 @@ Aşama 29 sonu durumu: kaya/uçurum ve zemin satırları bu aşamada yeniden yap
 | Yanan ev duvarları | Ateş yanında açık, dokusuz | Tavanla patlama azaldı | 33 (`plaster`, `stone_brick`) |
 | ruin_block / ruin_column / rock_shard | Beyaz dokusuz bloklardı (kullanıcı gözlemi 5) | Kütüphane taşı triplanar (`lib_triplanar`) | 33 (geometri) |
 | Ağaçlar (çam) | Düz koyu siluet, kabuk yok | – | 35 |
+
+## Görsel kapsam listesi (Aşama 31.1'den itibaren her görsel aşamada güncellenir)
+Durum: **eski** (Aşama 27-29 prosedürel / vertex renk), **yenilendi** (kütüphane/yeni teknik, ince ayar sürüyor), **standarda uygun** (VISUAL_STANDARD + ref1 niteliği).
+
+| Katman | Durum | Not | Aşama |
+|---|---|---|---|
+| Zemin (katmanlar, geçiş, makro, örtü) | yenilendi | CC0 kütüphane + ekolojik biyom; makro varyasyon ve örtü 31.1 | 31.1 / 39 |
+| Işık / render (ton eşleme, LUT, gölge, ortam, yansıma) | yenilendi | Mobile, AgX, LUT; Yüksek bütçesi ölçümlü | 30.5+31 / 31.1 / 40 |
+| Sis / gökyüzü / hava | yenilendi | 31.1 katmanlı sis, kasvetli gök, ay halesi, ufuk siluetleri; hava durumu yok | 31.1 / 37 |
+| Su | eski | Aşama 30 shader'ı; yansıma gök ile | 37 |
+| VFX / parçacık | eski | Aşama 27 havuzları; 31.1 havada parçacık oranları | 38 |
+| Çıkartmalar (decal) | yok | kir, yosun, kan, kurum | 33 |
+| Karakter + animasyon | eski | iskelet, köylü vertex renk, basit animasyon | 32 |
+| Yapılar | eski | ev, harabe, köprü vertex renk; taş bloklar kütüphane triplanar | 33 |
+| Props | eski | çadır, sandık, fıçı düz renk | 34 |
+| Golem | yenilendi (kısmen) | PBR taş blok (Aşama 28); son hal ref4 niteliği | 34 |
+| Ağaç / bitki | eski | düz koyu çam siluetleri; ot kartları kütüphane | 36 |
+| Chunk / görüş mesafesi / LOD | eski | sabit chunk halkası, LOD yok | 35 |
+| Kamera | standarda uygun | perspektif izometrik (Aşama 29), derinlik sisi | 38 (efektler) |
+| Arayüz uyumu | standarda uygun | Aşama 30 ölçek/düzenleyici; renk dili koyu-bronz | 40 |

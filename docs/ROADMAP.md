@@ -63,14 +63,22 @@ Kullanıcı istekleri, kimlikleriyle olduğu gibi. Durum: **yapıldı** / **kıs
 | 29 | Görsel standart (`docs/VISUAL_STANDARD.md`) + varlık denetimi (`docs/art/ASSET_AUDIT.md`) + zemin 8 katman/örtü/birikinti + uçurum triplanar + kaya yeniden + perspektif kamera/derinlik sisi/dither + görüntü kalıntıları (parlama, kırmızı alan, sayılar, debug satırı, şelale, açık albedo) — model: Opus: **yapıldı** |
 | 30 | Arayüz düzeltmeleri (tek ölçü tablosu, sekme = düğme boyu, %100 = ekrana sığan, tek sayı) + arayüz düzenleyici + zemin geçişleri (yeşil -> seyrek -> kuru ot -> toprak) + su + atmosfer ilkesi — model: Opus |
 | 30.5+31 | Varlık kuralı (CC0 doku kütüphanesi, projeye özgü modeller) + kütüphane (27 malzeme) + veri odaklı biyom sistemi (ekolojik dağılım, yükseklik tabanlı geçiş, kar/bataklık/kül yalnız debug) + ışık/render yükseltmesi (renderer denemesi, gölge, ortam/yansıma, AO, ton eşleme/LUT, sis, glow) + birleşik ince ayar — model: Opus |
-| 32 | Karakterler: iskeletler, köylüler, NPC'ler (ASSET_AUDIT + VISUAL_STANDARD; dokular kütüphaneden, geometri projeye özgü; kullanıcı onayı olmadan sonraki gruba geçilmez) — model: Opus |
-| 33 | Yapılar: ev, harabe, sütun, köprü, çit, kapı, kuyu (aynı kural) — model: Opus |
-| 34 | Props + golem son hali: çadır, fıçı, sandık, araba, mangal, meşale, sancak, kamp ateşi (aynı kural) — model: Opus |
-| 35 | Ağaçlar ve bitki örtüsü (aynı kural) — model: Opus |
-| 36 | Ses efektleri + ortam sesi (savaş, adım, UI, köy/doğa ambiyansı; sentezlenmiş, hazır ses yok) — model: Opus |
-| 37 | Çoklu harita / bölge altyapısı + hızlı yolculuk (R10, R16, R27) — model: Opus |
-| 38 | İttifak sistemi: kurtarılan köyler, seviyeler, kaynak üretimi (R26) — model: Sonnet |
-| 39 | Dikey kesit: başlangıç bölgesi (3 köy + in + zindan + patron + savunma olayları) (R17, R27) — model: Opus |
-| 40 | İçerik üretim hattı: şablon + seed (R28) — model: Sonnet |
-| 41 | Golem ilerlemesi: kademeler, setler, rünler (R29) — model: Sonnet |
-| 41+ | Grafik yenileme (R20), yeni bölgeler, hikâye perdeleri, şehir/krallık, denge (R18), Türkçe toplu çeviri |
+| 31.1 | Referansa göre atmosfer (katmanlı sis, kasvetli gök + ay halesi, uzak plan, havada parçacıklar, okunur alacakaranlık) + zemin makro varyasyon ve örtü + performans (shader ısıtma, Yüksek bütçesi, APK/bellek, termal) + görsel kapsam listesi — model: Opus |
+| 32 | Karakterler ve animasyon: iskeletler, köylüler, NPC'ler (dokular kütüphaneden, geometri projeye özgü) — model: Opus |
+| 33 | Yapılar ve çıkartmalar: ev, harabe, sütun, köprü, çit, kapı, kuyu; zemin/duvar çıkartmaları (kir, yosun, kan, kurum) — model: Opus |
+| 34 | Props ve golem son hali (ref4 niteliği: iri, ağır, dokulu taş blok, kaba yüz, zincirsiz): çadır, fıçı, sandık, araba, mangal, meşale — model: Opus |
+| 35 | Chunk / görüş mesafesi / LOD (uzak plan, kare bütçeli yükleme, siluet LOD) — model: Opus |
+| 36 | Ağaçlar, bitki örtüsü, rüzgâr shader'ı (aynı varlık kuralı; hazır taban yalnız onayla) — model: Opus |
+| 37 | Su, gökyüzü, hava durumu (yağmur, sis cepheleri, bulut gölgesi) — model: Opus |
+| 38 | VFX / parçacık ve kamera efektleri (vuruş, büyü, toz, sarsıntı, odak) — model: Opus |
+| 39 | Yoğunluk ve kompozisyon: harabe, kaya, çit, örtü ile boş zemin oranını düşürme — model: Opus |
+| 40 | Uyum turu (tüm görsel katmanlar ref1 niteliğine göre, kademe bütçeleri) — model: Opus |
+| 41 | Ses efektleri + ortam sesi (savaş, adım, UI, köy/doğa ambiyansı; sentezlenmiş, hazır ses yok) — model: Opus |
+| 42 | Çoklu harita / bölge altyapısı + hızlı yolculuk (R10, R16, R27) — model: Opus |
+| 43 | İttifak sistemi: kurtarılan köyler, seviyeler, kaynak üretimi (R26) — model: Sonnet |
+| 44 | Dikey kesit: başlangıç bölgesi (3 köy + in + zindan + patron + savunma olayları) (R17, R27) — model: Opus |
+| 45 | İçerik üretim hattı: şablon + seed (R28) — model: Sonnet |
+| 46 | Golem ilerlemesi: kademeler, setler, rünler (R29) — model: Sonnet |
+| 46+ | Grafik yenileme (R20), yeni bölgeler, hikâye perdeleri, şehir/krallık, denge (R18), Türkçe toplu çeviri |
+
+Görsel aşamalar (31.1-40) kuralı: her aşama raporuna ref1 ile yan yana kare (yerel değerlendirme; ref1 repoya girmez, repoya yalnız oyun karesi) ve `docs/art/ASSET_AUDIT.md` "görsel kapsam listesi"nin güncel hali eklenir.
