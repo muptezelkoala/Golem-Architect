@@ -34,7 +34,8 @@ TypeScript sürümü Aşama 26'da kapandı: `legacy-ts/` altında donduruldu (et
    Görsel yön (Aşama 30.5+31): **gerçekçi karanlık fantezi** (Kenshi, Wartales, KCD); stilize/düşük poligon/oyuncak görünüm yok.
    **Varlık kuralı (Aşama 30.5+31):**
    - **Dokular:** CC0 fotogrametri PBR setleri serbest (Poly Haven, ambientCG); hepsi ortak renk düzeltmesinden geçer (`tools/assets/process.py`).
-   - **Zemin dolgusu** (çakıl, kök, dal, yaprak): CC0 fotogrametri küçük nesneler serbest, mobil için sadeleştirilir.
+   - **Zemin dolgusu (Aşama 32):** küçük ot tutamları ve küçük yabani bitkiler CC0 fotoğraf tabanlı kartlar; çakıl, küçük taş,
+     kök, dal, yaprak CC0 fotogrametri (mobil için sadeleştirilir). Çalı, ağaç ve büyük bitki YALNIZ projeye özgü model.
    - **Karakter, NPC, iskelet, golem, yapı, props, ağaç:** YALNIZ projeye özgü modeller (geometri Claude Code'un, `tools/art/`); dokuları
      kütüphaneden (`godot/assets/materials/`). Ağaçta hazır taban yalnız kullanıcı onayıyla. Arayüz ikonları `tools/art/` betikleriyle.
    - **Lisans:** yalnız CC0 ve CC BY (`CREDITS.md`: kaynak, yazar, lisans, değişiklik). NC/SA/ND, ücretli ve açık depoda tutulamayan dosya yasak.

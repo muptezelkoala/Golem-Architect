@@ -156,7 +156,7 @@ Bölgeler arasında yalnız yumuşak fark (köyde biraz daha fazla taş). Deneti
 
 ## Varlık kuralı (Aşama 30.5+31; eski "hazır varlık yok" kuralının yerine, CLAUDE.md kural 4)
 - Dokular: CC0 fotogrametri PBR (Poly Haven, ambientCG) serbest; `tools/assets/sources.json` + `fetch.sh` + `process.py`
-  (ortak renk düzeltmesi, Godot normal yönü, ORM) → `godot/assets/materials/<ad>/`. Zemin dolgusu için CC0 küçük nesne serbest.
+  (ortak renk düzeltmesi, Godot normal yönü, ORM) → `godot/assets/materials/<ad>/`. Zemin dolgusu (Aşama 32): küçük ot/yabani bitki = CC0 fotoğraf kartı; çakıl, taş, kök, dal, yaprak = CC0 fotogrametri; çalı, ağaç, büyük bitki yalnız projeye özgü.
 - Model geometrisi (karakter, NPC, iskelet, golem, yapı, props, ağaç) yalnız projeye özgü (`tools/art/`); ağaçta hazır taban kullanıcı onayıyla.
 - Lisans yalnız CC0 / CC BY (`CREDITS.md`); NC/SA/ND, ücretli yasak. Depoda yalnız oyunda kullanılan küçültülmüş sürüm (1K, zemin 2K'ya kadar).
 - Bütçe ve içe aktarma: VISUAL_STANDARD; mipmap + VRAM sıkıştırma (ETC2/ASTC), normal haritası `normal_map=1`.
