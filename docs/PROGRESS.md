@@ -111,4 +111,4 @@ Aşama 17 (demir madeni beneği, XP yazısı/altın satırı, doğma noktası, k
   Yüksek kademe ölçümle yeniden tanımlandı (eski 21 FPS → 59,8 / %1 48,3). Görüntüler `docs/art/stage-30.5-31/`. Referans görseller tablette bulunamadı.
 - **Aşama 31.1 (referansa göre atmosfer + zemin + performans):** ref1 ölçümü (`tools/art/ref-stats`): gündüz p50 0,282 → 0,189 (ref 0,160), doygunluk
   0,085 → 0,186 (0,20), uzak plan 0,312 → 0,200 (0,194); gece/alacakaranlık maviden nötre. Yer sisi örtüsü, kül/böcek parçacıkları, zemin hafif normal + makro + patika,
-  öbekli örtü. Orta/Yüksek ölçek 0,70: Düşük 60/58, Orta 60/59 (gece 48), Yüksek 60/46. APK biyom dizileri −23 MB, PSS 986 → 870 MB. Gök shader'ı yapılmadı.
+  öbekli örtü. Orta/Yüksek ölçek 0,70: Düşük 60/58, Orta 60/59 (gece 48), Yüksek 60/46. APK biyom dizileri −23 MB, PSS 986 → 870 MB. Gök shader'ı yapılmadı. ARA EK: gece nötr gri, sıcak ışık havuzu (parıltı boyutu değil alfa), gölge tabanı, döşeme 8 yön + taş tonu.

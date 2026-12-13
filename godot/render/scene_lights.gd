@@ -44,7 +44,7 @@ func setup(gen: WorldGen, vfx: VfxView) -> void:
 	for i: int in POOL + FLASH_POOL:
 		var l: OmniLight3D = OmniLight3D.new()
 		l.shadow_enabled = false
-		l.omni_attenuation = 1.2
+		l.omni_attenuation = 1.0  # Aşama 31.1: wider warm pool on the ground (was 1.2)
 		l.light_specular = 0.2
 		l.visible = false
 		add_child(l)

@@ -24,7 +24,9 @@ uniform float height_mix = 0.6;     // how much the layer height maps decide the
 uniform float contact_ao = 0.55;
 uniform float reflections = 0.0;     // Aşama 30.5+31: 1 when the sky / probes give reflections (puddles may mirror)
 uniform float damp_tone = 0.35;
-uniform bool lite_normals = true;  // Aşama 31.1 detail 0 single normal fetch (quality liteNormals)
+uniform bool lite_normals = true;  // (see below)
+uniform int road_layer = -1;      // Aşama 31.1 paving layer: per-stone tone + dirt variation (anti repetition)
+uniform float road_var = 1.0;  // Aşama 31.1 detail 0 single normal fetch (quality liteNormals)
 uniform float macro_patch = 0.36;    // Aşama 31.1 40-60 m dark / light patches
 uniform float trodden = 0.6;         // trodden lanes strength
 uniform float far_normal = 0.9;      // extra normal depth at game distance (mips flatten the detail)
@@ -69,11 +71,13 @@ float hash12(vec2 p) {
 	return fract((p3.x + p3.y) * p3.z);
 }
 
+// Aşama 31.1: 8 orientations (4 rotations x mirror); orthogonal, so transpose() still maps normals back.
 mat2 rot4(float h) {
 	float a = floor(h * 4.0) * 1.5707963;
 	float c = cos(a);
 	float s = sin(a);
-	return mat2(vec2(c, s), vec2(-s, c));
+	float m = fract(h * 37.1) < 0.5 ? -1.0 : 1.0;
+	return mat2(vec2(c * m, s * m), vec2(-s, c));
 }
 
 // Stochastic tile sample of one layer: grid A (cells of 1 tile) and grid B (offset by half a cell), each cell with
@@ -187,6 +191,20 @@ void fragment() {
 	}
 	vec3 col = c.rgb;
 	float rough = c.a;
+	// Aşama 31.1 paving variation: slow tone field not aligned to the tile (stones lighter / darker, warmer / colder)
+	// + dirt filling the joints in patches, so the 2.6 m paving tile does not read as a repeated pattern.
+	float rwt = (i1 == road_layer ? wa : 0.0) + (i2 == road_layer ? wb : 0.0);
+	rwt = clamp(rwt / max(wsum, 0.0001), 0.0, 1.0) * road_var;
+	if (rwt > 0.01) {
+		vec4 pq = texture(noise_tex, wp * 0.21 + 3.1);
+		vec4 pr = texture(noise_tex, wp * 0.57 + 7.7);
+		vec3 tone = vec3(0.80 + 0.34 * pq.b) * mix(vec3(1.04, 1.0, 0.95), vec3(0.95, 0.99, 1.04), pq.a);
+		col *= mix(vec3(1.0), tone, rwt);
+		float hgt = nl ? nn.a : 0.5;
+		float dirt = smoothstep(0.5, 0.78, pr.b) * (1.0 - smoothstep(0.35, 0.65, hgt)) * rwt;
+		col = mix(col, col * vec3(0.72, 0.68, 0.6), dirt * 0.75);
+		rough = mix(rough, 0.95, dirt * 0.5);
+	}
 	float wetl = dot(v_w0, wet_mask0) + dot(v_w1, wet_mask1) + dot(v_w2, wet_mask2);
 	// Road ruts: darker, smoother when damp.
 	float rut = smoothstep(0.26, 0.38, v_road) * (1.0 - smoothstep(0.5, 0.64, v_road)) * (1.0 - smoothstep(0.9, 1.2, v_road));

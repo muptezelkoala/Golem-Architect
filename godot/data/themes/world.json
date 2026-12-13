@@ -278,55 +278,55 @@
     "flicker": 0.22,
     "campfire": {
       "color": "#ff7a2c",
-      "energy": 3.6,
-      "range": 12
+      "energy": 4.6,
+      "range": 13
     },
     "villageFire": {
       "color": "#ff7024",
-      "energy": 3.8,
-      "range": 10
+      "energy": 4.6,
+      "range": 11.5
     },
     "brazier": {
       "color": "#ff7a26",
-      "energy": 1.8,
-      "range": 8
+      "energy": 2.6,
+      "range": 9
     },
     "torch": {
       "color": "#ff8030",
-      "energy": 1.4,
-      "range": 6.5
+      "energy": 2.2,
+      "range": 7.5
     },
     "lamp": {
       "color": "#ff9440",
-      "energy": 1.5,
-      "range": 6
+      "energy": 2.3,
+      "range": 7.5
     }
   },
   "glow": {
     "campfire": {
       "size": 7.2,
-      "color": "#ff6a1c",
-      "alpha": 0.25
+      "color": "#ff7426",
+      "alpha": 0.32
     },
     "villageFire": {
       "size": 5.6,
-      "color": "#ff6a1c",
-      "alpha": 0.22
+      "color": "#ff7426",
+      "alpha": 0.29
     },
     "brazier": {
       "size": 4.8,
-      "color": "#ff6a1c",
-      "alpha": 0.22
+      "color": "#ff7426",
+      "alpha": 0.29
     },
     "torch": {
       "size": 3.4,
-      "color": "#ff6a1c",
-      "alpha": 0.18
+      "color": "#ff7426",
+      "alpha": 0.26
     },
     "lamp": {
       "size": 3,
-      "color": "#ff6a1c",
-      "alpha": 0.16
+      "color": "#ff7426",
+      "alpha": 0.24
     }
   },
   "readability": {

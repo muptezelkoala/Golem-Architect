@@ -254,6 +254,11 @@ static func apply_biome(m: ShaderMaterial, biome: String) -> Dictionary:
 		tiles[i] = float((layers[i] as Dictionary).get("tile", 2.5))
 		wet[i] = float((layers[i] as Dictionary).get("wet", 0.0))
 	m.set_shader_parameter("layer_tile", tiles)
+	var road_i: int = -1
+	for li: int in mini(layers.size(), 12):
+		if str((layers[li] as Dictionary).get("mat", "")) == "paving":
+			road_i = li
+	m.set_shader_parameter("road_layer", road_i)
 	m.set_shader_parameter("wet_mask0", Vector4(wet[0], wet[1], wet[2], wet[3]))
 	m.set_shader_parameter("wet_mask1", Vector4(wet[4], wet[5], wet[6], wet[7]))
 	m.set_shader_parameter("wet_mask2", Vector4(wet[8], wet[9], wet[10], wet[11]))

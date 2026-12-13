@@ -3,7 +3,7 @@ Son güncelleme: 2026-12-12 · son aşama: 30 (arayüz ölçeği + düzenleyici,
 
 ## Çalışan aşama
 Aşama 31.1 bitti (kod); CI + APK yayını kontrolü sürüyor. Sıradaki: Aşama 32 (zemini kökten yeniden kurma, pilot köprü + kamp; prompt alındı, 31.1 kapanınca).
-- 0-7 bitti. ref4 tablette yoktu (ref1-3 `~/golem-ref/`, repo dışı). Gök shader'ı (ay halesi, ufuk) yapılmadı → Aşama 37.
+- 0-7 bitti + ARA EK (gece nötr gri, sıcak ışık havuzu, gölge tabanı, döşeme tekrarı) bitti. ref4 tablette yoktu (ref1-3 `~/golem-ref/`, repo dışı). Gök shader'ı (ay halesi, ufuk) yapılmadı → Aşama 37.
 - Kademe (soğuk): Düşük 60/58; Orta ölçek 0,70 gündüz 60/55-59, gece 60/45-48 (≥50 hedefi gecede tutmadı); Yüksek 0,70 60/46.
   Yüksek geri getirme (4 kademe, prob, gölgeli meşale) bütçeye sığmadı. Soak 10 dk Orta 59,4 / %1 29,7 (termal 3). PSS 870 MB, APK 69 MB.
 
