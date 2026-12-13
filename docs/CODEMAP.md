@@ -27,7 +27,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 |---|---|---|---|
 | map_audit.gd | 153 | MapAudit, region, layer_at, run, screen_layers, markdown | World look consistency audit (Aşama 23.8, debug output + tests/test_map_audit.gd): which ground layers and wh… |
 | map_audit_run.gd | 24 | – | tools/map-audit: builds the starting map, applies the world theme, prints the MapAudit table (MAP_AUDIT lines… |
-| material_sheet.gd | 186 | – | Material library page + biome test area (Aşama 30.5+31, debug only; `--material-sheet library/biomes [--time… |
+| material_sheet.gd | 189 | – | Material library page + biome test area (Aşama 30.5+31, debug only; `--material-sheet library/biomes [--time… |
 | model_sheet.gd | 340 | ModelSheet | Model sheet (Aşama 23.6, debug; Aşama 23.8: one model per family, no variant rows): columns = angles (ön, yan… |
 | play_bot.gd | 465 | PlayBot, make, minute, run, tick | Headless gameplay bot, port of the TS ideal bot (tools/bot/bot.ts, Aşama 26 parity check). |
 | shot_probe.gd | 147 | road_point | Screenshot setup (Aşama 23.5 art test; debug builds, `--shot bridge/village/camp` in user://bench_request): p… |
@@ -45,22 +45,22 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
 | art_assets.gd | 177 | ArtAssets, family_of, path, is_pbr, model_mesh, merged +8 | Decor kind -> generated model (Aşama 23.6; render only, colliders and layout unchanged). |
-| art_director.gd | 349 | ArtDirector, ensure_materials, pbr_mat, register, setup, lighting +7 | Art theme (Aşama 23.5, render only): owns the shared materials (terrain, models, water, golem, enemies), the… |
+| art_director.gd | 357 | ArtDirector, ensure_materials, pbr_mat, register, setup, lighting +7 | Art theme (Aşama 23.5, render only): owns the shared materials (terrain, models, water, golem, enemies), the… |
 | bubbles.gd | 121 | Bubbles, line_index, sync | Speech bubbles (Aşama 25, data/bubbles.json; English lines bubble.<kind>.<i>). |
 | combat_feel.gd | 141 | CombatFeel, setup, on_events, kick, step, hitstop_active +3 | Combat feel (Aşama 23.9; render / animation only — reads sim events, never writes the sim, tick timing unchan… |
 | combat_fx.gd | 195 | CombatFxView, setup, on_events, sync | Simple combat effects + ground loot (lootMode ground only) (render only; reads sim events and SimWorld state,… |
-| day_night.gd | 274 | DayNight, start_hour, setup, sample, light_angles, apply_now +1 | Day-night cycle (Aşama 23.8; render only, no gameplay effect): time of day drives the one DirectionalLight (s… |
+| day_night.gd | 284 | DayNight, start_hour, setup, sample, light_angles, apply_now +1 | Day-night cycle (Aşama 23.8; render only, no gameplay effect): time of day drives the one DirectionalLight (s… |
 | decor_meshes.gd | 158 | DecorMeshes, kind_of, tint_of, mesh | Model id (Kenney names kept as asset ids in the data) -> render "kind" -> procedural flat-color mesh. |
 | enemy_view.gd | 311 | EnemyView, create, default_kind, set_camera, prewarm_looks, on_events +1 | Enemy render interface (Aşama 23; swap point for Aşama 23.5 skeletal / VAT animation). |
 | fx_timer.gd | 30 | FxTimer, trigger, update, active | Render-side effect countdown (hit flash, pulses). |
 | golem_view.gd | 160 | GolemView, on_events, sync, pose | Golem: part model (stone body, head, arms, legs), one MeshInstance per part (swing animation). |
-| ground_clutter.gd | 221 | GroundClutter, build | Ground cover near the camera (Aşama 29, docs/VISUAL_STANDARD.md: ground clutter ≤ 60 triangles a piece), rend… |
-| ground_layers.gd | 339 | GroundLayers, biomes_json, contact_at, forest_at, built_at, layer_count +6 | Ground layer weights (Aşama 30.5+31: data-driven biomes, godot/data/biomes.json), render only. |
+| ground_clutter.gd | 247 | GroundClutter, build | Ground cover near the camera (Aşama 29, docs/VISUAL_STANDARD.md: ground clutter ≤ 60 triangles a piece), rend… |
+| ground_layers.gd | 332 | GroundLayers, biomes_json, contact_at, forest_at, built_at, layer_count +6 | Ground layer weights (Aşama 30.5+31: data-driven biomes, godot/data/biomes.json), render only. |
 | iso_camera.gd | 65 | IsoCamera, follow | Game camera locked onto a target. |
 | mesh_kit.gd | 100 | MeshKit, box, cyl, ball, roof, is_empty +6 | Builds one ArrayMesh (single surface, vertex colors) from transformed primitives: one draw call per mesh. |
-| prewarm.gd | 82 | Prewarm, active, focus, step | Loading screen + shader / pipeline pre-warm (Aşama 23.8; walkthrough root cause: the first frames and the fir… |
+| prewarm.gd | 85 | Prewarm, active, focus, step | Loading screen + shader / pipeline pre-warm (Aşama 23.8; walkthrough root cause: the first frames and the fir… |
 | render_fx.gd | 111 | RenderFx, forward_plus, render_cfg, lut_for, add_probes, set_probe_light | Aşama 30.5+31 light / render upgrade helpers (render only; data/art/daynight.json "render", data/art/view.jso… |
-| scene_lights.gd | 304 | SceneLights, setup, refresh, on_events, sync | Fire light (Aşama 23.7; Aşama 27: camp fires, burning village fires, braziers, torches (camps, village gates,… |
+| scene_lights.gd | 321 | SceneLights, setup, refresh, on_events, sync | Fire light (Aşama 23.7; Aşama 27: camp fires, burning village fires, braziers, torches (camps, village gates,… |
 | skeleton_kit.gd | 382 | SkeletonKit, config, template, look_path, template_look, looks +17 | Animated skeleton template per enemy type (Aşama 23.5/23.6; render only). |
 | skinned_enemy_view.gd | 85 | SkinnedEnemyView | Enemies as skinned meshes (Aşama 23.5): per enemy a pooled copy of the SkeletonKit template (Skeleton3D + one… |
 | travel_marker.gd | 46 | TravelMarker, sync | Destination marker of the map "Go" walk (Aşama 25): a small glowing ring + post at the route's end while the… |
@@ -69,7 +69,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 | village_view.gd | 222 | VillageView, setup, along, sync | Villagers and the named NPCs (Aşama 25; render only, reads the sim). |
 | villager_view.gd | 83 | VillagerView, meshes, pose | Villager rig (Aşama 23.6; render only): parts from assets/gen/models/villager_<variant>.scn (tools/art/make_m… |
 | world_props.gd | 190 | WorldProps, setup, set_village_state, cliff_rocks | Aşama 27 props view (render only, reads WorldGen.props): one MultiMesh per (model, village-state) group, the… |
-| world_view.gd | 629 | WorldView, setup, set_village_stages, rebuild_art, update_focus, inst_transform +5 | Renders the static world from WorldGen (read only): streamed terrain chunks (built on a worker thread, upload… |
+| world_view.gd | 679 | WorldView, setup, set_village_stages, rebuild_art, update_focus, inst_transform +5 | Renders the static world from WorldGen (read only): streamed terrain chunks (built on a worker thread, upload… |
 
 ## godot/sim/
 
@@ -201,7 +201,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 | dosya | satır | açıklama |
 |---|---|---|
 | device-shot | 34 | Tablet screenshot of the Godot debug APK, full screen (Aşama 23.5 art test). |
-| img.gd | 78 | Image helper (Aşama 30.5+31): PNG -> JPG (scaled), side-by-side strips. |
+| img.gd | 106 | Image helper (Aşama 30.5+31): PNG -> JPG (scaled), side-by-side strips. |
 | make-all | 14 | Regenerate every generated asset (Aşama 23.6/23.7): textures, vfx atlas, world models, golem, enemy looks |
 | make-pbr | 26 | PBR pipeline (Aşama 28): Blender headless + numpy, seeded and reproducible -> godot/assets/gen/pbr/. |
 | make_icons.gd | 304 | Tab icons (Aşama 25), drawn procedurally, seeded and reproducible (no ready-made art; replaces the Phosphor s… |
@@ -212,7 +212,8 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 | make_ui.gd | 338 | UI skin (Aşama 27), drawn procedurally, seeded and reproducible (no ready-made art): |
 | make_vfx.gd | 147 | Effect sprite atlas (Aşama 23.7), seeded: godot --headless --path godot -s "$PWD/tools/art/make_vfx.gd" |
 | pbr-import.mjs | 38 | Import settings for the PBR pipeline textures (Aşama 28; run by tools/art/make-pbr): |
-| stage-shots | 28 | Fixed before/after camera set (Aşama 30.5+31): bridge, camp, village, wild, waterside; game distance + close-… |
+| ref-stats | 17 | Aşama 31.1: reference measurement (img.gd stats) of game frames vs ~/golem-ref/ref1.png (not in the repo). |
+| stage-shots | 32 | Fixed before/after camera set (Aşama 30.5+31): bridge, camp, village, wild, waterside; game distance + close-… |
 
 ## tools/assets/
 
@@ -221,7 +222,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 | credits.py | 19 | – |
 | fetch.sh | 37 | Aşama 30.5+31: download the material library sources (tools/assets/sources.json) into the cache outside git a… |
 | grade.json | 214 | – |
-| process.py | 199 | – |
+| process.py | 204 | – |
 | resolve.py | 98 | name, group, source, asset id, note (why / how it is used) |
 | sources.json | 729 | – |
 

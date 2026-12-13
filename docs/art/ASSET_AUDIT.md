@@ -83,11 +83,11 @@ Durum: **eski** (Aşama 27-29 prosedürel / vertex renk), **yenilendi** (kütüp
 
 | Katman | Durum | Not | Aşama |
 |---|---|---|---|
-| Zemin (katmanlar, geçiş, makro, örtü) | yenilendi | CC0 kütüphane + ekolojik biyom; makro varyasyon ve örtü 31.1 | 31.1 / 39 |
-| Işık / render (ton eşleme, LUT, gölge, ortam, yansıma) | yenilendi | Mobile, AgX, LUT; Yüksek bütçesi ölçümlü | 30.5+31 / 31.1 / 40 |
-| Sis / gökyüzü / hava | yenilendi | 31.1 katmanlı sis, kasvetli gök, ay halesi, ufuk siluetleri; hava durumu yok | 31.1 / 37 |
+| Zemin (katmanlar, geçiş, makro, örtü) | yenilendi | CC0 kütüphane + ekolojik biyom; 31.1 makro leke, patika, hafif normal/AO, öbekli örtü; kullanıcı kararı: arazi şekli + erozyon ile kökten yeniden | 32 |
+| Işık / render (ton eşleme, LUT, gölge, ortam, yansıma) | yenilendi | Mobile, AgX, LUT; 31.1 ref1'e göre ölçülü (gündüz p50 0,189 / ref 0,160), gece/alacakaranlık nötr; Orta/Yüksek ölçek 0,70 | 40 |
+| Sis / gökyüzü / hava | yenilendi (sis) / eski (gök) | 31.1: yer sisi örtüsü (çukur/su/nem), saate bağlı renk, ateş yakını sıcak tint; gök shader'ı değişmedi (izometrik kamerada görünmüyor; ay halesi, ufuk siluetleri, hava durumu) | 37 |
 | Su | eski | Aşama 30 shader'ı; yansıma gök ile | 37 |
-| VFX / parçacık | eski | Aşama 27 havuzları; 31.1 havada parçacık oranları | 38 |
+| VFX / parçacık | eski (havada parçacık yenilendi) | 31.1 kül/toz + gece böcekleri, kademe oranlı | 38 |
 | Çıkartmalar (decal) | yok | kir, yosun, kan, kurum | 33 |
 | Karakter + animasyon | eski | iskelet, köylü vertex renk, basit animasyon | 32 |
 | Yapılar | eski | ev, harabe, köprü vertex renk; taş bloklar kütüphane triplanar | 33 |

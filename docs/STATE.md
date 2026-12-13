@@ -2,14 +2,10 @@
 Son güncelleme: 2026-12-12 · son aşama: 30 (arayüz ölçeği + düzenleyici, zemin geçişleri, su, atmosfer ilkesi) · 29 (görsel standart + 8 katman zemin/örtü + triplanar uçurum + kaya + perspektif kamera/dither + kalıntılar) · 28 (PBR hattı pilotu: aile malzemeleri + pilotlar + kesme taş golem; güz/koni alev/koni ot kalktı; Arayüz boyutu ekrana sığar; perf; kamp/kapı çarpıştırıcıları) · 27 (görsel yeniden yapım: ışık havuzları, uçurum/şelale, props; oyun içi diyalog; arayüz kaplaması) · 26 (TS eşitliği + kapanış) · 25 (köy/NPC/ekonomi/görev/diyalog + haritadan hareket + sekme ikonları) · 24 (UI pencereleri, kayıt yuvaları) · 23.x (savaş, karanlık fantezi görünüm, gece-gündüz). Tek sürüm Godot; TS `legacy-ts/` (etiket `ts-final`).
 
 ## Çalışan aşama
-Aşama 31.1 (referansa göre atmosfer + zemin + performans). Referanslar `~/golem-ref/ref1-3.png` (repo dışı; ref4 tablette yok).
-- 0 bitti (ref çekildi, ART_DIRECTION vizyon). 5 bitti (ASSET_AUDIT kapsam listesi; sonda durum güncellenir). 6 bitti (ROADMAP 31.1-41).
-- 1 bitti: `tools/art/ref-stats` (ref1 p50 0,160 / doygunluk 0,20 / uzak 0,194); base ref açısı gündüz 0,282 / 0,085 / 0,312.
-- 2-3 bitti (ince ayar sürebilir): fog_sheet yer sisi, kül/böcek parçacıkları, gece/alacakaranlık nötr, zemin hafif normal + makro + patika,
-  bitki 2. aday + öbek. Base kareleri `docs/art/stage-31.1/base/` (33, kamp `--shot camp`).
-- 4 yarım: APK (yerleşmemiş biyom dışarı, nrmSize 512) bitti; prewarm son nokta 20 kare; kademe ölçümü koşuyor. Kalan: Yüksek geri getirme
-  testleri (4 kademe / prob / gölgeli meşale), bellek dağılımı, 10 dk soak.
-- 7 başlanmadı (sonrası kareleri + README). Sonra: v2 doğrulama, CI.
+Aşama 31.1 bitti (kod); CI + APK yayını kontrolü sürüyor. Sıradaki: Aşama 32 (zemini kökten yeniden kurma, pilot köprü + kamp; prompt alındı, 31.1 kapanınca).
+- 0-7 bitti. ref4 tablette yoktu (ref1-3 `~/golem-ref/`, repo dışı). Gök shader'ı (ay halesi, ufuk) yapılmadı → Aşama 37.
+- Kademe (soğuk): Düşük 60/58; Orta ölçek 0,70 gündüz 60/55-59, gece 60/45-48 (≥50 hedefi gecede tutmadı); Yüksek 0,70 60/46.
+  Yüksek geri getirme (4 kademe, prob, gölgeli meşale) bütçeye sığmadı. Soak 10 dk Orta 59,4 / %1 29,7 (termal 3). PSS 870 MB, APK 69 MB.
 
 ## Oyun (godot/; ayrıntı CODEMAP, PORT_SPEC §1 ve §9)
 - Godot 4.7.2 Mobile, GDScript statik tip (untyped = hata), autoload Data/Loc/Save/Sim/Settings, `sim/` saf (RefCounted), `render/`, `ui/`, `tests/` (GUT 9.7.1, MIT). Paket com.golemarchitect.godot.
