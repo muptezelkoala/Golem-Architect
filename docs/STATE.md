@@ -2,10 +2,12 @@
 Son güncelleme: 2026-12-12 · son aşama: 30 (arayüz ölçeği + düzenleyici, zemin geçişleri, su, atmosfer ilkesi) · 29 (görsel standart + 8 katman zemin/örtü + triplanar uçurum + kaya + perspektif kamera/dither + kalıntılar) · 28 (PBR hattı pilotu: aile malzemeleri + pilotlar + kesme taş golem; güz/koni alev/koni ot kalktı; Arayüz boyutu ekrana sığar; perf; kamp/kapı çarpıştırıcıları) · 27 (görsel yeniden yapım: ışık havuzları, uçurum/şelale, props; oyun içi diyalog; arayüz kaplaması) · 26 (TS eşitliği + kapanış) · 25 (köy/NPC/ekonomi/görev/diyalog + haritadan hareket + sekme ikonları) · 24 (UI pencereleri, kayıt yuvaları) · 23.x (savaş, karanlık fantezi görünüm, gece-gündüz). Tek sürüm Godot; TS `legacy-ts/` (etiket `ts-final`).
 
 ## Çalışan aşama
-Aşama 31.1 bitti (kod); CI + APK yayını kontrolü sürüyor. Sıradaki: Aşama 32 (zemini kökten yeniden kurma, pilot köprü + kamp; prompt alındı, 31.1 kapanınca).
-- 0-7 bitti + ARA EK (gece nötr gri, sıcak ışık havuzu, gölge tabanı, döşeme tekrarı) bitti. ref4 tablette yoktu (ref1-3 `~/golem-ref/`, repo dışı). Gök shader'ı (ay halesi, ufuk) yapılmadı → Aşama 37.
-- Kademe (soğuk): Düşük 60/58; Orta ölçek 0,70 gündüz 60/55-59, gece 60/45-48 (≥50 hedefi gecede tutmadı); Yüksek 0,70 60/46.
-  Yüksek geri getirme (4 kademe, prob, gölgeli meşale) bütçeye sığmadı. Soak 10 dk Orta 59,4 / %1 29,7 (termal 3). PSS 870 MB, APK 69 MB.
+Aşama 32 (zemini kökten yeniden kurma; pilot köprü + kamplar, x -77..73, z -109..41). Pilot raporu sonrası kullanıcı onayı beklenecek.
+- 0 bitti: CLAUDE.md zemin dolgusu kuralı, `docs/art/GROUND_DIAGNOSIS.md`.
+- 1 yarım: `tools/terrain/` (dump_base.gd → erode.c → `godot/data/terrain/height.bin`, `tools/terrain/bake`), sim `Terrain` yükseklik haritası
+  (bilineer, su testi analitik), world golden bilinçli yeniden alındı (yalnız y), bot/combat aynı, `test_terrain_heightmap`. Kalan: 0,5/1 m LOD ağı + ölçüm.
+- 2-6 başlanmadı. CC0 ot/bitki kartları Poly Haven'da var (grass_medium_01/02, nettle, dandelion, celandine, fern_02...).
+- Son SHA: (bu commit). Sıradaki: ağ LOD, sonra splat (madde 2).
 
 ## Oyun (godot/; ayrıntı CODEMAP, PORT_SPEC §1 ve §9)
 - Godot 4.7.2 Mobile, GDScript statik tip (untyped = hata), autoload Data/Loc/Save/Sim/Settings, `sim/` saf (RefCounted), `render/`, `ui/`, `tests/` (GUT 9.7.1, MIT). Paket com.golemarchitect.godot.

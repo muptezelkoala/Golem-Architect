@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Aşama 32 terrain bake: analytic layout -> relief + erosion (C) -> godot/data/terrain/height.bin (+ splat bake).
+#   tools/terrain/bake            full bake (dump ~40 s, erosion ~3 s, splat)
+# Inputs: godot/data/world.json terrain (layout, "pilot" rect), camps.json. Cache (git-ignored): tools/terrain/.cache/
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+[ -f "$HOME/.local/golem-env.sh" ] && source "$HOME/.local/golem-env.sh"
+export GODOT_SILENCE_ROOT_WARNING=1
+C="$ROOT/tools/terrain/.cache"; mkdir -p "$C"
+command -v gcc >/dev/null || { echo "gcc missing (apt-get install gcc libc6-dev)"; exit 1; }
+gcc -O3 -o "$C/erode" "$ROOT/tools/terrain/erode.c" -lm
+"$GODOT" --headless --path "$ROOT/godot" -s ../tools/terrain/dump_base.gd -- "$C/base.bin" 2>&1 | grep -E "^DUMP|ERROR" || true
+"$C/erode" "$C/base.bin" "$ROOT/godot/data/terrain/height.bin" "$C/fields.bin"
+if [ -f "$ROOT/tools/terrain/bake_splat.gd" ]; then
+  "$GODOT" --headless --path "$ROOT/godot" -s ../tools/terrain/bake_splat.gd -- "$C/fields.bin" 2>&1 | grep -E "^SPLAT|ERROR" || true
+fi
+sha256sum "$ROOT/godot/data/terrain/height.bin" | cut -c1-16

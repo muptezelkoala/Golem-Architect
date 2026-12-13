@@ -30,6 +30,8 @@
   "chunkSize": 16,
   "loadRadius": 2,
   "terrain": {
+    "heightmap": "res://data/terrain/height.bin",
+    "pilot": {"x0": -77, "z0": -109, "x1": 73, "z1": 41, "fade": 20, "_doc": "Aşama 32 pilot: new relief + erosion only inside (bridge + camps), faded to the pre-32 height over fade m"},
     "seed": 7,
     "hills": [
       {

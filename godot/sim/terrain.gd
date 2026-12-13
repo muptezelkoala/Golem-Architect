@@ -139,6 +139,15 @@ var _cliff_half: float = 150.0
 var _cliff_n: int = 0
 ## River falls: [river index, s, drop, x, z] per fall.
 var falls: Array[PackedFloat64Array] = []
+## Aşama 32: baked height grid (tools/terrain: relief + erosion, layout kept), float32 rows of z, columns of x.
+## Bilinear in a fixed order (same result on x86_64 CI and the arm64 device); outside the grid the analytic
+## height. Loaded once per path (read only, shared by the sim, render and worker Terrain instances).
+static var _hm_cache: Dictionary = {}
+var _hm: PackedFloat32Array = PackedFloat32Array()
+var _hm_n: int = 0
+var _hm_cell: float = 1.0
+var _hm_org: float = 0.0
+var _hm_lim: float = 0.0
 
 
 func _init(p_def: Dictionary) -> void:
@@ -180,6 +189,50 @@ func _init(p_def: Dictionary) -> void:
 			var nv: Nearest = _river_idx.nearest(float(p[0]), float(p[1]), Nearest.new())
 			falls.append(PackedFloat64Array([ri, nv.s, float(f["drop"]), float(p[0]), float(p[1]), float(f.get("radius", 4.0))]))
 	_bake_cliffs(float(def.get("bitmapHalf", 150.0)))
+	var hp: String = str(def.get("heightmap", ""))
+	if hp != "":
+		_load_heightmap(hp)
+
+
+func _load_heightmap(path: String) -> void:
+	if not _hm_cache.has(path):
+		var b: PackedByteArray = FileAccess.get_file_as_bytes(path)
+		assert(b.size() > 12, "terrain heightmap missing: " + path)
+		if b.size() <= 12:
+			return
+		_hm_cache[path] = [b.decode_s32(0), b.decode_float(4), b.decode_float(8), b.slice(12).to_float32_array()]
+	var e: Array = _hm_cache[path]
+	_hm_n = e[0]
+	_hm_cell = e[1]
+	_hm_org = e[2]
+	_hm = e[3]
+	_hm_lim = float(_hm_n - 1)
+
+
+## Baked height at (x, z), or NAN outside the grid / without one.
+func _hm_at(x: float, z: float) -> float:
+	if _hm_n == 0:
+		return NAN
+	var fx: float = (x - _hm_org) / _hm_cell
+	var fz: float = (z - _hm_org) / _hm_cell
+	if fx < 0.0 or fz < 0.0 or fx >= _hm_lim or fz >= _hm_lim:
+		return NAN
+	var ix: int = int(fx)
+	var iz: int = int(fz)
+	var tx: float = fx - float(ix)
+	var tz: float = fz - float(iz)
+	var k: int = iz * _hm_n + ix
+	var a: float = _hm[k]
+	var b: float = _hm[k + 1]
+	var c: float = _hm[k + _hm_n]
+	var d: float = _hm[k + _hm_n + 1]
+	var ab: float = a + (b - a) * tx
+	var cd: float = c + (d - c) * tx
+	return ab + (cd - ab) * tz
+
+
+func has_heightmap() -> bool:
+	return _hm_n > 0
 
 
 ## Cliff factor at (x, z): 0 = open ground, 1 = on the rock mass (max over cliffs), with the river cutting through
@@ -402,6 +455,18 @@ func _hill(x: float, z: float) -> float:
 
 ## Height + surface type at a point: writes out_h, out_path, out_wet.
 func sample(x: float, z: float) -> void:
+	var hm: float = _hm_at(x, z)
+	_analytic = is_nan(hm)
+	_sample(x, z)
+	if not _analytic:
+		out_h = hm
+
+
+## Analytic layout height wanted (pre-32 model; the water test and the bake read it).
+var _analytic: bool = true
+
+
+func _sample(x: float, z: float) -> void:
 	var calm: float = 1.0
 	var fi: int = 0
 	while fi < _flats.size():
@@ -423,9 +488,9 @@ func sample(x: float, z: float) -> void:
 	var road: Polyline = roads[nr.poly] if nr.poly >= 0 else null
 	if road != null:
 		calm *= 1.0 - 0.5 * (1.0 - ValueNoise.smoothstep_js(road.half_w, road.half_w + 5.0, nr.d))
-	var h: float = _hill(x, z) * calm
+	var h: float = _hill(x, z) * calm if _analytic else 0.0
 	# Cliffs (Aşama 27): rock mass height with a rough broken top, scaled by the cliff factor.
-	if not cliffs.is_empty():
+	if not cliffs.is_empty() and _analytic:
 		for c: Dictionary in cliffs:
 			var bb: PackedFloat64Array = c["bounds"]
 			if x < bb[0] or z < bb[1] or x > bb[2] or z > bb[3]:
@@ -481,7 +546,18 @@ func sample(x: float, z: float) -> void:
 
 
 func height_at(x: float, z: float) -> float:
-	sample(x, z)
+	var hm: float = _hm_at(x, z)
+	if not is_nan(hm):
+		return hm
+	_analytic = true
+	_sample(x, z)
+	return out_h
+
+
+## Pre-32 analytic height (layout reference: water depth test, bake input).
+func analytic_height_at(x: float, z: float) -> float:
+	_analytic = true
+	_sample(x, z)
 	return out_h
 
 
@@ -569,7 +645,8 @@ func is_water(x: float, z: float, depth: float = 0.05) -> bool:
 	var w: float = water_surface_at(x, z)
 	if w == -INF:
 		return false
-	return w - height_at(x, z) > depth
+	# Aşama 32: against the analytic layout height (the bake keeps it at the water), so the walkable mask is exact.
+	return w - analytic_height_at(x, z) > depth
 
 
 ## Near open water (keeps scatter off it).

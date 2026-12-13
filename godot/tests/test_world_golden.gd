@@ -10,6 +10,8 @@ var g: Dictionary = GoldenIO.json("docs/golden/world.json")
 var matched: int = 0
 var mismatched: int = 0
 var notes: PackedStringArray = PackedStringArray()
+## Mismatch count per kind (first word of the label), printed with the report line.
+var kinds: Dictionary = {}
 
 
 func _num(a: float, b: float, what: String, tol: float = TOL) -> void:
@@ -17,6 +19,10 @@ func _num(a: float, b: float, what: String, tol: float = TOL) -> void:
 		matched += 1
 	else:
 		mismatched += 1
+		var kd: String = what.get_slice(" ", 0)
+		if kd == "seed":
+			kd = "seed:" + what.get_slice(" ", what.get_slice_count(" ") - 1)
+		kinds[kd] = int(kinds.get(kd, 0)) + 1
 		if notes.size() < 12:
 			notes.append("%s: godot %s ts %s" % [what, str(a), str(b)])
 
@@ -26,6 +32,10 @@ func _same(a: Variant, b: Variant, what: String) -> void:
 		matched += 1
 	else:
 		mismatched += 1
+		var kd: String = what.get_slice(" ", 0)
+		if kd == "seed":
+			kd = "seed:" + what.get_slice(" ", what.get_slice_count(" ") - 1)
+		kinds[kd] = int(kinds.get(kd, 0)) + 1
 		if notes.size() < 12:
 			notes.append("%s: godot %s ts %s" % [what, str(a), str(b)])
 
@@ -83,7 +93,7 @@ func test_world_golden() -> void:
 		var seed: int = int(wg["seed"])
 		var w: WorldGen = base if seed == WorldGen.LAYOUT_SEED else WorldGen.new().build(DataStore.load_json, seed)
 		_check_world(w, wg)
-	print("GOLDEN world: %d matched, %d mismatched" % [matched, mismatched])
+	print("GOLDEN world: %d matched, %d mismatched%s" % [matched, mismatched, (" " + str(kinds)) if mismatched > 0 else ""])
 	for s: String in notes:
 		print("  " + s)
 	assert_eq(mismatched, 0, "world golden mismatches: %s" % ", ".join(notes))
@@ -163,7 +173,7 @@ func _check_world(w: WorldGen, wg: Dictionary) -> void:
 		var o: Layout.Inst = ruined[i]
 		_same(o.model, a[0], tag + "village model")
 		for k: int in 5:
-			_num([o.x, o.z, o.y, o.rot_y, o.scale][k], float(a[k + 1]), tag + "village %d" % i)
+			_num([o.x, o.z, o.y, o.rot_y, o.scale][k], float(a[k + 1]), tag + "village %d %s" % [i, ["x", "z", "y", "rot", "scale"][k]])
 	# colliders checksum
 	var csum: float = 0.0
 	for v: float in w.colliders.circles:

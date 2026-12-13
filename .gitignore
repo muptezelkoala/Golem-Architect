@@ -19,3 +19,4 @@ legacy-ts/android/app/src/main/res/xml/config.xml
 .asset-cache/
 legacy-ts/public/world/
 logs/
+tools/terrain/.cache/

@@ -1,0 +1,63 @@
+extends GutTest
+## Aşama 32 baked terrain (tools/terrain): the sim height comes from data/terrain/height.bin.
+## - loaded, bilinear (exact at grid nodes, linear between), analytic fallback outside the grid
+## - walkable ground (not water / cliff) stays under the slope limit away from the cliff ramps
+## - the walkable mask is the analytic layout's (water test on the layout height)
+
+const SLOPE_LIMIT: float = 0.8
+
+var _t: Terrain
+
+
+func before_all() -> void:
+	var w: Dictionary = DataStore.load_json("world")
+	_t = Terrain.new(w["terrain"])
+
+
+func test_loaded_and_bilinear() -> void:
+	assert_true(_t.has_heightmap(), "heightmap loaded")
+	var h00: float = _t.height_at(10.0, -20.0)
+	var h10: float = _t.height_at(10.5, -20.0)
+	var hm: float = _t.height_at(10.25, -20.0)
+	assert_almost_eq(hm, (h00 + h10) * 0.5, 1e-9, "linear between nodes")
+	assert_eq(_t.height_at(10.25, -20.0), hm, "repeatable")
+	# outside the grid: analytic
+	assert_eq(_t.height_at(400.0, 0.0), _t.analytic_height_at(400.0, 0.0))
+
+
+func test_walkable_slope() -> void:
+	var steep: int = 0
+	var n: int = 0
+	var worst: float = 0.0
+	var z: float = -136.0
+	while z < 136.0:
+		var x: float = -136.0
+		while x < 136.0:
+			if not _t.is_solid(x, z) and _t.cliff_f(x, z, 3.0) <= 0.0:
+				n += 1
+				var gx: float = (_t.height_at(x + 0.5, z) - _t.height_at(x - 0.5, z))
+				var gz: float = (_t.height_at(x, z + 0.5) - _t.height_at(x, z - 0.5))
+				var s: float = sqrt(gx * gx + gz * gz)
+				worst = maxf(worst, s)
+				if s > SLOPE_LIMIT:
+					steep += 1
+			x += 1.0
+		z += 1.0
+	gut.p("TERRAIN walkable %d, slope > %.2f: %d, worst %.2f" % [n, SLOPE_LIMIT, steep, worst])
+	assert_lt(float(steep), n * 0.001, "walkable ground above the slope limit (outside cliff ramps)")
+
+
+func test_walkable_mask_is_layout() -> void:
+	# water is decided on the analytic layout height: the baked grid never moves a bank
+	var diff: int = 0
+	var z: float = -80.0
+	while z < -20.0:
+		var x: float = -20.0
+		while x < 80.0:
+			var w: float = _t.water_surface_at(x, z)
+			var a: bool = w != -INF and w - _t.analytic_height_at(x, z) > 0.05
+			if a != _t.is_water(x, z):
+				diff += 1
+			x += 0.5
+		z += 0.5
+	assert_eq(diff, 0)
