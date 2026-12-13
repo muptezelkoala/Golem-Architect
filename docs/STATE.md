@@ -4,9 +4,12 @@ Son güncelleme: 2026-12-12 · son aşama: 30 (arayüz ölçeği + düzenleyici,
 ## Çalışan aşama
 Aşama 32 (zemini kökten yeniden kurma; pilot köprü + kamplar, x -77..73, z -109..41). Pilot raporu sonrası kullanıcı onayı beklenecek.
 - 0 bitti: CLAUDE.md zemin dolgusu kuralı, `docs/art/GROUND_DIAGNOSIS.md`.
-- 1 yarım: `tools/terrain/` (dump_base.gd → erode.c → `godot/data/terrain/height.bin`, `tools/terrain/bake`), sim `Terrain` yükseklik haritası
-  (bilineer, su testi analitik), world golden bilinçli yeniden alındı (yalnız y), bot/combat aynı, `test_terrain_heightmap`. Kalan: 0,5/1 m LOD ağı + ölçüm.
-- 2-6 başlanmadı. CC0 ot/bitki kartları Poly Haven'da var (grass_medium_01/02, nettle, dandelion, celandine, fern_02...).
+- 1 bitti (ölçüm iş sonunda): `tools/terrain/` (dump_base.gd → erode.c → `godot/data/terrain/height.bin`, `tools/terrain/bake`), sim `Terrain`
+  yükseklik haritası (bilineer, su testi analitik), world golden yeniden alındı (yalnız y), bot/combat aynı; ağ LOD 0,5 m yakın halka / 1 m uzak + etek.
+- 2 bitti (ayar sürüyor): `bake_splat.gd` → `data/terrain/splat.bin` (zstd, 5 düzlem 0,5 m), `render/terrain_bake.gd`, shader 3 katman + kabartma normali,
+  gürültü renk katmanları kalktı (bulut + döşeme kaldı), biomes channel/fan bölgeleri; hata ayıklama `tools/terrain/splat_view.gd`.
+- 3 yarım: gömük yol + kenar sırtı (yükseklik), yön UV'si (CUSTOM0), kenar yaprak; kalan: yakın planda gerçek taş + aradaki ot.
+- 4-6 başlanmadı. Pilot "start" kareleri alındı (docs/art/stage-32/pilot). ref4-9 tablette yok (yalnız ref1-3).
 - Son SHA: (bu commit). Sıradaki: ağ LOD, sonra splat (madde 2).
 
 ## Oyun (godot/; ayrıntı CODEMAP, PORT_SPEC §1 ve §9)

@@ -61,3 +61,21 @@ func test_walkable_mask_is_layout() -> void:
 			x += 0.5
 		z += 0.5
 	assert_eq(diff, 0)
+
+
+func test_splat_bake() -> void:
+	var w: Dictionary = DataStore.load_json("world")
+	var b: TerrainBake = TerrainBake.load_for(w)
+	assert_not_null(b, "splat bake loaded")
+	if b == null:
+		return
+	assert_eq(b.planes.size(), TerrainBake.PLANES)
+	assert_eq(b.textures.size(), TerrainBake.PLANES)
+	var nl: int = 11
+	for p: Vector2 in [Vector2(0, 0), Vector2(19, -56), Vector2(-21, 16), Vector2(100, 100)]:
+		var ws: PackedFloat32Array = b.weights(p.x, p.y, nl)
+		var s: float = 0.0
+		for v: float in ws:
+			s += v
+		assert_almost_eq(s, 1.0, 0.02, "weights sum at %s" % p)
+		assert_gt(b.normal(p.x, p.y).y, 0.3)

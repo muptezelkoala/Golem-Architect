@@ -42,6 +42,8 @@ class Nearest:
 	var poly: int = -1
 	var d: float = INF
 	var s: float = 0.0
+	## Aşama 32: which side of the line (+1 left of the direction of travel, -1 right); render only (road UV).
+	var side: float = 1.0
 
 
 ## Spatial index over the segments of several polylines.
@@ -100,6 +102,7 @@ class SegmentIndex:
 				best = d2
 				out.poly = poly
 				out.s = pl.s[i] + (pl.s[i + 1] - pl.s[i]) * t
+				out.side = 1.0 if bx * (z - az) - bz * (x - ax) >= 0.0 else -1.0
 		out.d = sqrt(best)
 		return out
 
@@ -125,6 +128,9 @@ var out_path: float = 0.0
 ## Distance to the nearest road centreline in road half-widths (render only: wheel ruts / middle strip in the
 ## terrain shader, Aşama 23.8; 9 = no road). Not used by the sim.
 var out_road_d: float = 9.0
+## Aşama 32 road-aligned coordinates of the nearest road (render only): distance along it and signed offset (m).
+var out_road_s: float = 0.0
+var out_road_lat: float = 99.0
 var out_wet: float = 0.0
 
 
@@ -523,8 +529,12 @@ func _sample(x: float, z: float) -> void:
 		wet = maxf(wet, 1.0 - ValueNoise.smoothstep_js(0.95, 1.5, t))
 
 	out_road_d = 9.0
+	out_road_s = 0.0
+	out_road_lat = 99.0
 	if road != null:
 		out_road_d = minf(9.0, nr.d / maxf(0.01, road.half_w))
+		out_road_s = nr.s
+		out_road_lat = nr.d * nr.side
 		path = 1.0 - ValueNoise.smoothstep_js(road.half_w * 0.72, road.half_w * 1.2, nr.d)
 		if river_d < INF:
 			path *= ValueNoise.smoothstep_js(river_half * 1.3, river_half * 1.9, river_d)

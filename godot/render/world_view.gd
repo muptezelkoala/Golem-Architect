@@ -45,7 +45,16 @@ var _sem: Semaphore = Semaphore.new()
 var _thread: Thread
 var _quit: bool = false
 var _worker_terrain: Terrain
-var _jobs: Array[Vector2i] = []
+var _jobs: Array[Vector3i] = []
+## Aşama 32: baked ground (TerrainBake: splat, fields, relief normal) and the mesh resolution per chunk (cells per
+## side; LOD by ring around the focus: near = 0.5 m, far = 1 m). _chunk_res holds the wanted resolution; a chunk
+## keeps its old mesh until the rebuild arrives.
+var _bake: TerrainBake
+var _chunk_res: Dictionary = {}
+var _res_near: int = 32
+var _res_far: int = 16
+## Skirt depth under chunk borders (hides T-junction cracks between LODs).
+const SKIRT: float = 0.35
 var stats_draw_blocks: int = 0
 ## node index -> [MultiMesh, instance, Transform3D] (depleted nodes shrink away; sim events drive it).
 var _node_inst: Dictionary = {}
@@ -64,6 +73,12 @@ func setup(gen: WorldGen, theme: Dictionary, p_quality: int) -> void:
 	_mist_on = float(ArtDirector.quality_settings().get("mist", 0.0)) > 0.0 and not "nomist" in ArtDirector.diag
 	GroundClutter._extra = bool(ArtDirector.quality_settings().get("clutterExtra", false))
 	_layers = GroundLayers.new(gen)
+	_bake = TerrainBake.load_for(gen.world_def) if not "nosplat" in ArtDirector.diag else null
+	if _bake != null:
+		_bake.apply(_ground_mat as ShaderMaterial)
+	var qs: Dictionary = ArtDirector.quality_settings()
+	_res_near = roundi(CHUNK / float(qs.get("meshNear", 0.5)))
+	_res_far = roundi(CHUNK / float(qs.get("meshFar", 1.0)))
 	_setup_clutter()
 	_worker_terrain = Terrain.new(gen.terrain.def)
 	_build_water()
@@ -148,15 +163,18 @@ func update_focus(x: float, z: float, build_now: bool = false) -> void:
 			if absf(float(k.x) * CHUNK) > _gen.half_size + 24.0 or absf(float(k.y) * CHUNK) > _gen.half_size + 24.0:
 				continue
 			want[k] = true
+			var res: int = _res_for(k, cx, cz)
 			if not _chunks.has(k):
 				_chunks[k] = null
+				_chunk_res[k] = res
 				if build_now:
-					_chunks[k] = _make_chunk_node(k, _chunk_arrays(k, _gen.terrain))
+					_chunks[k] = _make_chunk_node(k, _chunk_arrays(k, _gen.terrain, res))
 				else:
-					_mutex.lock()
-					_jobs.append(k)
-					_mutex.unlock()
-					_sem.post()
+					_queue_chunk(k, res)
+			elif int(_chunk_res[k]) != res:
+				# LOD change: rebuild on the worker, the old mesh stays until the new one is uploaded
+				_chunk_res[k] = res
+				_queue_chunk(k, res)
 	# Drop far chunks (one ring of slack); ground cover only within _clutter_r of the focus.
 	for k: Vector2i in _chunks.keys():
 		var cn: Node3D = _chunks[k]
@@ -168,6 +186,7 @@ func update_focus(x: float, z: float, build_now: bool = false) -> void:
 			if n != null:
 				n.queue_free()
 			_chunks.erase(k)
+			_chunk_res.erase(k)
 	# Upload finished chunks (budget).
 	_mutex.lock()
 	var take: Array[Array] = []
@@ -176,8 +195,25 @@ func update_focus(x: float, z: float, build_now: bool = false) -> void:
 	_mutex.unlock()
 	for item: Array in take:
 		var k: Vector2i = item[0]
-		if _chunks.has(k) and _chunks[k] == null:
+		if _chunks.has(k) and int(_chunk_res.get(k, -1)) == int(item[2]):
+			var old: Node3D = _chunks[k]
+			if old != null:
+				old.queue_free()
 			_chunks[k] = _make_chunk_node(k, item[1])
+
+
+func _queue_chunk(k: Vector2i, res: int) -> void:
+	_mutex.lock()
+	_jobs.append(Vector3i(k.x, k.y, res))
+	_mutex.unlock()
+	_sem.post()
+
+
+## Mesh resolution of chunk k for a focus in chunk (cx, cz).
+func _res_for(k: Vector2i, cx: int, cz: int) -> int:
+	if _bake == null:
+		return CHUNK_RES * 2 if _chunk_has_relief(k, _gen.terrain) else CHUNK_RES
+	return _res_near if maxi(absi(k.x - cx), absi(k.y - cz)) <= 1 else _res_far
 
 
 func _setup_clutter() -> void:
@@ -207,23 +243,24 @@ func _worker() -> void:
 		if _quit:
 			_mutex.unlock()
 			return
-		var k: Vector2i = Vector2i.ZERO
+		var job: Vector3i = Vector3i.ZERO
 		var has: bool = not _jobs.is_empty()
 		if has:
-			k = _jobs.pop_front()
+			job = _jobs.pop_front()
 		_mutex.unlock()
 		if not has:
 			continue
-		var data: Array = _chunk_arrays(k, _worker_terrain)
+		var k: Vector2i = Vector2i(job.x, job.y)
+		var data: Array = _chunk_arrays(k, _worker_terrain, job.z)
 		_mutex.lock()
-		_ready_q.append([k, data])
+		_ready_q.append([k, data, job.z])
 		_mutex.unlock()
 
 
 ## Terrain chunk mesh arrays (pure, thread-safe with its own Terrain instance).
-func _chunk_arrays(k: Vector2i, terrain: Terrain) -> Array:
-	# Aşama 27: chunks touching a cliff or a fall get twice the resolution (steep faces).
-	var res: int = CHUNK_RES * 2 if _chunk_has_relief(k, terrain) else CHUNK_RES
+func _chunk_arrays(k: Vector2i, terrain: Terrain, res: int) -> Array:
+	if _bake != null:
+		return _chunk_arrays_baked(k, terrain, res)
 	var n: int = res + 1
 	var step: float = CHUNK / float(res)
 	var verts: PackedVector3Array = PackedVector3Array()
@@ -332,8 +369,118 @@ func _chunk_arrays(k: Vector2i, terrain: Terrain) -> Array:
 
 ## Aşama 31.1 ground mist sheet for a chunk: every 2nd vertex (2 m), raised 0.4-0.9 m (more over deeper mist),
 ## triangles only where some corner is foggy (no overdraw on clear ground).
+## Aşama 32 chunk on the baked ground: heights from the baked grid (Terrain), layer weights / fields / relief normal
+## from the splat (shader), per vertex only road distance + cliff factor (UV), contact AO + moisture (UV2); skirts
+## under the borders; ground cover on the 1 m sub-grid with the baked weights; mist from the baked fields.
+func _chunk_arrays_baked(k: Vector2i, terrain: Terrain, res: int) -> Array:
+	var n: int = res + 1
+	var step: float = CHUNK / float(res)
+	var x0: float = float(k.x) * CHUNK
+	var z0: float = float(k.y) * CHUNK
+	var nv: int = n * n + 4 * n
+	var verts: PackedVector3Array = PackedVector3Array()
+	var norms: PackedVector3Array = PackedVector3Array()
+	var uvs: PackedVector2Array = PackedVector2Array()
+	var uv2: PackedVector2Array = PackedVector2Array()
+	# CUSTOM0 (RG float): road-aligned UV (along, across) in metres for the road surface layers
+	var ruv: PackedFloat32Array = PackedFloat32Array()
+	verts.resize(nv)
+	norms.resize(nv)
+	uvs.resize(nv)
+	uv2.resize(nv)
+	ruv.resize(nv * 2)
+	var mist: PackedFloat32Array = PackedFloat32Array()
+	mist.resize(n * n)
+	var has_cliffs: bool = not terrain.cliffs.is_empty()
+	for j: int in n:
+		for i: int in n:
+			var x: float = x0 + float(i) * step
+			var z: float = z0 + float(j) * step
+			var vi: int = j * n + i
+			terrain.sample(x, z)
+			verts[vi] = Vector3(x, terrain.out_h - terrain.deck_dip(x, z), z)
+			uvs[vi] = Vector2(terrain.out_road_d, terrain.cliff_f(x, z) if has_cliffs else 0.0)
+			ruv[vi * 2] = terrain.out_road_s
+			ruv[vi * 2 + 1] = terrain.out_road_lat
+			var fl: Color = _bake.rgba(3, x, z)
+			uv2[vi] = Vector2(_layers.contact_at(x, z), fl.r)
+			if _mist_on:
+				var conc: float = clampf((_bake.rgba(4, x, z).b - 0.5) / 1.5 * 6.0, -1.0, 1.0)
+				mist[vi] = clampf(conc * 2.4 + terrain.out_wet * 1.1 + (fl.r - 0.55) * 0.9 - _layers.settle_at(x, z) * 0.5 + _layers.forest_at(x, z) * 0.15, 0.0, 1.0)
+	for j: int in n:
+		for i: int in n:
+			var hl: float = verts[j * n + maxi(i - 1, 0)].y
+			var hr: float = verts[j * n + mini(i + 1, n - 1)].y
+			var hd: float = verts[maxi(j - 1, 0) * n + i].y
+			var hu: float = verts[mini(j + 1, n - 1) * n + i].y
+			var sx: float = step * float(mini(i + 1, n - 1) - maxi(i - 1, 0))
+			var sz: float = step * float(mini(j + 1, n - 1) - maxi(j - 1, 0))
+			norms[j * n + i] = Vector3((hl - hr) / sx, 1.0, (hd - hu) / sz).normalized()
+	var idx: PackedInt32Array = PackedInt32Array()
+	for j: int in res:
+		for i: int in res:
+			var a: int = j * n + i
+			idx.append_array([a, a + 1, a + n, a + 1, a + n + 1, a + n])
+	# skirts: one dropped copy of each border row, quads hanging under the edge (both faces drawn: cull_disabled)
+	var borders: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+	for q: int in n:
+		borders[0].append(q)
+		borders[1].append((n - 1) * n + q)
+		borders[2].append(q * n)
+		borders[3].append(q * n + n - 1)
+	var base: int = n * n
+	for e: int in 4:
+		var row: PackedInt32Array = borders[e]
+		for q: int in n:
+			var src: int = row[q]
+			verts[base + q] = verts[src] - Vector3(0.0, SKIRT, 0.0)
+			norms[base + q] = norms[src]
+			uvs[base + q] = uvs[src]
+			uv2[base + q] = uv2[src]
+			ruv[(base + q) * 2] = ruv[src * 2]
+			ruv[(base + q) * 2 + 1] = ruv[src * 2 + 1]
+		for q: int in n - 1:
+			idx.append_array([row[q], row[q + 1], base + q, row[q + 1], base + q + 1, base + q])
+		base += n
+	var clutter: Array = [[], []]
+	if _clutter_density > 0.0:
+		# ground cover on the 1 m sub-grid (17 x 17) with the baked layer weights
+		var sub: int = maxi(1, res / CHUNK_RES)
+		var cn: int = CHUNK_RES + 1
+		var nl: int = _layers.layer_count()
+		var cv: PackedVector3Array = PackedVector3Array()
+		var cnr: PackedVector3Array = PackedVector3Array()
+		var cuv: PackedVector2Array = PackedVector2Array()
+		var lws: PackedFloat32Array = PackedFloat32Array()
+		cv.resize(cn * cn)
+		cnr.resize(cn * cn)
+		cuv.resize(cn * cn)
+		lws.resize(cn * cn * nl)
+		for j: int in cn:
+			for i: int in cn:
+				var src: int = (j * sub) * n + i * sub
+				var ci: int = j * cn + i
+				cv[ci] = verts[src]
+				cnr[ci] = norms[src]
+				cuv[ci] = uvs[src]
+				var w: PackedFloat32Array = _bake.weights(verts[src].x, verts[src].z, nl)
+				for q: int in nl:
+					lws[ci * nl + q] = w[q]
+		clutter = GroundClutter.build(k, CHUNK, cn, cv, cnr, _layers, lws, cuv, _clutter_density)
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = norms
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_TEX_UV2] = uv2
+	arrays[Mesh.ARRAY_CUSTOM0] = ruv
+	arrays[Mesh.ARRAY_INDEX] = idx
+	var mverts: PackedVector3Array = verts.slice(0, n * n)
+	return [arrays, clutter, _mist_arrays(n, res, mverts, mist) if _mist_on else []]
+
+
 static func _mist_arrays(n: int, res: int, verts: PackedVector3Array, mist: PackedFloat32Array) -> Array:
-	var st: int = 2 if res == CHUNK_RES else 4
+	var st: int = maxi(1, res / 8)
 	var m: int = res / st + 1
 	var pv: PackedVector3Array = PackedVector3Array()
 	var pc: PackedColorArray = PackedColorArray()
@@ -377,7 +524,10 @@ static func _chunk_has_relief(k: Vector2i, terrain: Terrain) -> bool:
 
 func _make_chunk_node(_k: Vector2i, data: Array) -> Node3D:
 	var m: ArrayMesh = ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data[0], [], {}, (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT))
+	var fmt: int = (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+	if (data[0] as Array)[Mesh.ARRAY_CUSTOM1] == null:
+		fmt = Mesh.ARRAY_CUSTOM_RG_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT  # Aşama 32 baked chunk: road UV
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data[0], [], {}, fmt)
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	mi.mesh = m
 	mi.material_override = _ground_mat

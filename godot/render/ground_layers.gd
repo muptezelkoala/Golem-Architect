@@ -11,7 +11,7 @@ extends RefCounted
 ## Thread-safe after _init (reads only its own fields).
 
 const MAX_LAYERS: int = 12
-const FIELDS: Array[String] = ["wet", "slope", "height", "conc", "road", "roadEdge", "village", "camp", "forest", "cliff", "zone", "zone2", "edge", "built", "settle", "damp"]
+const FIELDS: Array[String] = ["wet", "slope", "height", "conc", "road", "roadEdge", "village", "camp", "forest", "cliff", "zone", "zone2", "edge", "built", "settle", "damp", "flow", "sed", "ero", "scree"]
 const F_WET: int = 0
 const F_SLOPE: int = 1
 const F_HEIGHT: int = 2
@@ -28,6 +28,12 @@ const F_EDGE: int = 12
 const F_BUILT: int = 13
 const F_SETTLE: int = 14
 const F_DAMP: int = 15
+## Aşama 32 erosion fields (tools/terrain bake; 0 outside the bake): water passage, net deposit (m), net
+## erosion (m), thermal debris (m).
+const F_FLOW: int = 16
+const F_SED: int = 17
+const F_ERO: int = 18
+const F_SCREE: int = 19
 ## Tree density grid (cell size m, half extent of the map in cells).
 const FOREST_CELL: float = 4.0
 
@@ -199,6 +205,14 @@ func contact_at(x: float, z: float) -> float:
 					o = maxf(o, 1.0 - smoothstep(-0.2, 1.6, d))
 				q += 3
 	return o
+
+
+## Village / camp nearness (0..1), as the "settle" field.
+func settle_at(x: float, z: float) -> float:
+	var v: float = 1.0 - smoothstep(0.55, 1.3, Vector2(x - _vx, z - _vz).length() / maxf(1.0, _vr)) if _world else 0.0
+	for c: Vector2 in _camp_xz:
+		v = maxf(v, 1.0 - smoothstep(6.0, 17.0, Vector2(x - c.x, z - c.y).length()))
+	return v
 
 
 func forest_at(x: float, z: float) -> float:

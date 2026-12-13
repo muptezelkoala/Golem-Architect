@@ -295,7 +295,7 @@ int main(int argc, char **argv) {
 	for (size_t k = 0; k < NN; k++) {
 		float wp = 1.f - smooth(0.f, 14.f, ch[C_RIVER][k]);
 		wp = fmaxf(wp, ch[C_POND][k] * 0.9f);
-		moist[k] = clampf(0.36f + flb[k] * 0.5f + clampf(conc[k], -0.5f, 0.5f) * 0.6f + wp * 0.5f + fminf(sed[k], 0.4f) * 0.6f - fminf(ero[k], 0.6f) * 0.4f, 0.f, 1.f);
+		moist[k] = clampf(0.34f + flb[k] * 0.42f + clampf(conc[k], -0.5f, 0.5f) * 0.45f + wp * 0.5f + fminf(sed[k], 0.4f) * 0.45f - fminf(ero[k], 0.6f) * 0.4f, 0.f, 1.f);
 	}
 	blur(moist, Hs, 2, 1);
 	memcpy(moist, Hs, 4 * NN);
