@@ -62,6 +62,7 @@ func setup(gen: WorldGen, theme: Dictionary, p_quality: int) -> void:
 	_material = ArtDirector.model_mat
 	_ground_mat = ArtDirector.terrain_mat
 	_mist_on = float(ArtDirector.quality_settings().get("mist", 0.0)) > 0.0 and not "nomist" in ArtDirector.diag
+	GroundClutter._extra = bool(ArtDirector.quality_settings().get("clutterExtra", false))
 	_layers = GroundLayers.new(gen)
 	_setup_clutter()
 	_worker_terrain = Terrain.new(gen.terrain.def)

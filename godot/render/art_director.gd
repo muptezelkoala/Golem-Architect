@@ -293,6 +293,7 @@ func apply() -> void:
 	if "terrainflat" in diag:
 		detail = -1
 	terrain_mat.set_shader_parameter("detail", detail)
+	terrain_mat.set_shader_parameter("lite_normals", bool(quality_settings().get("liteNormals", true)) and not "nolite" in diag)
 	for group: String in _groups:
 		for m: ShaderMaterial in _groups[group]:
 			_apply_grade(m, theme.get(group, theme["models"]))

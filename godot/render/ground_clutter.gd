@@ -14,6 +14,8 @@ extends RefCounted
 const CELL: float = 0.5
 ## Aşama 31.1 vegetation clumping field (render only, fixed seed).
 static var _CLUMP: FastNoiseLite = _make_clump()
+## Second vegetation candidate (quality clutterExtra; set by WorldView before the chunk worker starts).
+static var _extra: bool = false
 
 
 static func _make_clump() -> FastNoiseLite:
@@ -94,7 +96,7 @@ static func build(k: Vector2i, chunk: float, n: int, verts: PackedVector3Array, 
 			# Aşama 31.1: second vegetation candidate in meadow / heath / moss (dense cover, little bare ground)
 			var veg: float = (w_grass + w_sparse + w_moss * 0.5) * (1.0 - on_road) * (1.0 - w_mud)
 			var ck: float = 0.25 + 1.5 * clump * clump
-			if veg > 0.2 and rng.randf() < veg * 0.9 * minf(density * 1.4, 1.0) * ck:
+			if _extra and veg > 0.2 and rng.randf() < veg * 0.9 * minf(density * 1.4, 1.0) * ck:
 				var p2: Vector3 = Vector3(x0 + clampf(lx + rng.randf_range(-0.5, 0.5) * CELL, 0.0, chunk), y, z0 + clampf(lz + rng.randf_range(-0.5, 0.5) * CELL, 0.0, chunk))
 				var green: bool = rng.randf() < (w_sparse + w_moss) / maxf(veg, 0.001)
 				var c1: int = cc.size()

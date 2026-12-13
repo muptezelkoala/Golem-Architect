@@ -24,6 +24,7 @@ uniform float height_mix = 0.6;     // how much the layer height maps decide the
 uniform float contact_ao = 0.55;
 uniform float reflections = 0.0;     // Aşama 30.5+31: 1 when the sky / probes give reflections (puddles may mirror)
 uniform float damp_tone = 0.35;
+uniform bool lite_normals = true;  // Aşama 31.1 detail 0 single normal fetch (quality liteNormals)
 uniform float macro_patch = 0.36;    // Aşama 31.1 40-60 m dark / light patches
 uniform float trodden = 0.6;         // trodden lanes strength
 uniform float far_normal = 0.9;      // extra normal depth at game distance (mips flatten the detail)
@@ -172,7 +173,7 @@ void fragment() {
 	// Aşama 31.1 lite normals (detail 0 = Low / Medium / High): one normal/AO/height fetch of the dominant layer on
 	// grid A only, faded to flat at the A cell edges (no seam where the albedo blends with grid B).
 	bool nl = nm;
-	if (!nm && detail == 0) {
+	if (!nm && detail == 0 && lite_normals) {
 		vec2 uvl = wp / t1;
 		float hl = hash12(floor(uvl) + float(i1) * 7.31);
 		mat2 rl = rot4(hl);
