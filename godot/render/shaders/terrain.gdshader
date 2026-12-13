@@ -210,10 +210,11 @@ void fragment() {
 	vec4 c = a1;
 	vec4 nn = n1;
 	float s1 = 1.0;
-	if (wb > wsum * 0.02) {
+	// Perf (Aşama 32): a 2nd / 3rd layer is only read where it can show through the height blend
+	if (wb > wsum * 0.08) {
 		float t2 = layer_tile[i2] > 0.01 ? layer_tile[i2] : tile_m;
 		layer_sample(float(i2), lp / t2 + 0.21, ldx / t2, ldy / t2, nm, ral, a2, n2);
-		bool use3 = wc > wsum * 0.04;
+		bool use3 = wc > wsum * 0.15;
 		if (use3) {
 			float t3 = layer_tile[i3] > 0.01 ? layer_tile[i3] : tile_m;
 			layer_sample(float(i3), lp / t3 + 0.53, ldx / t3, ldy / t3, nm, ral, a3, n3);

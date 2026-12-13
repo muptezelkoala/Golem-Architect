@@ -109,7 +109,7 @@ static func build(k: Vector2i, chunk: float, n: int, verts: PackedVector3Array, 
 			if _extra and veg > 0.2 and rng.randf() < veg * 0.8 * minf(density * 1.4, 1.0) * (0.2 + 1.2 * clump * clump):
 				var p2: Vector3 = Vector3(x0 + clampf(lx + rng.randf_range(-0.5, 0.5) * CELL, 0.0, chunk), y, z0 + clampf(lz + rng.randf_range(-0.5, 0.5) * CELL, 0.0, chunk))
 				var dry2: bool = rng.randf() < (w_grass + 0.1) / maxf(veg + 0.1, 0.001) * (1.0 - smoothstep(0.55, 0.8, moist) * 0.5)
-				_cross(rng, p2, rng.randf_range(0.6, 0.95) * (0.8 + 0.4 * clump), rng.randf_range(0.45, 0.7) * (0.8 + 0.5 * clump), ([0, 2] as Array[int])[rng.randi() % 2] if dry2 else 1, Vector2(p2.x, p2.z), cv, cn, cc, cu, c2)
+				_cross(rng, p2, rng.randf_range(0.5, 0.8) * (0.8 + 0.4 * clump), rng.randf_range(0.4, 0.6) * (0.8 + 0.5 * clump), ([0, 2] as Array[int])[rng.randi() % 2] if dry2 else 1, Vector2(p2.x, p2.z), cv, cn, cc, cu, c2)
 			var r: float = rng.randf() / maxf(density, 0.01)
 			var p: Vector3 = Vector3(x0 + lx, y, z0 + lz)
 			var hsh: Vector2 = Vector2(p.x, p.z)
@@ -132,11 +132,11 @@ static func build(k: Vector2i, chunk: float, n: int, verts: PackedVector3Array, 
 			r -= p_stone
 			if r < p_dry:
 				# dry grass tussock (front or side photo view)
-				_cross(rng, p, rng.randf_range(0.7, 1.05), rng.randf_range(0.5, 0.75), 0 if rng.randf() < 0.55 else 2, hsh, cv, cn, cc, cu, c2)
+				_cross(rng, p, rng.randf_range(0.55, 0.85), rng.randf_range(0.42, 0.62), 0 if rng.randf() < 0.55 else 2, hsh, cv, cn, cc, cu, c2)
 				continue
 			r -= p_dry
 			if r < p_mead:
-				_cross(rng, p, rng.randf_range(0.6, 0.9), rng.randf_range(0.5, 0.75), 1, hsh, cv, cn, cc, cu, c2)
+				_cross(rng, p, rng.randf_range(0.48, 0.72), rng.randf_range(0.42, 0.6), 1, hsh, cv, cn, cc, cu, c2)
 				continue
 			r -= p_mead
 			if r < p_plant:
