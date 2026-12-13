@@ -3,16 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bk571pqdr7i37"
+path.s3tc="res://.godot/imported/normal.webp-a8c920a18a1020d7a286ccd4ca2d24ad.s3tc.ctex"
 path.etc2="res://.godot/imported/normal.webp-a8c920a18a1020d7a286ccd4ca2d24ad.etc2.ctex"
 metadata={
-"imported_formats": ["etc2_astc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/materials/rusty_metal/normal.webp"
-dest_files=["res://.godot/imported/normal.webp-a8c920a18a1020d7a286ccd4ca2d24ad.etc2.ctex"]
+dest_files=["res://.godot/imported/normal.webp-a8c920a18a1020d7a286ccd4ca2d24ad.s3tc.ctex", "res://.godot/imported/normal.webp-a8c920a18a1020d7a286ccd4ca2d24ad.etc2.ctex"]
 
 [params]
 

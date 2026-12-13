@@ -3,16 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dpniaw0w34x5s"
+path.s3tc="res://.godot/imported/orm.webp-b84546873bb0e79f1c135cb9ea596829.s3tc.ctex"
 path.etc2="res://.godot/imported/orm.webp-b84546873bb0e79f1c135cb9ea596829.etc2.ctex"
 metadata={
-"imported_formats": ["etc2_astc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/materials/bone/orm.webp"
-dest_files=["res://.godot/imported/orm.webp-b84546873bb0e79f1c135cb9ea596829.etc2.ctex"]
+dest_files=["res://.godot/imported/orm.webp-b84546873bb0e79f1c135cb9ea596829.s3tc.ctex", "res://.godot/imported/orm.webp-b84546873bb0e79f1c135cb9ea596829.etc2.ctex"]
 
 [params]
 

@@ -3,16 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://buh3cccfuv0b5"
+path.s3tc="res://.godot/imported/bone_albedo.png-2add13d612ac8b6a9c08084fb4b86515.s3tc.ctex"
 path.etc2="res://.godot/imported/bone_albedo.png-2add13d612ac8b6a9c08084fb4b86515.etc2.ctex"
 metadata={
-"imported_formats": ["etc2_astc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/gen/pbr/tex/bone_albedo.png"
-dest_files=["res://.godot/imported/bone_albedo.png-2add13d612ac8b6a9c08084fb4b86515.etc2.ctex"]
+dest_files=["res://.godot/imported/bone_albedo.png-2add13d612ac8b6a9c08084fb4b86515.s3tc.ctex", "res://.godot/imported/bone_albedo.png-2add13d612ac8b6a9c08084fb4b86515.etc2.ctex"]
 
 [params]
 

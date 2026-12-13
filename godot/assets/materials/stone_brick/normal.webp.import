@@ -3,16 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cxig67v044hdc"
+path.s3tc="res://.godot/imported/normal.webp-3360d4588b81d3b9bdb47f1ec42c3946.s3tc.ctex"
 path.etc2="res://.godot/imported/normal.webp-3360d4588b81d3b9bdb47f1ec42c3946.etc2.ctex"
 metadata={
-"imported_formats": ["etc2_astc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/materials/stone_brick/normal.webp"
-dest_files=["res://.godot/imported/normal.webp-3360d4588b81d3b9bdb47f1ec42c3946.etc2.ctex"]
+dest_files=["res://.godot/imported/normal.webp-3360d4588b81d3b9bdb47f1ec42c3946.s3tc.ctex", "res://.godot/imported/normal.webp-3360d4588b81d3b9bdb47f1ec42c3946.etc2.ctex"]
 
 [params]
 

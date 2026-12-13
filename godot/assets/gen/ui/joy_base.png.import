@@ -3,16 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cya2fevaduub5"
+path.s3tc="res://.godot/imported/joy_base.png-c5c4291dcab7b92cecf1800411dba2ce.s3tc.ctex"
 path.etc2="res://.godot/imported/joy_base.png-c5c4291dcab7b92cecf1800411dba2ce.etc2.ctex"
 metadata={
-"imported_formats": ["etc2_astc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/gen/ui/joy_base.png"
-dest_files=["res://.godot/imported/joy_base.png-c5c4291dcab7b92cecf1800411dba2ce.etc2.ctex"]
+dest_files=["res://.godot/imported/joy_base.png-c5c4291dcab7b92cecf1800411dba2ce.s3tc.ctex", "res://.godot/imported/joy_base.png-c5c4291dcab7b92cecf1800411dba2ce.etc2.ctex"]
 
 [params]
 

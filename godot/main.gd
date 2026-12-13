@@ -242,6 +242,14 @@ func _ready() -> void:
 		if fxi >= 0 and fxi + 1 < args.size():
 			sh.set("fx", args[fxi + 1])
 		add_child(sh)
+	# Windows dev (debug): --capture OUT.png [SEC] saves the frame + PC FPS and quits (debug/pc_capture.gd, tools/art/pc-shot).
+	var cpi: int = args.find("--capture")
+	if cpi >= 0 and cpi + 1 < args.size() and OS.is_debug_build():
+		var cp: Node = (load("res://debug/pc_capture.gd") as GDScript).new()
+		cp.set("out_path", args[cpi + 1])
+		if cpi + 2 < args.size() and args[cpi + 2].is_valid_float():
+			cp.set("wait_s", float(args[cpi + 2]))
+		add_child(cp)
 	# Aşama 30.5+31 (debug): material library page / biome test area (debug/material_sheet.gd).
 	var msh: int = args.find("--material-sheet")
 	if msh >= 0 and OS.is_debug_build():

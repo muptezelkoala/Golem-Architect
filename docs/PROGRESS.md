@@ -116,3 +116,5 @@ Aşama 17 (demir madeni beneği, XP yazısı/altın satırı, doğma noktası, k
   world golden yalnız y), 0,5 m pişmiş splat (3 katman + yükseklik geçişi, gürültü renkleri kalktı), gömük yol + yön UV + yakında gerçek taş, Poly Haven CC0
   fotoğraf kartları, doğal kaya ailesi; dağılım/taş/kaya yalnız pilotta. 31.1 kalanları: soğuk alacakaranlık, sis tutamı, geniş ateş havuzu.
   Perf (31.1 kontrol 59,9): Düşük 60, Orta 57,2 (pilot 59-60, köy 48-50), Yüksek 51,2, 10 dk 53/31,5 takılmasız. 0,5 m ağ bütçeye sığmadı (1 m).
+- **Windows taşıma (2026-12-14, grafik yok):** `tools/setup-env.sh` Windows'u algılar → `setup-env-windows.sh` (Godot 4.7.2 + JDK 17 C:\Tools, SDK 35.0.1/android-35, Blender 5.3.1, jq, gh).
+  godot-check/export/map-audit/stress Git Bash'te çalışır; `tools/art/pc-shot` (debug `--capture`) PC kareleri `docs/art/pc-baseline/`; `tools/blender/export_glb_example.py`; AGENTS.md. Cihaz testleri beklemede.

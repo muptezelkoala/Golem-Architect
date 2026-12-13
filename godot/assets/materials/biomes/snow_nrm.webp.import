@@ -3,16 +3,17 @@
 importer="2d_array_texture"
 type="CompressedTexture2DArray"
 uid="uid://yex6hnbkgw7p"
+path.s3tc="res://.godot/imported/snow_nrm.webp-f23dcf6495c727695bdbc32c23db06a9.s3tc.ctexarray"
 path.etc2="res://.godot/imported/snow_nrm.webp-f23dcf6495c727695bdbc32c23db06a9.etc2.ctexarray"
 metadata={
-"imported_formats": ["etc2_astc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/materials/biomes/snow_nrm.webp"
-dest_files=["res://.godot/imported/snow_nrm.webp-f23dcf6495c727695bdbc32c23db06a9.etc2.ctexarray"]
+dest_files=["res://.godot/imported/snow_nrm.webp-f23dcf6495c727695bdbc32c23db06a9.s3tc.ctexarray", "res://.godot/imported/snow_nrm.webp-f23dcf6495c727695bdbc32c23db06a9.etc2.ctexarray"]
 
 [params]
 

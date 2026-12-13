@@ -3,16 +3,17 @@
 importer="2d_array_texture"
 type="CompressedTexture2DArray"
 uid="uid://ckyy7fv34i2fb"
+path.s3tc="res://.godot/imported/temperate_nrm.webp-924906db3361ab93f4874e2f7805bdeb.s3tc.ctexarray"
 path.etc2="res://.godot/imported/temperate_nrm.webp-924906db3361ab93f4874e2f7805bdeb.etc2.ctexarray"
 metadata={
-"imported_formats": ["etc2_astc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/materials/biomes/temperate_nrm.webp"
-dest_files=["res://.godot/imported/temperate_nrm.webp-924906db3361ab93f4874e2f7805bdeb.etc2.ctexarray"]
+dest_files=["res://.godot/imported/temperate_nrm.webp-924906db3361ab93f4874e2f7805bdeb.s3tc.ctexarray", "res://.godot/imported/temperate_nrm.webp-924906db3361ab93f4874e2f7805bdeb.etc2.ctexarray"]
 
 [params]
 

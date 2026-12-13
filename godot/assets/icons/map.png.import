@@ -3,16 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bjw0auosgqthq"
+path.s3tc="res://.godot/imported/map.png-65319336509f2c8802462fe982727a9f.s3tc.ctex"
 path.etc2="res://.godot/imported/map.png-65319336509f2c8802462fe982727a9f.etc2.ctex"
 metadata={
-"imported_formats": ["etc2_astc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/icons/map.png"
-dest_files=["res://.godot/imported/map.png-65319336509f2c8802462fe982727a9f.etc2.ctex"]
+dest_files=["res://.godot/imported/map.png-65319336509f2c8802462fe982727a9f.s3tc.ctex", "res://.godot/imported/map.png-65319336509f2c8802462fe982727a9f.etc2.ctex"]
 
 [params]
 

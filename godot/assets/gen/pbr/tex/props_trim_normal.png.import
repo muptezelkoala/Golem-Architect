@@ -3,16 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ccnyx4fm6lq3v"
+path.s3tc="res://.godot/imported/props_trim_normal.png-e546ed6994af793001a41294c6541467.s3tc.ctex"
 path.etc2="res://.godot/imported/props_trim_normal.png-e546ed6994af793001a41294c6541467.etc2.ctex"
 metadata={
-"imported_formats": ["etc2_astc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/gen/pbr/tex/props_trim_normal.png"
-dest_files=["res://.godot/imported/props_trim_normal.png-e546ed6994af793001a41294c6541467.etc2.ctex"]
+dest_files=["res://.godot/imported/props_trim_normal.png-e546ed6994af793001a41294c6541467.s3tc.ctex", "res://.godot/imported/props_trim_normal.png-e546ed6994af793001a41294c6541467.etc2.ctex"]
 
 [params]
 

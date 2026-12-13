@@ -3,16 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ckipy02g1ex6o"
+path.s3tc="res://.godot/imported/normal.webp-7fbb7da7aae4bfab260582f978307b1b.s3tc.ctex"
 path.etc2="res://.godot/imported/normal.webp-7fbb7da7aae4bfab260582f978307b1b.etc2.ctex"
 metadata={
-"imported_formats": ["etc2_astc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/materials/fabric/normal.webp"
-dest_files=["res://.godot/imported/normal.webp-7fbb7da7aae4bfab260582f978307b1b.etc2.ctex"]
+dest_files=["res://.godot/imported/normal.webp-7fbb7da7aae4bfab260582f978307b1b.s3tc.ctex", "res://.godot/imported/normal.webp-7fbb7da7aae4bfab260582f978307b1b.etc2.ctex"]
 
 [params]
 

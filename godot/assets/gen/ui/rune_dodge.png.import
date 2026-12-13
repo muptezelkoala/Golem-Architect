@@ -3,16 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b4wdpx0dne7se"
+path.s3tc="res://.godot/imported/rune_dodge.png-675bb33ea7aaa2efb777762e3f72483f.s3tc.ctex"
 path.etc2="res://.godot/imported/rune_dodge.png-675bb33ea7aaa2efb777762e3f72483f.etc2.ctex"
 metadata={
-"imported_formats": ["etc2_astc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/gen/ui/rune_dodge.png"
-dest_files=["res://.godot/imported/rune_dodge.png-675bb33ea7aaa2efb777762e3f72483f.etc2.ctex"]
+dest_files=["res://.godot/imported/rune_dodge.png-675bb33ea7aaa2efb777762e3f72483f.s3tc.ctex", "res://.godot/imported/rune_dodge.png-675bb33ea7aaa2efb777762e3f72483f.etc2.ctex"]
 
 [params]
 

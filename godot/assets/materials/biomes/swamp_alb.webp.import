@@ -3,16 +3,17 @@
 importer="2d_array_texture"
 type="CompressedTexture2DArray"
 uid="uid://c2p4ub4sqvq83"
+path.s3tc="res://.godot/imported/swamp_alb.webp-8980adf5930dd132551b2d6f112171d4.s3tc.ctexarray"
 path.etc2="res://.godot/imported/swamp_alb.webp-8980adf5930dd132551b2d6f112171d4.etc2.ctexarray"
 metadata={
-"imported_formats": ["etc2_astc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/materials/biomes/swamp_alb.webp"
-dest_files=["res://.godot/imported/swamp_alb.webp-8980adf5930dd132551b2d6f112171d4.etc2.ctexarray"]
+dest_files=["res://.godot/imported/swamp_alb.webp-8980adf5930dd132551b2d6f112171d4.s3tc.ctexarray", "res://.godot/imported/swamp_alb.webp-8980adf5930dd132551b2d6f112171d4.etc2.ctexarray"]
 
 [params]
 

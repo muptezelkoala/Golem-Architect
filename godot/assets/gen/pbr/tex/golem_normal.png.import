@@ -3,16 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b78dt2kow2ou1"
+path.s3tc="res://.godot/imported/golem_normal.png-0ce356acc72033bdbb0a22de8fd70fb7.s3tc.ctex"
 path.etc2="res://.godot/imported/golem_normal.png-0ce356acc72033bdbb0a22de8fd70fb7.etc2.ctex"
 metadata={
-"imported_formats": ["etc2_astc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/gen/pbr/tex/golem_normal.png"
-dest_files=["res://.godot/imported/golem_normal.png-0ce356acc72033bdbb0a22de8fd70fb7.etc2.ctex"]
+dest_files=["res://.godot/imported/golem_normal.png-0ce356acc72033bdbb0a22de8fd70fb7.s3tc.ctex", "res://.godot/imported/golem_normal.png-0ce356acc72033bdbb0a22de8fd70fb7.etc2.ctex"]
 
 [params]
 

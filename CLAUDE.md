@@ -25,6 +25,16 @@ TypeScript sürümü Aşama 26'da kapandı: `legacy-ts/` altında donduruldu (et
   `tools/art/device-shot OUT.png "ARGS"` (cihaz ekran görüntüsü).
 - Yeni `class_name` ya da `strings.csv` değişince: `"$GODOT" --headless --path godot --import`.
 
+## Windows geliştirme (2026-12-14'ten beri ana ortam; tablet akışı korunur)
+- PC: i9-13900K, 32 GB, RTX 4060 Ti 16 GB. Kabuk Git Bash; `bash tools/setup-env.sh` Windows'u algılayıp `tools/setup-env-windows.sh`'ye geçer
+  (Godot 4.7.2 + JDK 17 `C:\Tools\`, şablonlar `%APPDATA%\Godot\export_templates`, SDK `%LOCALAPPDATA%\Android\Sdk`, Blender/jq/gh winget).
+  Aynı `~/.local/golem-env.sh` üretilir: `GODOT` = console exe (headless), `GODOT_GUI` = pencereli exe.
+- Çalışan: `tools/godot-check [--export]`, `tools/sim-thread-stress`, `tools/map-audit`, `tools/art/make-pbr` (Blender 5.3), `tools/assets/fetch.sh`.
+  Cihaz araçları (`device-smoke`, `walkthrough`, `device-shot`, `--install/--bench`) USB adb ile Android cihaz bağlıysa. `tools/terrain/bake` gcc ister (Windows'ta yok).
+- PC görüntüsü: `tools/art/pc-shot OUTDIR [day dusk night]` (gerçek GPU, debug `--capture`; PC FPS cihaz FPS'inin yerine geçmez).
+- Blender örneği: `blender -b --factory-startup --python tools/blender/export_glb_example.py -- OUT.glb` (zemin örtüsü Blender'da üretilmez).
+- Referanslar: `C:\Users\Caglarium\golem-ref\` (repo dışı).
+
 ## Temel kurallar
 1. **Data-driven:** içerik `godot/data/*.json`'da (tek kaynak); koda gömme. Godot'a özgü sabitler `godot/data/port/`.
 2. **Sim/render ayrımı:** sim sabit 30 Hz, yalnız komut tüketir, olay üretir; render sim durumunu salt okur.

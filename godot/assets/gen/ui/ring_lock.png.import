@@ -3,16 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://wfe4jpb54t18"
+path.s3tc="res://.godot/imported/ring_lock.png-892bfa1acd8cb7b036827d8fa7b88524.s3tc.ctex"
 path.etc2="res://.godot/imported/ring_lock.png-892bfa1acd8cb7b036827d8fa7b88524.etc2.ctex"
 metadata={
-"imported_formats": ["etc2_astc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/gen/ui/ring_lock.png"
-dest_files=["res://.godot/imported/ring_lock.png-892bfa1acd8cb7b036827d8fa7b88524.etc2.ctex"]
+dest_files=["res://.godot/imported/ring_lock.png-892bfa1acd8cb7b036827d8fa7b88524.s3tc.ctex", "res://.godot/imported/ring_lock.png-892bfa1acd8cb7b036827d8fa7b88524.etc2.ctex"]
 
 [params]
 

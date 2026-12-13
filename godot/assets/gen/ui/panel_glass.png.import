@@ -3,16 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://4cgyrnq87ibb"
+path.s3tc="res://.godot/imported/panel_glass.png-fa51186d515f2dfcfd08bf86d57100c9.s3tc.ctex"
 path.etc2="res://.godot/imported/panel_glass.png-fa51186d515f2dfcfd08bf86d57100c9.etc2.ctex"
 metadata={
-"imported_formats": ["etc2_astc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/gen/ui/panel_glass.png"
-dest_files=["res://.godot/imported/panel_glass.png-fa51186d515f2dfcfd08bf86d57100c9.etc2.ctex"]
+dest_files=["res://.godot/imported/panel_glass.png-fa51186d515f2dfcfd08bf86d57100c9.s3tc.ctex", "res://.godot/imported/panel_glass.png-fa51186d515f2dfcfd08bf86d57100c9.etc2.ctex"]
 
 [params]
 

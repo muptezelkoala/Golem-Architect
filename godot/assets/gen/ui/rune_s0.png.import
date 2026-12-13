@@ -3,16 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://djgy6nald20mm"
+path.s3tc="res://.godot/imported/rune_s0.png-b1d110722a53230e73cca67e6b264be4.s3tc.ctex"
 path.etc2="res://.godot/imported/rune_s0.png-b1d110722a53230e73cca67e6b264be4.etc2.ctex"
 metadata={
-"imported_formats": ["etc2_astc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/gen/ui/rune_s0.png"
-dest_files=["res://.godot/imported/rune_s0.png-b1d110722a53230e73cca67e6b264be4.etc2.ctex"]
+dest_files=["res://.godot/imported/rune_s0.png-b1d110722a53230e73cca67e6b264be4.s3tc.ctex", "res://.godot/imported/rune_s0.png-b1d110722a53230e73cca67e6b264be4.etc2.ctex"]
 
 [params]
 

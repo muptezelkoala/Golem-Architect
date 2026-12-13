@@ -3,16 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dy6fqphc5kk5a"
+path.s3tc="res://.godot/imported/button_down.png-52acd9bbce587d6ec21c192049372f8b.s3tc.ctex"
 path.etc2="res://.godot/imported/button_down.png-52acd9bbce587d6ec21c192049372f8b.etc2.ctex"
 metadata={
-"imported_formats": ["etc2_astc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/gen/ui/button_down.png"
-dest_files=["res://.godot/imported/button_down.png-52acd9bbce587d6ec21c192049372f8b.etc2.ctex"]
+dest_files=["res://.godot/imported/button_down.png-52acd9bbce587d6ec21c192049372f8b.s3tc.ctex", "res://.godot/imported/button_down.png-52acd9bbce587d6ec21c192049372f8b.etc2.ctex"]
 
 [params]
 

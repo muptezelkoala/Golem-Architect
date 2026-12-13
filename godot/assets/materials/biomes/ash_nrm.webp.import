@@ -3,16 +3,17 @@
 importer="2d_array_texture"
 type="CompressedTexture2DArray"
 uid="uid://d4f5agb4t5bq8"
+path.s3tc="res://.godot/imported/ash_nrm.webp-5bcf21ff11f208e89b102f300fd64e8f.s3tc.ctexarray"
 path.etc2="res://.godot/imported/ash_nrm.webp-5bcf21ff11f208e89b102f300fd64e8f.etc2.ctexarray"
 metadata={
-"imported_formats": ["etc2_astc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/materials/biomes/ash_nrm.webp"
-dest_files=["res://.godot/imported/ash_nrm.webp-5bcf21ff11f208e89b102f300fd64e8f.etc2.ctexarray"]
+dest_files=["res://.godot/imported/ash_nrm.webp-5bcf21ff11f208e89b102f300fd64e8f.s3tc.ctexarray", "res://.godot/imported/ash_nrm.webp-5bcf21ff11f208e89b102f300fd64e8f.etc2.ctexarray"]
 
 [params]
 

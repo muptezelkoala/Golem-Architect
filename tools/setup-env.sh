@@ -5,6 +5,8 @@
 # Android SDK (cmdline-tools, platform-tools, build-tools), arm64 adb (Ubuntu paketi; Google'ın adb'si x86_64),
 # Blender 5 + python3-numpy (apt; PBR hattı), imza = depodaki test anahtarı (android/keystores/test.jks, CI ile aynı), Godot editör ayarları (shutdown_adb_on_exit=false). box64 gerekmez (Godot yerel arm64).
 set -euo pipefail
+# Windows (Git Bash / MSYS): ayrı betik (C:\Tools, %APPDATA%\Godot); bu dosyanın tablet akışı değişmez.
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) exec bash "$(dirname "$0")/setup-env-windows.sh" "$@" ;; esac
 
 L="$HOME/.local"
 GODOT_VER="4.7.2"

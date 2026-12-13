@@ -3,16 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dojiy58oddmd1"
+path.s3tc="res://.godot/imported/ground_base_normal.png-ce38f373c66a7a9d4212eb0d30af124b.s3tc.ctex"
 path.etc2="res://.godot/imported/ground_base_normal.png-ce38f373c66a7a9d4212eb0d30af124b.etc2.ctex"
 metadata={
-"imported_formats": ["etc2_astc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/gen/tex/ground_base_normal.png"
-dest_files=["res://.godot/imported/ground_base_normal.png-ce38f373c66a7a9d4212eb0d30af124b.etc2.ctex"]
+dest_files=["res://.godot/imported/ground_base_normal.png-ce38f373c66a7a9d4212eb0d30af124b.s3tc.ctex", "res://.godot/imported/ground_base_normal.png-ce38f373c66a7a9d4212eb0d30af124b.etc2.ctex"]
 
 [params]
 

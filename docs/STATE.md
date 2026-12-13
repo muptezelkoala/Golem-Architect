@@ -10,6 +10,7 @@ Son güncelleme: 2026-12-13 · son aşama: 30 (arayüz ölçeği + düzenleyici,
 | 3 yollar + 5 kayalar | yapıldı | -15 cm + sırt, yön UV (dönüşsüz), toprak-çakıl-ot-yaprak, yakında gerçek taş + arada ot; doğal kaya 6 varyant, kütüphane kaya dokusu triplanar, yarı gömük + kayşat (**düzeltme:** taş/kaya yalnız pilot) |
 | 6 pilot | yapıldı, onay bekliyor | önce/sonra 24 kare `docs/art/stage-32/README.md`, ref5-9 sayısal karşılaştırma, perf `docs/perf/tab-s10-fe-2026-12-13-stage32-pilot.md`; 31.1 kalanları yapıldı. Açık: Orta 57, Yüksek 51 (31.1: 60) |
 Doğrulama: godot-check 136/136 + goldenlar 0 hata, device-smoke OK, walkthrough gündüz + gece, stress 2 dk eşit; CI son commit. Son SHA: rapordaki. Sıradaki: kullanıcı onayı → haritanın geri kalanı + splat shader optimizasyonu.
+**Windows taşıma (2026-12-14, aşama dışı):** PC ana ortam (CLAUDE.md "Windows geliştirme"); godot-check 136/136 + goldenlar 0 hata, export OK; cihaz testleri beklemede (tablet yok); PC taban kareleri `docs/art/pc-baseline/`. Aşama 32 onayı hâlâ bekleniyor.
 
 ## Oyun (godot/; ayrıntı CODEMAP, PORT_SPEC §1 ve §9)
 - Godot 4.7.2 Mobile, GDScript statik tip (untyped = hata), autoload Data/Loc/Save/Sim/Settings, `sim/` saf (RefCounted), `render/`, `ui/`, `tests/` (GUT 9.7.1, MIT). Paket com.golemarchitect.godot.
