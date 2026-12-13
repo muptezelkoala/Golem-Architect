@@ -1,18 +1,15 @@
 # Durum (yeni oturum yalnız CLAUDE.md + bu dosya + ilgili ROADMAP satırını okur)
 Son güncelleme: 2026-12-12 · son aşama: 30 (arayüz ölçeği + düzenleyici, zemin geçişleri, su, atmosfer ilkesi) · 29 (görsel standart + 8 katman zemin/örtü + triplanar uçurum + kaya + perspektif kamera/dither + kalıntılar) · 28 (PBR hattı pilotu: aile malzemeleri + pilotlar + kesme taş golem; güz/koni alev/koni ot kalktı; Arayüz boyutu ekrana sığar; perf; kamp/kapı çarpıştırıcıları) · 27 (görsel yeniden yapım: ışık havuzları, uçurum/şelale, props; oyun içi diyalog; arayüz kaplaması) · 26 (TS eşitliği + kapanış) · 25 (köy/NPC/ekonomi/görev/diyalog + haritadan hareket + sekme ikonları) · 24 (UI pencereleri, kayıt yuvaları) · 23.x (savaş, karanlık fantezi görünüm, gece-gündüz). Tek sürüm Godot; TS `legacy-ts/` (etiket `ts-final`).
-
-## Çalışan aşama
-Aşama 32 (zemini kökten yeniden kurma; pilot köprü + kamplar, x -77..73, z -109..41). Pilot raporu sonrası kullanıcı onayı beklenecek.
-- 0 bitti: CLAUDE.md zemin dolgusu kuralı, `docs/art/GROUND_DIAGNOSIS.md`.
-- 1 bitti (ölçüm iş sonunda): `tools/terrain/` (dump_base.gd → erode.c → `godot/data/terrain/height.bin`, `tools/terrain/bake`), sim `Terrain`
-  yükseklik haritası (bilineer, su testi analitik), world golden yeniden alındı (yalnız y), bot/combat aynı; ağ LOD 0,5 m yakın halka / 1 m uzak + etek.
-- 2 bitti (ayar sürüyor): `bake_splat.gd` → `data/terrain/splat.bin` (zstd, 5 düzlem 0,5 m), `render/terrain_bake.gd`, shader 3 katman + kabartma normali,
-  gürültü renk katmanları kalktı (bulut + döşeme kaldı), biomes channel/fan bölgeleri; hata ayıklama `tools/terrain/splat_view.gd`.
-- 3 bitti: gömük yol + kenar sırtı (yükseklik), yön UV'si (CUSTOM0, dönüşsüz), kenar çakıl/yaprak, yakında gerçek taş (doğal kaya v0/1) + arada ot.
-- 4 yarım: CC0 fotoğraf kartları (Poly Haven 7 varlık, sources.json group cover, `tools/terrain/cover_cards.py` → `assets/terrain/cover_atlas.png`), çapraz kart, keskin alfa, dither, rüzgâr, ortak renk; nem/akış öbekleri. Kalan: ölçüm.
-- 5 bitti: doğal kaya ailesi (GroundClutter.prepare, 6 varyant, triplanar kütüphane kayası), erozyon/eğim/uçurum eteğinden, yarı gömük, eteğinde kayşat (view.json rocks).
-- 6 yarım: pilot doğrulama (sonra kareleri, kademe ölçümü, testler, rapor). Pilot "start" kareleri alındı (docs/art/stage-32/pilot). ref4-9 tablette yok (yalnız ref1-3).
-- Son SHA: (bu commit). Sıradaki: ağ LOD, sonra splat (madde 2).
+## Çalışan aşama — Aşama 32 (zemini kökten kurma; pilot köprü + kamplar x -77..73, z -109..41). Ara kontrol teyidi (2026-12-13); pilot raporundan sonra DUR, onay bekle.
+| Madde | Durum | Not |
+|---|---|---|
+| 0a kural / 0b tanı | yapıldı | CLAUDE.md + ART_DIRECTION; GROUND_DIAGNOSIS 7 bulgu (2 düzeltme: detail 0 üç kademede, döşeme 8 yön) |
+| 1 arazi | yapıldı, ölçüm yarım | C üretici + hidrolik/termal erozyon (yalnız pilot ağırlığıyla), yerleşim kilitli, sim bilineer float32; yürünebilir maske aynı (A*/çarpışma değişmez); world golden yalnız y yeniden alındı; ağ 0,5/1 m (Düşük 1/1 = sapma, bütçe); ek geometri ölçümü sürüyor |
+| 2 splat | yapıldı | 0,5 m pişmiş, 3 katman + yükseklik geçişi, gürültü renkleri kalktı; **sapma düzeltildi:** tam baskın normal Orta/Yüksek'te açıldı (fullDominant), erozyon alanları pilot dışına sızıyordu → pilot ağırlığıyla sınırlandı |
+| 4 örtü | yapıldı, ölçüm yarım | 7 Poly Haven CC0 varlık (sources.json + CREDITS), çapraz kart, scissor + keskin alfa (shader fwidth, mip üretimi değil) + dither, gölgesiz, dip AO, rüzgâr, ortak renk, nem/akış öbekleri; kart/overdraw sayımı kaldı. Kartlar tüm haritada (eski Blender atlası kural dışı) |
+| 3 yollar + 5 kayalar | yapıldı | -15 cm + sırt, yön UV (dönüşsüz), toprak-çakıl-ot-yaprak, yakında gerçek taş + arada ot; doğal kaya 6 varyant, kütüphane kaya dokusu triplanar, yarı gömük + kayşat (**düzeltme:** taş/kaya yalnız pilot) |
+| 6 pilot | yarım | önce kareleri var; ref5-9 ~/golem-ref'te (ref4 yok, kullanılmaz); sonra kareleri, kademe FPS, ısınma 10 dk, rapor kaldı. 31.1 kalanları: alacakaranlık soğuk arduvaz, sis şerit yerine tutam, ateş havuzu zayıflama 1,0 → 0,45 (menzil/overdraw aynı) |
+Doğrulama: godot-check 136/136 + goldenlar 0 hata; Orta yürüyüş sürüyor; smoke, gece, stress, CI kaldı. Son SHA: 6efebb6 (+ bu commit). Sıradaki: cihazda alacakaranlık/sis/ışık, sonra kareleri, ölçümler, rapor.
 
 ## Oyun (godot/; ayrıntı CODEMAP, PORT_SPEC §1 ve §9)
 - Godot 4.7.2 Mobile, GDScript statik tip (untyped = hata), autoload Data/Loc/Save/Sim/Settings, `sim/` saf (RefCounted), `render/`, `ui/`, `tests/` (GUT 9.7.1, MIT). Paket com.golemarchitect.godot.

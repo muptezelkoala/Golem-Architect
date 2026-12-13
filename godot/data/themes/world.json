@@ -275,7 +275,7 @@
     "max": 8,
     "fadeBegin": 24,
     "fadeLength": 8,
-    "flicker": 0.22,
+    "flicker": 0.22, "attenuation": 0.45,
     "campfire": {
       "color": "#ff7a2c",
       "energy": 4.6,

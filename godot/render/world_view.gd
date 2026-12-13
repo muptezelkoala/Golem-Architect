@@ -355,7 +355,7 @@ func _chunk_arrays(k: Vector2i, terrain: Terrain, res: int) -> Array:
 			w9[vi * 4 + q] = clampi(roundi(c4[8 + q] * 255.0), 0, 255)
 		# Aşama 30.5+31: contact AO at the foot of trees / rocks / walls (UV2.x, terrain.gdshader).
 		uv2[vi] = Vector2(_layers.contact_at(verts[vi].x, verts[vi].z), fl[GroundLayers.F_DAMP])
-		mist[vi] = clampf(conc * 2.4 + info[vi * 4 + 1] * 1.1 + (fl[GroundLayers.F_DAMP] - 0.55) * 0.9 - fl[GroundLayers.F_SETTLE] * 0.5 + fl[GroundLayers.F_FOREST] * 0.15, 0.0, 1.0)
+		mist[vi] = clampf(conc * 2.4 + info[vi * 4 + 1] * 0.6 + (fl[GroundLayers.F_DAMP] - 0.55) * 0.9 - fl[GroundLayers.F_SETTLE] * 0.5 + fl[GroundLayers.F_FOREST] * 0.15, 0.0, 1.0)
 	var idx: PackedInt32Array = PackedInt32Array()
 	for j: int in res:
 		for i: int in res:
@@ -416,7 +416,7 @@ func _chunk_arrays_baked(k: Vector2i, terrain: Terrain, res: int) -> Array:
 			uv2[vi] = Vector2(_layers.contact_at(x, z), fl.r)
 			if _mist_on:
 				var conc: float = clampf((_bake.rgba(4, x, z).b - 0.5) / 1.5 * 6.0, -1.0, 1.0)
-				mist[vi] = clampf(conc * 2.4 + terrain.out_wet * 1.1 + (fl.r - 0.55) * 0.9 - _layers.settle_at(x, z) * 0.5 + _layers.forest_at(x, z) * 0.15, 0.0, 1.0)
+				mist[vi] = clampf(conc * 2.4 + terrain.out_wet * 0.6 + (fl.r - 0.55) * 0.9 - _layers.settle_at(x, z) * 0.5 + _layers.forest_at(x, z) * 0.15, 0.0, 1.0)
 	for j: int in n:
 		for i: int in n:
 			var hl: float = verts[j * n + maxi(i - 1, 0)].y
@@ -501,7 +501,7 @@ static func _mist_arrays(n: int, res: int, verts: PackedVector3Array, mist: Pack
 		for i: int in m:
 			var vi: int = (j * st) * n + i * st
 			var f: float = mist[vi]
-			pv[j * m + i] = verts[vi] + Vector3(0.0, 0.4 + 0.5 * f, 0.0)
+			pv[j * m + i] = verts[vi] + Vector3(0.0, 0.3 + 0.4 * f, 0.0)
 			pc[j * m + i] = Color(1, 1, 1, f)
 	var idx: PackedInt32Array = PackedInt32Array()
 	for j: int in m - 1:

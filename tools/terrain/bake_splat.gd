@@ -52,12 +52,14 @@ func _init() -> void:
 			var scree: float = fl[3 * nn + k]
 			var conc: float = fl[4 * nn + k]
 			var moist: float = fl[5 * nn + k]
-			f[GroundLayers.F_CONC] = clampf(conc * 6.0, -1.0, 1.0)
-			f[GroundLayers.F_DAMP] = clampf(moist + f[GroundLayers.F_FOREST] * 0.12, 0.0, 1.0)
-			f[GroundLayers.F_FLOW] = flow
-			f[GroundLayers.F_SED] = sed
-			f[GroundLayers.F_ERO] = ero
-			f[GroundLayers.F_SCREE] = scree
+			# pilot only (until approved): outside, the pre-32 field rules (no erosion data)
+			var pw: float = TerrainBake.pilot_weight(gen.world_def, x, z)
+			f[GroundLayers.F_CONC] = lerpf(f[GroundLayers.F_CONC], clampf(conc * 6.0, -1.0, 1.0), pw)
+			f[GroundLayers.F_DAMP] = lerpf(f[GroundLayers.F_DAMP], clampf(moist + f[GroundLayers.F_FOREST] * 0.12, 0.0, 1.0), pw)
+			f[GroundLayers.F_FLOW] = flow * pw
+			f[GroundLayers.F_SED] = sed * pw
+			f[GroundLayers.F_ERO] = ero * pw
+			f[GroundLayers.F_SCREE] = scree * pw
 			var w: PackedFloat32Array = gl.weights_from_fields(f)
 			# quantize: sum exactly 255 (largest remainder)
 			var q: PackedInt32Array = PackedInt32Array()

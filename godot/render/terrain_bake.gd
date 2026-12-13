@@ -16,6 +16,29 @@ var planes: Array[PackedByteArray] = []
 var textures: Array[ImageTexture] = []
 
 
+## Aşama 32 pilot weight (world.json terrain.pilot: rect + fade): 1 inside, 0 outside the faded rect. The new
+## erosion-driven distribution, road stones and rocks are limited to the pilot until the rest of the map is approved.
+var pilot: Array[float] = []
+
+
+static func pilot_weight(def: Dictionary, x: float, z: float) -> float:
+	var p: Dictionary = (def.get("terrain", {}) as Dictionary).get("pilot", {})
+	if p.is_empty():
+		return 1.0
+	var f: float = maxf(float(p.get("fade", 1.0)), 0.001)
+	var dx: float = maxf(float(p["x0"]) - x, x - float(p["x1"]))
+	var dz: float = maxf(float(p["z0"]) - z, z - float(p["z1"]))
+	return 1.0 - smoothstep(0.0, f, maxf(maxf(dx, dz), 0.0))
+
+
+func pilot_at(x: float, z: float) -> float:
+	if pilot.is_empty():
+		return 1.0
+	var dx: float = maxf(pilot[0] - x, x - pilot[2])
+	var dz: float = maxf(pilot[1] - z, z - pilot[3])
+	return 1.0 - smoothstep(0.0, pilot[4], maxf(maxf(dx, dz), 0.0))
+
+
 static func load_for(world_def: Dictionary) -> TerrainBake:
 	var path: String = str((world_def.get("terrain", {}) as Dictionary).get("splat", ""))
 	if path == "" or not FileAccess.file_exists(path):
@@ -26,6 +49,9 @@ static func load_for(world_def: Dictionary) -> TerrainBake:
 	if f == null:
 		return null
 	var b: TerrainBake = TerrainBake.new()
+	var pd: Dictionary = (world_def.get("terrain", {}) as Dictionary).get("pilot", {})
+	if not pd.is_empty():
+		b.pilot = [float(pd["x0"]), float(pd["z0"]), float(pd["x1"]), float(pd["z1"]), maxf(float(pd.get("fade", 1.0)), 0.001)]
 	b.n = f.get_32()
 	b.cell = f.get_float()
 	b.org = f.get_float()

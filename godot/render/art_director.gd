@@ -298,6 +298,8 @@ func apply() -> void:
 	if "terrainflat" in diag:
 		detail = -1
 	terrain_mat.set_shader_parameter("detail", detail)
+	# Aşama 32: full normal / AO / height of the dominant layer at detail 0 (Medium / High; "nofulldom" diag off)
+	terrain_mat.set_shader_parameter("full_dominant", bool(quality_settings().get("fullDominant", false)) and not "nofulldom" in diag)
 	terrain_mat.set_shader_parameter("lite_normals", bool(quality_settings().get("liteNormals", true)) and not "nolite" in diag)
 	for group: String in _groups:
 		for m: ShaderMaterial in _groups[group]:

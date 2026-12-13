@@ -23,8 +23,10 @@ void fragment() {
 	vec2 drift = vec2(time_s * 0.012, time_s * 0.007);
 	float n1 = texture(noise_tex, v_wp.xz * 0.021 + drift).b;
 	float n2 = texture(noise_tex, v_wp.xz * 0.063 - drift * 1.7).a;
-	float n = smoothstep(0.22, 0.85, n1 * 0.65 + n2 * 0.35);
-	float a = COLOR.a * density * (0.35 + 0.9 * n);
+	// Aşama 32 (31.1 leftover): wisps, not flat bands: domain-warped, higher contrast, real gaps between patches
+	float n3 = texture(noise_tex, v_wp.xz * 0.11 + vec2(n1, n2) * 0.6 + drift * 2.3).b;
+	float n = smoothstep(0.38, 0.8, n1 * 0.5 + n2 * 0.3 + n3 * 0.2);
+	float a = COLOR.a * density * (0.1 + 1.15 * n);
 	float fd = length(v_wp.xz - focus_pos.xz);
 	a *= mix(0.45, 1.0, smoothstep(near_fade * 0.4, near_fade, fd));
 	vec3 warm = vec3(0.0);
