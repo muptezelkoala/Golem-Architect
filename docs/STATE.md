@@ -1,6 +1,8 @@
 # Durum (yeni oturum yalnız CLAUDE.md + bu dosya + ilgili ROADMAP satırını okur)
 Son güncelleme: 2026-12-13 · son aşama: 30 (arayüz ölçeği + düzenleyici, zemin geçişleri, su, atmosfer ilkesi) · 29 (görsel standart + 8 katman zemin/örtü + triplanar uçurum + kaya + perspektif kamera/dither + kalıntılar) · 28 (PBR hattı pilotu: aile malzemeleri + pilotlar + kesme taş golem; güz/koni alev/koni ot kalktı; Arayüz boyutu ekrana sığar; perf; kamp/kapı çarpıştırıcıları) · 27 (görsel yeniden yapım: ışık havuzları, uçurum/şelale, props; oyun içi diyalog; arayüz kaplaması) · 26 (TS eşitliği + kapanış) · 25 (köy/NPC/ekonomi/görev/diyalog + haritadan hareket + sekme ikonları) · 24 (UI pencereleri, kayıt yuvaları) · 23.x (savaş, karanlık fantezi görünüm, gece-gündüz). Tek sürüm Godot; TS `legacy-ts/` (etiket `ts-final`).
-## Çalışan aşama — Aşama 32 (zemini kökten kurma; pilot köprü + kamplar x -77..73, z -109..41). Ara kontrol teyidi (2026-12-13); pilot raporundan sonra DUR, onay bekle.
+## Çalışan aşama: 32.0 (hazırlık, görünüm değişmez; kurallar `docs/stages/stage-32-rules.md`, her adım onu okuyarak başlar)
+32.0: 1 kurallar bitti · 2 çözünürlük başlanmadı · 3 C derleyici başlanmadı · 4 ref envanteri başlanmadı · 5 başlangıç kareleri başlanmadı.
+### Önceki Aşama 32 pilotu (tablet, 2026-12-13): (zemini kökten kurma; pilot köprü + kamplar x -77..73, z -109..41). Ara kontrol teyidi (2026-12-13); pilot raporundan sonra DUR, onay bekle.
 | Madde | Durum | Not |
 |---|---|---|
 | 0a kural / 0b tanı | yapıldı | CLAUDE.md + ART_DIRECTION; GROUND_DIAGNOSIS 7 bulgu (2 düzeltme: detail 0 üç kademede, döşeme 8 yön) |
@@ -9,9 +11,7 @@ Son güncelleme: 2026-12-13 · son aşama: 30 (arayüz ölçeği + düzenleyici,
 | 4 örtü | yapıldı | 7 Poly Haven CC0 (sources.json + CREDITS), çapraz kart, scissor + keskin alfa (shader) + dither, gölgesiz, dip AO, rüzgâr, ortak renk, nem/akış öbekleri, yerleşimde çiğnenmiş; bütçe: Orta 0,3 + solma 9/15 m (köyde ~0 ms), Yüksek 0,4 |
 | 3 yollar + 5 kayalar | yapıldı | -15 cm + sırt, yön UV (dönüşsüz), toprak-çakıl-ot-yaprak, yakında gerçek taş + arada ot; doğal kaya 6 varyant, kütüphane kaya dokusu triplanar, yarı gömük + kayşat (**düzeltme:** taş/kaya yalnız pilot) |
 | 6 pilot | yapıldı, onay bekliyor | önce/sonra 24 kare `docs/art/stage-32/README.md`, ref5-9 sayısal karşılaştırma, perf `docs/perf/tab-s10-fe-2026-12-13-stage32-pilot.md`; 31.1 kalanları yapıldı. Açık: Orta 57, Yüksek 51 (31.1: 60) |
-Doğrulama: godot-check 136/136 + goldenlar 0 hata, device-smoke OK, walkthrough gündüz + gece, stress 2 dk eşit; CI son commit. Son SHA: rapordaki. Sıradaki: kullanıcı onayı → haritanın geri kalanı + splat shader optimizasyonu.
-**Windows taşıma (2026-12-14, aşama dışı):** PC ana ortam (CLAUDE.md "Windows geliştirme"); godot-check 136/136 + goldenlar 0 hata, export OK; Realme 8 USB: device-smoke OK, Düşük 9,5 / Orta 7,6 FPS (`docs/perf/realme8-2026-12-14.md`); ref notu `docs/art/REFS_DARK.md`; PC kareleri `docs/art/pc-baseline/`. Aşama 32 onayı hâlâ bekleniyor.
-
+Doğrulama: godot-check 136/136 + goldenlar 0 hata, device-smoke OK, walkthrough gündüz + gece, stress 2 dk eşit; CI son commit. Son SHA: rapordaki. Sıradaki: kullanıcı onayı → haritanın geri kalanı + splat shader optimizasyonu. **Windows taşıma (2026-12-14, aşama dışı):** PC ana ortam (CLAUDE.md "Windows geliştirme"); godot-check 136/136 + goldenlar 0 hata, export OK; Realme 8 USB: device-smoke OK, Düşük 9,5 / Orta 7,6 FPS (`docs/perf/realme8-2026-12-14.md`); ref notu `docs/art/REFS_DARK.md`; PC kareleri `docs/art/pc-baseline/`. Aşama 32 onayı hâlâ bekleniyor.
 ## Oyun (godot/; ayrıntı CODEMAP, PORT_SPEC §1 ve §9)
 - Godot 4.7.2 Mobile, GDScript statik tip (untyped = hata), autoload Data/Loc/Save/Sim/Settings, `sim/` saf (RefCounted), `render/`, `ui/`, `tests/` (GUT 9.7.1, MIT). Paket com.golemarchitect.godot.
 - Sim: mulberry32 bit-bit (10k golden), 30 Hz sabit adım (en çok 5 adım, alpha), hareket/atılma/ayrışma/çarpışma (statik ızgara, su geçilmez, kayma yardımı), kamp aktivasyonu (36/44 u, 32 üst sınır, uyuyan kamp).
