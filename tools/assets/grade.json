@@ -237,6 +237,10 @@
     },
     "z4e_river_pebbles": {
       "mean": 0.12
+    },
+    "z6_moss_floor": {
+      "mean": 0.11,
+      "sat": 0.9
     }
   }
 }

@@ -119,6 +119,17 @@ K3.png repoya girmez; yan yana görüntü yalnız yerelde incelendi. Karşılaş
 | Kamera | K3 alçak ve geniş açılı (kamera B'ye yakın); oyun kamerası yüksek ve dar. | kullanıcı kararı (J3); üretim kamerası değişmedi |
 | Model niteliği | Ağaç, kaya, fener, kütük eski düşük poligon; K3'te gerçekçi, yosunlu. | 34 (ağaç, props, fener; kullanıcı notu), kayalar 33/34 |
 
-## Seçim
+## Seçim (kullanıcı, 2026-12-14)
 
-Z6: __, notlar: __
+| Tür | Seçim | Kaynak | sources.json |
+|---|---|---|---|
+| Z1 orman toprağı | A | PH mud_forest | z1_forest_mud |
+| Z2 taş patika | C | PH monastery_stone_floor | z2_flagstone |
+| Z3 seyrek çimen | E | ACG Ground037 | z3_sparse_grass |
+| Z4 toprağa gömülü çakıl | A | PH brown_mud_rocks_01 | z4_mud_gravel |
+| Z5 nemli çamur | A | PH brown_mud_03 | z5_wet_mud |
+| **Z6 yosunlu orman zemini** | **E** | ACG Ground001 | z6_moss_floor |
+| Z4-E dere yatağı / su kenarı (ikincil) | E | PH ganges_river_pebbles | z4e_river_pebbles |
+
+Notlar: onay malzeme seçimidir, genel grafik kalitesi değil. Z6-E biraz gri ve soluk (zeytin dengesi 32.5). Yosun kuralları,
+kamera C, N-4 ortak karşılaştırma sahnesi: `docs/stages/stage-32-rules.md` 7-10; 32.5 kritik notları `docs/stages/stage-32.5-notes.md`.

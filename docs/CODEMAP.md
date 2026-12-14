@@ -50,7 +50,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 220 | – | Aşama 32.2 ground texture trial area (debug builds only): `--ground-trial CONFIG.json` (tools/art/ground-tria… |
+|  | 547 | – | Aşama 32.2 / 32.2.1 ground texture trial area (debug builds only): `--ground-trial CONFIG.json` (tools/art/gr… |
 
 ## godot\debug\map_audit.g/
 
@@ -860,7 +860,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 65 | Aşama 32.2: ground texture candidate frames in the debug trial area (debug/ground_trial.gd), real GPU (PC, de… |
+|  | 81 | Aşama 32.2 / 32.2.1: ground texture frames in the debug trial area (debug/ground_trial.gd), real GPU (PC, deb… |
 
 ## tools\art\img.g/
 
@@ -922,6 +922,12 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 |---|---|---|
 |  | 148 | Effect sprite atlas (Aşama 23.7), seeded: godot --headless --path godot -s "$PWD/tools/art/make_vfx.gd" |
 
+## tools\art\n4-compar/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 18 | Aşama 32.2.1 (user decision 2026-12-14): N-4 natural trial area = the shared before/after comparison scene of… |
+
 ## tools\art\pbr-import.mj/
 
 | dosya | satır | açıklama |
@@ -974,13 +980,13 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 37 | Aşama 30.5+31: download the material library sources (tools/assets/sources.json) into the cache outside git a… |
+|  | 39 | Aşama 30.5+31: download the material library sources (tools/assets/sources.json) into the cache outside git a… |
 
 ## tools\assets\grade.jso/
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 214 | – |
+|  | 246 | – |
 
 ## tools\assets\process.p/
 
@@ -992,13 +998,13 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 98 | name, group, source, asset id, note (why / how it is used) |
+|  | 109 | name, group, source, asset id, note (why / how it is used) |
 
 ## tools\assets\sources.jso/
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 921 | – |
+|  | 908 | – |
 
 ## tools\blender\export_glb_example.p/
 

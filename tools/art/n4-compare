@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Aşama 32.2.1 (user decision 2026-12-14): N-4 natural trial area = the shared before/after comparison scene of every
+# later graphics stage. Debug only (godot/debug/ground_trial.gd, layout "natural": fixed noise seeds and prop list,
+# x = 600 outside the map; release APK excludes debug/*). Same frames every time:
+#   a 12:00 game camera · b 18:30 game camera · bB 18:30 camera B · n 23:00 + lantern · nB 23:00 camera B ·
+#   c close-up 12:00 · La / Lb Low quality (cheap path) 12:00 / 18:30.
+# Camera A = the game camera (IsoCamera: FOV 28, pitch 30, 26.3 m at 1680x1050); camera B = pitch 32, FOV 50, 11 m;
+# CAMB env overrides B (e.g. a camera C trial). Materials: Z1-A Z2-C Z3-E Z4-A Z5-A Z6-E at physical tile (meta.json
+# size_m), processed by tools/assets/candidates.py into CAND_DIR/out (cache outside the repo).
+# Usage: tools/art/n4-compare OUTDIR [CAND_DIR] [SHOTS...]   (CAND_DIR default: $HOME/golem-cache/cand)
+# Then compare OUTDIR with docs/art/stage-32/candidates-2/N-4_*.jpg (the 32.2.1 baseline).
+set -uo pipefail
+OUT="$1"; CAND="${2:-$HOME/golem-cache/cand}"; shift; [ $# -gt 0 ] && shift
+SHOTS="${*:-a b bB n nB c La Lb}"
+[ -z "${CAMB:-}" ] && CAMB='{"pitch":32,"fov":50,"dist":11,"yaw":45}'; export CAMB
+# shellcheck disable=SC2086
+PHYS=1 LAYOUT=natural COMBO="${COMBO:-N-4}" "$(dirname "$0")/ground-trial" "$CAND" "$OUT" Z1-A,Z2-C,Z3-E,Z4-A,Z5-A,Z6-E $SHOTS

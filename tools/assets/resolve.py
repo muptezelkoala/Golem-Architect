@@ -43,6 +43,9 @@ SELECTION = [
     ("z4_mud_gravel", "ground32", "polyhaven", "brown_mud_rocks_01", "Z4-A gravel and stone: mixed gravel in damp soil"),
     ("z5_wet_mud", "ground32", "polyhaven", "brown_mud_03", "Z5-A mud: wet cracked mud (32.5: darker, wet mask, faint reflection)"),
     ("z4e_river_pebbles", "ground32", "polyhaven", "ganges_river_pebbles", "Z4-E kept as a secondary special material: stream bed and water edge"),
+    # Aşama 32.2.1 (user, 2026-12-14; docs/art/stage-32/candidates-2/README.md): Z6-E mossy forest floor, placed by
+    # moss masks only (roots, rock feet, damp shade, water edge); 32.5 judges its olive balance (a little grey now).
+    ("z6_moss_floor", "ground32", "ambientcg", "Ground001", "Z6-E mossy forest floor: dark olive damp soil with thin moss"),
     # rock (cliff faces, boulders)
     ("rock", "rock", "polyhaven", "rock_wall_08", "dark layered rock face"),
 ]

@@ -858,6 +858,23 @@
       }
     },
     {
+      "name": "z6_moss_floor",
+      "group": "ground32",
+      "source": "ambientcg",
+      "asset": "Ground001",
+      "page": "https://ambientcg.com/view?id=Ground001",
+      "author": "ambientCG (Lennart Demes)",
+      "license": "CC0",
+      "size_m": 2.0,
+      "note": "Z6-E mossy forest floor: dark olive damp soil with thin moss (size_m estimated from detail size: ambientCG gives no usable dimension)",
+      "files": {
+        "zip": {
+          "url": "https://ambientcg.com/get?file=Ground001_1K-JPG.zip",
+          "sha256": "2c675ed66ac9cea6ce86a5bad5d5ef70a1565a0a65f6c4e0cece01ce496c468a"
+        }
+      }
+    },
+    {
       "name": "rock",
       "group": "rock",
       "source": "polyhaven",
