@@ -241,8 +241,17 @@ Okuma: parlaklık (p50 0,25-0,30) referans aralığında (0,26-0,32); **ton aral
 - Yerel: `C:\Users\Caglarium\Documents\GitHub\Golem-Architect\docs\art\stage-32\candidates\README.md` (VS Code: Ctrl+Shift+V önizleme; kareler aynı klasörde).
 - Yeniden üretmek: `blender -b --factory-startup --python tools/assets/candidates.py -- C:/Users/Caglarium/golem-cache/cand`, sonra `tools/art/ground-trial C:/Users/Caglarium/golem-cache/cand docs/art/stage-32/candidates Z1-A a b c d e`.
 
-## Seçim şablonu
+## Seçim (kullanıcı, 2026-12-14)
 
-```
-Z1: __, Z2: __, Z3: __, Z4: __, Z5: __, notlar: __
-```
+`Z1: A, Z2: C, Z3: E, Z4: A, Z5: A` (kayıt: `tools/assets/sources.json` grup `ground32`, sha256 kilitli; 32.5'e dek oyunda değil).
+
+| Tür | Seçilen | Kaynak | Yazar | Lisans | Fiziksel boyut | sources.json adı |
+|---|---|---|---|---|---|---|
+| Z1 orman toprağı + yaprak | Z1-A | [Mud Forest](https://polyhaven.com/a/mud_forest) (Poly Haven) | eye-candy.xyz | CC0 | 2,35 m | `z1_forest_mud` |
+| Z2 taş patika | Z2-C | [Monastery Stone Floor](https://polyhaven.com/a/monastery_stone_floor) (Poly Haven) | Amal Kumar | CC0 | 1,8 m | `z2_flagstone` |
+| Z3 seyrek çimen | Z3-E | [Ground 037](https://ambientcg.com/view?id=Ground037) (ambientCG) | Lennart Demes | CC0 | 2,1 m | `z3_sparse_grass` |
+| Z4 çakıl ve taş | Z4-A | [Brown Mud Rocks 01](https://polyhaven.com/a/brown_mud_rocks_01) (Poly Haven) | Rob Tuytel | CC0 | 1,3 m | `z4_mud_gravel` |
+| Z5 çamur | Z5-A | [Brown Mud 03](https://polyhaven.com/a/brown_mud_03) (Poly Haven) | Rob Tuytel | CC0 | 1,3 m | `z5_wet_mud` |
+| Saklı: dere yatağı / su kenarı | Z4-E | [Ganges River Pebbles](https://polyhaven.com/a/ganges_river_pebbles) (Poly Haven) | Amal Kumar | CC0 | 2,16 m | `z4e_river_pebbles` |
+
+Notlar: Z2-C yalnız fiziksel ölçekte (7 m karo kesinlikle yok); hiçbir doku tekrarı gizlemek için büyütülmez; Z5-A 32.5'te koyu, nemli, yer yer hafif yansımalı; sert sınır ve yapıştırılmış yama kabul edilmez (kurallar `docs/stages/stage-32-rules.md`, 32.5 notları `docs/stages/stage-32.5-notes.md`). Diğer adaylar repo dışında (`C:\Users\Caglarium\golem-cache\cand\`).

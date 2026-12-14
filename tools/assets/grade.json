@@ -46,6 +46,16 @@
         0.7,
         0.95
       ]
+    },
+    "ground32": {
+      "luma": [
+        0.06,
+        0.3
+      ],
+      "rough": [
+        0.45,
+        1.0
+      ]
     }
   },
   "materials": {
@@ -209,6 +219,24 @@
     "rock": {
       "mean": 0.2,
       "sat": 0.5
+    },
+    "z1_forest_mud": {
+      "mean": 0.11
+    },
+    "z2_flagstone": {
+      "mean": 0.13
+    },
+    "z3_sparse_grass": {
+      "mean": 0.13
+    },
+    "z4_mud_gravel": {
+      "mean": 0.12
+    },
+    "z5_wet_mud": {
+      "mean": 0.09
+    },
+    "z4e_river_pebbles": {
+      "mean": 0.12
     }
   }
 }

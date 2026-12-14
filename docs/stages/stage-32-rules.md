@@ -12,3 +12,14 @@ Varlık ve lisans: Zemin dokuları ve ot kartları CC0 (Poly Haven, ambientCG); 
 Mekanik koruma: Oyun mekaniği, sim, kamera ve arayüz davranışı değişmez. Sim etkilenirse golden'lar bilinçli yeniden alınır ve nedeni yazılır.
 Çalışma: Her adım sonunda doğrulama v2 (godot-check + golden'lar; cihazda device-smoke), commit + push, CI kontrolü, rapor ve DUR. Kullanıcı onayı olmadan sonraki adıma geçilmez.
 --- KURALLAR SONU ---
+
+--- ZEMİN KURALLARI (32.2 kararları, 2026-12-14, kullanıcı) ---
+1. Fiziksel ölçek: Her doku gerçek dünya ölçüsünde kullanılır. Z2-C fiziksel ölçekte; 7 m karo KESİNLİKLE kullanılmaz. Kaynak sitenin belirttiği fiziksel boyutu (yoksa taş, yaprak, çakıl boyutundan tahmini) esas al.
+2. Tekrarı gizlemek için yaprak, çakıl, taş gibi detaylar gerçek dışı BÜYÜTÜLMEZ. Tekrar; geçiş maskeleri, macro variation ve katman karışımıyla gizlenir.
+3. Zemin türleri arasında sert sınır kabul edilmez. Yapıştırılmış yama görünümü (K-1'deki çakıl yaması gibi) hata sayılır.
+4. Düşük kademede iki doku örneklemeli ucuz yol ve 32.1'deki performans kazanımı (Realme 8 Düşük ~30 FPS) korunur.
+5. Sanat yönü: Gerçekçi, karanlık, nemli, sisli, kasvetli; soğuk nötr çevre renkleri ile sıcak lokal aydınlatmanın birleştiği dark fantasy atmosferi.
+6. Bir bölgedeki tüm zemin katmanları aynı mevsim/iklim paletinden gelir.
+Seçim: Z1-A, Z2-C, Z3-E, Z4-A, Z5-A; Z4-E dere yatağı / su kenarı için ikincil özel malzeme (sources.json grup ground32).
+Referanslar (32.2.1): C:\Users\Caglarium\Documents\Codex\2026-12-14\b-y\outputs\kamp.png (atmosfer, ışık) ve K3.png (zemin yerleşimi, geçişler); AI konsept, repoya girmez.
+--- ZEMİN KURALLARI SONU ---

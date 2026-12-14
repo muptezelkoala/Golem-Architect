@@ -35,6 +35,14 @@ SELECTION = [
     ("leather", "object", "ambientcg", "Leather030", "dark worn leather"),
     ("rusty_metal", "object", "polyhaven", "rust_coarse_01", "coarse rusted iron"),
     ("bone", "object", "polyhaven", "dry_ground_01", "bone (fine cracked dry clay scan graded to old bone)"),
+    # Aşama 32.2 ground selection (user, 2026-12-14; docs/art/stage-32/candidates/README.md): physical scale (size_m),
+    # tone per type in 32.5. Not in a biome yet (process.py grades them only; the map is unchanged until 32.5).
+    ("z1_forest_mud", "ground32", "polyhaven", "mud_forest", "Z1-A forest soil + leaves: dark damp soil, scattered rotten leaves"),
+    ("z2_flagstone", "ground32", "polyhaven", "monastery_stone_floor", "Z2-C stone path: irregular dark flagstones (physical scale only, never a 7 m tile)"),
+    ("z3_sparse_grass", "ground32", "ambientcg", "Ground037", "Z3-E sparse grass: green / dry patchy mix (same scan as moss)"),
+    ("z4_mud_gravel", "ground32", "polyhaven", "brown_mud_rocks_01", "Z4-A gravel and stone: mixed gravel in damp soil"),
+    ("z5_wet_mud", "ground32", "polyhaven", "brown_mud_03", "Z5-A mud: wet cracked mud (32.5: darker, wet mask, faint reflection)"),
+    ("z4e_river_pebbles", "ground32", "polyhaven", "ganges_river_pebbles", "Z4-E kept as a secondary special material: stream bed and water edge"),
     # rock (cliff faces, boulders)
     ("rock", "rock", "polyhaven", "rock_wall_08", "dark layered rock face"),
 ]

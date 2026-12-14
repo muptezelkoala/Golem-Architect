@@ -696,6 +696,168 @@
       }
     },
     {
+      "name": "z1_forest_mud",
+      "group": "ground32",
+      "source": "polyhaven",
+      "asset": "mud_forest",
+      "page": "https://polyhaven.com/a/mud_forest",
+      "author": "eye-candy.xyz",
+      "license": "CC0",
+      "size_m": 2.35,
+      "note": "Z1-A forest soil + leaves: dark damp soil, scattered rotten leaves",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mud_forest/mud_forest_diff_1k.jpg",
+          "sha256": "6b874ef298dd06671624032311e0dd1456251a92e396883852bf5ec75cd099eb"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mud_forest/mud_forest_nor_gl_1k.jpg",
+          "sha256": "7ccce706a05d804ecf961c4c6be2ab5f496e717e05b13bd87fa086c9e082c3cf"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mud_forest/mud_forest_arm_1k.jpg",
+          "sha256": "5c2e4a8ab7146f98350d11de3c6a3032741509a7ac8aaf5c34b8277fb23d568b"
+        },
+        "height": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/mud_forest/mud_forest_disp_1k.png",
+          "sha256": "844d465f5d7a51b3139410e28a7614aaa2469738144caf9e14774ca4cfb189a0"
+        }
+      }
+    },
+    {
+      "name": "z2_flagstone",
+      "group": "ground32",
+      "source": "polyhaven",
+      "asset": "monastery_stone_floor",
+      "page": "https://polyhaven.com/a/monastery_stone_floor",
+      "author": "Amal Kumar",
+      "license": "CC0",
+      "size_m": 1.8,
+      "note": "Z2-C stone path: irregular dark flagstones (physical scale only, never a 7 m tile)",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/monastery_stone_floor/monastery_stone_floor_diff_1k.jpg",
+          "sha256": "8e52ec982469ce9da312cefe3126c1dff05b7150234971bc6dff6e31c3c584ae"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/monastery_stone_floor/monastery_stone_floor_nor_gl_1k.jpg",
+          "sha256": "f2f1c3e8d52c1e3a49ef59695743872f2adaa57bc0d3f64b129ce988966162c1"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/monastery_stone_floor/monastery_stone_floor_arm_1k.jpg",
+          "sha256": "66674e9eac9ac60e2124890f63fde95b967f9e1c6f5ee3b07df77cdb9e024457"
+        },
+        "height": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/monastery_stone_floor/monastery_stone_floor_disp_1k.png",
+          "sha256": "e2e873da2e68a7d284731f76cd1890bf9db875a40c58e8b1060ec7e6653e205d"
+        }
+      }
+    },
+    {
+      "name": "z3_sparse_grass",
+      "group": "ground32",
+      "source": "ambientcg",
+      "asset": "Ground037",
+      "page": "https://ambientcg.com/view?id=Ground037",
+      "author": "ambientCG (Lennart Demes)",
+      "license": "CC0",
+      "size_m": 2.1,
+      "note": "Z3-E sparse grass: green / dry patchy mix (same scan as moss)",
+      "files": {
+        "zip": {
+          "url": "https://ambientcg.com/get?file=Ground037_1K-JPG.zip",
+          "sha256": "4e69db2b7251b1736fa70fe6fe4ab80d64bd220117dd5dd4c7caaead51c2574e"
+        }
+      }
+    },
+    {
+      "name": "z4_mud_gravel",
+      "group": "ground32",
+      "source": "polyhaven",
+      "asset": "brown_mud_rocks_01",
+      "page": "https://polyhaven.com/a/brown_mud_rocks_01",
+      "author": "Rob Tuytel",
+      "license": "CC0",
+      "size_m": 1.3,
+      "note": "Z4-A gravel and stone: mixed gravel in damp soil",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_rocks_01/brown_mud_rocks_01_diff_1k.jpg",
+          "sha256": "805675195f875f75b8f34410d8ead8b75c25643cdb2c0a8b0936d0f2698cce8c"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_rocks_01/brown_mud_rocks_01_nor_gl_1k.jpg",
+          "sha256": "755bb531b62b3395879d6df2aeb435d1c97104a0c61b6c0e50a428ce676af738"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_rocks_01/brown_mud_rocks_01_arm_1k.jpg",
+          "sha256": "c09dab941481c0cbc33a77901d87f8785f4b8e62aea42bb577cf0f252410cb5d"
+        },
+        "height": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/brown_mud_rocks_01/brown_mud_rocks_01_disp_1k.png",
+          "sha256": "74f59ec7f8dc5f531abc8232f18d92efd336e542df4394cbd3df9a8310b9ab69"
+        }
+      }
+    },
+    {
+      "name": "z5_wet_mud",
+      "group": "ground32",
+      "source": "polyhaven",
+      "asset": "brown_mud_03",
+      "page": "https://polyhaven.com/a/brown_mud_03",
+      "author": "Rob Tuytel",
+      "license": "CC0",
+      "size_m": 1.3,
+      "note": "Z5-A mud: wet cracked mud (32.5: darker, wet mask, faint reflection)",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_03/brown_mud_03_diff_1k.jpg",
+          "sha256": "6da4fbd6fc5d21044dcbdbd96e098fb464ed544b42c982e72ce8ccd1d53686c5"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_03/brown_mud_03_nor_gl_1k.jpg",
+          "sha256": "b53758dbc93f1ab3ad2884ca07a217dd90450e6a70d055f34573573668812a2a"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_03/brown_mud_03_arm_1k.jpg",
+          "sha256": "5ccf63481d1e10893d389a55280c764034e218de173dd6a40610f1b111e06249"
+        },
+        "height": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/brown_mud_03/brown_mud_03_disp_1k.png",
+          "sha256": "f2809248e8e11a6a43f89570732396e0c47be4d0b471312c400dfd19447bfcce"
+        }
+      }
+    },
+    {
+      "name": "z4e_river_pebbles",
+      "group": "ground32",
+      "source": "polyhaven",
+      "asset": "ganges_river_pebbles",
+      "page": "https://polyhaven.com/a/ganges_river_pebbles",
+      "author": "Amal Kumar",
+      "license": "CC0",
+      "size_m": 2.16,
+      "note": "Z4-E kept as a secondary special material: stream bed and water edge",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/ganges_river_pebbles/ganges_river_pebbles_diff_1k.jpg",
+          "sha256": "8a52d8712e8fc184eee1f8fd4598f051c9d82dfa00371b1b88e1d2c7518faa56"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/ganges_river_pebbles/ganges_river_pebbles_nor_gl_1k.jpg",
+          "sha256": "80ea9d0cf01402632e1161def4d4f4efc99df21c5382de90c8c16ee827ea7735"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/ganges_river_pebbles/ganges_river_pebbles_arm_1k.jpg",
+          "sha256": "37b8f017bac62b3e792d88747803d7772490ebc5b06feb2e8faa1545d81f15f8"
+        },
+        "height": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/ganges_river_pebbles/ganges_river_pebbles_disp_1k.png",
+          "sha256": "b45255ae53b2946b9f3e18ba3d1295179f3bed37776007bca2569eb5c4d9f5cb"
+        }
+      }
+    },
+    {
       "name": "rock",
       "group": "rock",
       "source": "polyhaven",
@@ -721,198 +883,6 @@
         "height": {
           "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/rock_wall_08/rock_wall_08_disp_1k.png",
           "sha256": "586b8db090ac2dc20aa340a7bd490566d41ce26eef68695040d30fcca8a8f2f5"
-        }
-      }
-    },
-    {
-      "name": "cover_grass_a",
-      "group": "cover",
-      "source": "polyhaven",
-      "asset": "grass_medium_01",
-      "page": "https://polyhaven.com/a/grass_medium_01",
-      "author": "Rob Tuytel, Rico Cilliers",
-      "license": "CC0",
-      "note": "tall dry grass clump (Aşama 32 photo card; rendered to a card by tools/terrain/cover_cards.py)",
-      "files": {
-        "albedo": {
-          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/grass_medium_01/grass_medium_01_dry_diff_2k.png",
-          "sha256": "b41838fcdbf5d0387cc0441dce8ffde10bf79d0256a372ac01dbf3f2175b7273"
-        },
-        "alpha": {
-          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/grass_medium_01/grass_medium_01_alpha_2k.png",
-          "sha256": "4af2c3d5ebf167764ad3746f8c925dc4fbe28f0df023656599123cb593b793dd"
-        },
-        "gltf": {
-          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/grass_medium_01/grass_medium_01_1k.gltf",
-          "sha256": "3e5e2a314c94e16de54fd7c28e41709731fbd2b1613ab539f1544f622ddb6a85"
-        },
-        "bin": {
-          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/grass_medium_01/grass_medium_01.bin",
-          "sha256": "f4587cabdb96a2e96d8be644923dc954a248edfaaa717a0ff224cacb898bee1f"
-        }
-      }
-    },
-    {
-      "name": "cover_grass_b",
-      "group": "cover",
-      "source": "polyhaven",
-      "asset": "grass_medium_02",
-      "page": "https://polyhaven.com/a/grass_medium_02",
-      "author": "Rico Cilliers",
-      "license": "CC0",
-      "note": "meadow grass clump (Aşama 32 photo card; rendered to a card by tools/terrain/cover_cards.py)",
-      "files": {
-        "albedo": {
-          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/grass_medium_02/grass_medium_02_diff_2k.png",
-          "sha256": "04f7de9ee8e3fccbda48c6ef715b8bd30aa707c1605add5eb679fc6e7acb7d38"
-        },
-        "alpha": {
-          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/grass_medium_02/grass_medium_02_alpha_2k.png",
-          "sha256": "c96abf8da86aa750ff6425b8ded78aa98cf61858834e3557ad2dcc5348359337"
-        },
-        "gltf": {
-          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/grass_medium_02/grass_medium_02_1k.gltf",
-          "sha256": "7037f8d2dfc6aeec0bf72f4eeb96cfa3f6b3a5e6c6f0bc5de537c055b2fd5d04"
-        },
-        "bin": {
-          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/grass_medium_02/grass_medium_02.bin",
-          "sha256": "aa8493bc1544a89e08bf440c7ba361042bfe6ea48b1fefc7e4af2dfff42fdf4a"
-        }
-      }
-    },
-    {
-      "name": "cover_nettle",
-      "group": "cover",
-      "source": "polyhaven",
-      "asset": "nettle_plant",
-      "page": "https://polyhaven.com/a/nettle_plant",
-      "author": "Rob Tuytel, Rico Cilliers",
-      "license": "CC0",
-      "note": "nettle (small wild plant) (Aşama 32 photo card; rendered to a card by tools/terrain/cover_cards.py)",
-      "files": {
-        "albedo": {
-          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/nettle_plant/nettle_plant_diff_2k.png",
-          "sha256": "7b235e32340475f582baea7f5deb1b452f118c5ae61a68dca4001b0f7fbf97d3"
-        },
-        "alpha": {
-          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/nettle_plant/nettle_plant_alpha_2k.png",
-          "sha256": "0efece04fcc2780e7a13cd92ad3acd8eb7ad5f84fc4b66beb4402af06b229434"
-        },
-        "gltf": {
-          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/nettle_plant/nettle_plant_1k.gltf",
-          "sha256": "45baafa16feb0017e6a46712e2aa7afe7841fd00905075ead8316a5fc8314b0e"
-        },
-        "bin": {
-          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/nettle_plant/nettle_plant.bin",
-          "sha256": "24810f9d80b5fafdd71e1599b0cc81afa3eb9b744cfa8bf388c5e9f30271ba46"
-        }
-      }
-    },
-    {
-      "name": "cover_dandelion",
-      "group": "cover",
-      "source": "polyhaven",
-      "asset": "dandelion_01",
-      "page": "https://polyhaven.com/a/dandelion_01",
-      "author": "Rob Tuytel, Rico Cilliers",
-      "license": "CC0",
-      "note": "dandelion rosette (small wild plant) (Aşama 32 photo card; rendered to a card by tools/terrain/cover_cards.py)",
-      "files": {
-        "albedo": {
-          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/dandelion_01/dandelion_01_diff_2k.png",
-          "sha256": "053f1b915ad29fdecf3334a804de9f9e382547103c6b75d164ee4420bde36ea6"
-        },
-        "alpha": {
-          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/dandelion_01/dandelion_01_alpha_2k.png",
-          "sha256": "e38b2012cf9ab473ccbafb23fbc7a2667ecb0aa1cbc7b5de4b85f721a3ec0c2e"
-        },
-        "gltf": {
-          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/dandelion_01/dandelion_01_1k.gltf",
-          "sha256": "68f804fe29f641f37b03c470cf9065d34aacd1b4f580ed6f35385626c2bb42b7"
-        },
-        "bin": {
-          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/dandelion_01/dandelion_01.bin",
-          "sha256": "ccff5a564f56a69374c09c25ae86c3684c46329309b4eef4569255b1ad54bdd0"
-        }
-      }
-    },
-    {
-      "name": "cover_celandine",
-      "group": "cover",
-      "source": "polyhaven",
-      "asset": "celandine_01",
-      "page": "https://polyhaven.com/a/celandine_01",
-      "author": "Rob Tuytel, Rico Cilliers",
-      "license": "CC0",
-      "note": "celandine (low wild plant) (Aşama 32 photo card; rendered to a card by tools/terrain/cover_cards.py)",
-      "files": {
-        "albedo": {
-          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/celandine_01/celandine_01_diff_2k.png",
-          "sha256": "1089c2f83eb8fe3763127776b64b0bb261dcbb0d3a2c590449df3732bb844d2d"
-        },
-        "alpha": {
-          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/celandine_01/celandine_01_alpha_2k.png",
-          "sha256": "432b365cb400044ccfd51965084f68b67b05e64f5a4ee3722d16111c946865b5"
-        },
-        "gltf": {
-          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/celandine_01/celandine_01_1k.gltf",
-          "sha256": "ae54536f79b426e69c33449b75a89b86fb127f91342445c26cc4142c5f4220d5"
-        },
-        "bin": {
-          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/celandine_01/celandine_01.bin",
-          "sha256": "7d2c6d2cc44da3a0c08e0fea725af42becdcbb06635d968f42892a1a3dfae7d6"
-        }
-      }
-    },
-    {
-      "name": "cover_weed",
-      "group": "cover",
-      "source": "polyhaven",
-      "asset": "weed_plant_02",
-      "page": "https://polyhaven.com/a/weed_plant_02",
-      "author": "Rob Tuytel, Rico Cilliers",
-      "license": "CC0",
-      "note": "small weed (Aşama 32 photo card; rendered to a card by tools/terrain/cover_cards.py)",
-      "files": {
-        "albedo": {
-          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/weed_plant_02/weed_plant_02_diff_2k.png",
-          "sha256": "695856266b2de5f2c46bf028c9737bdb927a8611704db2120053a73320bb0286"
-        },
-        "alpha": {
-          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/weed_plant_02/weed_plant_02_alpha_2k.png",
-          "sha256": "8349b29915497305b2e69b45a5f663e37f6c398379514dfb7ffd3003b07827a9"
-        },
-        "gltf": {
-          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/weed_plant_02/weed_plant_02_1k.gltf",
-          "sha256": "20fe9aa14ec8160de54d8027422ce6db93bcc6211299509067ee3edbceff218b"
-        },
-        "bin": {
-          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/weed_plant_02/weed_plant_02.bin",
-          "sha256": "2b77b91a881055365a56156e8a131277187f72b82c1d55806bb5b0a5053e5e9d"
-        }
-      }
-    },
-    {
-      "name": "cover_twigs",
-      "group": "cover",
-      "source": "polyhaven",
-      "asset": "dry_branches_medium_01",
-      "page": "https://polyhaven.com/a/dry_branches_medium_01",
-      "author": "Rico Cilliers",
-      "license": "CC0",
-      "note": "dry twigs / branches (ground debris) (Aşama 32 photo card; rendered to a card by tools/terrain/cover_cards.py)",
-      "files": {
-        "albedo": {
-          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/dry_branches_medium_01/dry_branches_medium_01_diff_2k.png",
-          "sha256": "5a54771ad3545f1d885211fa8b81f870ef9061b8814fccbef881ab974fc548cc"
-        },
-        "gltf": {
-          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/dry_branches_medium_01/dry_branches_medium_01_1k.gltf",
-          "sha256": "23f328ded9be1e151ccd7994b303c70221551544c4857a71474c1c01a14b8a22"
-        },
-        "bin": {
-          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/dry_branches_medium_01/dry_branches_medium_01.bin",
-          "sha256": "969da1e8cbb2d8201e7fa0fc0dac5b19ef354b32c3d8c62dd9faa7cb3833d8ca"
         }
       }
     }

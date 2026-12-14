@@ -4,6 +4,8 @@
 #   --lock   record the sha256 of downloaded files that have none yet (after tools/assets/resolve.py)
 # Cache: $GOLEM_ASSET_CACHE (default ~/.cache/golem-assets/<name>/<map>.<ext>; ambientCG zips are extracted there).
 set -euo pipefail
+# Windows jq prints CRLF: strip the CR (names, URLs, the locked JSON).
+jq() { command jq "$@" | tr -d '\r'; }
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 SRC="$ROOT/tools/assets/sources.json"
 CACHE="${GOLEM_ASSET_CACHE:-$HOME/.cache/golem-assets}"
