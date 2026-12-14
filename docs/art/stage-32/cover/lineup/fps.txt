@@ -1,0 +1,16 @@
+L-G1_bB fps=1073.5 gpu=0.28 q=1 cpu=1.63 low1=758.9 dc=37 prims=47954
+L-G1_bB fps=1101.1 gpu=0.28 q=1 cpu=1.46 low1=798.7 dc=42 prims=47954
+L-G2_bB fps=1100.2 gpu=0.28 q=1 cpu=1.53 low1=773.8 dc=37 prims=47954
+L-G2_bB fps=1095.7 gpu=0.29 q=1 cpu=1.65 low1=748.2 dc=42 prims=47954
+L-G3_bB fps=1101.9 gpu=0.28 q=1 cpu=1.47 low1=805.8 dc=37 prims=47954
+L-G3_bB fps=1095.8 gpu=0.29 q=1 cpu=1.55 low1=778.4 dc=42 prims=47954
+L-G4_bB fps=1127.6 gpu=0.28 q=1 cpu=1.59 low1=812.7 dc=37 prims=47954
+L-G4_bB fps=1102.4 gpu=0.29 q=1 cpu=1.53 low1=779.1 dc=42 prims=47954
+L-G5_bB fps=1102.2 gpu=0.28 q=1 cpu=1.57 low1=774.2 dc=35 prims=47870
+L-G5_bB fps=1121.6 gpu=0.31 q=1 cpu=1.60 low1=747.8 dc=40 prims=47870
+L-G5_bB fps=1125.5 gpu=0.28 q=1 cpu=1.61 low1=779.7 dc=35 prims=47870 tex_mb=173.7 vmem_mb=247.6 |  GOLEM_ATLAS compress=none img_fmt=5/5 data_kb=27306 gpu_fmt=R8G8B8A8_UNORM/R8G8B8A8_UNORM tex_mb=173.7 vmem_mb=247.6
+L-G5_bB fps=1130.0 gpu=0.30 q=1 cpu=1.63 low1=758.7 dc=40 prims=47870 tex_mb=173.7 vmem_mb=247.6 |  GOLEM_ATLAS compress=none img_fmt=5/5 data_kb=27306 gpu_fmt=R8G8B8A8_UNORM/R8G8B8A8_UNORM tex_mb=173.7 vmem_mb=247.6
+L-G6_bB fps=1107.9 gpu=0.28 q=1 cpu=1.46 low1=805.7 dc=37 prims=47694 tex_mb=173.7 vmem_mb=249.6 |  GOLEM_ATLAS compress=none img_fmt=5/5 data_kb=27306 gpu_fmt=R8G8B8A8_UNORM/R8G8B8A8_UNORM tex_mb=173.7 vmem_mb=249.6
+L-G6_bB fps=1109.6 gpu=0.29 q=1 cpu=1.50 low1=789.0 dc=42 prims=47694 tex_mb=173.7 vmem_mb=249.6 |  GOLEM_ATLAS compress=none img_fmt=5/5 data_kb=27306 gpu_fmt=R8G8B8A8_UNORM/R8G8B8A8_UNORM tex_mb=173.7 vmem_mb=249.6
+L-G7_bB fps=1123.6 gpu=0.28 q=1 cpu=1.59 low1=759.6 dc=35 prims=55166 tex_mb=173.7 vmem_mb=248.5 |  GOLEM_ATLAS compress=none img_fmt=5/5 data_kb=27306 gpu_fmt=R8G8B8A8_UNORM/R8G8B8A8_UNORM tex_mb=173.7 vmem_mb=248.5
+L-G7_bB fps=1129.5 gpu=0.28 q=1 cpu=1.65 low1=784.1 dc=40 prims=55166 tex_mb=173.7 vmem_mb=248.5 |  GOLEM_ATLAS compress=none img_fmt=5/5 data_kb=27306 gpu_fmt=R8G8B8A8_UNORM/R8G8B8A8_UNORM tex_mb=173.7 vmem_mb=248.5

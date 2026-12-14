@@ -1,0 +1,52 @@
+GOLEM_GROUND lum=0.0162
+GOLEM_CELL G1-A src=c_grass_medium_01 kind=grass w=0.50 h=0.15 cov0=19% area=0.014m2 lum=0.090 graded=0.047 contrast=2.88 mips=[19,19,19,17,18,15,0] 12px:mip3.6 cov92% 20px:mip2.8 cov88%
+GOLEM_CELL G1-B src=c_grass_medium_02 kind=grass w=0.48 h=0.16 cov0=8% area=0.006m2 lum=0.240 graded=0.124 contrast=7.65 mips=[8,8,6,5,4,1,0] 12px:mip3.8 cov54% 20px:mip3.0 cov58%
+GOLEM_CELL G2-A src=c_grass_medium_01 kind=grass w=0.51 h=0.24 cov0=22% area=0.028m2 lum=0.110 graded=0.057 contrast=3.50 mips=[22,23,22,21,18,20,19] 12px:mip4.3 cov82% 20px:mip3.5 cov82%
+GOLEM_CELL G2-B src=c_grass_medium_02 kind=grass w=0.63 h=0.24 cov0=7% area=0.010m2 lum=0.284 graded=0.146 contrast=9.03 mips=[7,6,5,4,4,3,0] 12px:mip3.9 cov60% 20px:mip3.2 cov63%
+GOLEM_CELL G3-A src=cover_grass_a kind=grass w=0.40 h=0.40 cov0=7% area=0.012m2 lum=0.177 graded=0.091 contrast=5.63 mips=[7,7,8,5,2,0,0] 12px:mip5.3 cov0% 20px:mip4.6 cov0%
+GOLEM_CELL G3-B src=cover_grass_a kind=grass w=0.40 h=0.22 cov0=18% area=0.016m2 lum=0.168 graded=0.087 contrast=5.36 mips=[18,18,18,16,16,17,14] 12px:mip4.4 cov86% 20px:mip3.7 cov86%
+GOLEM_CELL G3-D src=c_foliage002 kind=grass w=0.17 h=0.41 cov0=14% area=0.010m2 lum=0.219 graded=0.113 contrast=6.99 mips=[14,15,15,14,14,9,5] 12px:mip5.3 cov59% 20px:mip4.6 cov59%
+GOLEM_CELL G4-A src=c_nettle kind=plant w=0.10 h=0.22 cov0=17% area=0.004m2 lum=0.084 graded=0.043 contrast=2.68 mips=[17,17,18,18,17,14,10] 12px:mip5.3 cov83% 20px:mip4.6 cov83%
+GOLEM_CELL G4-C src=c_shrub_03 kind=plant w=0.20 h=0.40 cov0=8% area=0.006m2 lum=0.234 graded=0.121 contrast=7.47 mips=[8,8,9,9,6,4,0] 12px:mip5.3 cov47% 20px:mip4.6 cov47%
+GOLEM_CELL G4-B src=c_weed_02 kind=plant w=0.22 h=0.07 cov0=43% area=0.007m2 lum=0.077 graded=0.040 contrast=2.45 mips=[43,43,44,45,46,49,50] 12px:mip3.7 cov107% 20px:mip3.0 cov104%
+GOLEM_CELL G5-A src=c_fern_02 kind=fern w=0.54 h=0.27 cov0=21% area=0.030m2 lum=0.086 graded=0.045 contrast=2.75 mips=[21,21,23,23,21,18,18] 12px:mip4.4 cov102% 20px:mip3.6 cov102%
+GOLEM_CELL G5-B src=c_fern_02 kind=fern w=0.55 h=0.20 cov0=37% area=0.041m2 lum=0.096 graded=0.050 contrast=3.07 mips=[37,38,40,41,40,47,43] 12px:mip3.9 cov108% 20px:mip3.1 cov110%
+GOLEM_CELL G6-A src=c_leafset030 kind=debris w=0.30 h=0.47 cov0=18% area=0.026m2 lum=0.232 graded=0.120 contrast=7.39 mips=[18,18,19,19,21,21,17] 12px:mip5.3 cov119% 20px:mip4.6 cov119%
+GOLEM_CELL G6-B src=c_leafset012 kind=debris w=0.53 h=0.46 cov0=11% area=0.028m2 lum=0.245 graded=0.127 contrast=7.83 mips=[11,12,12,12,12,13,10] 12px:mip5.1 cov117% 20px:mip4.4 cov104%
+GOLEM_CELL G6-D src=c_twigs kind=debris w=0.13 h=0.78 cov0=52% area=0.053m2 lum=0.080 graded=0.041 contrast=2.54 mips=[52,53,52,51,55,47,14] 12px:mip5.3 cov90% 20px:mip4.6 cov90%
+GOLEM_CELL G6-E src=c_bark_debris_01 kind=debris w=0.19 h=0.40 cov0=62% area=0.046m2 lum=0.099 graded=0.051 contrast=3.17 mips=[62,62,63,62,60,63,62] 12px:mip5.3 cov101% 20px:mip4.6 cov101%
+GOLEM_VIS_DONE
+GOLEM_GROUND lum=0.0162
+GOLEM_CELL G1-A src=c_grass_medium_01 kind=grass w=0.18 h=0.14 cov0=10% area=0.003m2 lum=0.091 graded=0.047 contrast=2.89 mips=[10,10,10,9,6,6,2] 12px:mip5.0 cov56% 20px:mip4.2 cov56%
+GOLEM_CELL G1-B src=c_grass_medium_02 kind=grass w=0.12 h=0.16 cov0=7% area=0.001m2 lum=0.252 graded=0.130 contrast=8.04 mips=[7,7,7,7,4,4,0] 12px:mip5.3 cov52% 20px:mip4.6 cov52%
+GOLEM_CELL G1-C src=c_grass_bermuda_01 kind=grass w=0.06 h=0.15 cov0=11% area=0.001m2 lum=0.118 graded=0.061 contrast=3.76 mips=[11,11,12,11,8,6,0] 12px:mip5.3 cov53% 20px:mip4.6 cov53%
+GOLEM_CELL G1-D src=c_foliage004 kind=grass w=0.11 h=0.17 cov0=18% area=0.003m2 lum=0.226 graded=0.117 contrast=7.20 mips=[18,18,18,17,15,12,9] 12px:mip5.3 cov67% 20px:mip4.6 cov67%
+GOLEM_CELL G1-E src=c_foliage007 kind=grass w=0.14 h=0.19 cov0=21% area=0.006m2 lum=0.250 graded=0.129 contrast=7.95 mips=[21,21,22,22,19,18,17] 12px:mip5.3 cov88% 20px:mip4.6 cov88%
+GOLEM_CELL G2-A src=c_grass_medium_01 kind=grass w=0.22 h=0.22 cov0=15% area=0.007m2 lum=0.109 graded=0.056 contrast=3.48 mips=[15,15,16,15,13,12,14] 12px:mip5.3 cov84% 20px:mip4.6 cov84%
+GOLEM_CELL G2-B src=c_grass_medium_02 kind=grass w=0.26 h=0.23 cov0=6% area=0.003m2 lum=0.280 graded=0.145 contrast=8.92 mips=[6,6,6,5,5,4,2] 12px:mip5.2 cov62% 20px:mip4.4 cov78%
+GOLEM_CELL G2-C src=c_grass_medium_02 kind=grass w=0.32 h=0.26 cov0=7% area=0.006m2 lum=0.277 graded=0.143 contrast=8.81 mips=[7,8,7,7,6,6,2] 12px:mip5.1 cov74% 20px:mip4.3 cov76%
+GOLEM_CELL G2-D src=c_foliage006 kind=grass w=0.24 h=0.32 cov0=20% area=0.016m2 lum=0.214 graded=0.111 contrast=6.82 mips=[20,21,21,21,20,21,31] 12px:mip5.3 cov102% 20px:mip4.6 cov102%
+GOLEM_CELL G2-E src=c_foliage001 kind=grass w=0.15 h=0.28 cov0=18% area=0.008m2 lum=0.119 graded=0.061 contrast=3.79 mips=[18,19,19,19,18,15,9] 12px:mip5.3 cov80% 20px:mip4.6 cov80%
+GOLEM_CELL G3-A src=cover_grass_a kind=grass w=0.16 h=0.32 cov0=5% area=0.003m2 lum=0.178 graded=0.092 contrast=5.67 mips=[5,6,6,4,1,0,0] 12px:mip5.3 cov0% 20px:mip4.6 cov0%
+GOLEM_CELL G3-B src=cover_grass_a kind=grass w=0.22 h=0.22 cov0=15% area=0.007m2 lum=0.172 graded=0.089 contrast=5.49 mips=[15,15,16,15,13,12,14] 12px:mip5.3 cov84% 20px:mip4.6 cov84%
+GOLEM_CELL G3-C src=c_foliage003 kind=grass w=0.48 h=0.41 cov0=20% area=0.040m2 lum=0.265 graded=0.137 contrast=8.43 mips=[20,20,20,20,19,17,17] 12px:mip5.1 cov87% 20px:mip4.4 cov93%
+GOLEM_CELL G3-D src=c_foliage002 kind=grass w=0.17 h=0.41 cov0=14% area=0.010m2 lum=0.219 graded=0.113 contrast=6.99 mips=[14,15,15,14,14,9,5] 12px:mip5.3 cov59% 20px:mip4.6 cov59%
+GOLEM_CELL G3-E src=c_foliage005 kind=grass w=0.15 h=0.34 cov0=29% area=0.014m2 lum=0.137 graded=0.071 contrast=4.36 mips=[29,29,30,29,31,31,14] 12px:mip5.3 cov110% 20px:mip4.6 cov110%
+GOLEM_VIS_DONE
+GOLEM_GROUND lum=0.0162
+GOLEM_CELL G4-A src=c_nettle kind=plant w=0.10 h=0.22 cov0=17% area=0.004m2 lum=0.084 graded=0.043 contrast=2.68 mips=[17,17,18,18,17,14,10] 12px:mip5.3 cov83% 20px:mip4.6 cov83%
+GOLEM_CELL G4-B src=c_weed_02 kind=plant w=0.22 h=0.07 cov0=43% area=0.007m2 lum=0.077 graded=0.040 contrast=2.45 mips=[43,43,44,45,46,49,50] 12px:mip3.7 cov107% 20px:mip3.0 cov104%
+GOLEM_CELL G4-C src=c_shrub_03 kind=plant w=0.20 h=0.40 cov0=8% area=0.006m2 lum=0.234 graded=0.121 contrast=7.47 mips=[8,8,9,9,6,4,0] 12px:mip5.3 cov47% 20px:mip4.6 cov47%
+GOLEM_CELL G4-D src=c_shrub_03 kind=plant w=0.10 h=0.30 cov0=11% area=0.003m2 lum=0.253 graded=0.131 contrast=8.07 mips=[11,12,12,11,8,4,0] 12px:mip5.3 cov36% 20px:mip4.6 cov36%
+GOLEM_CELL G4-E src=c_nettle kind=plant w=0.08 h=0.13 cov0=27% area=0.003m2 lum=0.086 graded=0.044 contrast=2.73 mips=[27,27,28,29,29,28,23] 12px:mip5.3 cov106% 20px:mip4.6 cov106%
+GOLEM_CELL G5-A src=c_fern_02 kind=fern w=0.54 h=0.27 cov0=21% area=0.030m2 lum=0.086 graded=0.045 contrast=2.75 mips=[21,21,23,23,21,18,18] 12px:mip4.4 cov102% 20px:mip3.6 cov102%
+GOLEM_CELL G5-B src=c_fern_02 kind=fern w=0.55 h=0.20 cov0=37% area=0.041m2 lum=0.096 graded=0.050 contrast=3.07 mips=[37,38,40,41,40,47,43] 12px:mip3.9 cov108% 20px:mip3.1 cov110%
+GOLEM_CELL G5-C src=c_fern_02 kind=fern w=0.86 h=0.33 cov0=32% area=0.091m2 lum=0.096 graded=0.049 contrast=3.05 mips=[32,32,33,33,33,31,19] 12px:mip4.0 cov104% 20px:mip3.2 cov104%
+GOLEM_CELL G6-A src=c_leafset030 kind=debris w=0.30 h=0.47 cov0=18% area=0.026m2 lum=0.232 graded=0.120 contrast=7.39 mips=[18,18,19,19,21,21,17] 12px:mip5.3 cov119% 20px:mip4.6 cov119%
+GOLEM_CELL G6-B src=c_leafset012 kind=debris w=0.53 h=0.46 cov0=11% area=0.028m2 lum=0.245 graded=0.127 contrast=7.83 mips=[11,12,12,12,12,13,10] 12px:mip5.1 cov117% 20px:mip4.4 cov104%
+GOLEM_CELL G6-C src=c_leafset011 kind=debris w=0.37 h=0.48 cov0=17% area=0.030m2 lum=0.165 graded=0.085 contrast=5.27 mips=[17,17,18,18,19,16,20] 12px:mip5.3 cov95% 20px:mip4.6 cov95%
+GOLEM_CELL G6-D src=c_twigs kind=debris w=0.13 h=0.78 cov0=52% area=0.053m2 lum=0.080 graded=0.041 contrast=2.54 mips=[52,53,52,51,55,47,14] 12px:mip5.3 cov90% 20px:mip4.6 cov90%
+GOLEM_CELL G6-E src=c_bark_debris_01 kind=debris w=0.19 h=0.40 cov0=62% area=0.046m2 lum=0.099 graded=0.051 contrast=3.17 mips=[62,62,63,62,60,63,62] 12px:mip5.3 cov101% 20px:mip4.6 cov101%
+GOLEM_CELL G6-F src=c_root_cluster_02 kind=debris w=0.30 h=0.40 cov0=75% area=0.090m2 lum=0.063 graded=0.033 contrast=2.01 mips=[75,75,76,76,74,81,86] 12px:mip5.3 cov107% 20px:mip4.6 cov107%
+GOLEM_CELL G6-G src=c_root_cluster_02 kind=debris w=0.24 h=0.39 cov0=69% area=0.064m2 lum=0.052 graded=0.027 contrast=1.66 mips=[69,69,69,70,67,71,63] 12px:mip5.3 cov103% 20px:mip4.6 cov103%
+GOLEM_VIS_DONE

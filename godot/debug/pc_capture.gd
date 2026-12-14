@@ -25,6 +25,9 @@ func _ready() -> void:
 	if "--capture-novsync" in OS.get_cmdline_user_args():
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	# --capture-overdraw: Godot overdraw view (additive, brighter = more layers; Aşama 32.3a transparent cover cost)
+	if "--capture-overdraw" in OS.get_cmdline_user_args():
+		get_viewport().debug_draw = Viewport.DEBUG_DRAW_OVERDRAW
 
 
 func _process(dt: float) -> void:
@@ -55,6 +58,7 @@ func _process(dt: float) -> void:
 	for i: int in n1:
 		worst1 += sorted[sorted.size() - 1 - i]
 	worst1 /= float(n1)
-	print("GOLEM_CAPTURE %s fps=%.1f min=%.1f size=%dx%d err=%d gpu=%.2f cpu=%.2f low1=%.1f dc=%d prims=%d" % [out_path, fps, 1.0 / maxf(_worst, 0.001), img.get_width(), img.get_height(), err, _gpu / maxf(float(_gpu_n), 1.0),
-		_cpu / maxf(float(_frames), 1.0), 1.0 / maxf(worst1, 0.001), _dc, _prims])
+	print("GOLEM_CAPTURE %s fps=%.1f min=%.1f size=%dx%d err=%d gpu=%.2f cpu=%.2f low1=%.1f dc=%d prims=%d tex_mb=%.1f vmem_mb=%.1f" % [out_path, fps, 1.0 / maxf(_worst, 0.001), img.get_width(), img.get_height(), err, _gpu / maxf(float(_gpu_n), 1.0),
+		_cpu / maxf(float(_frames), 1.0), 1.0 / maxf(worst1, 0.001), _dc, _prims,
+		Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])
 	get_tree().quit()

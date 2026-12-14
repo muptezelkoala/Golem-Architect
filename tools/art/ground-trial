@@ -67,7 +67,7 @@ for s in $SHOTS; do
   f="$OUT/${name}_$s.png"
   # shellcheck disable=SC2086
   timeout 180 "$G" --path "$(mp "$ROOT/godot")" --resolution "${WIN:-840x525}" -- --capture-size "${RES:-1680x1050}" --ground-trial "$(mp "$cfg")" $zoom --time "$hour" \
-    --time-scale 0 --invulnerable --quality $q --capture-novsync --capture "$(mp "$f")" "${WAIT:-9}" > "$ROOT/logs/ground-trial.log" 2>&1
+    --time-scale 0 --invulnerable --quality $q --capture-novsync ${CAP_EXTRA:-} --capture "$(mp "$f")" "${WAIT:-9}" > "$ROOT/logs/ground-trial.log" 2>&1
   rm -f "$cfg"
   line=$(grep -a -o "GOLEM_CAPTURE .*" "$ROOT/logs/ground-trial.log" | tail -1)
   camline=$(grep -a -o "GOLEM_TRIAL_CAM .*" "$ROOT/logs/ground-trial.log" | tail -1)
@@ -79,6 +79,10 @@ for s in $SHOTS; do
     cov=$(grep -a -o "GOLEM_COVER .*" "$ROOT/logs/ground-trial.log" | tail -1 | sed 's/GOLEM_COVER //')
     wk=$(grep -a -o "GOLEM_WALK .*" "$ROOT/logs/ground-trial.log" | tail -1)
     [ -n "$wk" ] && cov="$cov $wk"
+    for tag in GOLEM_ATLAS GOLEM_VIS; do
+      xl=$(grep -a -o "$tag .*" "$ROOT/logs/ground-trial.log" | tail -1)
+      [ -n "$xl" ] && cov="$cov $xl"
+    done
     echo "${name}_$s $fps $gpu q=$q $ext${cov:+ | $cov}" | tee -a "$OUT/fps.txt"
     [ -n "$camline" ] && echo "${name}_$s ${camline#GOLEM_TRIAL_CAM }" >> "$OUT/cam.txt"
   else echo "FAIL ${name}_$s: $(grep -a -m2 -E "SCRIPT ERROR|ERROR:|at: " "$ROOT/logs/ground-trial.log" | tr '\n' ' ' | cut -c1-300)"; fi

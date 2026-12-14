@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# Aşama 32.3a: N-4 natural area + data-driven ground cover on a phone (debug APK; debug/ground_trial.gd, same scene,
+# seeds, layers, cover config and camera as tools/art/cover-n4 on PC). The layer textures (golem-cache/cand) and the
+# cover atlas (golem-cache/cover) are pushed once to the app's user://trial/ (never in the APK); each run writes a
+# config there, starts the app through user://bench_request and reads GOLEM_CAPTURE / GOLEM_COVER / GOLEM_VIS /
+# GOLEM_WALK from logcat. Native resolution, vsync on (device FPS, not PC headroom).
+# Usage: tools/art/cover-device [--device SERIAL] OUTDIR PROFILE QUALITY SHOT [REPS] [walk]
+#   PROFILE V0 (no cover) | V1 | V2 | V3; QUALITY low_l1 | low_l2 | medium | high; SHOT La / Lb (Low cheap path 12:00 /
+#   18:30, game quality 0) or a / b (Medium, 12:00 / 18:30); walk = the scripted walk / run / dash / return test
+#   (start and return frames pulled as OUTDIR/<name>_walk_{a,b}.jpg). env PUSH=1 forces the upload, WAIT (s, default 14;
+#   walk 30), COVER_EXTRA (json fragment, e.g. ',"fade":[0.0,0.01]' = cover hidden), SUFFIX.
+# Appends one line per run to OUTDIR/fps.txt.
+set -uo pipefail
+PKG=com.golemarchitect.godot
+[ -f "$HOME/.local/golem-env.sh" ] && source "$HOME/.local/golem-env.sh"
+if [ "${1:-}" = "--device" ]; then export ANDROID_SERIAL="${2:?--device SERIAL}"; shift 2; fi
+[ -n "${DEVICE:-}" ] && export ANDROID_SERIAL="$DEVICE"
+OUT="$1"; PROF="$2"; Q="$3"; SHOT="$4"; REPS="${5:-1}"; MODE="${6:-}"
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+CA="${CAND_DIR:-$HOME/golem-cache/cand}"; CV="${COVER_CACHE:-$HOME/golem-cache/cover}"; AT="${ATLAS:-atlas_mix2}"
+CODES="Z1-A Z2-C Z3-E Z4-A Z5-A Z6-E"
+mkdir -p "$OUT" "$ROOT/logs"; OUT="$(cd "$OUT" && pwd)"
+mp() { command -v cygpath >/dev/null && cygpath -m "$1" || echo "$1"; }
+rs() { adb shell "run-as $PKG sh -c '$1'"; }
+# remote paths (/data/...) must not be rewritten by Git Bash; local paths go through mp
+export MSYS_NO_PATHCONV=1
+
+if [ -n "${PUSH:-}" ] || ! rs "test -f files/trial/$AT.json" > /dev/null 2>&1; then
+  T=/data/local/tmp/gt; adb shell "rm -rf $T && mkdir -p $T"
+  for c in $CODES; do
+    adb shell "mkdir -p $T/$c"
+    adb push "$(mp "$CA/out/$c/alb.webp")" "$T/$c/alb.webp" > /dev/null; adb push "$(mp "$CA/out/$c/nrm.webp")" "$T/$c/nrm.webp" > /dev/null
+  done
+  for f in "$AT.png" "$AT.json" stones.png stones.json; do adb push "$(mp "$CV/$f")" "$T/$f" > /dev/null; done
+  adb shell "chmod -R a+rX $T"
+  rs "rm -rf files/trial && mkdir -p files/trial && cp -r $T/* files/trial/"
+  echo "pushed trial data ($AT)"
+fi
+
+layers=""
+for c in $CODES; do
+  z="${c%%-*}"; t=$(jq -r --arg c "$c" '.[$c].size_m' "$(mp "$CA/meta.json")" | tr -d '\r')
+  case $z in Z1) w=0.15;; Z4) w=0.4;; Z5) w=0.55;; Z6) w=0.3;; *) w=0.0;; esac
+  layers="$layers{\"alb\":\"user://trial/$c/alb.webp\",\"nrm\":\"user://trial/$c/nrm.webp\",\"tile\":$t,\"wet\":$w},"
+done
+layers="[${layers%,}]"
+low=false; q=1; hour=12
+case "$SHOT" in La) low=true; q=0;; Lb) low=true; q=0; hour=18.5;; b) hour=18.5;; esac
+name="N4-$PROF-$Q${SUFFIX:-}_$SHOT"
+cover=null
+[ "$PROF" != V0 ] && cover="{\"atlas\":\"user://trial/$AT.png\",\"atlas_meta\":\"user://trial/$AT.json\",\"stones\":\"user://trial/stones.png\",\"stones_meta\":\"user://trial/stones.json\",\"profile\":\"$PROF\",\"quality\":\"$Q\"${COVER_EXTRA:-}}"
+walk=null; wait="${WAIT:-14}"
+[ "$MODE" = walk ] && { walk="{\"out\":\"user://walk\"}"; wait="${WAIT:-30}"; }
+cfg="$OUT/.cfg.json"
+jq -n --argjson layers "$layers" --argjson low $low --argjson cover "$cover" --argjson walk "$walk" --arg cap "$name · Realme 8 (gerçek cihaz)" \
+  '{layers:$layers, layout:"natural", road:1, low:$low, low_tile:7, low_stony:0, caption:$cap} + (if $cover == null then {} else {cover:$cover} end) + (if $walk == null then {} else {walk:$walk} end)' > "$cfg"
+adb push "$(mp "$cfg")" /data/local/tmp/gt_cfg.json > /dev/null; adb shell chmod a+r /data/local/tmp/gt_cfg.json
+rs "cp /data/local/tmp/gt_cfg.json files/trial/cfg.json"
+rm -f "$cfg"
+
+for r in $(seq 1 "$REPS"); do
+  adb shell am force-stop "$PKG"; adb logcat -c
+  rs "rm -f files/cap.png files/walk_a.jpg files/walk_b.jpg; echo --ground-trial user://trial/cfg.json --time $hour --time-scale 0 --invulnerable --quality $q --capture user://cap.png $wait > files/bench_request"
+  adb shell am start -W -n "$PKG/com.godot.game.GodotAppLauncher" > /dev/null
+  line=""; t0=$SECONDS
+  while [ $((SECONDS - t0)) -lt $((wait + 90)) ]; do
+    sleep 3
+    adb logcat -d -s godot:I > "$ROOT/logs/cover-device.log" 2>/dev/null
+    line=$(grep -a -o "GOLEM_CAPTURE .*" "$ROOT/logs/cover-device.log" | tail -1)
+    [ -n "$line" ] && break
+  done
+  if [ -z "$line" ]; then echo "FAIL $name rep $r (no GOLEM_CAPTURE)"; adb shell am force-stop "$PKG"; continue; fi
+  sleep 1
+  extra=""
+  for tag in GOLEM_COVER GOLEM_ATLAS GOLEM_VIS GOLEM_WALK; do
+    xl=$(grep -a -o "$tag .*" "$ROOT/logs/cover-device.log" | tail -1 | tr -d '\r')
+    [ -n "$xl" ] && extra="$extra $xl"
+  done
+  m=$(echo "$line" | grep -o "fps=.*" | tr -d '\r')
+  echo "${name} r$r $m |$extra" | tee -a "$OUT/fps.txt"
+  if [ "$r" = 1 ]; then
+    adb exec-out run-as "$PKG" cat files/cap.png > "$OUT/$name.png"
+    "${GODOT:-godot}" --headless --path "$(mp "$ROOT/godot")" -s "$(mp "$ROOT/tools/art/img.gd")" -- jpg "$(mp "$OUT/$name.png")" "$(mp "$OUT/${name}_realme8.jpg")" 1600 0.82 > /dev/null 2>&1 \
+      && rm -f "$OUT/$name.png"
+    if [ "$MODE" = walk ]; then
+      adb exec-out run-as "$PKG" cat files/walk_a.jpg > "$OUT/${name}_walk_a.jpg"
+      adb exec-out run-as "$PKG" cat files/walk_b.jpg > "$OUT/${name}_walk_b.jpg"
+    fi
+  fi
+  adb shell am force-stop "$PKG"
+done

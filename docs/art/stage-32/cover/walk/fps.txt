@@ -1,0 +1,3 @@
+N4-V2-medium_a fps=1026.8 gpu=0.58 q=1 cpu=1.99 low1=714.8 dc=76 prims=329052 |  GOLEM_WALK frames=10335 fps=1026.5 low1=603.0 max_ms=13.4 median_ms=0.94 spikes=0 builds=61 build_ms_max=30.0 return_diff=0.0206 chunks=22
+N4-V2-low_l1_La fps=120.5 gpu=1.39 q=0 cpu=11.92 low1=94.2 dc=25 prims=96981 |  GOLEM_WALK frames=1195 fps=118.0 low1=81.3 max_ms=14.6 median_ms=8.33 spikes=0 builds=10 build_ms_max=1.5 return_diff=0.0243 chunks=18
+N4-V2-low_l2_La fps=115.3 gpu=1.52 q=0 cpu=11.97 low1=89.7 dc=25 prims=96981 |  GOLEM_WALK frames=1882 fps=185.6 low1=95.8 max_ms=12.2 median_ms=7.41 spikes=0 builds=11 build_ms_max=2.1 return_diff=0.0243 chunks=22

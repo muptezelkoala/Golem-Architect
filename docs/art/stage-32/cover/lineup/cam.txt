@@ -1,0 +1,16 @@
+L-G1_bB height=6.4 pitch=32.0 fov=50.0 dist=11.0
+L-G1_bB height=3.2 pitch=22.0 fov=40.0 dist=7.0
+L-G2_bB height=6.4 pitch=32.0 fov=50.0 dist=11.0
+L-G2_bB height=3.2 pitch=22.0 fov=40.0 dist=7.0
+L-G3_bB height=6.4 pitch=32.0 fov=50.0 dist=11.0
+L-G3_bB height=3.2 pitch=22.0 fov=40.0 dist=7.0
+L-G4_bB height=6.4 pitch=32.0 fov=50.0 dist=11.0
+L-G4_bB height=3.2 pitch=22.0 fov=40.0 dist=7.0
+L-G5_bB height=6.4 pitch=32.0 fov=50.0 dist=11.0
+L-G5_bB height=3.2 pitch=22.0 fov=40.0 dist=7.0
+L-G5_bB height=6.4 pitch=32.0 fov=50.0 dist=11.0
+L-G5_bB height=3.2 pitch=22.0 fov=40.0 dist=7.0
+L-G6_bB height=6.4 pitch=32.0 fov=50.0 dist=11.0
+L-G6_bB height=3.2 pitch=22.0 fov=40.0 dist=7.0
+L-G7_bB height=6.4 pitch=32.0 fov=50.0 dist=11.0
+L-G7_bB height=3.2 pitch=22.0 fov=40.0 dist=7.0

@@ -1,0 +1,6 @@
+N4-V0-medium_La fps=1198.5 gpu=0.13 q=0 cpu=1.44 low1=818.3 dc=30 prims=97921
+N4-V0-medium_Lb fps=1203.5 gpu=0.13 q=0 cpu=1.50 low1=746.5 dc=30 prims=97947
+N4-V2-low_l1_La fps=1185.8 gpu=0.13 q=0 cpu=1.39 low1=863.5 dc=31 prims=99873 | profile=V2 quality=low_l1 chunks=25 surfaces=1 tufts=488 cards=976 stones=0 tris=1952 build_ms=13.2 worst_chunk_ms=6.9 atlas_kb=27306 per={"dry_grass":18,"forest_grass":53,"short_grass":417}
+N4-V2-low_l1_Lb fps=1198.7 gpu=0.13 q=0 cpu=1.36 low1=880.0 dc=31 prims=99899 | profile=V2 quality=low_l1 chunks=25 surfaces=1 tufts=488 cards=976 stones=0 tris=1952 build_ms=13.1 worst_chunk_ms=6.8 atlas_kb=27306 per={"dry_grass":18,"forest_grass":53,"short_grass":417}
+N4-V2-low_l2_La fps=1196.2 gpu=0.13 q=0 cpu=1.45 low1=837.1 dc=33 prims=102173 | profile=V2 quality=low_l2 chunks=25 surfaces=3 tufts=1063 cards=2126 stones=0 tris=4252 build_ms=20.8 worst_chunk_ms=10.1 atlas_kb=27306 per={"dry_grass":38,"forest_grass":121,"short_grass":904}
+N4-V2-low_l2_Lb fps=1200.3 gpu=0.13 q=0 cpu=1.46 low1=804.9 dc=33 prims=102199 | profile=V2 quality=low_l2 chunks=25 surfaces=3 tufts=1063 cards=2126 stones=0 tris=4252 build_ms=20.7 worst_chunk_ms=10.1 atlas_kb=27306 per={"dry_grass":38,"forest_grass":121,"short_grass":904}

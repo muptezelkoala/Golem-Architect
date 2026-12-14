@@ -1,0 +1,6 @@
+N4-V0-medium_La height=13.8 pitch=30.0 fov=28.0 dist=26.3
+N4-V0-medium_Lb height=13.8 pitch=30.0 fov=28.0 dist=26.3
+N4-V2-low_l1_La height=13.8 pitch=30.0 fov=28.0 dist=26.3
+N4-V2-low_l1_Lb height=13.8 pitch=30.0 fov=28.0 dist=26.3
+N4-V2-low_l2_La height=13.8 pitch=30.0 fov=28.0 dist=26.3
+N4-V2-low_l2_Lb height=13.8 pitch=30.0 fov=28.0 dist=26.3

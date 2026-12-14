@@ -54,6 +54,10 @@ var _walk: Dictionary = {}
 var _wt: float = -1.0
 var _dts: PackedFloat32Array = PackedFloat32Array()
 var _shot_a: Image
+var _tasks: Array[int] = []
+# Aşama 32.3a visibility / memory report (static cover): per tuft [anchor x, z, base y, height, type]
+var _vis: Array = []
+var _atlas_tex: Array = [] # [card ImageTexture, stone ImageTexture, image formats, data bytes]
 
 
 func _ready() -> void:
@@ -137,6 +141,7 @@ func _process(_dt: float) -> void:
 		_lamp.light_energy = _lamp_e * fs
 	if not _cam_printed and Engine.get_process_frames() > 30:
 		_cam_printed = true
+		_cover_report()
 		var c: Camera3D = get_viewport().get_camera_3d()
 		if c != null:
 			var tgt: Vector3 = _centre + Vector3(0.0, _h_at(0.0, 0.0) + 0.6, 0.0)
@@ -588,23 +593,28 @@ func _cover_assets(cc: Dictionary, q: Dictionary) -> Dictionary:
 	var smeta: Variant = JSON.parse_string(FileAccess.get_file_as_string(str(cc["stones_meta"])))
 	var cells: Dictionary = CoverScatter.atlas_cells(meta if meta is Dictionary else {})
 	var stones: Dictionary = CoverScatter.stone_set(smeta if smeta is Dictionary else {})
+	# compression: "none" (RGBA8 + mips), "etc2" (the Android import format; a desktop GPU without ETC2 gets it
+	# decompressed by Godot), "s3tc" (BC3, the desktop import format of the same atlas: 1 byte / texel like ETC2 RGBA)
+	var comp: String = str(cc.get("compress", "etc2" if bool(cc.get("etc2", false)) else "none"))
 	var img: Image = Image.load_from_file(str(cc["atlas"]))
-	img.convert(Image.FORMAT_RGBA8)
-	img.generate_mipmaps()
-	if bool(cc.get("etc2", false)):
-		img.compress(Image.COMPRESS_ETC2, Image.COMPRESS_SOURCE_SRGB)
 	var simg: Image = Image.load_from_file(str(cc["stones"]))
-	simg.convert(Image.FORMAT_RGBA8)
-	simg.generate_mipmaps()
-	if bool(cc.get("etc2", false)):
-		simg.compress(Image.COMPRESS_ETC2, Image.COMPRESS_SOURCE_SRGB)
+	for im: Image in [img, simg]:
+		im.convert(Image.FORMAT_RGBA8)
+		im.generate_mipmaps()
+		if comp == "etc2":
+			im.compress(Image.COMPRESS_ETC2, Image.COMPRESS_SOURCE_SRGB)
+		elif comp == "s3tc":
+			im.compress(Image.COMPRESS_S3TC, Image.COMPRESS_SOURCE_SRGB)
 	var card: ShaderMaterial = ShaderMaterial.new()
 	card.shader = load("res://render/shaders/clutter_card.gdshader")
-	card.set_shader_parameter("atlas", ImageTexture.create_from_image(img))
+	var ctex: ImageTexture = ImageTexture.create_from_image(img)
+	card.set_shader_parameter("atlas", ctex)
 	var stone: ShaderMaterial = ShaderMaterial.new()
 	stone.shader = load("res://render/shaders/cover_stone.gdshader")
-	stone.set_shader_parameter("atlas", ImageTexture.create_from_image(simg))
-	var fade: Array = q["fade"]
+	var stex: ImageTexture = ImageTexture.create_from_image(simg)
+	stone.set_shader_parameter("atlas", stex)
+	_atlas_tex = [ctex, stex, "%s/%s" % [img.get_format(), simg.get_format()], img.get_data_size() + simg.get_data_size(), comp]
+	var fade: Array = cc.get("fade", q["fade"])
 	for m: ShaderMaterial in [card, stone]:
 		m.set_shader_parameter("fade_near", float(fade[0]))
 		m.set_shader_parameter("fade_far", float(fade[1]))
@@ -635,7 +645,7 @@ func _cover(g: Dictionary) -> void:
 		# streaming: no build-time focus filter (placement must not depend on where the golem was), chunks kept
 		# within the quality radius (Low) or the fade distance, the shader fades the rest
 		opts.erase("focus")
-		var fade: Array = q["fade"]
+		var fade: Array = cc.get("fade", q["fade"])
 		var keep: float = (float(q["radius"]) if float(q["radius"]) > 0.0 else float(fade[1])) + 2.0
 		_cv = {"cfg": cfg, "as": as_, "f": f, "opts": opts, "ch": float(cc.get("chunk", 8.0)), "keep": keep}
 		_walk = _cfg["walk"]
@@ -669,6 +679,8 @@ func _cover(g: Dictionary) -> void:
 				var m: ArrayMesh = ArrayMesh.new()
 				m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 				tris += (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+				if kv[1] == as_["card"]:
+					_collect_tufts(arr)
 				var mi: MeshInstance3D = MeshInstance3D.new()
 				mi.mesh = m
 				mi.material_override = kv[1]
@@ -865,17 +877,17 @@ func _stream() -> void:
 		if not _chunks.has(k):
 			_chunks[k] = []
 			var rect2: Rect2 = want[k]
-			WorkerThreadPool.add_task(func() -> void:
+			_tasks.append(WorkerThreadPool.add_task(func() -> void:
 				var t0: int = Time.get_ticks_usec()
 				var out: Dictionary = CoverScatter.build(_cv["f"], _cv["cfg"], _cv["as"]["cells"], _cv["as"]["stones"], rect2, _cv["opts"])
 				out["k"] = k
 				out["ms"] = float(Time.get_ticks_usec() - t0) / 1000.0
 				_q_mx.lock()
 				_ready_q.append(out)
-				_q_mx.unlock())
+				_q_mx.unlock()))
 	for k: Vector2i in _chunks.keys():
 		if not want.has(k) and not (_chunks[k] as Array).is_empty():
-			for mi: MeshInstance3D in _chunks[k]:
+			for mi: Node in _chunks[k]:
 				mi.queue_free()
 			_chunks.erase(k)
 	# at most two finished chunks become meshes per frame (no frame spike)
@@ -1008,3 +1020,89 @@ func _grab(which: String) -> void:
 	print("GOLEM_WALK frames=%d fps=%.1f low1=%.1f max_ms=%.1f median_ms=%.2f spikes=%d builds=%d build_ms_max=%.1f return_diff=%.4f chunks=%d" % [
 		_dts.size(), float(_dts.size()) / maxf(tot, 0.001), 1.0 / maxf(w1, 0.0001), s[s.size() - 1] * 1000.0, med * 1000.0, spikes, _builds, _build_ms_max, diff / float(maxi(n, 1)) / 3.0, _chunks.size()])
 
+
+
+## Worker builds still running at quit would touch freed data (the 32.3a walk runs crashed at exit): wait for them.
+func _exit_tree() -> void:
+	for t: int in _tasks:
+		WorkerThreadPool.wait_for_task_completion(t)
+	_tasks.clear()
+
+
+## One entry per tuft of a card surface (6 vertices per quad, all quads of a tuft share the UV2 anchor).
+func _collect_tufts(arr: Array) -> void:
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var u2: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV2]
+	var last: Vector2 = Vector2(INF, INF)
+	for i: int in range(0, v.size(), 6):
+		if u2[i] == last:
+			continue
+		last = u2[i]
+		# b0, t1, b1, b0, t0, t1: base y = v[i].y, height = t0.y - b0.y (flat cards: ~0)
+		_vis.append([u2[i].x, u2[i].y, v[i].y, v[i + 4].y - v[i].y])
+
+
+## Aşama 32.3a visibility + memory report (static cover, once the camera is placed). Generated tufts vs the ones the
+## camera can actually show: in the view frustum, inside the dither fade (keep = 1 - smoothstep(near, far, distance
+## to the golem), as clutter_card.gdshader), and their on-screen height in pixels at the capture size. Atlas: image
+## formats and data size, the GPU texture format Godot created (proves whether compression reached the GPU), and
+## Godot's texture / video memory counters.
+func _cover_report() -> void:
+	if not _atlas_tex.is_empty():
+		var rd: RenderingDevice = RenderingServer.get_rendering_device()
+		var gf: Array = []
+		for t: ImageTexture in [_atlas_tex[0], _atlas_tex[1]]:
+			var rid: RID = RenderingServer.texture_get_rd_texture(t.get_rid())
+			var fi: int = rd.texture_get_format(rid).format if rd != null and rid.is_valid() else -1
+			var fname: String = str(fi)
+			for en: String in ClassDB.class_get_enum_constants("RenderingDevice", "DataFormat"):
+				if ClassDB.class_get_integer_constant("RenderingDevice", en) == fi:
+					fname = en.trim_prefix("DATA_FORMAT_")
+			gf.append(fname)
+		print("GOLEM_ATLAS compress=%s img_fmt=%s data_kb=%d gpu_fmt=%s/%s tex_mb=%.1f vmem_mb=%.1f" % [_atlas_tex[4], _atlas_tex[2], int(_atlas_tex[3]) / 1024,
+			gf[0], gf[1], Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])
+	if _vis.is_empty():
+		return
+	var c: Camera3D = get_viewport().get_camera_3d()
+	if c == null:
+		return
+	var cc: Dictionary = _cfg["cover"]
+	var cfg: Dictionary = CoverScatter.load_config(str(cc.get("config", "res://data/art/cover.json")))
+	var fade: Array = cc.get("fade", cfg["quality"][str(cc.get("quality", "medium"))]["fade"])
+	var near: float = float(fade[0])
+	var far: float = float(fade[1])
+	var vs: Vector2 = get_viewport().get_visible_rect().size
+	var fz: Vector2 = Vector2(_focus.x, _focus.z)
+	var n_fr: int = 0
+	var n_full: int = 0
+	var n_dith: int = 0
+	var n_hid: int = 0
+	var eff: float = 0.0
+	var px: PackedFloat32Array = PackedFloat32Array()
+	for t: Array in _vis:
+		var base: Vector3 = Vector3(float(t[0]), float(t[2]), float(t[1]))
+		var h: float = maxf(float(t[3]), 0.02)
+		var top: Vector3 = base + Vector3(0.0, h, 0.0)
+		if not (c.is_position_in_frustum(base) or c.is_position_in_frustum(top)):
+			continue
+		n_fr += 1
+		var d: float = Vector2(base.x, base.z).distance_to(fz)
+		var keep: float = 1.0 - smoothstep(near, far, d)
+		if keep >= 1.0:
+			n_full += 1
+		elif keep > 0.0:
+			n_dith += 1
+		else:
+			n_hid += 1
+			continue
+		eff += keep
+		if float(t[3]) > 0.02:
+			px.append(absf(c.unproject_position(base).y - c.unproject_position(top).y))
+	px.sort()
+	var pq: Callable = func(q: float) -> float: return px[clampi(int(q * float(px.size())), 0, px.size() - 1)] if not px.is_empty() else 0.0
+	var small: int = 0
+	for p: float in px:
+		if p < 8.0:
+			small += 1
+	print("GOLEM_VIS tufts=%d in_view=%d full=%d dither=%d faded_out=%d effective=%.0f fade=%.0f-%.0f view=%dx%d px_p10=%.1f px_med=%.1f px_p90=%.1f under8px=%.0f%%" % [
+		_vis.size(), n_fr, n_full, n_dith, n_hid, eff, near, far, int(vs.x), int(vs.y), pq.call(0.1), pq.call(0.5), pq.call(0.9), 100.0 * float(small) / float(maxi(px.size(), 1))])
