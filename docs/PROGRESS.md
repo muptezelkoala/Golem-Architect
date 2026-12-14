@@ -118,3 +118,5 @@ Aşama 17 (demir madeni beneği, XP yazısı/altın satırı, doğma noktası, k
   Perf (31.1 kontrol 59,9): Düşük 60, Orta 57,2 (pilot 59-60, köy 48-50), Yüksek 51,2, 10 dk 53/31,5 takılmasız. 0,5 m ağ bütçeye sığmadı (1 m).
 - **Windows taşıma (2026-12-14, grafik yok):** `tools/setup-env.sh` Windows'u algılar → `setup-env-windows.sh` (Godot 4.7.2 + JDK 17 C:\Tools, SDK 35.0.1/android-35, Blender 5.3.1, jq, gh).
   godot-check/export/map-audit/stress Git Bash'te çalışır; `tools/art/pc-shot` (debug `--capture`) PC kareleri `docs/art/pc-baseline/`; `tools/blender/export_glb_example.py`; AGENTS.md. Cihaz testleri beklemede.
+- **Aşama 32.0 hazırlık (2026-12-14, görünüm değişmedi):** kurallar `docs/stages/stage-32-rules.md`; Düşük 3B ölçek 0,55 (2666×1200 mantıksal boyuttu, çizim 2400×1080), Realme 8 Düşük 9,7 → 12,7 FPS;
+  w64devkit gcc + bake x86'da `-mfma` (tablet çıktısına 1 ulp); ref envanteri (ref5–9 PC'de yok); pc-shot 5 nokta × 3 saat × oyun/yakın + köy akşam/kamp öğle, debug `--invulnerable`; başlangıç kareleri `docs/art/stage-32/start/`.

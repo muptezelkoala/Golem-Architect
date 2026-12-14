@@ -196,11 +196,25 @@ func setup(p_quality: int) -> void:
 	if vp != null:
 		var ms: int = int(q["msaa"])
 		vp.msaa_3d = Viewport.MSAA_DISABLED if ms == 0 or "nomsaa" in diag else (Viewport.MSAA_2X if ms == 2 else Viewport.MSAA_4X)
-		vp.scaling_3d_scale = float(q["scale"])
+		# 3D scale is relative to the window (= screen on Android; canvas_items stretch: the 1920x1200 base is only the
+		# logical 2D size, UI draws at full window resolution). Never above the screen (Aşama 32.0).
+		vp.scaling_3d_scale = minf(1.0, float(q["scale"]))
 		for sc: String in ["scale85", "scale75", "scale67"]:
 			if sc in diag:
 				vp.scaling_3d_scale = float(sc.substr(5)) / 100.0
+		if OS.is_debug_build():
+			_print_view.call_deferred(vp)
 	apply()
+
+
+## Debug: render sizes for resolution checks (Aşama 32.0). "logical" is the stretch base (UI layout units), not a
+## render size; 2D/UI renders at win, 3D at win x scale3d.
+func _print_view(vp: Viewport) -> void:
+	await get_tree().create_timer(3.0).timeout
+	var w: Vector2i = DisplayServer.window_get_size()
+	print("GOLEM_VIEW logical=%dx%d win=%dx%d screen=%dx%d scale3d=%.2f render3d=%dx%d" % [vp.get_visible_rect().size.x,
+		vp.get_visible_rect().size.y, w.x, w.y, DisplayServer.screen_get_size().x, DisplayServer.screen_get_size().y,
+		vp.scaling_3d_scale, roundi(w.x * vp.scaling_3d_scale), roundi(w.y * vp.scaling_3d_scale)])
 
 
 ## Fire lights, glow, readability, ambient effects, particle tint (theme keys points / glow / readability / ambientFx /
