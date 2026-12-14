@@ -83,6 +83,10 @@ func _ready() -> void:
 		# the viewport renders at content_scale_size / factor: pre-multiply so the frame is exactly WxH
 		root.content_scale_size = Vector2i(roundi(float(cs[0]) * f), roundi(float(cs[1]) * f))
 		root.content_scale_factor = f
+	# PC test tools (tools/pc-godot, debug builds): the small test window does not take the focus, never on top
+	if "--pc-test-window" in args and OS.is_debug_build():
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_ALWAYS_ON_TOP, false)
 	var usi: int = args.find("--ui-scale")
 	if usi >= 0 and usi + 1 < args.size() and OS.is_debug_build():
 		Settings.override_ui_scale(float(args[usi + 1]))

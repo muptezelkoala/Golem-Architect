@@ -4,7 +4,7 @@
 # night (23); game distance + close-up (--zoom 0.4); E list extras "village evening" (17:00) and "camp noon" (12:00).
 # Usage: tools/art/pc-shot OUTDIR [TIMES...]   (TIMES: day dusk night evening noon; default day dusk night)
 #   env: PLACES="bridge camp village" (default; ALL=1 -> all five), VIEWS="game" ("game close"), SPOTS="village:evening camp:noon"
-#        (extra place:time pairs, also shot in every VIEW), RES=1680x1050 (16:10 like the tablet; rendered off the window size by --capture-size, any desktop), WIN=840x525 (window),
+#        (extra place:time pairs, also shot in every VIEW), RES=1680x1050 (16:10 like the tablet; rendered off the window size by --capture-size, any desktop), window: tools/pc-godot (640x400 at 10,30, PC_WIN / PC_POS),
 #        QUALITY=0|1|2 (default: game setting), WAIT=12 (s before capture), NOVSYNC=1 (uncapped FPS), SHOT_ARGS (extra args).
 # The golem is invulnerable in these runs (debug --invulnerable; sim goldens unaffected).
 # Writes OUTDIR/<place>_<time>[_close].jpg (1600 px; KEEP_PNG=1 keeps the PNG) and OUTDIR/fps.txt (PC FPS: never a stand-in for device FPS).
@@ -27,7 +27,7 @@ for pt in $pairs; do
   for v in ${VIEWS:-game}; do
     f="$OUT/${p}_${t}$([ "$v" = game ] || echo "_$v").png"; n="$(basename "${f%.png}")"
     # shellcheck disable=SC2086
-    timeout 180 "$G" --path "$(mp "$ROOT/godot")" --resolution "${WIN:-840x525}" -- --capture-size "${RES:-1680x1050}" ${PLACE[$p]} ${VIEW[$v]} --time "${HOUR[$t]}" \
+    timeout 180 "$ROOT/tools/pc-godot" --path "$(mp "$ROOT/godot")" -- --capture-size "${RES:-1680x1050}" ${PLACE[$p]} ${VIEW[$v]} --time "${HOUR[$t]}" \
       --time-scale 0 --invulnerable $q ${SHOT_ARGS:-} --capture "$(mp "$f")" "${WAIT:-12}" > "$ROOT/logs/pc-shot.log" 2>&1
     line=$(grep -a -o "GOLEM_CAPTURE .*" "$ROOT/logs/pc-shot.log" | tail -1)
     if [ -s "$f" ] && [ -z "${KEEP_PNG:-}" ]; then

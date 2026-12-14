@@ -75,7 +75,7 @@ for s in $SHOTS; do
     continue
   fi
   # shellcheck disable=SC2086
-  timeout 180 "$G" --path "$(mp "$ROOT/godot")" --resolution "${WIN:-840x525}" -- --capture-size "${RES:-1680x1050}" --ground-trial "$(mp "$cfg")" $zoom --time "$hour" \
+  timeout 180 "$ROOT/tools/pc-godot" --path "$(mp "$ROOT/godot")" -- --capture-size "${RES:-1680x1050}" --ground-trial "$(mp "$cfg")" $zoom --time "$hour" \
     --time-scale 0 --invulnerable --quality $q --capture-novsync ${CAP_EXTRA:-} --capture "$(mp "$f")" "${WAIT:-9}" > "$ROOT/logs/ground-trial.log" 2>&1
   rm -f "$cfg"
   line=$(grep -a -o "GOLEM_CAPTURE .*" "$ROOT/logs/ground-trial.log" | tail -1)
