@@ -866,13 +866,15 @@
       "author": "ambientCG (Lennart Demes)",
       "license": "CC0",
       "size_m": 2.0,
-      "note": "Z6-E mossy forest floor: dark olive damp soil with thin moss (size_m estimated from detail size: ambientCG gives no usable dimension)",
+      "note": "Z6-E mossy forest floor: dark olive damp soil with thin moss",
       "files": {
         "zip": {
           "url": "https://ambientcg.com/get?file=Ground001_1K-JPG.zip",
           "sha256": "2c675ed66ac9cea6ce86a5bad5d5ef70a1565a0a65f6c4e0cece01ce496c468a"
         }
-      }
+      },
+      "size_src": "estimate",
+      "size_note": "estimated from detail size: ambientCG gives no usable dimension"
     },
     {
       "name": "rock",
@@ -900,6 +902,226 @@
         "height": {
           "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/rock_wall_08/rock_wall_08_disp_1k.png",
           "sha256": "586b8db090ac2dc20aa340a7bd490566d41ce26eef68695040d30fcca8a8f2f5"
+        }
+      }
+    },
+    {
+      "name": "cover_grass_a",
+      "group": "cover",
+      "source": "polyhaven",
+      "asset": "grass_medium_01",
+      "page": "https://polyhaven.com/a/grass_medium_01",
+      "author": "Rob Tuytel, Rico Cilliers",
+      "license": "CC0",
+      "note": "tall dry grass clump (Aşama 32 photo card; rendered to a card by tools/terrain/cover_cards.py)",
+      "size_m": 7.266,
+      "size_src": "asset bounding box (Poly Haven info, whole model set); card sizes: godot/assets/terrain/cover_atlas.json",
+      "use": "G3 dry/semi-dry grass tussock card (front + side render); current production cells 0, 2",
+      "process": "tools/terrain/cover_cards.py: Blender Cycles unlit orthographic render of the photo-textured model (albedo = photo, alpha = photo alpha) into a 512 px atlas cell, colour bleed; colour grade in render/shaders/clutter_card.gdshader",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/grass_medium_01/grass_medium_01_dry_diff_2k.png",
+          "sha256": "b41838fcdbf5d0387cc0441dce8ffde10bf79d0256a372ac01dbf3f2175b7273"
+        },
+        "alpha": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/grass_medium_01/grass_medium_01_alpha_2k.png",
+          "sha256": "4af2c3d5ebf167764ad3746f8c925dc4fbe28f0df023656599123cb593b793dd"
+        },
+        "gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/grass_medium_01/grass_medium_01_1k.gltf",
+          "sha256": "3e5e2a314c94e16de54fd7c28e41709731fbd2b1613ab539f1544f622ddb6a85"
+        },
+        "bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/grass_medium_01/grass_medium_01.bin",
+          "sha256": "f4587cabdb96a2e96d8be644923dc954a248edfaaa717a0ff224cacb898bee1f"
+        }
+      }
+    },
+    {
+      "name": "cover_grass_b",
+      "group": "cover",
+      "source": "polyhaven",
+      "asset": "grass_medium_02",
+      "page": "https://polyhaven.com/a/grass_medium_02",
+      "author": "Rico Cilliers",
+      "license": "CC0",
+      "note": "meadow grass clump (Aşama 32 photo card; rendered to a card by tools/terrain/cover_cards.py)",
+      "size_m": 3.58,
+      "size_src": "asset bounding box (Poly Haven info, whole model set); card sizes: godot/assets/terrain/cover_atlas.json",
+      "use": "G2 meadow grass card; production cell 1",
+      "process": "tools/terrain/cover_cards.py: Blender Cycles unlit orthographic render of the photo-textured model (albedo = photo, alpha = photo alpha) into a 512 px atlas cell, colour bleed; colour grade in render/shaders/clutter_card.gdshader",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/grass_medium_02/grass_medium_02_diff_2k.png",
+          "sha256": "04f7de9ee8e3fccbda48c6ef715b8bd30aa707c1605add5eb679fc6e7acb7d38"
+        },
+        "alpha": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/grass_medium_02/grass_medium_02_alpha_2k.png",
+          "sha256": "c96abf8da86aa750ff6425b8ded78aa98cf61858834e3557ad2dcc5348359337"
+        },
+        "gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/grass_medium_02/grass_medium_02_1k.gltf",
+          "sha256": "7037f8d2dfc6aeec0bf72f4eeb96cfa3f6b3a5e6c6f0bc5de537c055b2fd5d04"
+        },
+        "bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/grass_medium_02/grass_medium_02.bin",
+          "sha256": "aa8493bc1544a89e08bf440c7ba361042bfe6ea48b1fefc7e4af2dfff42fdf4a"
+        }
+      }
+    },
+    {
+      "name": "cover_nettle",
+      "group": "cover",
+      "source": "polyhaven",
+      "asset": "nettle_plant",
+      "page": "https://polyhaven.com/a/nettle_plant",
+      "author": "Rob Tuytel, Rico Cilliers",
+      "license": "CC0",
+      "note": "nettle (small wild plant) (Aşama 32 photo card; rendered to a card by tools/terrain/cover_cards.py)",
+      "size_m": 1.084,
+      "size_src": "asset bounding box (Poly Haven info, whole model set); card sizes: godot/assets/terrain/cover_atlas.json",
+      "use": "G4 small wild plant (damp edges); production cell 3",
+      "process": "tools/terrain/cover_cards.py: Blender Cycles unlit orthographic render of the photo-textured model (albedo = photo, alpha = photo alpha) into a 512 px atlas cell, colour bleed; colour grade in render/shaders/clutter_card.gdshader",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/nettle_plant/nettle_plant_diff_2k.png",
+          "sha256": "7b235e32340475f582baea7f5deb1b452f118c5ae61a68dca4001b0f7fbf97d3"
+        },
+        "alpha": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/nettle_plant/nettle_plant_alpha_2k.png",
+          "sha256": "0efece04fcc2780e7a13cd92ad3acd8eb7ad5f84fc4b66beb4402af06b229434"
+        },
+        "gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/nettle_plant/nettle_plant_1k.gltf",
+          "sha256": "45baafa16feb0017e6a46712e2aa7afe7841fd00905075ead8316a5fc8314b0e"
+        },
+        "bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/nettle_plant/nettle_plant.bin",
+          "sha256": "24810f9d80b5fafdd71e1599b0cc81afa3eb9b744cfa8bf388c5e9f30271ba46"
+        }
+      }
+    },
+    {
+      "name": "cover_dandelion",
+      "group": "cover",
+      "source": "polyhaven",
+      "asset": "dandelion_01",
+      "page": "https://polyhaven.com/a/dandelion_01",
+      "author": "Rob Tuytel, Rico Cilliers",
+      "license": "CC0",
+      "note": "dandelion rosette (small wild plant) (Aşama 32 photo card; rendered to a card by tools/terrain/cover_cards.py)",
+      "size_m": 4.214,
+      "size_src": "asset bounding box (Poly Haven info, whole model set); card sizes: godot/assets/terrain/cover_atlas.json",
+      "use": "production cell 5; 32.3a decision: out of the default distribution of this region (yellow flowers), record kept for other biomes / seasons",
+      "process": "tools/terrain/cover_cards.py: Blender Cycles unlit orthographic render of the photo-textured model (albedo = photo, alpha = photo alpha) into a 512 px atlas cell, colour bleed; colour grade in render/shaders/clutter_card.gdshader",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/dandelion_01/dandelion_01_diff_2k.png",
+          "sha256": "053f1b915ad29fdecf3334a804de9f9e382547103c6b75d164ee4420bde36ea6"
+        },
+        "alpha": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/dandelion_01/dandelion_01_alpha_2k.png",
+          "sha256": "e38b2012cf9ab473ccbafb23fbc7a2667ecb0aa1cbc7b5de4b85f721a3ec0c2e"
+        },
+        "gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/dandelion_01/dandelion_01_1k.gltf",
+          "sha256": "68f804fe29f641f37b03c470cf9065d34aacd1b4f580ed6f35385626c2bb42b7"
+        },
+        "bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/dandelion_01/dandelion_01.bin",
+          "sha256": "ccff5a564f56a69374c09c25ae86c3684c46329309b4eef4569255b1ad54bdd0"
+        }
+      }
+    },
+    {
+      "name": "cover_celandine",
+      "group": "cover",
+      "source": "polyhaven",
+      "asset": "celandine_01",
+      "page": "https://polyhaven.com/a/celandine_01",
+      "author": "Rob Tuytel, Rico Cilliers",
+      "license": "CC0",
+      "note": "celandine (low wild plant) (Aşama 32 photo card; rendered to a card by tools/terrain/cover_cards.py)",
+      "size_m": 3.493,
+      "size_src": "asset bounding box (Poly Haven info, whole model set); card sizes: godot/assets/terrain/cover_atlas.json",
+      "use": "production cell 6; 32.3a decision: out of the default distribution of this region (yellow flowers), record kept for other biomes / seasons",
+      "process": "tools/terrain/cover_cards.py: Blender Cycles unlit orthographic render of the photo-textured model (albedo = photo, alpha = photo alpha) into a 512 px atlas cell, colour bleed; colour grade in render/shaders/clutter_card.gdshader",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/celandine_01/celandine_01_diff_2k.png",
+          "sha256": "1089c2f83eb8fe3763127776b64b0bb261dcbb0d3a2c590449df3732bb844d2d"
+        },
+        "alpha": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/celandine_01/celandine_01_alpha_2k.png",
+          "sha256": "432b365cb400044ccfd51965084f68b67b05e64f5a4ee3722d16111c946865b5"
+        },
+        "gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/celandine_01/celandine_01_1k.gltf",
+          "sha256": "ae54536f79b426e69c33449b75a89b86fb127f91342445c26cc4142c5f4220d5"
+        },
+        "bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/celandine_01/celandine_01.bin",
+          "sha256": "7d2c6d2cc44da3a0c08e0fea725af42becdcbb06635d968f42892a1a3dfae7d6"
+        }
+      }
+    },
+    {
+      "name": "cover_weed",
+      "group": "cover",
+      "source": "polyhaven",
+      "asset": "weed_plant_02",
+      "page": "https://polyhaven.com/a/weed_plant_02",
+      "author": "Rob Tuytel, Rico Cilliers",
+      "license": "CC0",
+      "note": "small weed (Aşama 32 photo card; rendered to a card by tools/terrain/cover_cards.py)",
+      "size_m": 2.125,
+      "size_src": "asset bounding box (Poly Haven info, whole model set); card sizes: godot/assets/terrain/cover_atlas.json",
+      "use": "G4 small wild plant; production cell 4",
+      "process": "tools/terrain/cover_cards.py: Blender Cycles unlit orthographic render of the photo-textured model (albedo = photo, alpha = photo alpha) into a 512 px atlas cell, colour bleed; colour grade in render/shaders/clutter_card.gdshader",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/weed_plant_02/weed_plant_02_diff_2k.png",
+          "sha256": "695856266b2de5f2c46bf028c9737bdb927a8611704db2120053a73320bb0286"
+        },
+        "alpha": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/weed_plant_02/weed_plant_02_alpha_2k.png",
+          "sha256": "8349b29915497305b2e69b45a5f663e37f6c398379514dfb7ffd3003b07827a9"
+        },
+        "gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/weed_plant_02/weed_plant_02_1k.gltf",
+          "sha256": "20fe9aa14ec8160de54d8027422ce6db93bcc6211299509067ee3edbceff218b"
+        },
+        "bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/weed_plant_02/weed_plant_02.bin",
+          "sha256": "2b77b91a881055365a56156e8a131277187f72b82c1d55806bb5b0a5053e5e9d"
+        }
+      }
+    },
+    {
+      "name": "cover_twigs",
+      "group": "cover",
+      "source": "polyhaven",
+      "asset": "dry_branches_medium_01",
+      "page": "https://polyhaven.com/a/dry_branches_medium_01",
+      "author": "Rico Cilliers",
+      "license": "CC0",
+      "note": "dry twigs / branches (ground debris) (Aşama 32 photo card; rendered to a card by tools/terrain/cover_cards.py)",
+      "size_m": 1.299,
+      "size_src": "asset bounding box (Poly Haven info, whole model set); card sizes: godot/assets/terrain/cover_atlas.json",
+      "use": "G6 fallen twigs (top view flat card); production cell 7",
+      "process": "tools/terrain/cover_cards.py: Blender Cycles unlit orthographic render of the photo-textured model (albedo = photo, alpha = photo alpha) into a 512 px atlas cell, colour bleed; colour grade in render/shaders/clutter_card.gdshader",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/dry_branches_medium_01/dry_branches_medium_01_diff_2k.png",
+          "sha256": "5a54771ad3545f1d885211fa8b81f870ef9061b8814fccbef881ab974fc548cc"
+        },
+        "gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/dry_branches_medium_01/dry_branches_medium_01_1k.gltf",
+          "sha256": "23f328ded9be1e151ccd7994b303c70221551544c4857a71474c1c01a14b8a22"
+        },
+        "bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/dry_branches_medium_01/dry_branches_medium_01.bin",
+          "sha256": "969da1e8cbb2d8201e7fa0fc0dac5b19ef354b32c3d8c62dd9faa7cb3833d8ca"
         }
       }
     }

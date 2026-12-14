@@ -41,12 +41,13 @@ Changes for every texture: downscaled to 1024 px (ground layers of debug-only bi
 - GUT (Godot Unit Test) 9.7.1, MIT, `godot/addons/gut/` (tests only, not exported).
 
 ## Aşama 32 ground cover (CC0, Poly Haven; rendered to photo cards by tools/terrain/cover_cards.py, colour graded in clutter_card.gdshader)
+Sources, sha256 and physical size: `tools/assets/sources.json` group `cover`.
 | Asset | Author | License | Use / change |
 |---|---|---|---|
-| grass_medium_01 (dry) | Rob Tuytel (photo), Rico Cilliers (model) | CC0 | dry grass tussock cards (front + side render) |
-| grass_medium_02 | Rico Cilliers | CC0 | meadow grass card |
-| nettle_plant | Rob Tuytel, Rico Cilliers | CC0 | nettle card |
-| weed_plant_02 | Rob Tuytel, Rico Cilliers | CC0 | weed card |
-| dandelion_01 | Rob Tuytel, Rico Cilliers | CC0 | dandelion card |
-| celandine_01 | Rob Tuytel, Rico Cilliers | CC0 | celandine card |
-| dry_branches_medium_01 | Rico Cilliers | CC0 | twigs (top view flat card) |
+| [grass_medium_01](https://polyhaven.com/a/grass_medium_01) (dry) | Rob Tuytel (photo), Rico Cilliers (model) | CC0 | dry grass tussock cards (front + side render) |
+| [grass_medium_02](https://polyhaven.com/a/grass_medium_02) | Rico Cilliers | CC0 | meadow grass card |
+| [nettle_plant](https://polyhaven.com/a/nettle_plant) | Rob Tuytel, Rico Cilliers | CC0 | nettle card |
+| [weed_plant_02](https://polyhaven.com/a/weed_plant_02) | Rob Tuytel, Rico Cilliers | CC0 | weed card |
+| [dandelion_01](https://polyhaven.com/a/dandelion_01) | Rob Tuytel, Rico Cilliers | CC0 | dandelion card (32.3a: out of this region's default distribution) |
+| [celandine_01](https://polyhaven.com/a/celandine_01) | Rob Tuytel, Rico Cilliers | CC0 | celandine card (32.3a: out of this region's default distribution) |
+| [dry_branches_medium_01](https://polyhaven.com/a/dry_branches_medium_01) | Rico Cilliers | CC0 | twigs (top view flat card) |

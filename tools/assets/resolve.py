@@ -85,24 +85,78 @@ def ambientcg(asset):
             f"https://ambientcg.com/view?id={asset}")
 
 
-def main():
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sources.json")
+def polyhaven_model(asset, diff="Diffuse"):
+    """Poly Haven plant / debris / stone model (Aşama 32.3a): 2K photo albedo (+ alpha) PNG for the card render and
+    the 1K glTF + its buffer (tools/terrain/cover_cards.py renders cards from these; stones are decimated)."""
+    files = get(f"https://api.polyhaven.com/files/{asset}")
+    info = get(f"https://api.polyhaven.com/info/{asset}")
+    out = {}
+    for key, name in ((diff, "albedo"), ("Alpha", "alpha"), ("nor_gl", "normal"), ("arm", "arm")):
+        if key in files:
+            out[name] = files[key]["2k"]["png"]["url"]
+    g = files["gltf"]["1k"]["gltf"]
+    out["gltf"] = g["url"]
+    for k, v in g["include"].items():
+        if k.endswith(".bin"):
+            out["bin"] = v["url"]
+    dims = info.get("dimensions") or [0, 0, 0]
+    return ({k: {"url": v, "sha256": ""} for k, v in out.items()}, ", ".join(info.get("authors", {}).keys()),
+            round(max(dims) / 1000.0, 3), f"https://polyhaven.com/a/{asset}")
+
+
+def resolve(rows, path, comment):
+    """rows: (name, group, source, asset, note[, extra dict]). Locked checksums and hand-set fields (size_m with
+    size_src "estimate", use, process) of an entry with the same asset are kept; entries of the file that are not in
+    rows are kept as they are (never dropped: Aşama 32.2.1 lost the cover group that way)."""
     old = {}
     if os.path.exists(path):
-        old = {m["name"]: m for m in json.load(open(path))["materials"]}
+        old = {m["name"]: m for m in json.load(open(path, encoding="utf-8"))["materials"]}
     mats = []
-    for name, group, src, asset, note in SELECTION:
-        files, author, size, page = polyhaven(asset) if src == "polyhaven" else ambientcg(asset)
+    done = set()
+    for row in rows:
+        name, group, src, asset, note = row[:5]
+        extra = row[5] if len(row) > 5 else {}
+        if src == "polyhaven_model":
+            files, author, size, page = polyhaven_model(asset, extra.get("diff", "Diffuse"))
+        elif src == "polyhaven":
+            files, author, size, page = polyhaven(asset)
+        else:
+            files, author, size, page = ambientcg(asset)
         prev = old.get(name, {})
-        if prev.get("asset") == asset:  # keep locked checksums
+        m = {"name": name, "group": group, "source": "polyhaven" if src.startswith("polyhaven") else src, "asset": asset,
+             "page": page, "author": author, "license": "CC0", "size_m": size, "note": note}
+        for k in ("use", "process", "size_src"):
+            if k in extra:
+                m[k] = extra[k]
+        if prev.get("asset") == asset:  # keep locked checksums and hand-set fields
             for k, f in files.items():
                 f["sha256"] = prev.get("files", {}).get(k, {}).get("sha256", "")
-        mats.append({"name": name, "group": group, "source": src, "asset": asset, "page": page, "author": author,
-                     "license": "CC0", "size_m": size, "note": note, "files": files})
-        print(name, asset, author, size, file=sys.stderr)
-    json.dump({"comment": "Aşama 30.5+31 material library sources (CC0). tools/assets/fetch.sh downloads to the cache "
-               "(outside git) and checks sha256; tools/assets/process.py writes godot/assets/materials/.",
-               "materials": mats}, open(path, "w"), indent=1, ensure_ascii=False)
+            if prev.get("size_src") == "estimate":
+                m["size_m"] = prev["size_m"]
+                m["size_src"] = "estimate"
+        m["files"] = files
+        mats.append(m)
+        done.add(name)
+        print(name, asset, author, m["size_m"], file=sys.stderr)
+    for name, m in old.items():
+        if name not in done:
+            mats.append(m)
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps({"comment": comment, "materials": mats}, indent=2, ensure_ascii=False) + "\n")
+
+
+def main():
+    here = os.path.dirname(os.path.abspath(__file__))
+    if "--candidates-32.3a" in sys.argv:
+        from_file = os.path.join(here, "candidates-32.3a.json")
+        rows = [tuple(r) for r in json.load(open(from_file, encoding="utf-8"))["rows"]]
+        resolve(rows, os.path.join(here, "sources-cand-32.3a.json"),
+                "Aşama 32.3a cover candidates (CC0, not shipped): fetch with GOLEM_SOURCES=tools/assets/sources-cand-32.3a.json "
+                "tools/assets/fetch.sh; the chosen ones move to sources.json group cover in 32.3b.")
+        return
+    resolve(SELECTION, os.path.join(here, "sources.json"),
+            "Aşama 30.5+31 material library sources (CC0). tools/assets/fetch.sh downloads to the cache "
+            "(outside git) and checks sha256; tools/assets/process.py writes godot/assets/materials/.")
 
 
 main()

@@ -7,7 +7,7 @@ set -euo pipefail
 # Windows jq prints CRLF: strip the CR (names, URLs, the locked JSON).
 jq() { command jq "$@" | tr -d '\r'; }
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-SRC="$ROOT/tools/assets/sources.json"
+SRC="${GOLEM_SOURCES:-$ROOT/tools/assets/sources.json}"  # Aşama 32.3a: candidate lists use the same tool
 CACHE="${GOLEM_ASSET_CACHE:-$HOME/.cache/golem-assets}"
 LOCK=0; [ "${1:-}" = "--lock" ] && { LOCK=1; shift; }
 ONLY="$*"
