@@ -26,7 +26,7 @@ def r1() -> dict:
     # shader (trial reads these quality keys): mip alpha boost (thin blades keep coverage at distance) and per-tuft
     # fade (no dotted dither band); Low keeps both off (cheapest path, few tufts near the golem)
     for qn in ("medium", "high"):
-        c["quality"][qn]["mip_alpha"] = 0.4
+        c["quality"][qn]["mip_alpha"] = 0.15
         c["quality"][qn]["tuft_fade"] = True
     # Low L1-R: very sparse, readable mid-size clumps near the golem only where the ground calls for them
     c["quality"]["low_l1r"] = {"density": 1.0, "fade": [5.0, 7.0], "radius": 7.0, "wind": False, "backlight": 0.0}

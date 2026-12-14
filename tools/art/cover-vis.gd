@@ -25,6 +25,8 @@ func _init() -> void:
 	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(a[1]))
 	var gs: PackedStringArray = a[2].split(",")
 	var ground: float = _lum(Color(float(gs[0]), float(gs[1]), float(gs[2])).srgb_to_linear())
+	# 32.3b-1: env MIP_ALPHA = clutter_card.gdshader mip_alpha (alpha x (1 + lod x k) before the test)
+	var mip_alpha: float = float(OS.get_environment("MIP_ALPHA")) if OS.has_environment("MIP_ALPHA") else 0.0
 	var pxs: Array[float] = []
 	for i: int in range(3, a.size()):
 		pxs.append(float(a[i]))
@@ -58,7 +60,7 @@ func _init() -> void:
 				for x: int in range(x0, x1):
 					var p: Color = im.get_pixel(x, y)
 					tot += 1
-					if p.a >= THRESH:
+					if minf(1.0, p.a * (1.0 + float(li) * mip_alpha)) >= THRESH:
 						k += 1
 						if li == 0:
 							var lin: Color = p.srgb_to_linear()

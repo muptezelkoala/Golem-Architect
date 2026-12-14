@@ -1,0 +1,20 @@
+#!/usr/bin/env python3
+"""Medians of tools/art/cover/perf-pc lines (and cover-device fps.txt lines): name -> n, fps, gpu, cpu, low1, dc, prims,
+tufts, cards, build_ms, worst chunk, effective visible. Usage: perf-median FPS.txt"""
+import re, statistics as st, sys
+rows = {}
+for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
+    m = re.match(r"(\S+?)(?: r\d+)? fps=", line)
+    if not m:
+        continue
+    d = dict(re.findall(r"(\w+)=([-\d.]+)", line))
+    rows.setdefault(m.group(1), []).append(d)
+keys = ["fps", "gpu", "cpu", "low1", "dc", "prims", "tufts", "cards", "build_ms", "worst_chunk_ms", "effective"]
+print("| " + " | ".join(["kare", "n"] + keys) + " |")
+print("|" + "---|" * (len(keys) + 2))
+for k, v in rows.items():
+    cells = []
+    for key in keys:
+        xs = [float(d[key]) for d in v if key in d]
+        cells.append(("%.2f" % st.median(xs)) if xs else "–")
+    print("| " + " | ".join([k, str(len(v))] + cells) + " |")

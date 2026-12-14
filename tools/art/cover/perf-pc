@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Aşama 32.3b-1: PC GPU/CPU comparison of the cover revisions on N-4 (tools/art/cover-n4 runs, vsync off), REPS rounds in
+# alternating order (every round runs every config once), frames a + bB. Lines go to OUT/fps.txt (one per run);
+# tools/art/cover/perf-median OUT/fps.txt prints the medians. Usage: tools/art/cover/perf-pc OUT [REPS]
+set -uo pipefail
+ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
+OUT="$1"; REPS="${2:-3}"; mkdir -p "$OUT"
+R="$(cygpath -m "$ROOT" 2>/dev/null || echo "$ROOT")"
+C() { echo ",\"config\":\"$R/tools/art/cover/cover_$1.json\""; }
+for r in $(seq 1 "$REPS"); do
+  while IFS='|' read -r name prof atlas extra; do
+    COVER_EXTRA="$extra" SUFFIX="-$name" ATLAS="$atlas" bash "$ROOT/tools/art/cover-n4" "$OUT/r$r" "$prof" medium a bB > /dev/null 2>&1
+  done <<EOT
+V0|V0|atlas_mix2|
+R0|V2|atlas_mix2|
+R1|V2|atlas_r1|$(C r1)
+R2|V2|atlas_r1|$(C r2)
+R1-fA9_15|V2|atlas_r1|$(C r1),"fade":[9.0,15.0]
+R1-fC15_24|V2|atlas_r1|$(C r1),"fade":[15.0,24.0]
+R1-dither|V2|atlas_r1|$(C r1),"tuft_fade":false
+R1-nomip|V2|atlas_r1|$(C r1),"mip_alpha":0.0
+EOT
+  cat "$OUT/r$r/fps.txt" >> "$OUT/fps.txt"; rm -f "$OUT/r$r"/*.jpg "$OUT/r$r/cam.txt"
+done
+echo done

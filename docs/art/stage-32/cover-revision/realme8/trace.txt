@@ -1,0 +1,70 @@
+== N4-V0-low_l1r-walk_La r1
+GOLEM_LAP lap=1 frames=581 fps=56.9 low1=36.6 max_ms=29.0 spikes=0
+GOLEM_LAP lap=2 frames=568 fps=55.2 low1=35.2 max_ms=30.7 spikes=0
+GOLEM_SPIKE #1 frame=1078 dt_ms=30.7 lap=2 phase=back adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=32.9 | prev dt_ms=18.1 adds=0 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #2 frame=514 dt_ms=29.0 lap=1 phase=back adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=32.5 | prev dt_ms=16.7 adds=0 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #3 frame=1080 dt_ms=28.5 lap=2 phase=back adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=32.8 | prev dt_ms=20.8 adds=0 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #4 frame=1099 dt_ms=28.3 lap=2 phase=back adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=32.8 | prev dt_ms=21.5 adds=0 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #5 frame=1103 dt_ms=27.8 lap=2 phase=back adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=32.8 | prev dt_ms=22.2 adds=0 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #6 frame=144 dt_ms=27.4 lap=1 phase=walk adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=32.2 | prev dt_ms=18.1 adds=0 readback_ms=0.0 pipelines=0
+== N4-V2-low_l1r-etc2-walk_La r1
+GOLEM_LAP lap=1 frames=588 fps=57.7 low1=34.2 max_ms=31.2 spikes=0
+GOLEM_LAP lap=2 frames=545 fps=53.4 low1=32.6 max_ms=32.2 spikes=0
+GOLEM_SPIKE #1 frame=1073 dt_ms=32.2 lap=2 phase=back adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=32.8 | prev dt_ms=16.8 adds=1 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #2 frame=1075 dt_ms=31.4 lap=2 phase=back adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=32.8 | prev dt_ms=17.8 adds=0 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #3 frame=504 dt_ms=31.2 lap=1 phase=back adds=1 add_ms=0.06 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=32.5 | prev dt_ms=16.7 adds=0 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #4 frame=1077 dt_ms=30.5 lap=2 phase=back adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=32.8 | prev dt_ms=18.6 adds=0 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #5 frame=499 dt_ms=29.8 lap=1 phase=back adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=32.5 | prev dt_ms=18.1 adds=0 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #6 frame=1010 dt_ms=29.7 lap=2 phase=back adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=32.7 | prev dt_ms=17.8 adds=0 readback_ms=0.0 pipelines=0
+== N4-V0-low_l1r-walk_La r1
+GOLEM_LAP lap=1 frames=570 fps=56.1 low1=35.0 max_ms=29.6 spikes=0
+GOLEM_LAP lap=2 frames=551 fps=53.7 low1=32.6 max_ms=34.8 spikes=0
+GOLEM_SPIKE #1 frame=1070 dt_ms=34.8 lap=2 phase=back adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=33.2 | prev dt_ms=18.8 adds=0 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #2 frame=1068 dt_ms=34.7 lap=2 phase=back adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=33.2 | prev dt_ms=18.2 adds=0 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #3 frame=115 dt_ms=29.6 lap=1 phase=walk adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=32.8 | prev dt_ms=18.1 adds=0 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #4 frame=129 dt_ms=29.5 lap=1 phase=walk adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=32.5 | prev dt_ms=16.7 adds=0 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #5 frame=1075 dt_ms=29.2 lap=2 phase=back adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=33.2 | prev dt_ms=17.9 adds=0 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #6 frame=229 dt_ms=28.7 lap=1 phase=run adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=32.6 | prev dt_ms=16.1 adds=0 readback_ms=0.0 pipelines=0
+== N4-V2-low_l1r-etc2-walk_La r1
+GOLEM_LAP lap=1 frames=581 fps=56.8 low1=40.7 max_ms=26.8 spikes=0
+GOLEM_LAP lap=2 frames=550 fps=53.8 low1=27.8 max_ms=42.9 spikes=2
+GOLEM_SPIKE #1 frame=1043 dt_ms=42.9 lap=2 phase=back adds=0 add_ms=0.00 disp=1 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=1 proc_ms=31.7 | prev dt_ms=18.1 adds=1 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #2 frame=1057 dt_ms=41.7 lap=2 phase=back adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=33.1 | prev dt_ms=16.7 adds=0 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #3 frame=1053 dt_ms=31.8 lap=2 phase=back adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=33.1 | prev dt_ms=20.8 adds=0 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #4 frame=1077 dt_ms=31.6 lap=2 phase=back adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=33.1 | prev dt_ms=20.8 adds=0 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #5 frame=1060 dt_ms=31.6 lap=2 phase=back adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=33.1 | prev dt_ms=18.4 adds=0 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #6 frame=1062 dt_ms=28.9 lap=2 phase=back adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=-1 proc_ms=33.1 | prev dt_ms=21.1 adds=0 readback_ms=0.0 pipelines=0
+== N4-V0-low_l1r-walk_La r1
+GOLEM_LAP lap=1 frames=476 fps=46.2 low1=32.2 max_ms=31.9 spikes=0
+GOLEM_LAP lap=2 frames=453 fps=43.9 low1=32.0 max_ms=32.1 spikes=0
+GOLEM_SPIKE #1 frame=637 dt_ms=32.1 lap=2 phase=run adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=32.9 | prev dt_ms=16.4 adds=0 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #2 frame=177 dt_ms=31.9 lap=1 phase=run adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=33.3 | prev dt_ms=16.3 adds=0 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #3 frame=700 dt_ms=31.3 lap=2 phase=dash adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=32.8 | prev dt_ms=18.7 adds=0 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #4 frame=183 dt_ms=31.2 lap=1 phase=run adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=33.3 | prev dt_ms=16.7 adds=0 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #5 frame=643 dt_ms=30.8 lap=2 phase=run adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=33.2 | prev dt_ms=16.7 adds=0 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #6 frame=634 dt_ms=30.8 lap=2 phase=run adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=32.9 | prev dt_ms=16.3 adds=0 readback_ms=0.0 pipelines=0
+== N4-V2-low_l1r-etc2-walk_La r1
+GOLEM_LAP lap=1 frames=464 fps=45.2 low1=33.9 max_ms=30.7 spikes=0
+GOLEM_LAP lap=2 frames=449 fps=43.8 low1=31.1 max_ms=32.6 spikes=0
+GOLEM_SPIKE #1 frame=904 dt_ms=32.6 lap=2 phase=back adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=33.3 | prev dt_ms=25.0 adds=0 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #2 frame=856 dt_ms=32.6 lap=2 phase=back adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=33.0 | prev dt_ms=24.2 adds=0 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #3 frame=559 dt_ms=31.7 lap=2 phase=walk adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=33.1 | prev dt_ms=16.7 adds=0 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #4 frame=583 dt_ms=31.6 lap=2 phase=walk adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=33.1 | prev dt_ms=18.1 adds=0 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #5 frame=746 dt_ms=31.5 lap=2 phase=back adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=33.0 | prev dt_ms=16.4 adds=0 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #6 frame=70 dt_ms=30.7 lap=1 phase=walk adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=33.3 | prev dt_ms=18.3 adds=0 readback_ms=0.0 pipelines=0
+== N4-V0-low_l1r-shots_La r1
+GOLEM_LAP lap=1 frames=577 fps=56.5 low1=19.9 max_ms=142.4 spikes=1
+GOLEM_SPIKE #1 frame=0 dt_ms=142.4 lap=1 phase=walk adds=0 add_ms=0.00 disp=0 readback_ms=71.1 pipelines=0 tex_kb=0 static_kb=7591 proc_ms=32.4 | prev dt_ms=0.0 adds=0 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #2 frame=16 dt_ms=27.6 lap=1 phase=walk adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=32.4 | prev dt_ms=16.7 adds=0 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #3 frame=2 dt_ms=27.3 lap=1 phase=walk adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=32.4 | prev dt_ms=8.4 adds=0 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #4 frame=93 dt_ms=27.3 lap=1 phase=walk adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=142.2 | prev dt_ms=16.7 adds=0 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #5 frame=41 dt_ms=27.1 lap=1 phase=walk adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=32.4 | prev dt_ms=16.7 adds=0 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #6 frame=142 dt_ms=25.7 lap=1 phase=walk adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=32.7 | prev dt_ms=18.1 adds=0 readback_ms=0.0 pipelines=0
+== N4-V2-low_l1r-etc2-shots_La r1
+GOLEM_LAP lap=1 frames=452 fps=44.3 low1=14.1 max_ms=141.6 spikes=3
+GOLEM_SPIKE #1 frame=0 dt_ms=141.6 lap=1 phase=walk adds=0 add_ms=0.00 disp=0 readback_ms=368.0 pipelines=0 tex_kb=0 static_kb=7591 proc_ms=44.9 | prev dt_ms=0.0 adds=0 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #2 frame=23 dt_ms=52.5 lap=1 phase=walk adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=433.1 | prev dt_ms=28.7 adds=0 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #3 frame=272 dt_ms=46.8 lap=1 phase=back adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=46.7 | prev dt_ms=22.4 adds=0 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #4 frame=85 dt_ms=43.1 lap=1 phase=walk adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=47.6 | prev dt_ms=21.7 adds=0 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #5 frame=438 dt_ms=40.5 lap=1 phase=back adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=32.8 | prev dt_ms=21.7 adds=0 readback_ms=0.0 pipelines=0
+GOLEM_SPIKE #6 frame=260 dt_ms=35.8 lap=1 phase=back adds=0 add_ms=0.00 disp=0 readback_ms=0.0 pipelines=0 tex_kb=0 static_kb=0 proc_ms=47.1 | prev dt_ms=21.7 adds=0 readback_ms=0.0 pipelines=0

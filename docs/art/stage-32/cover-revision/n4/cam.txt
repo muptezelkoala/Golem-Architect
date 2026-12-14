@@ -1,0 +1,10 @@
+N4-V2-medium-R1_a height=13.8 pitch=30.0 fov=28.0 dist=26.3
+N4-V2-medium-R1_b height=13.8 pitch=30.0 fov=28.0 dist=26.3
+N4-V2-medium-R1_bB height=6.4 pitch=32.0 fov=50.0 dist=11.0
+N4-V2-medium-R1_n height=13.8 pitch=30.0 fov=28.0 dist=26.3
+N4-V2-medium-R1_c height=5.9 pitch=30.0 fov=28.0 dist=10.5
+N4-V2-medium-R2_a height=13.8 pitch=30.0 fov=28.0 dist=26.3
+N4-V2-medium-R2_b height=13.8 pitch=30.0 fov=28.0 dist=26.3
+N4-V2-medium-R2_bB height=6.4 pitch=32.0 fov=50.0 dist=11.0
+N4-V2-medium-R2_n height=13.8 pitch=30.0 fov=28.0 dist=26.3
+N4-V2-medium-R2_c height=5.9 pitch=30.0 fov=28.0 dist=10.5

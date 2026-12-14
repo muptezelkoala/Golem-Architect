@@ -56,7 +56,7 @@
    "radius": 0.0,
    "wind": true,
    "backlight": 0.25,
-   "mip_alpha": 0.4,
+   "mip_alpha": 0.15,
    "tuft_fade": true
   },
   "high": {
@@ -68,7 +68,7 @@
    "radius": 0.0,
    "wind": true,
    "backlight": 0.35,
-   "mip_alpha": 0.4,
+   "mip_alpha": 0.15,
    "tuft_fade": true
   },
   "low_l1r": {
