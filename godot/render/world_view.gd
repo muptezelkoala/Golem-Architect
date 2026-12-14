@@ -292,7 +292,12 @@ func _setup_cover(view: Dictionary) -> void:
 	var q: Dictionary = cfg["quality"][_cover_q]
 	var card: ShaderMaterial = ShaderMaterial.new()
 	card.shader = load("res://render/shaders/clutter_card.gdshader")
-	card.set_shader_parameter("atlas", load(str(vc.get("atlas", "res://assets/terrain/cover_r1.png"))))
+	var atl: Texture2D = load(str(vc.get("atlas", "res://assets/terrain/cover_r1.png")))
+	card.set_shader_parameter("atlas", atl)
+	if OS.is_debug_build():
+		# device check of the VRAM format (ETC2 on Android): Image format of the imported texture + GPU memory of the RID
+		var im: Image = atl.get_image() if atl != null else null
+		print("GOLEM_COVER_ATLAS %s format=%s mips=%s size=%dx%d" % [atl.resource_path, Image.new().get_format_name() if im == null else str(im.get_format()), "?" if im == null else str(im.has_mipmaps()), atl.get_width(), atl.get_height()])
 	var stone: ShaderMaterial = ShaderMaterial.new()
 	stone.shader = load("res://render/shaders/cover_stone.gdshader")
 	stone.set_shader_parameter("atlas", load(str(vc.get("stones", "res://assets/terrain/cover_stones.png"))))

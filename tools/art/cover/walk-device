@@ -1,15 +1,19 @@
 #!/usr/bin/env bash
-# Aşama 32.3b-2: Realme 8 route FPS (tools/walkthrough, day) for the installed APK, REPS rounds alternating Low (quality 0)
-# and Medium (quality 1); one summary line per run to OUT/walk.txt. The APK must already be installed (no export here).
-# Usage: tools/art/cover/walk-device OUT TAG [REPS]   (env DEVICE / --device as tools/walkthrough)
+# Aşama 32.3b-2: Realme 8 route FPS (tools/walkthrough, day) for the installed APK. REPS rounds; each round runs every
+# mode once (alternating). MODES = "label=extra args;label=extra args" (default Low and Medium). One line per run to
+# OUT/walk.txt, the full tool output to OUT/TAG-label-rN.log. The APK must already be installed.
+# Usage: tools/art/cover/walk-device OUT TAG [REPS]   (env DEVICE, MODES, WALK_HOUR=day|night)
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 OUT="$1"; TAG="$2"; REPS="${3:-3}"; mkdir -p "$OUT"
+MODES="${MODES:-q0=--quality 0;q1=--quality 1}"
 for r in $(seq 1 "$REPS"); do
-  for q in 0 1; do
-    WALK_EXTRA="--quality $q" WALK_TAG="$TAG-q$q" bash "$ROOT/tools/walkthrough" --device "${DEVICE:-9LU84XCMTO7XEA4X}" --no-install day > "$OUT/last.log" 2>&1
-    echo "$TAG q$q r$r $(grep -a -m1 -o 'fps [0-9.]*, 1% low [0-9.]*, p99 [0-9.]* ms, >50 ms [0-9]*, >100 ms [0-9]*' "$OUT/last.log") | $(grep -a -m1 -o 'gpu [0-9.]* ms, cpu main [0-9.]*, render [0-9.]*' "$OUT/last.log") | $(grep -a -m1 -o 'draws [0-9]*' "$OUT/last.log") $(grep -a -m1 -o 'prims [0-9]*' "$OUT/last.log")" >> "$OUT/walk.txt"
-    cp "$OUT/last.log" "$OUT/$TAG-q$q-r$r.log"
+  IFS=';' read -ra ms <<< "$MODES"
+  for m in "${ms[@]}"; do
+    lab="${m%%=*}"; ext="${m#*=}"
+    log="$OUT/$TAG-$lab-r$r.log"
+    WALK_EXTRA="$ext" WALK_TAG="$TAG-$lab" bash "$ROOT/tools/walkthrough" --device "${DEVICE:-9LU84XCMTO7XEA4X}" --no-install "${WALK_HOUR:-day}" > "$log" 2>&1
+    echo "$TAG $lab r$r $(grep -a -m1 -o 'fps [0-9.]*, 1% low [0-9.]*, p99 [0-9.]* ms, >50 ms [0-9]*, >100 ms [0-9]*' "$log") | $(grep -a -m1 -o 'gpu [0-9.]* ms, cpu main [0-9.]*, render [0-9.]*' "$log") | $(grep -a -m1 -o '; draws [0-9]*' "$log" | head -1) $(grep -a -m1 -o 'prims [0-9]*' "$log" | head -1)" >> "$OUT/walk.txt"
   done
 done
 echo done

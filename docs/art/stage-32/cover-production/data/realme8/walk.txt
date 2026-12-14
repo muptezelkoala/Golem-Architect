@@ -1,10 +1,18 @@
 before q0 r1 fps 29.0, 1% low 16.3, p99 53.27 ms, >50 ms 45, >100 ms 0 | gpu 30.1 ms, cpu main 10.81, render 2.96 | draws 162
-draws 0 prims 93116
-before q1 r1 fps 8.8, 1% low 6.8, p99 143.8 ms, >50 ms 983, >100 ms 836 | gpu 111.76 ms, cpu main 23.18, render 4.22 | draws 273
-draws 94 prims 266034
+before q1 r1 fps 8.8, 1% low 6.8, p99 143.8 ms, >50 ms 983, >100 ms 836 | gpu 111.76 ms, cpu main 23.18, render 4.22 | draws 273 (shadow draws 94 prims 266034)
 before q0 r2 fps 28.9, 1% low 19.0, p99 47.4 ms, >50 ms 11, >100 ms 0 | gpu 30.28 ms, cpu main 10.9, render 2.94 | draws 163
-draws 0 prims 93755
-before q1 r2 fps 8.5, 1% low 6.9, p99 142.29 ms, >50 ms 989, >100 ms 916 | gpu 116.13 ms, cpu main 24.49, render 4.7 | draws 273
-draws 94 prims 267324
+before q1 r2 fps 8.5, 1% low 6.9, p99 142.29 ms, >50 ms 989, >100 ms 916 | gpu 116.13 ms, cpu main 24.49, render 4.7 | draws 273 (shadow draws 94 prims 267324)
 before q0 r3 fps 29.7, 1% low 18.6, p99 48.17 ms, >50 ms 15, >100 ms 0 | gpu 28.74 ms, cpu main 10.49, render 2.87 | draws 163
-draws 0 prims 93715
+before q1 r3 fps 8.6, 1% low 6.8, p99 143.03 ms, >50 ms 979, >100 ms 883 | gpu 114.22 ms, cpu main 23.9, render 4.41 | draws 273 (shadow draws 94 prims 266417)
+after q0 r1 fps 29.7, 1% low 17.2, p99 50.65 ms, >50 ms 34, >100 ms 0 | gpu 28.64 ms, cpu main 10.33, render 2.77 | ; draws 163 prims 93461
+after q0lb r1 fps 29.6, 1% low 18.1, p99 49.3 ms, >50 ms 20, >100 ms 0 | gpu 28.73 ms, cpu main 10.55, render 2.83 | ; draws 163 prims 94190
+after q1 r1 fps 8.1, 1% low 6.8, p99 145.09 ms, >50 ms 956, >100 ms 956 | gpu 122.66 ms, cpu main 24.03, render 4.5 | ; draws 274 prims 344672
+after q0 r2 fps 29.6, 1% low 18.4, p99 48.43 ms, >50 ms 14, >100 ms 0 | gpu 29.22 ms, cpu main 10.48, render 2.9 | ; draws 163 prims 93310
+after q0lb r2 fps 29.5, 1% low 18.2, p99 48.87 ms, >50 ms 18, >100 ms 0 | gpu 29.3 ms, cpu main 10.27, render 2.83 | ; draws 163 prims 93883
+after q1 r2 fps 8.3, 1% low 6.8, p99 144.96 ms, >50 ms 930, >100 ms 919 | gpu 119.95 ms, cpu main 23.81, render 4.21 | ; draws 275 prims 346482
+after q0 r3 fps 29.4, 1% low 18.2, p99 48.81 ms, >50 ms 23, >100 ms 0 | gpu 29.63 ms, cpu main 10.46, render 2.93 | ; draws 163 prims 93996
+after q0lb r3 fps 28.9, 1% low 16.8, p99 50.0 ms, >50 ms 28, >100 ms 1 | gpu 30.17 ms, cpu main 10.69, render 2.92 | ; draws 163 prims 93877
+after q1 r3 fps 8.2, 1% low 6.8, p99 143.93 ms, >50 ms 917, >100 ms 914 | gpu 120.93 ms, cpu main 24.32, render 4.23 | ; draws 275 prims 345400
+move mixq0 r1 fps 30.2, 1% low 19.8, p99 46.52 ms, >50 ms 7, >100 ms 0 | gpu 28.33 ms, cpu main 10.41, render 2.82 | ; draws 162 prims 95908
+move mixq1 r1 fps 8.3, 1% low 6.8, p99 143.28 ms, >50 ms 1099, >100 ms 1090 | gpu 119.62 ms, cpu main 24.13, render 4.24 | ; draws 275 prims 343924
+soak soakq1 r1 fps 8.3, 1% low 6.9, p99 143.49 ms, >50 ms 5001, >100 ms 4957 | gpu 119.13 ms, cpu main 24.03, render 4.26 | ; draws 275 prims 345995
