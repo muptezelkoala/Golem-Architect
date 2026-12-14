@@ -635,7 +635,8 @@ func _cover_assets(cc: Dictionary, q: Dictionary) -> Dictionary:
 	card.set_shader_parameter("wind", 0.05 if bool(q["wind"]) and not _cfg.has("walk") else 0.0)
 	card.set_shader_parameter("normal_bend", float(cc.get("normal_bend", 0.35)))
 	card.set_shader_parameter("backlight", float(cc.get("backlight", q["backlight"])))
-	card.set_shader_parameter("mip_alpha", float(cc.get("mip_alpha", 0.0)))
+	card.set_shader_parameter("mip_alpha", float(cc.get("mip_alpha", q.get("mip_alpha", 0.0))))
+	card.set_shader_parameter("tuft_fade", bool(cc.get("tuft_fade", q.get("tuft_fade", false))))
 	return {"cells": cells, "stones": stones, "card": card, "stone": stone, "atlas_bytes": img.get_data_size() + simg.get_data_size()}
 
 

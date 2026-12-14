@@ -21,16 +21,27 @@ uniform float backlight = 0.0;         // thin-leaf translucency (Medium / High;
 // Aşama 32.3b-1 (trial; 0 = production): alpha boost per mip level so thin blades keep their coverage at distance
 // (box-filtered mips average a 2 px blade into a faint smear that the 0.4 test drops)
 uniform float mip_alpha = 0.0;
+// 32.3b-1 (trial; false = production per-pixel dither): each tuft fades as a whole at its own random distance inside
+// [fade_near, fade_far]: its blades erode through the alpha test (no dotted dither band, no ring), then the tuft is
+// culled in the vertex stage (no pixel cost)
+uniform bool tuft_fade = false;
 
 global uniform vec3 focus_pos;
 varying float v_var;
 varying float v_keep;
+varying float v_tf;
 
 void vertex() {
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_keep = 1.0 - smoothstep(fade_near, fade_far, length(UV2 - focus_pos.xz));
 	float hsh = fract(sin(dot(UV2, vec2(12.9898, 78.233))) * 43758.5453);
 	v_var = fract(hsh * 7.13);
+	v_tf = 1.0;
+	if (tuft_fade) {
+		float thr = fract(hsh * 3.71) * 0.85;
+		v_tf = smoothstep(thr, thr + 0.15, v_keep);
+		v_keep = v_tf > 0.0 ? 1.0 : 0.0;
+	}
 	float ph = TIME * 1.7 + UV2.x * 0.37 + UV2.y * 0.23;
 	vec2 sway = vec2(sin(ph), sin(ph * 0.73 + 1.3)) * wind * COLOR.a;
 	if (wind_v2) {
@@ -65,7 +76,7 @@ void fragment() {
 		ta = min(1.0, ta * (1.0 + max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy)))) * mip_alpha));
 	}
 	// sharpened alpha: the edge stays where alpha = 0.5 at every mip (thin blades do not dissolve with distance)
-	float a = (ta - 0.4) / max(fwidth(ta), 0.0001) + 0.5;
+	float a = (ta - mix(0.97, 0.4, v_tf)) / max(fwidth(ta), 0.0001) + 0.5;
 	vec3 c = t.rgb * COLOR.rgb * brightness * mix(0.7, 1.05, v_var);
 	float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
 	ALBEDO = mix(vec3(l), c, grade_sat * mix(0.85, 1.1, fract(v_var * 3.7))) * grade_tint;
