@@ -29,7 +29,7 @@ for pt in $pairs; do
     # shellcheck disable=SC2086
     timeout 180 "$G" --path "$(mp "$ROOT/godot")" --resolution "${RES:-1680x1050}" -- ${PLACE[$p]} ${VIEW[$v]} --time "${HOUR[$t]}" \
       --time-scale 0 --invulnerable $q ${SHOT_ARGS:-} --capture "$(mp "$f")" "${WAIT:-12}" > "$ROOT/logs/pc-shot.log" 2>&1
-    line=$(grep -o "GOLEM_CAPTURE .*" "$ROOT/logs/pc-shot.log" | tail -1)
+    line=$(grep -a -o "GOLEM_CAPTURE .*" "$ROOT/logs/pc-shot.log" | tail -1)
     if [ -s "$f" ] && [ -z "${KEEP_PNG:-}" ]; then
       "${GODOT:-godot}" --headless --path "$(mp "$ROOT/godot")" -s "$(mp "$ROOT/tools/art/img.gd")" -- jpg "$(mp "$f")" "$(mp "${f%.png}.jpg")" 1600 0.85 > /dev/null 2>&1 \
         && [ -s "${f%.png}.jpg" ] && rm -f "$f" && f="${f%.png}.jpg"

@@ -14,6 +14,8 @@ extends SceneTree
 ## (R = luminance ratio of the most covered soft layer, G = of the most covered stony layer). Any texture set:
 ## re-run this bake after changing the biome layers.
 const STONY: Array[String] = ["gravel", "pebbles", "scree", "paving"]
+## fibrous layers never give the soft detail (straw lines on bare camp / road soil)
+const NOT_SOFT: Array[String] = ["grass", "dry_heath", "moss", "leaf_litter"]
 
 func _init() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
@@ -170,7 +172,7 @@ func _bake_low(gl: GroundLayers, n: int, planes: Array[PackedByteArray]) -> void
 		if mat in STONY:
 			if stony_i < 0 or cov[li] > cov[stony_i]:
 				stony_i = li
-		elif cov[li] > cov[soft_i] or stony[soft_i] > 0.0:
+		elif not mat in NOT_SOFT and (cov[li] > cov[soft_i] or stony[soft_i] > 0.0 or str((layers[soft_i] as Dictionary).get("mat", "")) in NOT_SOFT):
 			soft_i = li
 	print("LOW target %s soft %s stony %s pull %.2f" % [target, (layers[soft_i] as Dictionary)["mat"], (layers[maxi(stony_i, 0)] as Dictionary)["mat"], pull])
 	# colour map: the Medium shader's colour terms (terrain.gdshader defaults) on the baked fields

@@ -389,7 +389,7 @@ void fragment() {
 	}
 	// Aşama 32.1: with the dominant normal on every tile, low sun on the paving read as a white sheet: wet
 	// ground keeps a thin sheen, not a mirror
-	ROUGHNESS = clamp(rough, 0.42, 1.0);
-	SPECULAR = mix(mix(0.1, 0.28, wetf), 0.45, pud);
+	ROUGHNESS = clamp(rough, 0.55, 1.0);
+	SPECULAR = mix(mix(0.08, 0.22, wetf), 0.4, pud);
 	}
 }
