@@ -18,6 +18,9 @@ static var _CLUMP: FastNoiseLite = _make_clump()
 static var _extra: bool = false
 ## Aşama 32 baked ground fields (moisture / flow for clumping); set by WorldView before the chunk worker starts.
 static var bake: TerrainBake
+## Aşama 32.3b-2: the production cover (CoverWorld) is on: only the road stones are built here (pilot), the cards,
+## pebbles, plants, twigs and grass come from CoverWorld. Set by WorldView before the chunk worker starts.
+static var cards_off: bool = false
 
 
 static func _make_clump() -> FastNoiseLite:
@@ -113,11 +116,13 @@ static func build(k: Vector2i, chunk: float, n: int, verts: PackedVector3Array, 
 			if r < p_cob:
 				var cr: float = rng.randf_range(0.1, 0.22) * (1.25 if w_pave > 0.4 else 1.0)
 				_natural_rock(rng, 0, p + Vector3(0.0, -cr * 0.32, 0.0), nrm, Vector3(cr, cr * rng.randf_range(0.35, 0.55), cr * rng.randf_range(0.7, 1.0)), Color(1, 1, 1), hsh, sv, sn, sc, s2)
-				if rng.randf() < 0.35 + 0.4 * w_pave:
+				if not cards_off and rng.randf() < 0.35 + 0.4 * w_pave:
 					var pg: Vector3 = p + Vector3(rng.randf_range(-0.25, 0.25), 0.0, rng.randf_range(-0.25, 0.25))
 					_cross(rng, pg, rng.randf_range(0.35, 0.55), 0.4, 1 if rng.randf() < 0.6 else 0, Vector2(pg.x, pg.z), cv, cn, cc, cu, c2)
 				continue
 			r -= p_cob
+			if cards_off:
+				continue
 			if r < p_stone:
 				var big: float = pow(rng.randf(), 3.0)
 				var rad: float = 0.06 + big * (0.2 + 0.25 * w_scree)
@@ -135,7 +140,8 @@ static func build(k: Vector2i, chunk: float, n: int, verts: PackedVector3Array, 
 			r -= p_plant
 			if r < p_twig:
 				_flat(rng, p, nrm, rng.randf_range(0.5, 0.9), 7, hsh, cv, cn, cc, cu, c2)
-	_grass_clumps(rng, chunk, n, step, x0, z0, verts, norms, gl, lws, road, density, cv, cn, cc, cu, c2)
+	if not cards_off:
+		_grass_clumps(rng, chunk, n, step, x0, z0, verts, norms, gl, lws, road, density, cv, cn, cc, cu, c2)
 	var out: Array = [[], []]
 	if not sv.is_empty():
 		var sa: Array = []

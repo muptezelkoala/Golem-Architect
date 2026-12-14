@@ -39,7 +39,7 @@
       "terrainDetail": 0,
       "shadowSplits": 1,
       "shadowSize": 2048,
-      "clutter": 0,
+      "clutter": 0, "cover": "",
       "shadowBlend": false,
       "localShadows": 0,
       "reflection": 0,
@@ -55,7 +55,7 @@
       "terrainDetail": 0,
       "shadowSplits": 2,
       "shadowSize": 2048,
-      "clutter": 0.3, "clutterFade": [9, 15],
+      "clutter": 0.3, "clutterFade": [12, 20], "cover": "medium",
       "shadowBlend": false,
       "localShadows": 0,
       "reflection": 1,
@@ -71,7 +71,7 @@
       "terrainDetail": 0,
       "shadowSplits": 2,
       "shadowSize": 2048,
-      "clutter": 0.4,
+      "clutter": 0.4, "clutterFade": [15, 24], "cover": "high",
       "shadowBlend": false,
       "localShadows": 0,
       "reflection": 1,
@@ -99,10 +99,18 @@
     }
   },
   "clutter": {
-    "_doc": "Aşama 29 zemin örtüsü (render/ground_clutter.gd): quality.*.clutter yoğunluk çarpanı (0 = yok), fadeNear/fadeFar golemden incelme mesafesi (m), radius bu mesafe içindeki chunk'larda örtü gösterilir.",
+    "_doc": "Aşama 29 zemin örtüsü (render/ground_clutter.gd): quality.*.clutter yoğunluk çarpanı (0 = yok), fadeNear/fadeFar golemden incelme mesafesi (m), radius bu mesafe içindeki chunk'larda örtü gösterilir (32.3b-2: 22 → 26, Yüksek solma 24 m).",
     "fadeNear": 12,
     "fadeFar": 20,
-    "radius": 22
+    "radius": 26
+  },
+  "cover": {
+    "_doc": "Aşama 32.3b-2 üretim bitki örtüsü (render/cover_world.gd): quality.*.cover = cover.json kalite anahtarı (boş = örtü yok, Düşük L0); Orta R1 12-20 m, Yüksek R1 15-24 m (clutterFade aynı). config: yerleşim + harita eşlemesi; atlas / stones: ithal edilen (VRAM sıkıştırmalı) dokular ve meta. R2 seçeneği data/art/cover_r2.json (kullanılmıyor). Örtü açıkken ground_clutter.gd yalnız yol taşlarını kurar.",
+    "config": "res://data/art/cover.json",
+    "atlas": "res://assets/terrain/cover_r1.png",
+    "atlas_meta": "res://assets/terrain/cover_r1.json",
+    "stones": "res://assets/terrain/cover_stones.png",
+    "stones_meta": "res://assets/terrain/cover_stones.json"
   },
   "camera": {
     "_doc": "Aşama 29 oyun kamerası (render/iso_camera.gd): perspektif, dar FOV (derece, dikey), pitch = yatayla açı (eski izometrik 35,26), yaw = 45. Mesafe görüş yüksekliğinden türetilir (hedefteki kadraj eski ortografik ile aynı). near/far kırpma (m).",

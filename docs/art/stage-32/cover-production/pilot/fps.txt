@@ -1,0 +1,2 @@
+bridge_day fps=60.0 min=60.0 size=1680x1050 err=0 gpu=1.84 cpu=20.46 low1=60.0 dc=209 prims=293925 tex_mb=87.5 vmem_mb=186.2
+camp_day fps=60.0 min=60.0 size=1680x1050 err=0 gpu=3.01 cpu=20.36 low1=60.0 dc=228 prims=316431 tex_mb=95.4 vmem_mb=188.8

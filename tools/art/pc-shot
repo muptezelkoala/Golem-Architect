@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # PC screenshots with the real GPU (Windows dev; Godot editor binary runs the project windowed, debug build).
-# Fixed spots (Aşama 32 rules, docs/stages/stage-32-rules.md): bridge, camp, village, wild, water; day (12:00), dusk (18.5),
+# Fixed spots (Aşama 32 rules, docs/stages/stage-32-rules.md): bridge, camp, village, wild, water (+ 32.3b-2: forest, ruin = west chapel); day (12:00), dusk (18.5),
 # night (23); game distance + close-up (--zoom 0.4); E list extras "village evening" (17:00) and "camp noon" (12:00).
 # Usage: tools/art/pc-shot OUTDIR [TIMES...]   (TIMES: day dusk night evening noon; default day dusk night)
-#   env: PLACES="bridge camp village" (default; ALL=1 -> all five), VIEWS="game" ("game close"), SPOTS="village:evening camp:noon"
+#   env: PLACES="bridge camp village" (default; ALL=1 -> all seven), VIEWS="game" ("game close"), SPOTS="village:evening camp:noon"
 #        (extra place:time pairs, also shot in every VIEW), RES=1680x1050 (16:10 like the tablet; rendered off the window size by --capture-size, any desktop), window: tools/pc-godot (640x400 at 10,30, PC_WIN / PC_POS),
 #        QUALITY=0|1|2 (default: game setting), WAIT=12 (s before capture), NOVSYNC=1 (uncapped FPS), SHOT_ARGS (extra args).
 # The golem is invulnerable in these runs (debug --invulnerable; sim goldens unaffected).
@@ -15,12 +15,12 @@ TIMES="${*:-day dusk night}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 G="${GODOT_GUI:-${GODOT:-godot}}"
 mkdir -p "$OUT" "$ROOT/logs"; OUT="$(cd "$OUT" && pwd)"
-declare -A PLACE=( [bridge]="--shot at:19,-56" [camp]="--shot camp" [village]="--shot at:26,-8" [wild]="--shot at:-55,40" [water]="--shot at:47,-64" )
+declare -A PLACE=( [bridge]="--shot at:19,-56" [camp]="--shot camp" [village]="--shot at:26,-8" [wild]="--shot at:-55,40" [water]="--shot at:47,-64" [forest]="--shot at:-70,-20" [ruin]="--shot at:-62,12" )
 declare -A HOUR=( [day]=12 [noon]=12 [evening]=17 [dusk]=18.5 [night]=23 )
 declare -A VIEW=( [game]="" [close]="--zoom 0.4" )
 mp() { command -v cygpath >/dev/null && cygpath -m "$1" || echo "$1"; }
 q=""; [ -n "${QUALITY:-}" ] && q="--quality $QUALITY"; [ -n "${NOVSYNC:-}" ] && q="$q --capture-novsync"
-places="${PLACES:-bridge camp village}"; [ -n "${ALL:-}" ] && places="bridge camp village wild water"
+places="${PLACES:-bridge camp village}"; [ -n "${ALL:-}" ] && places="bridge camp village wild water forest ruin"
 pairs=""; for t in $TIMES; do for p in $places; do pairs="$pairs $p:$t"; done; done; pairs="$pairs ${SPOTS:-}"
 for pt in $pairs; do
   p="${pt%%:*}"; t="${pt#*:}"

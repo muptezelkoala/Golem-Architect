@@ -63,7 +63,11 @@ func _cells() -> Dictionary:
 func _stones() -> Dictionary:
 	var out: Dictionary = {}
 	var tri: PackedFloat32Array = PackedFloat32Array([0, 0, 0, 0.1, 0, 0, 0, 0.1, 0])
-	for i: String in ["G7-A0", "G7-A1", "G7-A2", "G7-A3", "G7-A4", "G7-B0", "G7-B1", "G7-B2", "G7-B3"]:
+	var ids: Array = []
+	for t: Dictionary in _cfg()["types"]:
+		if str(t["kind"]) == "stone":
+			ids.append_array(t["cells"])
+	for i: Variant in ids:
 		out[i] = {"size_m": [0.1, 0.1, 0.1], "v": tri, "n": PackedFloat32Array([0, 1, 0, 0, 1, 0, 0, 1, 0]), "u": PackedFloat32Array([0, 0, 1, 0, 0, 1])}
 	return out
 
@@ -116,8 +120,13 @@ func test_optional_colour_keys() -> void:
 	var f: CoverScatter.Field = CoverScatter.Field.new()
 	_fill(f, 21)
 	var opts: Dictionary = {"profile": "V2", "quality": "medium", "macro": CoverScatter.make_macro(_cfg())}
-	var base: Dictionary = CoverScatter.build(f, _cfg(), _cells(), _stones(), Rect2(0, 0, 40, 40), opts)
-	var c2: Dictionary = _cfg()
+	# 32.3b-2: the production config carries colour keys itself: compare against the same config without them
+	var plain: Dictionary = _cfg()
+	for t: Dictionary in plain["types"]:
+		for k: String in ["color", "tip", "root"]:
+			t.erase(k)
+	var base: Dictionary = CoverScatter.build(f, plain, _cells(), _stones(), Rect2(0, 0, 40, 40), opts)
+	var c2: Dictionary = plain.duplicate(true)
 	for t: Dictionary in c2["types"]:
 		t["color"] = [1.0, 1.0, 1.0]
 		t["tip"] = [1.0, 1.0, 1.0]
@@ -125,7 +134,7 @@ func test_optional_colour_keys() -> void:
 	assert_eq(CoverScatter.validate(c2).size(), 0, str(CoverScatter.validate(c2)))
 	var same: Dictionary = CoverScatter.build(f, c2, _cells(), _stones(), Rect2(0, 0, 40, 40), opts)
 	assert_eq((same["cards"] as Array)[Mesh.ARRAY_COLOR], (base["cards"] as Array)[Mesh.ARRAY_COLOR])
-	var c3: Dictionary = _cfg()
+	var c3: Dictionary = plain.duplicate(true)
 	for t: Dictionary in c3["types"]:
 		t["color"] = [0.8, 0.9, 0.6]
 		t["tip"] = [1.1, 1.0, 0.9]
@@ -150,3 +159,29 @@ func test_revision_configs_valid() -> void:
 				assert_eq(e.size(), 0, nm + ": " + str(e))
 				n += 1
 	assert_gt(n, 0, "no revision configs found in " + dir)
+
+
+## Aşama 32.3b-2: the production config matches the shipped atlases (every cell / stone exists), Low has no cover,
+## Medium / High use per-tuft fade, and every biome layer has a ground class mapping (32.5 edits only that map).
+func test_production_assets_and_mapping() -> void:
+	var cfg: Dictionary = CoverScatter.load_config("res://data/art/cover.json")
+	assert_false(cfg.is_empty())
+	var meta: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/terrain/cover_r1.json"))
+	var smeta: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/terrain/cover_stones.json"))
+	var errs: PackedStringArray = CoverScatter.check_cells(cfg, CoverScatter.atlas_cells(meta), CoverScatter.stone_set(smeta))
+	assert_eq(errs.size(), 0, str(errs))
+	assert_true(load("res://assets/terrain/cover_r1.png") is CompressedTexture2D, "atlas is an imported (VRAM) texture")
+	var view: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/art/view.json"))
+	assert_eq(str(view["quality"]["low"]["cover"]), "")
+	for qn: String in ["medium", "high"]:
+		var q: Dictionary = cfg["quality"][str(view["quality"][qn]["cover"])]
+		assert_true(bool(q["tuft_fade"]), qn)
+	assert_eq(cfg["quality"]["medium"]["fade"], [12.0, 20.0])
+	assert_eq(cfg["quality"]["high"]["fade"], [15.0, 24.0])
+	var zones: Dictionary = cfg["world"]["zones"]
+	var biomes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/biomes.json"))["biomes"]
+	for bn: String in biomes:
+		for l: Dictionary in biomes[bn]["layers"]:
+			assert_true(zones.has(str(l["mat"])), "%s: layer %s has no zone mapping" % [bn, l["mat"]])
+	var r2: Dictionary = CoverScatter.load_config("res://data/art/cover_r2.json")
+	assert_false(r2.is_empty(), "R2 kept as a valid alternative")

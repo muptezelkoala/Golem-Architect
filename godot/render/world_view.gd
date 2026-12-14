@@ -34,6 +34,11 @@ var _layers: GroundLayers
 var _clutter_density: float = 0.0
 var _clutter_mats: Array[ShaderMaterial] = []
 var _clutter_r: float = 30.0
+## Aşama 32.3b-2 ground cover on the production map (render/cover_world.gd + data/art/cover.json): null when the
+## quality has none (Low = L0); its cover.json quality key and [card, stone] materials.
+var _cover: CoverWorld = null
+var _cover_q: String = ""
+var _cover_mats: Array[ShaderMaterial] = []
 var _art_root: Node3D
 var _npc_mm: Dictionary = {}
 var _npc_xf: Array[Transform3D] = []
@@ -238,16 +243,64 @@ func _setup_clutter() -> void:
 	st.set_shader_parameter("rock_alb", load(ArtDirector.LIB + "rock/albedo.webp"))
 	var cd: ShaderMaterial = ShaderMaterial.new()
 	cd.shader = load("res://render/shaders/clutter_card.gdshader")
-	cd.set_shader_parameter("atlas", load("res://assets/terrain/cover_atlas.png"))
+	# the 32.3a cards (cover_atlas.png) only where the 32.3b-2 cover is off (GroundClutter then builds no cards)
+	if str(view["quality"][["low", "medium", "high"][quality]].get("cover", "")) == "" or "nocover2" in ArtDirector.diag:
+		cd.set_shader_parameter("atlas", load("res://assets/terrain/cover_atlas.png"))
 	for m: ShaderMaterial in [st, cd]:
 		# Aşama 32: per-quality cover fade (quality.*.clutterFade [near, far], default clutter.fadeNear / fadeFar)
 		var cf: Array = view["quality"][["low", "medium", "high"][quality]].get("clutterFade", [cfg["fadeNear"], cfg["fadeFar"]])
 		m.set_shader_parameter("fade_near", float(cf[0]))
 		m.set_shader_parameter("fade_far", float(cf[1]))
 	_clutter_mats = [st, cd]
+	_setup_cover(view)
 	_rock_mat = st.duplicate() as ShaderMaterial
 	_rock_mat.set_shader_parameter("fade_near", 10000.0)
 	_rock_mat.set_shader_parameter("fade_far", 10001.0)
+
+
+## Aşama 32.3b-2: view.json quality.*.cover = cover.json quality key ("" = no cover); view.json cover {config, atlas,
+## atlas_meta, stones, stones_meta}. GroundClutter keeps only the road stones (pilot) when this cover is on.
+func _setup_cover(view: Dictionary) -> void:
+	_cover = null
+	_cover_mats = []
+	GroundClutter.cards_off = false
+	_cover_q = str(view["quality"][["low", "medium", "high"][quality]].get("cover", ""))
+	if _cover_q == "" or "nocover2" in ArtDirector.diag or _bake == null:
+		return
+	var vc: Dictionary = view.get("cover", {})
+	var cfg: Dictionary = CoverScatter.load_config(str(vc.get("config", "res://data/art/cover.json")))
+	if cfg.is_empty() or not (cfg["quality"] as Dictionary).has(_cover_q):
+		push_error("cover: no config / quality " + _cover_q)
+		return
+	var meta: Variant = JSON.parse_string(FileAccess.get_file_as_string(str(vc.get("atlas_meta", "res://assets/terrain/cover_r1.json"))))
+	var smeta: Variant = JSON.parse_string(FileAccess.get_file_as_string(str(vc.get("stones_meta", "res://assets/terrain/cover_stones.json"))))
+	_cover = CoverWorld.new(_gen, _layers, _bake, cfg, meta if meta is Dictionary else {}, smeta if smeta is Dictionary else {})
+	var errs: PackedStringArray = CoverScatter.check_cells(cfg, _cover.cells, _cover.stones)
+	if not errs.is_empty():
+		push_error("cover: " + str(errs))
+		_cover = null
+		return
+	GroundClutter.cards_off = true
+	var q: Dictionary = cfg["quality"][_cover_q]
+	var card: ShaderMaterial = ShaderMaterial.new()
+	card.shader = load("res://render/shaders/clutter_card.gdshader")
+	card.set_shader_parameter("atlas", load(str(vc.get("atlas", "res://assets/terrain/cover_r1.png"))))
+	var stone: ShaderMaterial = ShaderMaterial.new()
+	stone.shader = load("res://render/shaders/cover_stone.gdshader")
+	stone.set_shader_parameter("atlas", load(str(vc.get("stones", "res://assets/terrain/cover_stones.png"))))
+	var fade: Array = q["fade"]
+	for m: ShaderMaterial in [card, stone]:
+		m.set_shader_parameter("fade_near", float(fade[0]))
+		m.set_shader_parameter("fade_far", float(fade[1]))
+	card.set_shader_parameter("wind_v2", true)
+	card.set_shader_parameter("wind", 0.05 if bool(q["wind"]) else 0.0)
+	card.set_shader_parameter("normal_bend", float(q.get("normal_bend", 0.35)))
+	card.set_shader_parameter("backlight", float(q["backlight"]))
+	card.set_shader_parameter("mip_alpha", float(q.get("mip_alpha", 0.0)))
+	card.set_shader_parameter("tuft_fade", bool(q.get("tuft_fade", false)))
+	_cover_mats = [card, stone]
+	# the walkthrough "nocover" diagnostic collapses every cover material (same fade as clutterFade)
+	_clutter_mats.append_array(_cover_mats)
 
 
 func _worker() -> void:
@@ -482,6 +535,7 @@ func _chunk_arrays_baked(k: Vector2i, terrain: Terrain, res: int) -> Array:
 					lws[ci * nl + q] = w[q]
 		clutter = GroundClutter.build(k, CHUNK, cn, cv, cnr, _layers, lws, cuv, _clutter_density)
 	var rocks: Array = GroundClutter.build_rocks(k, CHUNK, n, verts, norms, uvs, _rock_amount)
+	var cover: Dictionary = _cover.build(k, CHUNK, terrain, _cover_q) if _cover != null else {}
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
@@ -491,7 +545,7 @@ func _chunk_arrays_baked(k: Vector2i, terrain: Terrain, res: int) -> Array:
 	arrays[Mesh.ARRAY_CUSTOM0] = ruv
 	arrays[Mesh.ARRAY_INDEX] = idx
 	var mverts: PackedVector3Array = verts.slice(0, n * n)
-	return [arrays, clutter, _mist_arrays(n, res, mverts, mist) if _mist_on else [], rocks]
+	return [arrays, clutter, _mist_arrays(n, res, mverts, mist) if _mist_on else [], rocks, cover]
 
 
 static func _mist_arrays(n: int, res: int, verts: PackedVector3Array, mist: PackedFloat32Array) -> Array:
@@ -566,12 +620,19 @@ func _make_chunk_node(_k: Vector2i, data: Array) -> Node3D:
 	add_child(mi)
 	# Aşama 29 ground cover: one child, up to two surfaces (stones, cards), no shadows.
 	var cl: Array = data[1]
-	if not (cl[0] as Array).is_empty() or not (cl[1] as Array).is_empty():
+	# Aşama 32.3b-2: + the cover cards and stones (CoverWorld) in the same child: up to 4 surfaces
+	var cv: Dictionary = data[4] if data.size() > 4 else {}
+	var cvs: Array = [cv.get("cards", []), cv.get("stones", [])]
+	if not (cl[0] as Array).is_empty() or not (cl[1] as Array).is_empty() or not (cvs[0] as Array).is_empty() or not (cvs[1] as Array).is_empty():
 		var cm: ArrayMesh = ArrayMesh.new()
 		for s: int in 2:
 			if not (cl[s] as Array).is_empty():
 				cm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, cl[s])
 				cm.surface_set_material(cm.get_surface_count() - 1, _clutter_mats[s])
+		for s2: int in 2:
+			if not (cvs[s2] as Array).is_empty():
+				cm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, cvs[s2])
+				cm.surface_set_material(cm.get_surface_count() - 1, _cover_mats[s2])
 		var ci: MeshInstance3D = MeshInstance3D.new()
 		ci.name = "Clutter"
 		ci.mesh = cm

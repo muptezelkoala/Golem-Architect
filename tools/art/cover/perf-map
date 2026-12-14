@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Aşama 32.3b-2: PC performance of the production map cover (real map spots, game camera, vsync off), REPS rounds,
+# every round all spots and both qualities (Medium, High) once, alternating. Lines: OUT/fps.txt "<tag>-<q>-<place> fps=.. gpu=..".
+# Usage: tools/art/cover/perf-map OUT TAG [REPS]   (env SHOT_ARGS e.g. "--diag nocover2" for the old system)
+set -uo pipefail
+ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
+OUT="$1"; TAG="$2"; REPS="${3:-3}"; mkdir -p "$OUT"
+for r in $(seq 1 "$REPS"); do
+  for q in 1 2; do
+    d="$OUT/tmp_${TAG}_q$q"; rm -rf "$d"
+    PLACES="bridge camp village wild forest" QUALITY=$q NOVSYNC=1 WAIT=14 bash "$ROOT/tools/art/pc-shot" "$d" day > /dev/null 2>&1
+    sed "s/^/$TAG-q$q-/" "$d/fps.txt" >> "$OUT/fps.txt"; rm -rf "$d"
+  done
+done
+echo done

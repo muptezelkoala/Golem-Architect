@@ -1,0 +1,246 @@
+{
+ "_doc": "Aşama 32.3b-2 production cover atlas (user decisions 2026-12-14: G1 A+E (E colour corrected), G2 A (+AW wider clump), G3 E+B, G4 A, G5 A+C, G6 B+D; G2-E and G4-B dropped). The three freed cells hold extra clump variants of the chosen photos (G1-A3, G2-A2, G3-B2: more variety, no extra cost). tools/art/cover/make-atlas prod; tight crop, 12 px padding, colour bleed.",
+ "grid": [
+  4,
+  4
+ ],
+ "cell": 512,
+ "pad": 12,
+ "render": 1024,
+ "cards": [
+  {
+   "id": "G1-A",
+   "src": "c_grass_medium_01",
+   "hint": "small_a_LOD0",
+   "kind": "grass",
+   "view": "front",
+   "clump": {
+    "n": 7,
+    "width": 0.42,
+    "scale": [
+     0.7,
+     1.1
+    ],
+    "seed": 90
+   }
+  },
+  {
+   "id": "G1-A2",
+   "src": "c_grass_medium_01",
+   "hint": "small_a_LOD0",
+   "kind": "grass",
+   "view": "front",
+   "clump": {
+    "n": 9,
+    "width": 0.5,
+    "scale": [
+     0.7,
+     1.1
+    ],
+    "seed": 17
+   }
+  },
+  {
+   "id": "G1-E",
+   "compose": "blades",
+   "src": "c_foliage007",
+   "h": [
+    0.08,
+    0.18
+   ],
+   "n": [
+    14,
+    20
+   ],
+   "kind": "grass",
+   "axis": "v",
+   "base": "bottom",
+   "spread": 0.05,
+   "lean": 18,
+   "seed": 7,
+   "tone": [
+    0.42,
+    0.47,
+    0.34
+   ]
+  },
+  {
+   "id": "G2-A",
+   "src": "c_grass_medium_01",
+   "hint": "mid_a_LOD0",
+   "kind": "grass",
+   "view": "front",
+   "clump": {
+    "n": 6,
+    "width": 0.55,
+    "scale": [
+     0.7,
+     1.1
+    ],
+    "seed": 6
+   }
+  },
+  {
+   "id": "G2-AW",
+   "src": "c_grass_medium_01",
+   "hint": "mid_a_LOD0",
+   "kind": "grass",
+   "view": "front",
+   "clump": {
+    "n": 10,
+    "width": 0.8,
+    "scale": [
+     0.7,
+     1.1
+    ],
+    "seed": 44
+   }
+  },
+  {
+   "id": "G3-E",
+   "compose": "blades",
+   "src": "c_foliage005",
+   "h": [
+    0.15,
+    0.35
+   ],
+   "n": [
+    10,
+    14
+   ],
+   "kind": "grass",
+   "axis": "h",
+   "base": "left",
+   "spread": 0.04,
+   "lean": 18,
+   "seed": 3
+  },
+  {
+   "id": "G3-B",
+   "src": "cover_grass_a",
+   "hint": "mid_a_LOD0",
+   "kind": "grass",
+   "view": "front",
+   "clump": {
+    "n": 5,
+    "width": 0.55,
+    "scale": [
+     0.7,
+     1.1
+    ],
+    "seed": 9
+   }
+  },
+  {
+   "id": "G3-EW",
+   "compose": "blades",
+   "src": "c_foliage005",
+   "h": [
+    0.2,
+    0.4
+   ],
+   "n": [
+    18,
+    24
+   ],
+   "kind": "grass",
+   "axis": "h",
+   "base": "left",
+   "spread": 0.12,
+   "lean": 20,
+   "seed": 11
+  },
+  {
+   "id": "G4-A",
+   "src": "c_nettle",
+   "hint": "tall_a_LOD0",
+   "kind": "plant",
+   "view": "front"
+  },
+  {
+   "id": "G5-A",
+   "src": "c_fern_02",
+   "hint": "fern_02_a",
+   "kind": "fern",
+   "view": "front"
+  },
+  {
+   "id": "G5-C",
+   "src": "c_fern_02",
+   "hint": "fern_02_c",
+   "kind": "fern",
+   "view": "front"
+  },
+  {
+   "id": "G6-B",
+   "compose": "leaves",
+   "src": "c_leafset012",
+   "n": [
+    14,
+    20
+   ],
+   "leaf": [
+    0.06,
+    0.1
+   ],
+   "radius": 0.25,
+   "kind": "debris",
+   "seed": 5
+  },
+  {
+   "id": "G6-D",
+   "src": "c_twigs",
+   "hint": "dry_branches_medium_01_c",
+   "kind": "debris",
+   "view": "top"
+  },
+  {
+   "id": "G1-A3",
+   "src": "c_grass_medium_01",
+   "hint": "small_a_LOD0",
+   "kind": "grass",
+   "view": "front",
+   "clump": {
+    "n": 8,
+    "width": 0.42,
+    "scale": [
+     0.7,
+     1.1
+    ],
+    "seed": 31
+   }
+  },
+  {
+   "id": "G2-A2",
+   "src": "c_grass_medium_01",
+   "hint": "mid_a_LOD0",
+   "kind": "grass",
+   "view": "front",
+   "clump": {
+    "n": 7,
+    "width": 0.55,
+    "scale": [
+     0.7,
+     1.1
+    ],
+    "seed": 71
+   }
+  },
+  {
+   "id": "G3-B2",
+   "src": "cover_grass_a",
+   "hint": "mid_a_LOD0",
+   "kind": "grass",
+   "view": "front",
+   "clump": {
+    "n": 6,
+    "width": 0.55,
+    "scale": [
+     0.7,
+     1.1
+    ],
+    "seed": 33
+   }
+  }
+ ]
+}
