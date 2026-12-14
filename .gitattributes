@@ -1,0 +1,4 @@
+# Windows (autocrlf) + tablet: every text file stays LF in the working tree (bash scripts break with CRLF).
+* text=auto eol=lf
+*.jks binary
+*.apk binary
