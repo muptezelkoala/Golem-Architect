@@ -1,0 +1,367 @@
+{
+ "comment": "Aşama 32.3a cover candidates (CC0). python tools/assets/resolve.py --candidates-32.3a writes sources-cand-32.3a.json",
+ "rows": [
+  [
+   "c_grass_medium_01",
+   "cover_cand",
+   "polyhaven_model",
+   "grass_medium_01",
+   "green + dry tussocks (small / medium / large objects)",
+   {
+    "diff": "Diffuse",
+    "use": "G1 G2 G3"
+   }
+  ],
+  [
+   "c_grass_medium_02",
+   "cover_cand",
+   "polyhaven_model",
+   "grass_medium_02",
+   "meadow grass tussocks",
+   {
+    "diff": "Diffuse",
+    "use": "G1 G2"
+   }
+  ],
+  [
+   "c_grass_bermuda_01",
+   "cover_cand",
+   "polyhaven_model",
+   "grass_bermuda_01",
+   "short dense grass tuft",
+   {
+    "diff": "Diffuse",
+    "use": "G1"
+   }
+  ],
+  [
+   "c_nettle",
+   "cover_cand",
+   "polyhaven_model",
+   "nettle_plant",
+   "nettle",
+   {
+    "diff": "Diffuse",
+    "use": "G4"
+   }
+  ],
+  [
+   "c_weed_02",
+   "cover_cand",
+   "polyhaven_model",
+   "weed_plant_02",
+   "broad-leaf weed",
+   {
+    "diff": "Diffuse",
+    "use": "G4"
+   }
+  ],
+  [
+   "c_shrub_01",
+   "cover_cand",
+   "polyhaven_model",
+   "shrub_01",
+   "small leafy herb",
+   {
+    "diff": "Diffuse",
+    "use": "G4"
+   }
+  ],
+  [
+   "c_shrub_02",
+   "cover_cand",
+   "polyhaven_model",
+   "shrub_02",
+   "small reddish sapling herb",
+   {
+    "diff": "Diffuse",
+    "use": "G4"
+   }
+  ],
+  [
+   "c_shrub_03",
+   "cover_cand",
+   "polyhaven_model",
+   "shrub_03",
+   "meadow herb",
+   {
+    "diff": "Diffuse",
+    "use": "G4"
+   }
+  ],
+  [
+   "c_shrub_04",
+   "cover_cand",
+   "polyhaven_model",
+   "shrub_04",
+   "small leafy plant",
+   {
+    "diff": "Diffuse",
+    "use": "G4"
+   }
+  ],
+  [
+   "c_fern_02",
+   "cover_cand",
+   "polyhaven_model",
+   "fern_02",
+   "fern plants (only CC0 fern model found)",
+   {
+    "diff": "Diffuse",
+    "use": "G5"
+   }
+  ],
+  [
+   "c_moss_01",
+   "cover_cand",
+   "polyhaven_model",
+   "moss_01",
+   "moss clump",
+   {
+    "diff": "Diffuse",
+    "use": "G6 (moss) / Z6 rock feet"
+   }
+  ],
+  [
+   "c_twigs",
+   "cover_cand",
+   "polyhaven_model",
+   "dry_branches_medium_01",
+   "dry branches",
+   {
+    "diff": "Diffuse",
+    "use": "G6 twigs"
+   }
+  ],
+  [
+   "c_bark_debris_01",
+   "cover_cand",
+   "polyhaven_model",
+   "bark_debris_01",
+   "bark debris and sticks",
+   {
+    "diff": "Diffuse",
+    "use": "G6 twigs / bark"
+   }
+  ],
+  [
+   "c_single_root",
+   "cover_cand",
+   "polyhaven_model",
+   "single_root",
+   "surface root piece",
+   {
+    "diff": "Diffuse",
+    "use": "G6 roots"
+   }
+  ],
+  [
+   "c_root_cluster_02",
+   "cover_cand",
+   "polyhaven_model",
+   "root_cluster_02",
+   "roots in forest floor",
+   {
+    "diff": "Diffuse",
+    "use": "G6 roots"
+   }
+  ],
+  [
+   "c_rock_moss_set_01",
+   "cover_cand",
+   "polyhaven_model",
+   "rock_moss_set_01",
+   "mossy small rocks",
+   {
+    "diff": "Diffuse",
+    "use": "G7"
+   }
+  ],
+  [
+   "c_rock_moss_set_02",
+   "cover_cand",
+   "polyhaven_model",
+   "rock_moss_set_02",
+   "small rocks / pebbles",
+   {
+    "diff": "Diffuse",
+    "use": "G7"
+   }
+  ],
+  [
+   "c_stone_01",
+   "cover_cand",
+   "polyhaven_model",
+   "stone_01",
+   "stones in dirt",
+   {
+    "diff": "Diffuse",
+    "use": "G7"
+   }
+  ],
+  [
+   "c_foliage001",
+   "cover_cand",
+   "ambientcg",
+   "Foliage001",
+   "grass blade scans (wide)",
+   {
+    "use": "G2 blades",
+    "res": "2K-JPG",
+    "size_src": "estimate"
+   }
+  ],
+  [
+   "c_foliage002",
+   "cover_cand",
+   "ambientcg",
+   "Foliage002",
+   "seed grass stalk scans",
+   {
+    "use": "G3 stalks",
+    "res": "2K-JPG",
+    "size_src": "estimate"
+   }
+  ],
+  [
+   "c_foliage003",
+   "cover_cand",
+   "ambientcg",
+   "Foliage003",
+   "wild grass with seeds scans",
+   {
+    "use": "G3",
+    "res": "2K-JPG",
+    "size_src": "estimate"
+   }
+  ],
+  [
+   "c_foliage004",
+   "cover_cand",
+   "ambientcg",
+   "Foliage004",
+   "thin grass blade scans",
+   {
+    "use": "G1",
+    "res": "2K-JPG",
+    "size_src": "estimate"
+   }
+  ],
+  [
+   "c_foliage005",
+   "cover_cand",
+   "ambientcg",
+   "Foliage005",
+   "dry flat blade scans",
+   {
+    "use": "G3",
+    "res": "2K-JPG",
+    "size_src": "estimate"
+   }
+  ],
+  [
+   "c_foliage006",
+   "cover_cand",
+   "ambientcg",
+   "Foliage006",
+   "green blade + strand scans",
+   {
+    "use": "G2",
+    "res": "2K-JPG",
+    "size_src": "estimate"
+   }
+  ],
+  [
+   "c_foliage007",
+   "cover_cand",
+   "ambientcg",
+   "Foliage007",
+   "thin grass scans",
+   {
+    "use": "G1",
+    "res": "2K-JPG",
+    "size_src": "estimate"
+   }
+  ],
+  [
+   "c_leafset030",
+   "cover_cand",
+   "ambientcg",
+   "LeafSet030",
+   "dried brown leaves",
+   {
+    "use": "G6 leaves",
+    "res": "2K-JPG",
+    "size_src": "estimate"
+   }
+  ],
+  [
+   "c_leafset012",
+   "cover_cand",
+   "ambientcg",
+   "LeafSet012",
+   "brown oak leaves",
+   {
+    "use": "G6 leaves",
+    "res": "2K-JPG",
+    "size_src": "estimate"
+   }
+  ],
+  [
+   "c_leafset011",
+   "cover_cand",
+   "ambientcg",
+   "LeafSet011",
+   "pale brown dry leaves",
+   {
+    "use": "G6 leaves",
+    "res": "2K-JPG",
+    "size_src": "estimate"
+   }
+  ],
+  [
+   "c_namaqualand_stones_01",
+   "cover_cand",
+   "polyhaven_model",
+   "namaqualand_stones_01",
+   "quartz stones (desert)",
+   {
+    "diff": "Diffuse",
+    "use": "G7"
+   }
+  ],
+  [
+   "c_sand_rocks_small_01",
+   "cover_cand",
+   "polyhaven_model",
+   "sand_rocks_small_01",
+   "small rocks in sand",
+   {
+    "diff": "Diffuse",
+    "use": "G7"
+   }
+  ],
+  [
+   "c_namaqualand_rocks_01",
+   "cover_cand",
+   "polyhaven_model",
+   "namaqualand_rocks_01",
+   "small rocks",
+   {
+    "diff": "Diffuse",
+    "use": "G7"
+   }
+  ],
+  [
+   "c_coast_land_rocks_04",
+   "cover_cand",
+   "polyhaven_model",
+   "coast_land_rocks_04",
+   "coastal rocks / stones",
+   {
+    "diff": "Diffuse",
+    "use": "G7"
+   }
+  ]
+ ]
+}

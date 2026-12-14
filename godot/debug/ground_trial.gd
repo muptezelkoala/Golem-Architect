@@ -41,9 +41,11 @@ var _lamp: OmniLight3D
 var _lamp_e: float = 5.0
 var _cam: Camera3D
 var _cam_printed: bool = false
+var _focus: Vector3 = Vector3(TRIAL_X, 0.0, 0.0)
 
 
 func _ready() -> void:
+	process_priority = 1000
 	position = _centre
 	var v: Variant = JSON.parse_string(FileAccess.get_file_as_string(cfg_path))
 	if v is Dictionary:
@@ -68,6 +70,16 @@ func _ready() -> void:
 		if bool(_cfg.get("low", false)):
 			_low_bake(mat, grid, layers)
 		_props_scene()
+		if _cfg.has("cover"):
+			_cover(grid)
+	elif _layout == "lineup":
+		var gs: int = int(_cfg.get("lineup_ground", 2))
+		_patch(mat, 80.0, 80, func(_px: float, _pz: float) -> PackedFloat32Array:
+			var w: PackedFloat32Array = PackedFloat32Array()
+			w.resize(12)
+			w[gs] = 1.0
+			return w)
+		_lineup()
 	elif _layout == "combo":
 		_patch(mat, 100.0, 160, _combo_weights)
 		_props()
@@ -97,6 +109,8 @@ func _ready() -> void:
 
 
 func _process(_dt: float) -> void:
+	# cover / stone fade is measured from the golem standing in the trial area (process_priority: after WorldView)
+	RenderingServer.global_shader_parameter_set("focus_pos", _focus)
 	var cam: IsoCamera = main.get("camera")
 	if _cam == null and cam != null:
 		# after main._process (children process later): the game camera framing, aimed at the trial centre
@@ -311,7 +325,7 @@ func _grid(size: float, res: int) -> Dictionary:
 	for j: int in n:
 		for i: int in n:
 			ws.append(_weights(float(i) * st - size * 0.5, float(j) * st - size * 0.5, hs[j * n + i], lowv[j * n + i]))
-	return {"n": n, "st": st, "size": size, "h": hs, "w": ws}
+	return {"n": n, "st": st, "size": size, "h": hs, "w": ws, "low": lowv}
 
 
 func _mesh(mat: Material, g: Dictionary) -> void:
@@ -381,6 +395,7 @@ func _props_scene() -> void:
 	var gx: Vector2 = _to_xz(_path_u(0.0), 0.0)
 	var g: GolemView = GolemView.new()
 	g.position = Vector3(gx.x, _h_at(gx.x, gx.y), gx.y)
+	_focus = _centre + g.position
 	g.rotation.y = 0.8
 	add_child(g)
 	for r: Array in _rocks:
@@ -544,3 +559,256 @@ func _caption(text: String) -> void:
 	l.add_theme_color_override("font_color", Color(0.92, 0.9, 0.85))
 	l.position = Vector2(16.0, 8.0)
 	bg.add_child(l)
+
+
+# ---------------------------------------------------------------- Aşama 32.3a ground cover
+
+## Cover config of the trial: {"config": res path (default res://data/art/cover.json), "atlas", "atlas_meta",
+## "stones", "stones_meta" (tools/terrain/cover_cards.py --list output, outside the repo), "profile" V1-V3,
+## "quality" (cover.json quality key), "etc2": compress the atlas like the mobile import, "chunk": m}
+func _cover_assets(cc: Dictionary, q: Dictionary) -> Dictionary:
+	var meta: Variant = JSON.parse_string(FileAccess.get_file_as_string(str(cc["atlas_meta"])))
+	var smeta: Variant = JSON.parse_string(FileAccess.get_file_as_string(str(cc["stones_meta"])))
+	var cells: Dictionary = CoverScatter.atlas_cells(meta if meta is Dictionary else {})
+	var stones: Dictionary = CoverScatter.stone_set(smeta if smeta is Dictionary else {})
+	var img: Image = Image.load_from_file(str(cc["atlas"]))
+	img.convert(Image.FORMAT_RGBA8)
+	img.generate_mipmaps()
+	if bool(cc.get("etc2", false)):
+		img.compress(Image.COMPRESS_ETC2, Image.COMPRESS_SOURCE_SRGB)
+	var simg: Image = Image.load_from_file(str(cc["stones"]))
+	simg.convert(Image.FORMAT_RGBA8)
+	simg.generate_mipmaps()
+	if bool(cc.get("etc2", false)):
+		simg.compress(Image.COMPRESS_ETC2, Image.COMPRESS_SOURCE_SRGB)
+	var card: ShaderMaterial = ShaderMaterial.new()
+	card.shader = load("res://render/shaders/clutter_card.gdshader")
+	card.set_shader_parameter("atlas", ImageTexture.create_from_image(img))
+	var stone: ShaderMaterial = ShaderMaterial.new()
+	stone.shader = load("res://render/shaders/cover_stone.gdshader")
+	stone.set_shader_parameter("atlas", ImageTexture.create_from_image(simg))
+	var fade: Array = q["fade"]
+	for m: ShaderMaterial in [card, stone]:
+		m.set_shader_parameter("fade_near", float(fade[0]))
+		m.set_shader_parameter("fade_far", float(fade[1]))
+	card.set_shader_parameter("wind_v2", true)
+	card.set_shader_parameter("wind", 0.05 if bool(q["wind"]) else 0.0)
+	card.set_shader_parameter("normal_bend", float(cc.get("normal_bend", 0.35)))
+	card.set_shader_parameter("backlight", float(cc.get("backlight", q["backlight"])))
+	return {"cells": cells, "stones": stones, "card": card, "stone": stone, "atlas_bytes": img.get_data_size() + simg.get_data_size()}
+
+
+func _cover(g: Dictionary) -> void:
+	var cc: Dictionary = _cfg["cover"]
+	var cfg: Dictionary = CoverScatter.load_config(str(cc.get("config", "res://data/art/cover.json")))
+	if cfg.is_empty():
+		return
+	var qn: String = str(cc.get("quality", "medium"))
+	var q: Dictionary = cfg["quality"][qn]
+	var as_: Dictionary = _cover_assets(cc, q)
+	var errs: PackedStringArray = CoverScatter.check_cells(cfg, as_["cells"], as_["stones"])
+	var f: CoverScatter.Field = _field(g)
+	errs.append_array(f.check())
+	for e: String in errs:
+		push_error("cover: " + e)
+	if not errs.is_empty():
+		return
+	var opts: Dictionary = {"profile": str(cc.get("profile", "V2")), "quality": qn, "focus": _focus, "macro": CoverScatter.make_macro(cfg)}
+	var size: float = g["size"]
+	var ch: float = float(cc.get("chunk", 14.0))
+	var nc: int = ceili(size / ch)
+	var t0: int = Time.get_ticks_usec()
+	var tufts: int = 0
+	var cards: int = 0
+	var stones: int = 0
+	var tris: int = 0
+	var surf: int = 0
+	var worst: float = 0.0
+	for j: int in nc:
+		for i: int in nc:
+			var c0: int = Time.get_ticks_usec()
+			var r: Rect2 = Rect2(_centre.x - size * 0.5 + float(i) * ch, -size * 0.5 + float(j) * ch, ch, ch)
+			var out: Dictionary = CoverScatter.build(f, cfg, as_["cells"], as_["stones"], r, opts)
+			worst = maxf(worst, float(Time.get_ticks_usec() - c0) / 1000.0)
+			tufts += int(out["tufts"])
+			cards += int(out["cards_n"])
+			stones += int(out["stones_n"])
+			for kv: Array in [[out["cards"], as_["card"]], [out["stones"], as_["stone"]]]:
+				var arr: Array = kv[0]
+				if arr.is_empty():
+					continue
+				var m: ArrayMesh = ArrayMesh.new()
+				m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+				tris += (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+				var mi: MeshInstance3D = MeshInstance3D.new()
+				mi.mesh = m
+				mi.material_override = kv[1]
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				mi.top_level = true
+				add_child(mi)
+				surf += 1
+	print("GOLEM_COVER profile=%s quality=%s chunks=%d surfaces=%d tufts=%d cards=%d stones=%d tris=%d build_ms=%.1f worst_chunk_ms=%.1f atlas_kb=%d" % [
+		opts["profile"], qn, nc * nc, surf, tufts, cards, stones, tris, float(Time.get_ticks_usec() - t0) / 1000.0, worst, int(as_["atlas_bytes"]) / 1024])
+
+
+## Ground data of the k3 / natural grid for CoverScatter (world coordinates): Z1-Z6 = trial slots 0-5 normalised,
+## moisture / path distance as the ground masks use them, rock / tree distance fields precomputed once per vertex.
+func _field(g: Dictionary) -> CoverScatter.Field:
+	var f: CoverScatter.Field = CoverScatter.Field.new()
+	var n: int = g["n"]
+	var st: float = g["st"]
+	var size: float = g["size"]
+	var hs: PackedFloat32Array = g["h"]
+	var ws: Array[PackedFloat32Array] = g["w"]
+	var lowv: PackedFloat32Array = g["low"]
+	f.n = n
+	f.step = st
+	f.ox = _centre.x - size * 0.5
+	f.oz = -size * 0.5
+	f.path_half = 1.45
+	var nn: int = n * n
+	for i: int in 6:
+		var a: PackedFloat32Array = PackedFloat32Array()
+		a.resize(nn)
+		f.zw.append(a)
+	for nm: String in ["moist", "slope", "path_d", "settle", "rock_d", "tree_d", "water"]:
+		var a2: PackedFloat32Array = PackedFloat32Array()
+		a2.resize(nn)
+		f.set(nm, a2)
+	f.height = PackedFloat32Array(hs)
+	for j: int in n:
+		for i: int in n:
+			var k: int = j * n + i
+			var px: float = float(i) * st - size * 0.5
+			var pz: float = float(j) * st - size * 0.5
+			var u: float = (px - pz) * 0.7071
+			var v: float = (px + pz) * 0.7071
+			var n1: float = _n1.get_noise_2d(px, pz)
+			var n2: float = _n2.get_noise_2d(px, pz)
+			var w: PackedFloat32Array = ws[k]
+			var tot: float = 0.0
+			for q: int in 6:
+				tot += w[q]
+			for q2: int in 6:
+				f.zw[q2][k] = w[q2] / maxf(tot, 0.001)
+			f.moist[k] = clampf(0.5 + 0.55 * n1 + lowv[k] * 3.0, 0.0, 1.0)
+			f.path_d[k] = absf(u - _path_u(v)) + 0.45 * n1 + 0.22 * n2
+			var rd: float = 1e9
+			for r: Array in _rocks:
+				rd = minf(rd, Vector2(u - float(r[0]), v - float(r[1])).length() - float(r[6]))
+			f.rock_d[k] = maxf(rd, 0.0)
+			var td: float = 1e9
+			for t: Array in _trees:
+				td = minf(td, Vector2(u - float(t[0]), v - float(t[1])).length())
+			f.tree_d[k] = td
+			var hl: float = hs[k - 1] if i > 0 else hs[k]
+			var hr: float = hs[k + 1] if i < n - 1 else hs[k]
+			var hd: float = hs[k - n] if j > 0 else hs[k]
+			var hu: float = hs[k + n] if j < n - 1 else hs[k]
+			f.slope[k] = 1.0 - Vector3(hl - hr, 2.0 * st, hd - hu).normalized().y
+	return f
+
+
+## Candidate lineup (32.3a D): flat ground (cfg lineup_ground slot), golem + villager for scale at the left, one
+## patch per candidate along the screen, its id on a label. cfg lineup: {"cells": [ids], "kind", "h": [min, max],
+## "count", "stones": bool}; cfg cover: atlas / stones paths as for _cover.
+func _lineup() -> void:
+	var lu: Dictionary = _cfg["lineup"]
+	var cc: Dictionary = _cfg["cover"]
+	var q: Dictionary = {"fade": [60.0, 80.0], "wind": false, "backlight": 0.0}
+	var as_: Dictionary = _cover_assets(cc, q)
+	var ids: Array = lu["cells"]
+	var kind: String = str(lu["kind"])
+	var hr: Array = lu["h"]
+	var cv: PackedVector3Array = PackedVector3Array()
+	var cn: PackedVector3Array = PackedVector3Array()
+	var ccol: PackedColorArray = PackedColorArray()
+	var cu: PackedVector2Array = PackedVector2Array()
+	var c2: PackedVector2Array = PackedVector2Array()
+	var sv: PackedVector3Array = PackedVector3Array()
+	var sn: PackedVector3Array = PackedVector3Array()
+	var sc: PackedColorArray = PackedColorArray()
+	var su: PackedVector2Array = PackedVector2Array()
+	var s2: PackedVector2Array = PackedVector2Array()
+	var k: int = ids.size()
+	var spacing: float = float(lu.get("spacing", 2.6))
+	for i: int in k:
+		var uc: float = (float(i) - float(k - 1) * 0.5) * spacing
+		var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+		rng.seed = 900 + i
+		var cnt: int = int(lu.get("count", 10))
+		for m: int in cnt:
+			var r: float = 0.85 * sqrt(rng.randf())
+			var a: float = rng.randf() * TAU
+			var p2: Vector2 = _to_xz(uc + cos(a) * r, sin(a) * r)
+			var p: Vector3 = Vector3(_centre.x + p2.x, 0.0, p2.y)
+			var h: float = rng.randf_range(float(hr[0]), float(hr[1]))
+			var anchor: Vector2 = Vector2(p.x, p.z)
+			var g: float = 1.0 + rng.randf_range(-0.1, 0.1)
+			var id: String = str(ids[i])
+			if bool(lu.get("stones", false)):
+				var pick: Array = []
+				for sid: String in (as_["stones"] as Dictionary):
+					if sid.begins_with(id):
+						pick.append(sid)
+				var st: Dictionary = as_["stones"][pick[rng.randi() % pick.size()]]
+				CoverScatter._stone(rng, st, p, Vector3.UP, h / maxf(float(st["size_m"][1]), 0.01) if lu.get("real_size", false) == false else 1.0, g, anchor, sv, sn, sc, su, s2)
+			elif kind == "debris":
+				CoverScatter._flat(rng, as_["cells"][id], p, Vector3.UP, h, g, anchor, cv, cn, ccol, cu, c2)
+			else:
+				CoverScatter._cross(rng, as_["cells"][id], p, h, 3 if kind == "fern" else 2, 12.0, g, 0.0, anchor, cv, cn, ccol, cu, c2)
+		var lb: Label3D = Label3D.new()
+		lb.text = str(ids[i])
+		lb.font_size = 40
+		lb.pixel_size = 0.003
+		lb.outline_size = 12
+		lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		var lp: Vector2 = _to_xz(uc, 1.15)
+		lb.position = Vector3(lp.x, 0.05, lp.y)
+		add_child(lb)
+	for kv: Array in [[cv, cn, ccol, cu, c2, as_["card"]], [sv, sn, sc, su, s2, as_["stone"]]]:
+		if (kv[0] as PackedVector3Array).is_empty():
+			continue
+		var arr: Array = []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = kv[0]
+		arr[Mesh.ARRAY_NORMAL] = kv[1]
+		arr[Mesh.ARRAY_COLOR] = kv[2]
+		arr[Mesh.ARRAY_TEX_UV] = kv[3]
+		arr[Mesh.ARRAY_TEX_UV2] = kv[4]
+		var me: ArrayMesh = ArrayMesh.new()
+		me.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		var mi: MeshInstance3D = MeshInstance3D.new()
+		mi.mesh = me
+		mi.material_override = kv[5]
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.top_level = true
+		add_child(mi)
+	# scale: golem and a villager at the left of the row
+	var u0: float = -2.2
+	var gp: Vector2 = _to_xz(u0, -4.2)
+	var gv: GolemView = GolemView.new()
+	gv.position = Vector3(gp.x, 0.0, gp.y)
+	gv.rotation.y = 0.8
+	add_child(gv)
+	_focus = _centre + gv.position
+	# a villager (1.75 m) from its rig parts, idle pose, plain cloth colour (scale reference only)
+	var hp: Vector2 = _to_xz(u0 + 2.4, -3.4)
+	var vroot: Node3D = Node3D.new()
+	vroot.position = Vector3(hp.x, 0.0, hp.y)
+	vroot.rotation.y = 0.8
+	add_child(vroot)
+	var parts: Dictionary = VillagerView.meshes(0)
+	var tr: Array[Transform3D] = VillagerView.pose("idle", 0.0)
+	var cloth: StandardMaterial3D = StandardMaterial3D.new()
+	cloth.albedo_color = Color(0.32, 0.27, 0.22)
+	cloth.roughness = 0.95
+	for pi: int in VillagerView.PARTS.size():
+		var nm: String = VillagerView.PARTS[pi]
+		if not parts.has(nm):
+			continue
+		var pm: MeshInstance3D = MeshInstance3D.new()
+		pm.mesh = parts[nm]
+		pm.material_override = cloth
+		pm.transform = tr[pi]
+		vroot.add_child(pm)

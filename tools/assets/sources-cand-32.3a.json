@@ -1,0 +1,987 @@
+{
+  "comment": "Aşama 32.3a cover candidates (CC0, not shipped): fetch with GOLEM_SOURCES=tools/assets/sources-cand-32.3a.json tools/assets/fetch.sh; the chosen ones move to sources.json group cover in 32.3b.",
+  "materials": [
+    {
+      "name": "c_grass_medium_01",
+      "group": "cover_cand",
+      "source": "polyhaven",
+      "asset": "grass_medium_01",
+      "page": "https://polyhaven.com/a/grass_medium_01",
+      "author": "Rob Tuytel, Rico Cilliers",
+      "license": "CC0",
+      "size_m": 7.266,
+      "note": "green + dry tussocks (small / medium / large objects)",
+      "use": "G1 G2 G3",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/grass_medium_01/grass_medium_01_diff_2k.png",
+          "sha256": "eecee74e1e8a0c200dd7cba2bbce767d9729f5cc25c234ac40a1e36fd2684c1d"
+        },
+        "alpha": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/grass_medium_01/grass_medium_01_alpha_2k.png",
+          "sha256": "4af2c3d5ebf167764ad3746f8c925dc4fbe28f0df023656599123cb593b793dd"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/grass_medium_01/grass_medium_01_nor_gl_2k.png",
+          "sha256": "39ff5c78e0043ea847cf2b860652e7b9a7bbe89cdc01e85d3089781ca83fdb56"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/grass_medium_01/grass_medium_01_arm_2k.png",
+          "sha256": "c2cd7f20693775ee437fcea71d95c91afa25c8d675777cfe349ce6aac43335ff"
+        },
+        "gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/grass_medium_01/grass_medium_01_1k.gltf",
+          "sha256": "3e5e2a314c94e16de54fd7c28e41709731fbd2b1613ab539f1544f622ddb6a85"
+        },
+        "bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/grass_medium_01/grass_medium_01.bin",
+          "sha256": "f4587cabdb96a2e96d8be644923dc954a248edfaaa717a0ff224cacb898bee1f"
+        }
+      }
+    },
+    {
+      "name": "c_grass_medium_02",
+      "group": "cover_cand",
+      "source": "polyhaven",
+      "asset": "grass_medium_02",
+      "page": "https://polyhaven.com/a/grass_medium_02",
+      "author": "Rico Cilliers",
+      "license": "CC0",
+      "size_m": 3.58,
+      "note": "meadow grass tussocks",
+      "use": "G1 G2",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/grass_medium_02/grass_medium_02_diff_2k.png",
+          "sha256": "04f7de9ee8e3fccbda48c6ef715b8bd30aa707c1605add5eb679fc6e7acb7d38"
+        },
+        "alpha": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/grass_medium_02/grass_medium_02_alpha_2k.png",
+          "sha256": "c96abf8da86aa750ff6425b8ded78aa98cf61858834e3557ad2dcc5348359337"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/grass_medium_02/grass_medium_02_nor_gl_2k.png",
+          "sha256": "6c24d04f53e19716b4ec18ec7212a083c38a8f9d438e58d38e68a53762a3d099"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/grass_medium_02/grass_medium_02_arm_2k.png",
+          "sha256": "75b6341797377844a6493f50c236aac37e94e977a1650cd27a9aae5063d8de40"
+        },
+        "gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/grass_medium_02/grass_medium_02_1k.gltf",
+          "sha256": "7037f8d2dfc6aeec0bf72f4eeb96cfa3f6b3a5e6c6f0bc5de537c055b2fd5d04"
+        },
+        "bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/grass_medium_02/grass_medium_02.bin",
+          "sha256": "aa8493bc1544a89e08bf440c7ba361042bfe6ea48b1fefc7e4af2dfff42fdf4a"
+        }
+      }
+    },
+    {
+      "name": "c_grass_bermuda_01",
+      "group": "cover_cand",
+      "source": "polyhaven",
+      "asset": "grass_bermuda_01",
+      "page": "https://polyhaven.com/a/grass_bermuda_01",
+      "author": "Rico Cilliers",
+      "license": "CC0",
+      "size_m": 3.136,
+      "note": "short dense grass tuft",
+      "use": "G1",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/grass_bermuda_01/grass_bermuda_01_diff_2k.png",
+          "sha256": "49852f6c41d9493968c5652034b2116fc35e7f741f4bbe1ba008590a69d67e47"
+        },
+        "alpha": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/grass_bermuda_01/grass_bermuda_01_alpha_2k.png",
+          "sha256": "2750b808598d2c4116e494c20065a2dbf7fba5a098c3ed445772ff6d02ec3d3c"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/grass_bermuda_01/grass_bermuda_01_nor_gl_2k.png",
+          "sha256": "56b704f57cb13a0ccea95874816996d41962f95c9d98a8bd33eecb72e4bf0f07"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/grass_bermuda_01/grass_bermuda_01_arm_2k.png",
+          "sha256": "37459aacba589f937b2af51b6d1cc93ec4780c3c07f4790f93bf0d2b7c3b5402"
+        },
+        "gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/grass_bermuda_01/grass_bermuda_01_1k.gltf",
+          "sha256": "a1e5bb7fcf33721dc4844d7acacab80759fccec659f1ea643f8701afc542e207"
+        },
+        "bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/grass_bermuda_01/grass_bermuda_01.bin",
+          "sha256": "b98be48b43afb9d57f6c722d918a49996635064b829b16dc14ef4a48c0f04dae"
+        }
+      }
+    },
+    {
+      "name": "c_nettle",
+      "group": "cover_cand",
+      "source": "polyhaven",
+      "asset": "nettle_plant",
+      "page": "https://polyhaven.com/a/nettle_plant",
+      "author": "Rob Tuytel, Rico Cilliers",
+      "license": "CC0",
+      "size_m": 1.084,
+      "note": "nettle",
+      "use": "G4",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/nettle_plant/nettle_plant_diff_2k.png",
+          "sha256": "7b235e32340475f582baea7f5deb1b452f118c5ae61a68dca4001b0f7fbf97d3"
+        },
+        "alpha": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/nettle_plant/nettle_plant_alpha_2k.png",
+          "sha256": "0efece04fcc2780e7a13cd92ad3acd8eb7ad5f84fc4b66beb4402af06b229434"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/nettle_plant/nettle_plant_nor_gl_2k.png",
+          "sha256": "6af615c08af73c4cb28adfe736cc54c8cb21785da84ff02dbd42de2afce381da"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/nettle_plant/nettle_plant_arm_2k.png",
+          "sha256": "5fbe14642b32f189e129ee78c54fef30f8fec60619848c34bb1c22632f727fb8"
+        },
+        "gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/nettle_plant/nettle_plant_1k.gltf",
+          "sha256": "45baafa16feb0017e6a46712e2aa7afe7841fd00905075ead8316a5fc8314b0e"
+        },
+        "bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/nettle_plant/nettle_plant.bin",
+          "sha256": "24810f9d80b5fafdd71e1599b0cc81afa3eb9b744cfa8bf388c5e9f30271ba46"
+        }
+      }
+    },
+    {
+      "name": "c_weed_02",
+      "group": "cover_cand",
+      "source": "polyhaven",
+      "asset": "weed_plant_02",
+      "page": "https://polyhaven.com/a/weed_plant_02",
+      "author": "Rob Tuytel, Rico Cilliers",
+      "license": "CC0",
+      "size_m": 2.125,
+      "note": "broad-leaf weed",
+      "use": "G4",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/weed_plant_02/weed_plant_02_diff_2k.png",
+          "sha256": "695856266b2de5f2c46bf028c9737bdb927a8611704db2120053a73320bb0286"
+        },
+        "alpha": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/weed_plant_02/weed_plant_02_alpha_2k.png",
+          "sha256": "8349b29915497305b2e69b45a5f663e37f6c398379514dfb7ffd3003b07827a9"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/weed_plant_02/weed_plant_02_nor_gl_2k.png",
+          "sha256": "08bf42e773fa9e24693ade40c95d77b3db11c70a456c134924424ea113709227"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/weed_plant_02/weed_plant_02_arm_2k.png",
+          "sha256": "fe62a2ec103b22eb8361d5d4aaa184574eac304c418c97a5f9c71f26c9298d03"
+        },
+        "gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/weed_plant_02/weed_plant_02_1k.gltf",
+          "sha256": "20fe9aa14ec8160de54d8027422ce6db93bcc6211299509067ee3edbceff218b"
+        },
+        "bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/weed_plant_02/weed_plant_02.bin",
+          "sha256": "2b77b91a881055365a56156e8a131277187f72b82c1d55806bb5b0a5053e5e9d"
+        }
+      }
+    },
+    {
+      "name": "c_shrub_01",
+      "group": "cover_cand",
+      "source": "polyhaven",
+      "asset": "shrub_01",
+      "page": "https://polyhaven.com/a/shrub_01",
+      "author": "Rico Cilliers",
+      "license": "CC0",
+      "size_m": 2.587,
+      "note": "small leafy herb",
+      "use": "G4",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/shrub_01/shrub_01_diff_2k.png",
+          "sha256": "82e521fc7210b8f173e8c720ccfd5ee6a1fcc40556d95c0e0014be6dc5881027"
+        },
+        "alpha": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/shrub_01/shrub_01_alpha_2k.png",
+          "sha256": "238e65642075a5317d5a68b509dfef4f369fd6e76b84528bc37eac95587edd24"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/shrub_01/shrub_01_nor_gl_2k.png",
+          "sha256": "9e76e7f2e8359a25f18a5fb896638ab24fe0d4d49f0c368ca062d9fede4c4467"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/shrub_01/shrub_01_arm_2k.png",
+          "sha256": "d7b763d7bb47d3cac72c99653b03f133ed5f0bd7586ce7bcf0d2f8ea44f4c823"
+        },
+        "gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/shrub_01/shrub_01_1k.gltf",
+          "sha256": "c3bb3340687d46c684b9dab82f5b2f92b7b0fe761842423d3c9e19f59a839393"
+        },
+        "bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/shrub_01/shrub_01.bin",
+          "sha256": "a8646f51386c84b12a6be8324dd0c2357c393c9108aac911847a203cf490b426"
+        }
+      }
+    },
+    {
+      "name": "c_shrub_02",
+      "group": "cover_cand",
+      "source": "polyhaven",
+      "asset": "shrub_02",
+      "page": "https://polyhaven.com/a/shrub_02",
+      "author": "Rico Cilliers",
+      "license": "CC0",
+      "size_m": 5.341,
+      "note": "small reddish sapling herb",
+      "use": "G4",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/shrub_02/shrub_02_diff_2k.png",
+          "sha256": "604b8fa35dd33821e3e0eab9d72c86a12c506fdb6efff0487b8caa7d0d8ce249"
+        },
+        "alpha": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/shrub_02/shrub_02_alpha_2k.png",
+          "sha256": "e4b3970611262ab4869794bba127067774d0cdc4b7b6beb3293153f9eeeff72c"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/shrub_02/shrub_02_nor_gl_2k.png",
+          "sha256": "2aaa674146e9acc0ebf962135e6af057baa9a051c3a38cea3fddb93477362d0f"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/shrub_02/shrub_02_arm_2k.png",
+          "sha256": "b7973aad995f0f7b04fe935de900cee1e9bc49aa05aac8b4769dc0400a76e9e9"
+        },
+        "gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/shrub_02/shrub_02_1k.gltf",
+          "sha256": "99de0a70fe88ad414615cc8d8e020617c8512e2abfe08b911b153a6fcc40d93e"
+        },
+        "bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/shrub_02/shrub_02.bin",
+          "sha256": "5c1b79da1cfdbac90599542ccd1f75ba433a3a4d356b1ea03655adb39b0e2c96"
+        }
+      }
+    },
+    {
+      "name": "c_shrub_03",
+      "group": "cover_cand",
+      "source": "polyhaven",
+      "asset": "shrub_03",
+      "page": "https://polyhaven.com/a/shrub_03",
+      "author": "Rico Cilliers",
+      "license": "CC0",
+      "size_m": 1.367,
+      "note": "meadow herb",
+      "use": "G4",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/shrub_03/shrub_03_diff_2k.png",
+          "sha256": "f9ead49dbfb63b11fc9d5d7ae61bf1c177f303417902e534cddd07a14d82f06f"
+        },
+        "alpha": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/shrub_03/shrub_03_alpha_2k.png",
+          "sha256": "250606877093a81e791cc52e434f271a843838e6bed460a1c88a1955f52af50c"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/shrub_03/shrub_03_nor_gl_2k.png",
+          "sha256": "9eb284fe345567ca028582f889eabad66b6ea68b91d6394fd07a4729191dd55a"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/shrub_03/shrub_03_arm_2k.png",
+          "sha256": "2fcbdecaac5b9de593c54cb0689598d2b38af64a5577a0a4950fb5d3651aabfa"
+        },
+        "gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/shrub_03/shrub_03_1k.gltf",
+          "sha256": "b76d7c14bc027e834e82d3f984c32b5d060e62908aa90ff9420a637ca253a8ea"
+        },
+        "bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/shrub_03/shrub_03.bin",
+          "sha256": "bf4df21e6d2a2bc5f00b4c9142f776171fe7da00cf960001825748067af542b6"
+        }
+      }
+    },
+    {
+      "name": "c_shrub_04",
+      "group": "cover_cand",
+      "source": "polyhaven",
+      "asset": "shrub_04",
+      "page": "https://polyhaven.com/a/shrub_04",
+      "author": "Rico Cilliers",
+      "license": "CC0",
+      "size_m": 0.747,
+      "note": "small leafy plant",
+      "use": "G4",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/shrub_04/shrub_04_diff_2k.png",
+          "sha256": "fc386b9d205ba38fc7cda66a2499680e6443a7b3fc91496a3d5890e4f98f71a4"
+        },
+        "alpha": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/shrub_04/shrub_04_alpha_2k.png",
+          "sha256": "6c30e2ffb781b3d54b246a2b1f9bf128e0c814fa9314b8d842e253f4914ac4de"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/shrub_04/shrub_04_nor_gl_2k.png",
+          "sha256": "fa7c2a4da63255abe935e794838f0cb794eb7a4ec658441cc2953550ae4e6892"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/shrub_04/shrub_04_arm_2k.png",
+          "sha256": "861583cd80bd95a3e63bb09c30a5e174d3680a92771ca6b6082422c37c049cd0"
+        },
+        "gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/shrub_04/shrub_04_1k.gltf",
+          "sha256": "782832cbc57e96686b78c6ef9df6234c25f564f78421c8ed4bd42c3631f5aeae"
+        },
+        "bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/shrub_04/shrub_04.bin",
+          "sha256": "cb442c39682e54cc63f912aa78ab17a03566f947a61adbbbaaa6473166744f01"
+        }
+      }
+    },
+    {
+      "name": "c_fern_02",
+      "group": "cover_cand",
+      "source": "polyhaven",
+      "asset": "fern_02",
+      "page": "https://polyhaven.com/a/fern_02",
+      "author": "Rob Tuytel, Rico Cilliers",
+      "license": "CC0",
+      "size_m": 1.973,
+      "note": "fern plants (only CC0 fern model found)",
+      "use": "G5",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/fern_02/fern_02_diff_2k.png",
+          "sha256": "25168368e55d56e1d4eb97aaf72b1ea7c59b61aa75d64ebca86150a34762a583"
+        },
+        "alpha": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/fern_02/fern_02_alpha_2k.png",
+          "sha256": "f51eb9b8f9f4b25a882f8fe12d1ef53ba69448bac7e71396ec1f05b684e9ea75"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/fern_02/fern_02_nor_gl_2k.png",
+          "sha256": "0f66d392641b547bc4e5a2254f93177db2b28dadbe03c8eaac92ff8e8cb5def9"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/fern_02/fern_02_arm_2k.png",
+          "sha256": "2dda0a50bdca24de284782409cf2c50d43f2866d0f59cc04327bd4eabfff93b6"
+        },
+        "gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/fern_02/fern_02_1k.gltf",
+          "sha256": "33974295ee19670af4877705fc7d91f33f42d6302f0d44a625e072271223031f"
+        },
+        "bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/fern_02/fern_02.bin",
+          "sha256": "fe1abb762bcbbc7ad9e86925c8080437a62add257d9280e9142fdc85c226e64c"
+        }
+      }
+    },
+    {
+      "name": "c_moss_01",
+      "group": "cover_cand",
+      "source": "polyhaven",
+      "asset": "moss_01",
+      "page": "https://polyhaven.com/a/moss_01",
+      "author": "Rob Tuytel",
+      "license": "CC0",
+      "size_m": 0.839,
+      "note": "moss clump",
+      "use": "G6 (moss) / Z6 rock feet",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/moss_01/moss_01_diff_2k.png",
+          "sha256": "299cb3d3b0dbbc11bd5c930154515d39271a3ae764c6c546fc2d10bbccb9bee0"
+        },
+        "alpha": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/moss_01/moss_01_alpha_2k.png",
+          "sha256": "43b8d86ec306f39bc9c896906d16aadfb20d00c1c773c9bcdc3122b6eff8a6d0"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/moss_01/moss_01_nor_gl_2k.png",
+          "sha256": "b99b360c0df510710abfd1d34d9c3fe16fc2886ed39452bff6a275c719372f6e"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/moss_01/moss_01_arm_2k.png",
+          "sha256": "8ad449037dce2d18d71c78cf18abdcf227c7a69dc9e2667ba4c3ad509e31de8a"
+        },
+        "gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/moss_01/moss_01_1k.gltf",
+          "sha256": "36fe6cb9889abb33f4dbee402928e260a3e7dfaec043d39b80b1e3afff684f65"
+        },
+        "bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/moss_01/moss_01.bin",
+          "sha256": "440e3cadbd93ad383cdbb9b4c17c3236774924c33ff62ac409ab00b8ed622861"
+        }
+      }
+    },
+    {
+      "name": "c_twigs",
+      "group": "cover_cand",
+      "source": "polyhaven",
+      "asset": "dry_branches_medium_01",
+      "page": "https://polyhaven.com/a/dry_branches_medium_01",
+      "author": "Rico Cilliers",
+      "license": "CC0",
+      "size_m": 1.299,
+      "note": "dry branches",
+      "use": "G6 twigs",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/dry_branches_medium_01/dry_branches_medium_01_diff_2k.png",
+          "sha256": "5a54771ad3545f1d885211fa8b81f870ef9061b8814fccbef881ab974fc548cc"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/dry_branches_medium_01/dry_branches_medium_01_nor_gl_2k.png",
+          "sha256": "5c7fa6a2afc5c31fe9b3c5a2f8a2d0c51ef6a83475a6c1ded0f85a1b3ed46262"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/dry_branches_medium_01/dry_branches_medium_01_arm_2k.png",
+          "sha256": "85a18c157d6a787c6e5ed810255dc4e7500cb9c84d7a7249620b7b0bcc0da470"
+        },
+        "gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/dry_branches_medium_01/dry_branches_medium_01_1k.gltf",
+          "sha256": "23f328ded9be1e151ccd7994b303c70221551544c4857a71474c1c01a14b8a22"
+        },
+        "bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/dry_branches_medium_01/dry_branches_medium_01.bin",
+          "sha256": "969da1e8cbb2d8201e7fa0fc0dac5b19ef354b32c3d8c62dd9faa7cb3833d8ca"
+        }
+      }
+    },
+    {
+      "name": "c_bark_debris_01",
+      "group": "cover_cand",
+      "source": "polyhaven",
+      "asset": "bark_debris_01",
+      "page": "https://polyhaven.com/a/bark_debris_01",
+      "author": "Greg Zaal, Jenelle van Heerden",
+      "license": "CC0",
+      "size_m": 1.21,
+      "note": "bark debris and sticks",
+      "use": "G6 twigs / bark",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/bark_debris_01/bark_debris_01_diff_2k.png",
+          "sha256": "a44c99178613bc466aa19658b9820a2a8fc2d12e16633f78173a1c5c76538d2a"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/bark_debris_01/bark_debris_01_nor_gl_2k.png",
+          "sha256": "693f7e1e7ccf9986fcbb65a6a7b0fc57d2d70364cf19425ffc244eb103ffc8cc"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/bark_debris_01/bark_debris_01_arm_2k.png",
+          "sha256": "b64e528f5493c94b3ac5f561e7f15d3b409fac0d18c3cf9e174c7c7aa8aa58ae"
+        },
+        "gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/bark_debris_01/bark_debris_01_1k.gltf",
+          "sha256": "478d222823c79a48c3eb58c2bbb91c81073dd28ce5f307b0d5a1467bd2e4e28b"
+        },
+        "bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/bark_debris_01/bark_debris_01.bin",
+          "sha256": "c22b98d6c42741cf9002b237c386d62e10fb90ce11210d974ae179bba9490a17"
+        }
+      }
+    },
+    {
+      "name": "c_single_root",
+      "group": "cover_cand",
+      "source": "polyhaven",
+      "asset": "single_root",
+      "page": "https://polyhaven.com/a/single_root",
+      "author": "Jenelle van Heerden",
+      "license": "CC0",
+      "size_m": 1.836,
+      "note": "surface root piece",
+      "use": "G6 roots",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/single_root/single_root_diff_2k.png",
+          "sha256": "66580bd5f41ebc3d6ff675acaa40825c54928765a5305c7f63a2cac7de5fb175"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/single_root/single_root_nor_gl_2k.png",
+          "sha256": "122f673b81a1eda1dff4ff70f2678e8a05a364b361aacf93a3d43e4ebcfa71ea"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/single_root/single_root_arm_2k.png",
+          "sha256": "cde1af5b7f6101c141a1d68082e6399a3e0d370bb253157d8279531bc5667c3a"
+        },
+        "gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/single_root/single_root_1k.gltf",
+          "sha256": "b88d0e4b06f710a70af3adb8dd72dea106d3b90f4d093b3e94a09c781745d92c"
+        },
+        "bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/single_root/single_root.bin",
+          "sha256": "6e047b1b10b91b2e6f08fea2daad834e0c34c0f59145a39ce71b029bce11fa69"
+        }
+      }
+    },
+    {
+      "name": "c_root_cluster_02",
+      "group": "cover_cand",
+      "source": "polyhaven",
+      "asset": "root_cluster_02",
+      "page": "https://polyhaven.com/a/root_cluster_02",
+      "author": "Jenelle van Heerden",
+      "license": "CC0",
+      "size_m": 2.705,
+      "note": "roots in forest floor",
+      "use": "G6 roots",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/root_cluster_02/root_cluster_02_diff_2k.png",
+          "sha256": "7a6c5a9000fbde256c0cd486e009893601663e2a282ed098c56184c02a66d9d2"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/root_cluster_02/root_cluster_02_nor_gl_2k.png",
+          "sha256": "8ba6eac0bfbb805dc5354b69be7fd3da89dad48d7dcf749e1aae4a97c78ae6ea"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/root_cluster_02/root_cluster_02_arm_2k.png",
+          "sha256": "1b6815551bf5bbb89937ca256b52f392ba19541dd7733eb98a085fbc3cd82dd5"
+        },
+        "gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/root_cluster_02/root_cluster_02_1k.gltf",
+          "sha256": "111195b40a2c6c241bfee47d00918a627689b322f53b99115d1f04e99d3514dd"
+        },
+        "bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/root_cluster_02/root_cluster_02.bin",
+          "sha256": "9ac37d7b35214bd0ad00ae6bed55fa23de95d93b3dc69d8111346e6dab74d25f"
+        }
+      }
+    },
+    {
+      "name": "c_rock_moss_set_01",
+      "group": "cover_cand",
+      "source": "polyhaven",
+      "asset": "rock_moss_set_01",
+      "page": "https://polyhaven.com/a/rock_moss_set_01",
+      "author": "Kless Gyzen",
+      "license": "CC0",
+      "size_m": 8.005,
+      "note": "mossy small rocks",
+      "use": "G7",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/rock_moss_set_01/rock_moss_set_01_diff_2k.png",
+          "sha256": "747db5f3440889a0232cbbdce6d1e70544e3659379234c85d762a194e7b1c5e3"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/rock_moss_set_01/rock_moss_set_01_nor_gl_2k.png",
+          "sha256": "13eb94027065eca517317c67361e1990cb7a319bc1350cf5929c0374d0d86b38"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/rock_moss_set_01/rock_moss_set_01_arm_2k.png",
+          "sha256": "554e81f0871c0c2d3d1017beb7f38df791cd873da5564d859d17f1cc1fa8c34d"
+        },
+        "gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/rock_moss_set_01/rock_moss_set_01_1k.gltf",
+          "sha256": "c36675aca9c6b2be7785c2534cf413b03ec82a5a2a5407a2b1c0cdb0346c9727"
+        },
+        "bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/rock_moss_set_01/rock_moss_set_01.bin",
+          "sha256": "de8360e6175879aaf02c171911069cf5f1852547f9ca7f10e440085dbcc3315e"
+        }
+      }
+    },
+    {
+      "name": "c_rock_moss_set_02",
+      "group": "cover_cand",
+      "source": "polyhaven",
+      "asset": "rock_moss_set_02",
+      "page": "https://polyhaven.com/a/rock_moss_set_02",
+      "author": "Kless Gyzen",
+      "license": "CC0",
+      "size_m": 8.278,
+      "note": "small rocks / pebbles",
+      "use": "G7",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/rock_moss_set_02/rock_moss_set_02_diff_2k.png",
+          "sha256": "7596da5a43283a5a106a1553cf97b3c9c161b6774a4aaf51ba37fc98cd0e37a9"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/rock_moss_set_02/rock_moss_set_02_nor_gl_2k.png",
+          "sha256": "cc3e25b69dd50ca9b183033d6cb9a824e130ffd0612e5749c0a7c549368a11c9"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/rock_moss_set_02/rock_moss_set_02_arm_2k.png",
+          "sha256": "853e965671122e48b0e65bf59213df6ca6bc636e28b1e9b1f3ad8871ab84f8ce"
+        },
+        "gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/rock_moss_set_02/rock_moss_set_02_1k.gltf",
+          "sha256": "c3b992a7622e94f7d8da97a47277a2a5177a513af0312a127ec908d4056c97db"
+        },
+        "bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/rock_moss_set_02/rock_moss_set_02.bin",
+          "sha256": "2df9d8eaaca4207529b0f613d4886d3962d0b9ffc0cdfd2bc4bf35dbcd391cb5"
+        }
+      }
+    },
+    {
+      "name": "c_stone_01",
+      "group": "cover_cand",
+      "source": "polyhaven",
+      "asset": "stone_01",
+      "page": "https://polyhaven.com/a/stone_01",
+      "author": "Dario Barresi, Rico Cilliers",
+      "license": "CC0",
+      "size_m": 0.147,
+      "note": "stones in dirt",
+      "use": "G7",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/stone_01/stone_01_diff_2k.png",
+          "sha256": "c1db61c5793f0e767207c8f72b89b236132bae152271088ddfc53ed355df405f"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/stone_01/stone_01_nor_gl_2k.png",
+          "sha256": "5df2e1159ed31919394426170df76daf7af37367ce06637adf4532dbc97ecc5a"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/stone_01/stone_01_arm_2k.png",
+          "sha256": "0c7fa861200717e6cdb6aa02d8cb2b20d070b4e807d10913049229a0b8da8e8b"
+        },
+        "gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/stone_01/stone_01_1k.gltf",
+          "sha256": "e06d59972ef910acde1cc64f9450ddb9c12dcd052031bc9982a7c46e108f6111"
+        },
+        "bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/stone_01/stone_01.bin",
+          "sha256": "ad037d15be3619be6aa3ddb144d450aea43b5efb66b670ba756272bf839418e3"
+        }
+      }
+    },
+    {
+      "name": "c_foliage001",
+      "group": "cover_cand",
+      "source": "ambientcg",
+      "asset": "Foliage001",
+      "page": "https://ambientcg.com/view?id=Foliage001",
+      "author": "ambientCG (Lennart Demes)",
+      "license": "CC0",
+      "size_m": 0.02,
+      "note": "grass blade scans (wide)",
+      "use": "G2 blades",
+      "size_src": "estimate",
+      "files": {
+        "zip": {
+          "url": "https://ambientcg.com/get?file=Foliage001_2K-JPG.zip",
+          "sha256": "3a617bfe6abd5bcb4add69fad928e48371d02b9717802ddffbd95a9c44001c7d"
+        }
+      }
+    },
+    {
+      "name": "c_foliage002",
+      "group": "cover_cand",
+      "source": "ambientcg",
+      "asset": "Foliage002",
+      "page": "https://ambientcg.com/view?id=Foliage002",
+      "author": "ambientCG (Lennart Demes)",
+      "license": "CC0",
+      "size_m": 0.02,
+      "note": "seed grass stalk scans",
+      "use": "G3 stalks",
+      "size_src": "estimate",
+      "files": {
+        "zip": {
+          "url": "https://ambientcg.com/get?file=Foliage002_2K-JPG.zip",
+          "sha256": "e339b04bff17b7c22bd932850aa8c4601331b40443b6da1683e067c4d1cf524b"
+        }
+      }
+    },
+    {
+      "name": "c_foliage003",
+      "group": "cover_cand",
+      "source": "ambientcg",
+      "asset": "Foliage003",
+      "page": "https://ambientcg.com/view?id=Foliage003",
+      "author": "ambientCG (Lennart Demes)",
+      "license": "CC0",
+      "size_m": 0.02,
+      "note": "wild grass with seeds scans",
+      "use": "G3",
+      "size_src": "estimate",
+      "files": {
+        "zip": {
+          "url": "https://ambientcg.com/get?file=Foliage003_2K-JPG.zip",
+          "sha256": "1b555f5d1fae7ed49beedcf25058a4c9f5f2fb7fda1337829584c1bd2ede4b0f"
+        }
+      }
+    },
+    {
+      "name": "c_foliage004",
+      "group": "cover_cand",
+      "source": "ambientcg",
+      "asset": "Foliage004",
+      "page": "https://ambientcg.com/view?id=Foliage004",
+      "author": "ambientCG (Lennart Demes)",
+      "license": "CC0",
+      "size_m": 0.02,
+      "note": "thin grass blade scans",
+      "use": "G1",
+      "size_src": "estimate",
+      "files": {
+        "zip": {
+          "url": "https://ambientcg.com/get?file=Foliage004_2K-JPG.zip",
+          "sha256": "c07333f3b1883a2bb98e2d1b3a2a03a85740e09587393255b99c4ff18b6fbabb"
+        }
+      }
+    },
+    {
+      "name": "c_foliage005",
+      "group": "cover_cand",
+      "source": "ambientcg",
+      "asset": "Foliage005",
+      "page": "https://ambientcg.com/view?id=Foliage005",
+      "author": "ambientCG (Lennart Demes)",
+      "license": "CC0",
+      "size_m": 0.02,
+      "note": "dry flat blade scans",
+      "use": "G3",
+      "size_src": "estimate",
+      "files": {
+        "zip": {
+          "url": "https://ambientcg.com/get?file=Foliage005_2K-JPG.zip",
+          "sha256": "248a4dc2d457e61b0dc77ec00335188d93341df956051e72275ef89fbfc434af"
+        }
+      }
+    },
+    {
+      "name": "c_foliage006",
+      "group": "cover_cand",
+      "source": "ambientcg",
+      "asset": "Foliage006",
+      "page": "https://ambientcg.com/view?id=Foliage006",
+      "author": "ambientCG (Lennart Demes)",
+      "license": "CC0",
+      "size_m": 0.02,
+      "note": "green blade + strand scans",
+      "use": "G2",
+      "size_src": "estimate",
+      "files": {
+        "zip": {
+          "url": "https://ambientcg.com/get?file=Foliage006_2K-JPG.zip",
+          "sha256": "f96912a8771bda660ad626b1b37bdf8920c508c9cc6bea51fcd814603baf8f24"
+        }
+      }
+    },
+    {
+      "name": "c_foliage007",
+      "group": "cover_cand",
+      "source": "ambientcg",
+      "asset": "Foliage007",
+      "page": "https://ambientcg.com/view?id=Foliage007",
+      "author": "ambientCG (Lennart Demes)",
+      "license": "CC0",
+      "size_m": 0.02,
+      "note": "thin grass scans",
+      "use": "G1",
+      "size_src": "estimate",
+      "files": {
+        "zip": {
+          "url": "https://ambientcg.com/get?file=Foliage007_2K-JPG.zip",
+          "sha256": "da59e7304648b4142c6e8b5886d1fad479f26a77161d2b992a34b8e66eae3c21"
+        }
+      }
+    },
+    {
+      "name": "c_leafset030",
+      "group": "cover_cand",
+      "source": "ambientcg",
+      "asset": "LeafSet030",
+      "page": "https://ambientcg.com/view?id=LeafSet030",
+      "author": "ambientCG (Lennart Demes)",
+      "license": "CC0",
+      "size_m": 0.02,
+      "note": "dried brown leaves",
+      "use": "G6 leaves",
+      "size_src": "estimate",
+      "files": {
+        "zip": {
+          "url": "https://ambientcg.com/get?file=LeafSet030_2K-JPG.zip",
+          "sha256": "76eac4cc672053d17c0f4c49deaaff096709af01528012a513ef890fe722962f"
+        }
+      }
+    },
+    {
+      "name": "c_leafset012",
+      "group": "cover_cand",
+      "source": "ambientcg",
+      "asset": "LeafSet012",
+      "page": "https://ambientcg.com/view?id=LeafSet012",
+      "author": "ambientCG (Lennart Demes)",
+      "license": "CC0",
+      "size_m": 0.02,
+      "note": "brown oak leaves",
+      "use": "G6 leaves",
+      "size_src": "estimate",
+      "files": {
+        "zip": {
+          "url": "https://ambientcg.com/get?file=LeafSet012_2K-JPG.zip",
+          "sha256": "83179b63a6fd18a4a8b0d75b265649be15ead9c05515eb06574699ca4c49a1eb"
+        }
+      }
+    },
+    {
+      "name": "c_leafset011",
+      "group": "cover_cand",
+      "source": "ambientcg",
+      "asset": "LeafSet011",
+      "page": "https://ambientcg.com/view?id=LeafSet011",
+      "author": "ambientCG (Lennart Demes)",
+      "license": "CC0",
+      "size_m": 0.02,
+      "note": "pale brown dry leaves",
+      "use": "G6 leaves",
+      "size_src": "estimate",
+      "files": {
+        "zip": {
+          "url": "https://ambientcg.com/get?file=LeafSet011_2K-JPG.zip",
+          "sha256": "aeb207d0392dfd822e6fbddf936bd30db238a003c84d057895b89c22f6a56341"
+        }
+      }
+    },
+    {
+      "name": "c_namaqualand_stones_01",
+      "group": "cover_cand",
+      "source": "polyhaven",
+      "asset": "namaqualand_stones_01",
+      "page": "https://polyhaven.com/a/namaqualand_stones_01",
+      "author": "Greg Zaal, Jenelle van Heerden",
+      "license": "CC0",
+      "size_m": 1.022,
+      "note": "quartz stones (desert)",
+      "use": "G7",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/namaqualand_stones_01/namaqualand_stones_01_diff_2k.png",
+          "sha256": "640e4506adebd8e0fcd2192b200c96368399bb8a1414f7f2eb87a36cd2590c7b"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/namaqualand_stones_01/namaqualand_stones_01_nor_gl_2k.png",
+          "sha256": "b43e09283ba9e9d2413eb932387b471529442f949772cc9766d070710aa57656"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/namaqualand_stones_01/namaqualand_stones_01_arm_2k.png",
+          "sha256": "422a3d0089e31e5ba6ca896c2a353c1262614b2ee98325431cd9865026ad5553"
+        },
+        "gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/namaqualand_stones_01/namaqualand_stones_01_1k.gltf",
+          "sha256": "680f5de5895379682d5c08b4e768c91b8225ffc88ddbb979c052df4b452889cd"
+        },
+        "bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/namaqualand_stones_01/namaqualand_stones_01.bin",
+          "sha256": "435e06e2dbe6f9d1a7eceffb2f95abd24f330714bcc9cc7502519ac592881e77"
+        }
+      }
+    },
+    {
+      "name": "c_sand_rocks_small_01",
+      "group": "cover_cand",
+      "source": "polyhaven",
+      "asset": "sand_rocks_small_01",
+      "page": "https://polyhaven.com/a/sand_rocks_small_01",
+      "author": "Rob Tuytel, Rico Cilliers",
+      "license": "CC0",
+      "size_m": 4.627,
+      "note": "small rocks in sand",
+      "use": "G7",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/sand_rocks_small_01/sand_rocks_small_01_diff_2k.png",
+          "sha256": "bc6973bad2d18bb0a2949e6da0e86f4d8032db89e1cbd9f29f9ed976340ab864"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/sand_rocks_small_01/sand_rocks_small_01_nor_gl_2k.png",
+          "sha256": "2333cfaccd59893a83f9a093476d03d1d1e4f00785058601eaba4f4aae09fe3f"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/sand_rocks_small_01/sand_rocks_small_01_arm_2k.png",
+          "sha256": "7ba2f015d5fb13f6c5ca256128d224e4459c42a396acf310aa37b7e04255be8e"
+        },
+        "gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/sand_rocks_small_01/sand_rocks_small_01_1k.gltf",
+          "sha256": "8d5dd6fc49f00646f3df1cee18c731c72b843fc9d448830bac5f151180a63d0e"
+        },
+        "bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/sand_rocks_small_01/sand_rocks_small_01.bin",
+          "sha256": "77ea63c7cb39654b3e804f3b3a3dafdb5a39ff828192465276908dc3a963a44e"
+        }
+      }
+    },
+    {
+      "name": "c_namaqualand_rocks_01",
+      "group": "cover_cand",
+      "source": "polyhaven",
+      "asset": "namaqualand_rocks_01",
+      "page": "https://polyhaven.com/a/namaqualand_rocks_01",
+      "author": "Greg Zaal, Jenelle van Heerden",
+      "license": "CC0",
+      "size_m": 1.448,
+      "note": "small rocks",
+      "use": "G7",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/namaqualand_rocks_01/namaqualand_rocks_01_diff_2k.png",
+          "sha256": "82c157caad7dd6822da2afc539a2f92f76ef0b40aa97db8481cd9e0751666c87"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/namaqualand_rocks_01/namaqualand_rocks_01_nor_gl_2k.png",
+          "sha256": "f1a417500ae888c89d155293049e7f0876264b7b69cd1dd5acbd8958e0913e1a"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/namaqualand_rocks_01/namaqualand_rocks_01_arm_2k.png",
+          "sha256": "fd7246ce29e72138402e106be5ab77b5ded3256997da53d3262b8c771776b056"
+        },
+        "gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/namaqualand_rocks_01/namaqualand_rocks_01_1k.gltf",
+          "sha256": "b13a569b72c9f2131d4a27e7b7861d8bd207f6caf3552998fd39f6c0cc69feb2"
+        },
+        "bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/namaqualand_rocks_01/namaqualand_rocks_01.bin",
+          "sha256": "3369a32902e3c59ac92475f5ed08a64b3a993322e0f8649ddda462bdbe4a0cab"
+        }
+      }
+    },
+    {
+      "name": "c_coast_land_rocks_04",
+      "group": "cover_cand",
+      "source": "polyhaven",
+      "asset": "coast_land_rocks_04",
+      "page": "https://polyhaven.com/a/coast_land_rocks_04",
+      "author": "Rob Tuytel, Rico Cilliers",
+      "license": "CC0",
+      "size_m": 11.502,
+      "note": "coastal rocks / stones",
+      "use": "G7",
+      "files": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/coast_land_rocks_04/coast_land_rocks_04_diff_2k.png",
+          "sha256": "6b7041af2f0ba044f06741ddd779ab30e7919ba3a3b49f1fd4ac15edc27d6887"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/coast_land_rocks_04/coast_land_rocks_04_nor_gl_2k.png",
+          "sha256": "b9ceac86dc511e65a6ee54aa2547f21b1cdd91b158d0bf9fc62777fb8b44a413"
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/coast_land_rocks_04/coast_land_rocks_04_arm_2k.png",
+          "sha256": "19776d3774996c70ce71f443917855dd17b3303b39a9d35439f7603220f9f95c"
+        },
+        "gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/coast_land_rocks_04/coast_land_rocks_04_1k.gltf",
+          "sha256": "dadfdb9258cae328d135ad0e75cda79654c1d9da688d88dbba08c41e2ffedf45"
+        },
+        "bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/coast_land_rocks_04/coast_land_rocks_04.bin",
+          "sha256": "a498867f5a7257e2f27299c41f391745ebe399b9cc138ca7ea880ae7f32ba34b"
+        }
+      }
+    }
+  ]
+}

@@ -258,7 +258,16 @@ static func _ground_y(verts: PackedVector3Array, n: int, step: float, lx: float,
 static var _rocks: Array[Array] = []
 
 
+## Cover atlas grid [cols, rows] (cover_atlas.json), set in prepare() before the chunk worker starts.
+static var _grid: Vector2i = Vector2i(4, 2)
+
+
 static func prepare() -> void:
+	var meta: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/terrain/cover_atlas.json"))
+	if meta is Dictionary and (meta as Dictionary).has("grid"):
+		_grid = Vector2i(int(meta["grid"][0]), int(meta["grid"][1]))
+	else:
+		push_error("GroundClutter: cover_atlas.json has no grid [cols, rows]")
 	if not _rocks.is_empty():
 		return
 	for v: int in 6:
@@ -458,11 +467,19 @@ static func _tri(a: Vector3, b: Vector3, d: Vector3, ca: Color, cb: Color, cd: C
 	u2.append_array([hsh, hsh, hsh])
 
 
-## Aşama 32 photo atlas cell (4 x 2): [uv at the bottom-left, uv at the top-right].
+## Aşama 32 photo atlas cell: [uv at the bottom-left, uv at the top-right]. Grid from the atlas metadata
+## (cover_atlas.json "grid" [cols, rows], read in prepare(); Aşama 32.3a: was a fixed 4 x 2), inset 0.016 / 0.008 of
+## the atlas per column / row count (the 4 x 2 production atlas keeps its exact UVs).
 static func _cell_uv(cell: int) -> Array[Vector2]:
-	var u0: float = float(cell % 4) * 0.25
-	var v0: float = float(cell / 4) * 0.5
-	return [Vector2(u0 + 0.004, v0 + 0.5), Vector2(u0 + 0.246, v0 + 0.004)]
+	var cols: int = _grid.x
+	var rows: int = _grid.y
+	var cw: float = 1.0 / float(cols)
+	var rh: float = 1.0 / float(rows)
+	var iu: float = 0.004 * 4.0 / float(cols)
+	var iv: float = 0.004 * 2.0 / float(rows)
+	var u0: float = float(cell % cols) * cw
+	var v0: float = float(cell / cols) * rh
+	return [Vector2(u0 + iu, v0 + rh), Vector2(u0 + cw - iu, v0 + iv)]
 
 
 ## Two crossed vertical cards (grass tussock / wild plant), base fixed in the ground; cell = atlas cell.

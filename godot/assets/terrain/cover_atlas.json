@@ -1,5 +1,9 @@
 {
  "comment": "A\u015fama 32 photo cover cards (tools/terrain/cover_cards.py): 4 x 2 cells, row 0 = top row of the image",
+ "grid": [
+  4,
+  2
+ ],
  "cells": [
   {
    "cell": 0,

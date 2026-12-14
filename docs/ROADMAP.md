@@ -34,6 +34,14 @@ Kullanıcı istekleri, kimlikleriyle olduğu gibi. Durum: **yapıldı** / **kıs
 | R28 | İçerik şablon + seed ile üretilir; önemli anlar elle yazılır. | planlı (Aşama 31) |
 | R29 | Golem ilerlemesi bölgeye bağlı malzeme kademeleri, setler, rünler. | planlı (Aşama 32) |
 
+## Kalıcı proje kararları (2026-12-14, `docs/stages/project-decisions-2026-12-14.md`, aynen)
+- **32.4 kritik hata:** Realme 8'de oyun içinde Yüksek → Düşük geçişi görüntüyü/FPS'i değiştirmiyor (yeniden başlatınca düzeliyor). Kök neden cihazda üretilip düzeltilecek (win_settings, Settings.apply, Save.write, RELOAD_SLOT, GameUi.restart, main.gd kalite başlatma); kaydedilen ve uygulanan kalite ayrı doğrulanır; kabul kriterine oyun içi kalite değişim testleri.
+- **Ortak görsel kalite standardı:** eski modeller yeni dokulara referans değil, yeni malzemeler eskilere göre kötüleştirilmez; referans kamp.png + K3.png. Tüm oyun için görsel üretim rehberi (ART_DIRECTION.md + ASSET_AUDIT.md üzerinde, belge çoğaltmadan): ölçek, texel density, malzeme aileleri, PBR, shader, model karmaşıklığı, LOD, eskime/kir/nem/yosun, mobil bütçeler, animasyon, kabul kriterleri. Plan 32.3a sonunda önerilir.
+- **Nesne/model denetimi:** her nesnenin amacı olacak; kamp türüne göre şablonlar (küçük, devriye, askerî, komutan, terk edilmiş); örn. kamp şablonunda iki banner_legion istenmiyor. Gereksiz/eski/kopya/kullanılmayan varlık ve collider raporu ilgili yenileme aşamasında; şimdilik silme yok.
+- **Büyük dünya hedefi:** Krallık → bölge → başkent/şehir/kasaba/köy/kale/kamp/zindan; ırklar, kültürler. 32.5 öncesi bağımsız büyük dünya mimarisi incelemesi (streaming, bölgesel veri, kalıcı kimlikler, kayıt sürümleme/göç, deterministik üretim, uzak sim, aktivasyon, koordinat hassasiyeti, yol bulma, boşaltma, şehir yoğunluğu, çoklu biyom, bölgesel içerik); uygulama yok, yeniden yazılacak noktalar belirlenir.
+- **Yol haritası tutarlılığı:** aşağıdaki tabloda 32 = karakterler yazıyor, gerçekte 32 zemin/bitki örtüsü; model yenileme numaraları belgeler arasında farklı; GDD'de eski TS/tablet bilgisi. Tarih korunarak tutarlı öneri hazırlanacak; gelecek aşamalar onaysız yeniden numaralanmaz/silinmez.
+- **Oyun hedefi:** 20-30 saat ana oyun + oyun sonu; Bone Lord, işgal altındaki krallıklar, kurtarma seferi, ittifaklar, yerleşim gelişimi, golem ilerlemesi, bölgesel içerik korunur; 46+ hedefleri ayrı sistem/aşamalara bölünür; kesin kararlar ile fikirler ayrılır.
+
 ## Aşama kayıtları
 - Aşama 9 (5h): görev ipucu (diyalog eksik listesi + kaynağı), iki satırlık HUD görev ilerlemesi, minimap + tam harita, renkli yığınlar. Minimap Aşama 10'da R8 gereği kaldırıldı.
 - Aşama 10: R8, R9, R14 (pause menüsü bölmeleri, arazi haritası + kırmızı noktalar, codex, kayıt v6).

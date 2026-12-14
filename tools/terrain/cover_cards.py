@@ -7,6 +7,9 @@ photographs. Output: godot/assets/terrain/cover_atlas.png (4 x 2 cells of 512 px
 cell bottom, centred) + cover_atlas.json (cell, kind, width/height in metres).
 
   blender -b -P tools/terrain/cover_cards.py
+  blender -b -P tools/terrain/cover_cards.py -- --list SPEC.json   (Aşama 32.3a: candidate / trial atlases with any
+      grid, tight crop, per-cell padding and colour bleed, composed blade tufts and leaf clusters, decimated stones;
+      tools/terrain/cover_cards_list.py)
 """
 import bpy, json, math, os, sys
 import numpy as np
@@ -46,7 +49,7 @@ def reset():
     return sc
 
 
-def plant_mat(name):
+def plant_mat(name, alb_path=None, alpha_path=None):
     m = bpy.data.materials.new("card_" + name)
     m.use_nodes = True
     nt = m.node_tree
@@ -54,12 +57,12 @@ def plant_mat(name):
         nt.nodes.remove(n)
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     alb = nt.nodes.new("ShaderNodeTexImage")
-    alb.image = bpy.data.images.load(os.path.join(CACHE, name, "albedo.png"))
+    alb.image = bpy.data.images.load(alb_path or os.path.join(CACHE, name, "albedo.png"))
     em = nt.nodes.new("ShaderNodeEmission")
     nt.links.new(alb.outputs["Color"], em.inputs["Color"])
     mix = nt.nodes.new("ShaderNodeMixShader")
     tr = nt.nodes.new("ShaderNodeBsdfTransparent")
-    ap = os.path.join(CACHE, name, "alpha.png")
+    ap = alpha_path or os.path.join(CACHE, name, "alpha.png")
     if os.path.exists(ap):
         al = nt.nodes.new("ShaderNodeTexImage")
         al.image = bpy.data.images.load(ap)
@@ -80,7 +83,11 @@ def link_buffer(name):
     for b in g.get("buffers", []):
         p = os.path.join(d, b["uri"])
         if not os.path.exists(p):
-            os.symlink("bin.bin", p)
+            try:
+                os.symlink("bin.bin", p)
+            except OSError:  # Windows without symlink rights
+                import shutil
+                shutil.copy(os.path.join(d, "bin.bin"), p)
 
 
 def render_card(name, hint, view, path):
@@ -168,8 +175,13 @@ def main():
     out.file_format = "PNG"
     out.save()
     with open(os.path.join(OUT, "cover_atlas.json"), "w") as f:
-        json.dump({"comment": "Aşama 32 photo cover cards (tools/terrain/cover_cards.py): 4 x 2 cells, row 0 = top row of the image", "cells": meta}, f, indent=1)
+        json.dump({"comment": "Aşama 32 photo cover cards (tools/terrain/cover_cards.py): 4 x 2 cells, row 0 = top row of the image", "grid": [4, 2], "cells": meta}, f, indent=1)
     print("ATLAS done")
 
 
-main()
+if "--list" in sys.argv:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import cover_cards_list
+    cover_cards_list.run(sys.argv[sys.argv.index("--list") + 1], sys.modules[__name__])
+else:
+    main()

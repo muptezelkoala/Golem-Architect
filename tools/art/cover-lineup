@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Aşama 32.3a candidate rows (debug/ground_trial.gd lineup): one frame per group at game distance (camera B) and a
+# close-up, golem + villager behind the row for scale. Cards / stones from tools/terrain/cover_cards.py --list
+# (cache, outside the repo). Usage: tools/art/cover-lineup OUTDIR [GROUPS]   (GROUPS default "G1 G2 G3 G4 G5 G6 G7")
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+OUT="$1"; GROUPS_="${2:-G1 G2 G3 G4 G5 G6 G7}"
+CV="${COVER_CACHE:-$(cygpath -m "$HOME")/golem-cache/cover}"
+CA="${CAND_DIR:-$HOME/golem-cache/cand}"
+CODES="Z1-A,Z2-C,Z3-E,Z4-A,Z5-A,Z6-E"
+for g in $GROUPS_; do
+  atlas=atlas_grass; kind=grass; h='[0.08,0.2]'; ground=2; extra=""
+  case $g in
+    G1) cells='["G1-A","G1-B","G1-C","G1-D","G1-E"]' ;;
+    G2) cells='["G2-A","G2-B","G2-C","G2-D","G2-E"]'; h='[0.15,0.32]' ;;
+    G3) cells='["G3-A","G3-B","G3-C","G3-D","G3-E"]'; h='[0.18,0.42]'; ground=3 ;;
+    G4) atlas=atlas_plants; kind=plant; cells='["G4-A","G4-B","G4-C","G4-D","G4-E"]'; h='[0.12,0.32]'; ground=0 ;;
+    G5) atlas=atlas_plants; kind=fern; cells='["G5-A","G5-B","G5-C"]'; h='[0.2,0.36]'; ground=5 ;;
+    G6) atlas=atlas_plants; kind=debris; cells='["G6-A","G6-B","G6-C","G6-D","G6-E"]'; h='[0.3,0.55]'; ground=0 ;;
+    G7) kind=stone; cells='["G7-A","G7-B","G7-C"]'; h='[0.04,0.14]'; ground=3; extra=',"stones":true' ;;
+  esac
+  COVER="{\"atlas\":\"$CV/$atlas.png\",\"atlas_meta\":\"$CV/$atlas.json\",\"stones\":\"$CV/stones.png\",\"stones_meta\":\"$CV/stones.json\"}" \
+  LINEUP="{\"cells\":$cells,\"kind\":\"$kind\",\"h\":$h,\"count\":${COUNT:-26},\"spacing\":1.6$extra}" LINEUP_GROUND=$ground \
+  LAYOUT=lineup COMBO=L-$g PHYS=1 CAMB='{"pitch":32,"fov":50,"dist":11,"yaw":45}' \
+    "$ROOT/tools/art/ground-trial" "$CA" "$OUT" "$CODES" bB
+  mv "$OUT/L-${g}_bB.jpg" "$OUT/${g}_game.jpg"
+  COVER="{\"atlas\":\"$CV/$atlas.png\",\"atlas_meta\":\"$CV/$atlas.json\",\"stones\":\"$CV/stones.png\",\"stones_meta\":\"$CV/stones.json\"}" \
+  LINEUP="{\"cells\":$cells,\"kind\":\"$kind\",\"h\":$h,\"count\":${COUNT:-26},\"spacing\":1.6$extra}" LINEUP_GROUND=$ground \
+  LAYOUT=lineup COMBO=L-$g PHYS=1 CAMB='{"pitch":22,"fov":40,"dist":4.6,"yaw":45}' \
+    "$ROOT/tools/art/ground-trial" "$CA" "$OUT" "$CODES" bB
+  mv "$OUT/L-${g}_bB.jpg" "$OUT/${g}_close.jpg"
+done

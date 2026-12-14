@@ -13,6 +13,11 @@ uniform float fade_far = 26.0;
 uniform float grade_sat = 0.55;                       // common colour grade: saturation
 uniform vec3 grade_tint : source_color = vec3(0.74, 0.73, 0.66); // and a dry, muted, darker tint (dark fantasy ground)
 uniform float wind = 0.05;                            // bend at the top (m)
+// Aşama 32.3a (render/cover_scatter.gd; defaults keep the production look until 32.3b):
+uniform bool wind_v2 = false;          // COLOR.a = per-tuft bend weight (< 0.5 grass / plant, >= 0.5 fern: a - 0.5)
+uniform vec2 wind_dir = vec2(0.8, 0.6); // gust fronts travel across the world along this direction
+uniform float normal_bend = 0.0;       // 0 = ground normal (production); > 0 bends towards the card's facing
+uniform float backlight = 0.0;         // thin-leaf translucency (Medium / High; 0 = off)
 
 global uniform vec3 focus_pos;
 varying float v_var;
@@ -25,6 +30,16 @@ void vertex() {
 	v_var = fract(hsh * 7.13);
 	float ph = TIME * 1.7 + UV2.x * 0.37 + UV2.y * 0.23;
 	vec2 sway = vec2(sin(ph), sin(ph * 0.73 + 1.3)) * wind * COLOR.a;
+	if (wind_v2) {
+		// world-coherent gusts (slow fronts along wind_dir) + a small per-tuft flutter; fern fronds sway slower
+		bool fern = COLOR.a >= 0.5;
+		float bw = fern ? COLOR.a - 0.5 : COLOR.a;
+		float front = dot(UV2, normalize(wind_dir)) * 0.18;
+		float gust = 0.55 + 0.45 * sin(TIME * 0.55 - front) * sin(TIME * 0.21 - front * 0.6 + 1.7);
+		float fr = fern ? 0.9 : 2.3;
+		float fl = sin(TIME * fr + hsh * 6.2832) * (fern ? 0.35 : 0.25);
+		sway = (normalize(wind_dir) * (gust + fl) + vec2(-wind_dir.y, wind_dir.x) * fl * 0.5) * wind * 2.0 * bw;
+	}
 	VERTEX.xz += (inverse(mat3(MODEL_MATRIX)) * vec3(sway.x, 0.0, sway.y)).xz;
 	// POSITION is written for every vertex (Godot uses it as soon as the shader writes it)
 	POSITION = v_keep > 0.0 ? PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)) : vec4(2.0, 2.0, 2.0, 1.0);
@@ -49,6 +64,15 @@ void fragment() {
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	// both faces shade with the ground normal (cards read as part of the ground, no dark backs)
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+	if (normal_bend > 0.0) {
+		// soft card normal: mostly up, a little towards the viewer-facing side (cards keep some shape, no flat sheet)
+		vec3 fn = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
+		fn = dot(fn, VIEW) < 0.0 ? -fn : fn;
+		NORMAL = normalize(mix(NORMAL, fn, normal_bend));
+	}
+	if (backlight > 0.0) {
+		BACKLIGHT = ALBEDO * backlight;
+	}
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.25;
 }

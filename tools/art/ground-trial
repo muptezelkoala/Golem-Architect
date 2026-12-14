@@ -10,7 +10,8 @@
 #          Default: a b c d e.
 #   env: PHYS=1 every layer at its physical scan size (CAND_DIR/meta.json size_m; 32.2 rule), else TILE=7 (32.2);
 #        TOV="Z2:2.6 .." per-type tile override; LAYOUT=combo|k3|natural (lists; default combo); SUFFIX (name suffix);
-#        CAMB='{"pitch":40,"fov":50,"dist":12,"yaw":45}'; WAIT=9; RES=1680x1050 (frame, independent of the desktop:
+#        CAMB='{"pitch":40,"fov":50,"dist":12,"yaw":45}'; COVER='{...}' (32.3a ground cover, debug/ground_trial.gd _cover);
+#        LINEUP='{...}' + LINEUP_GROUND=slot (LAYOUT=lineup candidate row); WAIT=9; RES=1680x1050 (frame, independent of the desktop:
 #        --capture-size); WIN=840x525 (window).
 # Writes OUTDIR/<CODE|COMBO><SUFFIX>_<shot>.jpg (1600 px, caption: code, tile, time, quality, camera) and appends
 # "<name> fps=.. gpu=.. q=.." to OUTDIR/fps.txt and the camera line (height, pitch, FOV, distance) to OUTDIR/cam.txt.
@@ -61,8 +62,8 @@ for s in $SHOTS; do
   cfg="$OUT/.cfg_${name}_$s.json"
   jq -n --argjson layers "$layers" --arg layout "$layout" --argjson road $road --argjson low $low --argjson lc "$lc" \
     --arg ld "$(mp "$CAND/out/${list[0]}")/low_detail.png" --argjson lt "$TILE" --argjson st $st --arg cap "$cap" \
-    --argjson cam "${camb:-null}" \
-    '{layers:$layers, layout:$layout, road:$road, low:$low, low_color:$lc, low_detail:$ld, low_tile:$lt, low_stony:$st, caption:$cap} + (if $cam == null then {} else {cam:$cam} end)' > "$cfg"
+    --argjson cam "${camb:-null}" --argjson cover "${COVER:-null}" --argjson lineup "${LINEUP:-null}" --argjson lg "${LINEUP_GROUND:-2}" \
+    '{layers:$layers, layout:$layout, road:$road, low:$low, low_color:$lc, low_detail:$ld, low_tile:$lt, low_stony:$st, caption:$cap} + (if $cam == null then {} else {cam:$cam} end) + (if $cover == null then {} else {cover:$cover} end) + (if $lineup == null then {} else {lineup:$lineup, lineup_ground:$lg} end)' > "$cfg"
   f="$OUT/${name}_$s.png"
   # shellcheck disable=SC2086
   timeout 180 "$G" --path "$(mp "$ROOT/godot")" --resolution "${WIN:-840x525}" -- --capture-size "${RES:-1680x1050}" --ground-trial "$(mp "$cfg")" $zoom --time "$hour" \
@@ -74,7 +75,9 @@ for s in $SHOTS; do
     "${GODOT:-godot}" --headless --path "$(mp "$ROOT/godot")" -s "$(mp "$ROOT/tools/art/img.gd")" -- jpg "$(mp "$f")" "$(mp "${f%.png}.jpg")" 1600 0.82 > /dev/null 2>&1 \
       && [ -s "${f%.png}.jpg" ] && rm -f "$f"
     fps=$(echo "$line" | grep -o "fps=[0-9.]*"); gpu=$(echo "$line" | grep -o "gpu=[0-9.]*")
-    echo "${name}_$s $fps $gpu q=$q" | tee -a "$OUT/fps.txt"
+    ext=$(echo "$line" | grep -o "cpu=.*")
+    cov=$(grep -a -o "GOLEM_COVER .*" "$ROOT/logs/ground-trial.log" | tail -1 | sed 's/GOLEM_COVER //')
+    echo "${name}_$s $fps $gpu q=$q $ext${cov:+ | $cov}" | tee -a "$OUT/fps.txt"
     [ -n "$camline" ] && echo "${name}_$s ${camline#GOLEM_TRIAL_CAM }" >> "$OUT/cam.txt"
   else echo "FAIL ${name}_$s: $(grep -a -m2 -E "SCRIPT ERROR|ERROR:|at: " "$ROOT/logs/ground-trial.log" | tr '\n' ' ' | cut -c1-300)"; fi
 done

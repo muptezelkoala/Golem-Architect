@@ -72,13 +72,13 @@ def polyhaven(asset):
             ", ".join(info.get("authors", {}).keys()), round(max(dims) / 1000.0, 2), f"https://polyhaven.com/a/{asset}")
 
 
-def ambientcg(asset):
+def ambientcg(asset, res="1K-JPG"):
     d = get(f"https://ambientcg.com/api/v2/full_json?id={asset}&include=downloadData,dimensionsData")
     a = d["foundAssets"][0]
     url = None
     for cat in a["downloadFolders"]["default"]["downloadFiletypeCategories"].values():
         for f in cat["downloads"]:
-            if f["attribute"] == "1K-JPG":
+            if f["attribute"] == res:
                 url = f["downloadLink"]
     size = a.get("dimensionX") or 2.0
     return ({"zip": {"url": url, "sha256": ""}}, "ambientCG (Lennart Demes)", float(size) / 100.0 if size else 2.0,
@@ -121,7 +121,7 @@ def resolve(rows, path, comment):
         elif src == "polyhaven":
             files, author, size, page = polyhaven(asset)
         else:
-            files, author, size, page = ambientcg(asset)
+            files, author, size, page = ambientcg(asset, extra.get("res", "1K-JPG"))
         prev = old.get(name, {})
         m = {"name": name, "group": group, "source": "polyhaven" if src.startswith("polyhaven") else src, "asset": asset,
              "page": page, "author": author, "license": "CC0", "size_m": size, "note": note}

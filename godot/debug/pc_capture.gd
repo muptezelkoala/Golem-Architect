@@ -13,6 +13,11 @@ var _acc: float = 0.0
 var _worst: float = 0.0
 var _gpu: float = 0.0
 var _gpu_n: int = 0
+# Aşama 32.3a: CPU frame time (measured viewport CPU render time + process), 1 % low, draw calls, primitives
+var _dts: PackedFloat32Array = PackedFloat32Array()
+var _cpu: float = 0.0
+var _dc: int = 0
+var _prims: int = 0
 
 
 func _ready() -> void:
@@ -32,6 +37,10 @@ func _process(dt: float) -> void:
 		if g > 0.0:
 			_gpu += g
 			_gpu_n += 1
+		_dts.append(dt)
+		_cpu += RenderingServer.viewport_get_measured_render_time_cpu(get_viewport().get_viewport_rid()) + Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+		_dc = maxi(_dc, int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)))
+		_prims = maxi(_prims, int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)))
 	if _t < wait_s:
 		return
 	set_process(false)
@@ -39,5 +48,13 @@ func _process(dt: float) -> void:
 	var img: Image = get_viewport().get_texture().get_image()
 	var err: Error = img.save_png(out_path)
 	var fps: float = float(_frames) / maxf(_acc, 0.001)
-	print("GOLEM_CAPTURE %s fps=%.1f min=%.1f size=%dx%d err=%d gpu=%.2f" % [out_path, fps, 1.0 / maxf(_worst, 0.001), img.get_width(), img.get_height(), err, _gpu / maxf(float(_gpu_n), 1.0)])
+	var sorted: PackedFloat32Array = _dts.duplicate()
+	sorted.sort()
+	var n1: int = maxi(1, sorted.size() / 100)
+	var worst1: float = 0.0
+	for i: int in n1:
+		worst1 += sorted[sorted.size() - 1 - i]
+	worst1 /= float(n1)
+	print("GOLEM_CAPTURE %s fps=%.1f min=%.1f size=%dx%d err=%d gpu=%.2f cpu=%.2f low1=%.1f dc=%d prims=%d" % [out_path, fps, 1.0 / maxf(_worst, 0.001), img.get_width(), img.get_height(), err, _gpu / maxf(float(_gpu_n), 1.0),
+		_cpu / maxf(float(_frames), 1.0), 1.0 / maxf(worst1, 0.001), _dc, _prims])
 	get_tree().quit()
