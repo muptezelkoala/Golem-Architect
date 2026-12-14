@@ -1,17 +1,26 @@
 extends Node3D
-## Aşama 32.2 ground texture trial area (debug builds only): `--ground-trial CONFIG.json` (tools/art/ground-trial).
-## Built far outside the map (x = TRIAL_X), drawn with the game terrain shader under the game's camera (IsoCamera
-## re-aimed every frame at the trial centre, so `--zoom` gives the close-up), sun / moon, sky, fog and tone mapping
-## (`--time`, `--quality` as in the game). Ground: flat; the candidate area is 30 x 30 m with the golem in the centre,
-## one rock and one log at its edge; the same ground continues beyond it so the frame never shows the void.
+## Aşama 32.2 / 32.2.1 ground texture trial area (debug builds only): `--ground-trial CONFIG.json` (tools/art/ground-trial).
+## Built far outside the map (x = TRIAL_X), drawn with the game terrain shader (a duplicate of the game material, no
+## shader change) under the game's camera (IsoCamera re-aimed every frame at the trial centre, so `--zoom` gives the
+## close-up) or a comparison camera (cfg "cam"), the game's sun / moon, sky, fog and tone mapping (`--time`, `--quality`).
 ## Layer textures are read at run time from files outside the repo (candidate cache, never imported or exported).
 ## CONFIG: {"layers": [{"alb": path (RGB albedo + A roughness), "nrm": path (RG normal, B AO, A height), "tile": m,
-##           "wet": 0..1}], "layout": "single" | "combo", "road": layer index or -1 (paving tone variation),
-##          "low": bool (Low cheap path), "low_detail": path (R = G = luminance ratio / 2), "low_color": [r, g, b] (sRGB),
-##          "low_tile": m, "caption": text drawn under the frame}
-## combo: 5 layers (0 forest soil, 1 paving path, 2 sparse grass, 3 gravel, 4 mud): path through the middle along the
-## view depth, soil on the left, grass on the right, mud at the path's left edge, gravel at its right edge and a
-## gravel / mud patch; at most 2 layers per pixel with the shader's height blend. Render read-only; no sim code.
+##           "wet": 0..1}], "layout": "single" | "combo" | "k3" | "natural", "road": layer index or -1 (paving tone
+##          variation), "low": bool (Low cheap path), "low_detail": path (single: R = G = luminance ratio / 2; k3 /
+##          natural use the game's low detail map), "low_color": [r, g, b] (single), "low_tile": m,
+##          "cam": {"pitch", "fov", "dist", "yaw"} (comparison camera; default: the game camera), "caption": text}
+## single: one layer, 120 m flat; golem in the centre, one rock and one log at the edge of the 30 m area.
+## combo (32.2): 5 layers (0 soil, 1 path, 2 grass, 3 gravel, 4 mud), path along the view depth, banded edges.
+## k3 / natural (32.2.1): same slots + optional 5 moss. Soft noisy masks (several noise scales, no geometric edge):
+##   curved path with soil in the stone joints, mud along the path edges where wet / low, soil fading into grass,
+##   gravel scattered in low ground and at rock feet; moss (if present) at rock feet, tree roots, the shaded forest
+##   floor and low wet ground, sparse on the path centre. k3: flat 100 m, golem, rock, log, lantern. natural: gentle
+##   rolling relief rising toward the forest side, curved path, half-buried rocks of several sizes, pines / a dead tree,
+##   stumps, a log, a lantern post (existing models; trees are the Aşama 28 set, renewed in Aşama 34).
+##   Low quality (cfg low): the cheap path with a baked colour map of these weights (layer mean colours, a = stony share)
+##   + the game's low detail map, as the world terrain does (render/terrain_bake.gd).
+## Lantern: lamp_post model + one OmniLight with the theme "lamp" light (colour, energy, range, attenuation) x the
+## day-night fire scale; no ground glow decal (the world draws one). Render read-only; no sim code.
 
 const TRIAL_X: float = 600.0
 const AREA: float = 30.0
@@ -19,43 +28,110 @@ const AREA: float = 30.0
 var main: Node
 var cfg_path: String = ""
 var _centre: Vector3 = Vector3(TRIAL_X, 0.0, 0.0)
+var _cfg: Dictionary = {}
+var _layout: String = "single"
+var _moss: bool = false
+var _n1: FastNoiseLite
+var _n2: FastNoiseLite
+var _n3: FastNoiseLite
+var _n4: FastNoiseLite
+var _rocks: Array = [] # [u, v, radius]
+var _trees: Array = [] # [u, v]
+var _lamp: OmniLight3D
+var _lamp_e: float = 5.0
+var _cam: Camera3D
+var _cam_printed: bool = false
 
 
 func _ready() -> void:
 	position = _centre
-	var cfg: Dictionary = {}
 	var v: Variant = JSON.parse_string(FileAccess.get_file_as_string(cfg_path))
 	if v is Dictionary:
-		cfg = v
+		_cfg = v
 	for c: Node in main.get_children():
 		if c is CanvasLayer:
 			(c as CanvasLayer).visible = false
-	var layers: Array = cfg.get("layers", [])
+	var layers: Array = _cfg.get("layers", [])
 	if layers.is_empty():
 		push_error("ground_trial: no layers in " + cfg_path)
 		return
-	var mat: ShaderMaterial = _material(cfg, layers)
-	if str(cfg.get("layout", "single")) == "combo":
+	_layout = str(_cfg.get("layout", "single"))
+	_moss = layers.size() >= 6
+	_noise()
+	var mat: ShaderMaterial = _material(layers)
+	if _layout == "k3" or _layout == "natural":
+		_place_props_list()
+		var size: float = 100.0 if _layout == "k3" else 70.0
+		var res: int = 250 if _layout == "k3" else 210
+		var grid: Dictionary = _grid(size, res)
+		_mesh(mat, grid)
+		if bool(_cfg.get("low", false)):
+			_low_bake(mat, grid, layers)
+		_props_scene()
+	elif _layout == "combo":
 		_patch(mat, 100.0, 160, _combo_weights)
+		_props()
 	else:
 		_patch(mat, 120.0, 60, func(_px: float, _pz: float) -> PackedFloat32Array:
 			var w: PackedFloat32Array = PackedFloat32Array()
 			w.resize(12)
 			w[0] = 1.0
 			return w)
-	_props()
-	_caption(str(cfg.get("caption", "")))
-	print("GOLEM_TRIAL layers=%d layout=%s low=%s" % [layers.size(), str(cfg.get("layout", "single")), str(cfg.get("low", false))])
+		_props()
+	if _cfg.has("cam"):
+		var cc: Dictionary = _cfg["cam"]
+		_cam = Camera3D.new()
+		_cam.fov = float(cc.get("fov", 45.0))
+		_cam.near = 0.3
+		_cam.far = 220.0
+		var yaw: float = deg_to_rad(float(cc.get("yaw", 45.0)))
+		var pitch: float = deg_to_rad(float(cc.get("pitch", 40.0)))
+		var dir: Vector3 = Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
+		var tgt: Vector3 = _centre + Vector3(0.0, _h_at(0.0, 0.0) + 0.6, 0.0)
+		add_child(_cam)
+		_cam.global_position = tgt + dir * float(cc.get("dist", 12.0))
+		_cam.look_at(tgt)
+		_cam.make_current()
+	_caption(str(_cfg.get("caption", "")))
+	print("GOLEM_TRIAL layers=%d layout=%s low=%s" % [layers.size(), _layout, str(_cfg.get("low", false))])
 
 
 func _process(_dt: float) -> void:
-	# after main._process (children process later): the game camera framing, aimed at the trial centre
 	var cam: IsoCamera = main.get("camera")
-	if cam != null:
-		cam.follow(_centre + Vector3(0.0, 0.6, 0.0))
+	if _cam == null and cam != null:
+		# after main._process (children process later): the game camera framing, aimed at the trial centre
+		cam.follow(_centre + Vector3(0.0, _h_at(0.0, 0.0) + 0.6, 0.0))
+	if _lamp != null:
+		var ls: Variant = main.get("lights")
+		var fs: float = float((ls as Object).get("fire_scale")) if ls != null else 1.0
+		_lamp.light_energy = _lamp_e * fs
+	if not _cam_printed and Engine.get_process_frames() > 30:
+		_cam_printed = true
+		var c: Camera3D = get_viewport().get_camera_3d()
+		if c != null:
+			var tgt: Vector3 = _centre + Vector3(0.0, _h_at(0.0, 0.0) + 0.6, 0.0)
+			var d: Vector3 = c.global_position - tgt
+			print("GOLEM_TRIAL_CAM height=%.1f pitch=%.1f fov=%.1f dist=%.1f" % [c.global_position.y - _h_at(0.0, 0.0), rad_to_deg(asin(d.y / d.length())), c.fov, d.length()])
 
 
-func _material(cfg: Dictionary, layers: Array) -> ShaderMaterial:
+func _noise() -> void:
+	_n1 = _fnl(11, 0.07, 3)
+	_n2 = _fnl(23, 0.28, 3)
+	_n3 = _fnl(37, 1.1, 2)
+	_n4 = _fnl(51, 0.035, 2)
+
+
+static func _fnl(seed: int, f: float, oct: int) -> FastNoiseLite:
+	var n: FastNoiseLite = FastNoiseLite.new()
+	n.seed = seed
+	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	n.frequency = f
+	n.fractal_type = FastNoiseLite.FRACTAL_FBM
+	n.fractal_octaves = oct
+	return n
+
+
+func _material(layers: Array) -> ShaderMaterial:
 	var mat: ShaderMaterial = (ArtDirector.terrain_mat as ShaderMaterial).duplicate() as ShaderMaterial
 	var alb: Array[Image] = []
 	var nrm: Array[Image] = []
@@ -73,6 +149,7 @@ func _material(cfg: Dictionary, layers: Array) -> ShaderMaterial:
 	ta.create_from_images(alb)
 	var tn: Texture2DArray = Texture2DArray.new()
 	tn.create_from_images(nrm)
+	mat.set_meta("alb", alb)
 	mat.set_shader_parameter("layer_alb", ta)
 	mat.set_shader_parameter("layer_nrm", tn)
 	mat.set_shader_parameter("layer_tile", tiles)
@@ -80,20 +157,20 @@ func _material(cfg: Dictionary, layers: Array) -> ShaderMaterial:
 	ones.resize(12)
 	ones.fill(Vector3.ONE)
 	mat.set_shader_parameter("layer_gain", ones)
-	mat.set_shader_parameter("road_layer", int(cfg.get("road", -1)))
+	mat.set_shader_parameter("road_layer", int(_cfg.get("road", -1)))
 	mat.set_shader_parameter("wet_mask0", Vector4(wet[0], wet[1], wet[2], wet[3]))
 	mat.set_shader_parameter("wet_mask1", Vector4(wet[4], wet[5], wet[6], wet[7]))
 	mat.set_shader_parameter("wet_mask2", Vector4.ZERO)
 	mat.set_shader_parameter("use_splat", false)
-	var low: bool = bool(cfg.get("low", false))
+	var low: bool = bool(_cfg.get("low", false))
 	mat.set_shader_parameter("low_path", low)
-	if low:
-		var lc: Array = cfg.get("low_color", [0.2, 0.2, 0.2])
+	if low and _layout != "k3" and _layout != "natural":
+		var lc: Array = _cfg.get("low_color", [0.2, 0.2, 0.2])
 		var ci: Image = Image.create(4, 4, false, Image.FORMAT_RGBA8)
-		ci.fill(Color(float(lc[0]), float(lc[1]), float(lc[2]), float(cfg.get("low_stony", 0.0))))
+		ci.fill(Color(float(lc[0]), float(lc[1]), float(lc[2]), float(_cfg.get("low_stony", 0.0))))
 		mat.set_shader_parameter("low_color", ImageTexture.create_from_image(ci))
-		mat.set_shader_parameter("low_detail", ImageTexture.create_from_image(_img(str(cfg["low_detail"]))))
-		mat.set_shader_parameter("low_tile", float(cfg.get("low_tile", 7.0)))
+		mat.set_shader_parameter("low_detail", ImageTexture.create_from_image(_img(str(_cfg["low_detail"]))))
+		mat.set_shader_parameter("low_tile", float(_cfg.get("low_tile", 7.0)))
 		mat.set_shader_parameter("splat_map", Vector3(_centre.x - 60.0, -60.0, 1.0 / 120.0))
 	return mat
 
@@ -107,6 +184,251 @@ static func _img(path: String) -> Image:
 	im.generate_mipmaps()
 	return im
 
+
+# ---------------------------------------------------------------- k3 / natural
+
+## view-aligned coordinates: u across the screen (right +), v along the view depth (toward the camera +)
+static func _to_xz(u: float, v: float) -> Vector2:
+	return Vector2((u + v) * 0.7071, (v - u) * 0.7071)
+
+
+func _path_u(v: float) -> float:
+	if _layout == "natural":
+		return 2.2 * sin(v * 0.11 + 0.5) + 0.9 * sin(v * 0.29 + 1.4)
+	return 1.1 * sin(v * 0.13 + 0.3) + 0.45 * sin(v * 0.37 + 1.2)
+
+
+## Terrain height (natural: gentle rolling ground rising toward the forest side and the back, the path settled in it).
+func _h_at(px: float, pz: float) -> float:
+	if _layout != "natural":
+		return 0.0
+	var u: float = (px - pz) * 0.7071
+	var v: float = (px + pz) * 0.7071
+	var h: float = 2.2 * _n4.get_noise_2d(px, pz) + 0.45 * _n1.get_noise_2d(px + 40.0, pz) - 0.05 * u - 0.035 * v
+	var ad: float = absf(u - _path_u(v))
+	var p: float = 1.0 - smoothstep(1.0, 2.6, ad)
+	var hp: float = 2.2 * _n4.get_noise_2d(px, pz) - 0.05 * _path_u(v) - 0.035 * v
+	return lerpf(h, hp, p * 0.6) - 0.06 * p
+
+
+func _place_props_list() -> void:
+	_rocks.clear()
+	_trees.clear()
+	if _layout == "natural":
+		# [u, v, model, scale, yaw, bury, radius]
+		_rocks = [[-5.6, -3.2, "rock_boulder", 2.4, 0.4, 0.35, 1.4], [-6.8, 2.6, "rock_slab", 2.0, 1.9, 0.2, 1.2],
+			[5.8, 1.5, "rock_boulder", 1.5, 2.2, 0.25, 0.9], [7.4, -6.5, "cliff_rock", 0.55, 0.9, 0.45, 1.6],
+			[3.9, 6.2, "rock_slab", 1.2, 0.3, 0.15, 0.7], [-3.4, 7.4, "rock_boulder", 0.9, 1.1, 0.15, 0.5],
+			[9.6, 4.8, "rock_boulder", 1.1, 2.9, 0.2, 0.6], [-9.5, -8.0, "rock_boulder", 1.9, 0.2, 0.3, 1.1]]
+		_trees = [[-9.0, -4.5, "tree_pine"], [-11.5, 1.0, "tree_pine"], [-8.2, 5.5, "tree_pine"], [-13.0, -10.0, "tree_pine"],
+			[-6.0, -11.5, "tree_dead"], [-14.0, 6.0, "tree_pine"], [12.5, -12.0, "tree_pine"]]
+	else:
+		_rocks = [[4.5, -3.0, "rock_boulder", 2.6, 0.4, 0.2, 1.3]]
+		_trees = []
+
+
+func _weights(px: float, pz: float, h: float, low: float) -> PackedFloat32Array:
+	var u: float = (px - pz) * 0.7071
+	var v: float = (px + pz) * 0.7071
+	var n1: float = _n1.get_noise_2d(px, pz)
+	var n2: float = _n2.get_noise_2d(px, pz)
+	var n3: float = _n3.get_noise_2d(px, pz)
+	var d: float = u - _path_u(v)
+	var ad: float = absf(d) + 0.45 * n1 + 0.22 * n2
+	var half: float = 1.45
+	var path: float = 1.0 - smoothstep(half - 0.55, half + 0.45, ad)
+	var off: float = 1.0 - path
+	# wetness: low ground + slow noise (natural relief) / slow noise only (flat k3)
+	var wet: float = clampf(0.5 + 0.55 * n1 + low * 3.0, 0.0, 1.0)
+	var rf: float = 0.0
+	for r: Array in _rocks:
+		var dr: float = Vector2(u - float(r[0]), v - float(r[1])).length() - float(r[6])
+		rf = maxf(rf, 1.0 - smoothstep(0.0, 1.6 + 0.6 * n2, dr))
+	var tf: float = 0.0
+	for t: Array in _trees:
+		var dt: float = Vector2(u - float(t[0]), v - float(t[1])).length()
+		tf = maxf(tf, 1.0 - smoothstep(0.4, 2.4 + 0.8 * n2, dt))
+	var side: float = smoothstep(-2.2, 2.2, d - 0.8 + 3.2 * n1 + 1.1 * n2)
+	var w: PackedFloat32Array = PackedFloat32Array()
+	w.resize(12)
+	# path: stones with soil in the joints and broken edges
+	w[1] = path * (0.78 + 0.22 * n3)
+	w[0] = path * (0.3 + 0.2 * n2)
+	# mud along the path edges where wet, plus puddly low ground
+	var edge: float = exp(-pow((ad - half - 0.2) / 1.0, 2.0))
+	var mud: float = edge * smoothstep(0.35, 0.8, wet) + smoothstep(0.75, 0.95, wet) * 0.7
+	w[4] = mud * (0.75 + 0.25 * n3)
+	# gravel: low ground on the grass side, rock feet, scattered (never a disc)
+	var gscatter: float = smoothstep(-0.15, 0.45, n2 + 0.3 * n3)
+	var grav: float = clampf(low * 4.0 * side + rf * 0.9 + (0.0 if _layout == "natural" else smoothstep(0.15, 0.55, _n4.get_noise_2d(px + 90.0, pz)) * side), 0.0, 1.0) * gscatter
+	w[3] = grav * off * 0.95
+	# soil (forest side) fading into grass; soil worn in near the path on the grass side
+	var near: float = 1.0 - smoothstep(half, half + 2.8 + 1.2 * n2, ad)
+	w[0] += off * ((1.0 - side) * 0.9 + side * near * (0.45 + 0.25 * n2))
+	var bare: float = smoothstep(0.05, 0.55, n2 + 0.35 * n3) * 0.7
+	w[0] += off * side * bare
+	w[2] = off * side * (0.85 + 0.15 * n3) * (1.0 - near * 0.55) * (1.0 - bare * 0.6)
+	if _moss:
+		var shade: float = (1.0 - side) * smoothstep(-0.35, 0.35, n1 + 0.5 * n2)
+		var m: float = maxf(maxf(rf * 0.95, tf * 0.9), maxf(shade * 0.8, smoothstep(0.6, 0.9, wet) * 0.6))
+		m *= smoothstep(-0.55, 0.2, n2 + 0.5 * n3) * (1.0 - path * 0.85)
+		w[5] = m * off + m * path * 0.25
+	return w
+
+
+## Height grid + weights (natural: low = local hollow depth from a 3 m box mean of the heights).
+func _grid(size: float, res: int) -> Dictionary:
+	var n: int = res + 1
+	var st: float = size / float(res)
+	var hs: PackedFloat32Array = PackedFloat32Array()
+	hs.resize(n * n)
+	for j: int in n:
+		for i: int in n:
+			hs[j * n + i] = _h_at(float(i) * st - size * 0.5, float(j) * st - size * 0.5)
+	var lowv: PackedFloat32Array = PackedFloat32Array()
+	lowv.resize(n * n)
+	if _layout == "natural":
+		var k: int = maxi(1, roundi(1.5 / st))
+		var tmp: PackedFloat32Array = PackedFloat32Array()
+		tmp.resize(n * n)
+		for j: int in n:
+			for i: int in n:
+				var s: float = 0.0
+				var c: int = 0
+				for q: int in range(maxi(0, i - k), mini(n, i + k + 1)):
+					s += hs[j * n + q]
+					c += 1
+				tmp[j * n + i] = s / float(c)
+		for j: int in n:
+			for i: int in n:
+				var s2: float = 0.0
+				var c2: int = 0
+				for q: int in range(maxi(0, j - k), mini(n, j + k + 1)):
+					s2 += tmp[q * n + i]
+					c2 += 1
+				lowv[j * n + i] = clampf(s2 / float(c2) - hs[j * n + i], 0.0, 0.5)
+	var ws: Array[PackedFloat32Array] = []
+	for j: int in n:
+		for i: int in n:
+			ws.append(_weights(float(i) * st - size * 0.5, float(j) * st - size * 0.5, hs[j * n + i], lowv[j * n + i]))
+	return {"n": n, "st": st, "size": size, "h": hs, "w": ws}
+
+
+func _mesh(mat: Material, g: Dictionary) -> void:
+	var n: int = g["n"]
+	var st: float = g["st"]
+	var size: float = g["size"]
+	var hs: PackedFloat32Array = g["h"]
+	var ws: Array[PackedFloat32Array] = g["w"]
+	var verts: PackedVector3Array = PackedVector3Array()
+	var norms: PackedVector3Array = PackedVector3Array()
+	var cols: PackedColorArray = PackedColorArray()
+	var uvs: PackedVector2Array = PackedVector2Array()
+	var w8: PackedByteArray = PackedByteArray()
+	var w9: PackedByteArray = PackedByteArray()
+	for j: int in n:
+		for i: int in n:
+			var k: int = j * n + i
+			var hl: float = hs[k - 1] if i > 0 else hs[k]
+			var hr: float = hs[k + 1] if i < n - 1 else hs[k]
+			var hd: float = hs[k - n] if j > 0 else hs[k]
+			var hu: float = hs[k + n] if j < n - 1 else hs[k]
+			var w: PackedFloat32Array = ws[k]
+			verts.append(Vector3(float(i) * st - size * 0.5, hs[k], float(j) * st - size * 0.5))
+			norms.append(Vector3(hl - hr, 2.0 * st, hd - hu).normalized())
+			cols.append(Color(w[0], w[1], w[2], w[3]))
+			for q: int in 4:
+				w8.append(clampi(roundi(w[4 + q] * 255.0), 0, 255))
+				w9.append(clampi(roundi(w[8 + q] * 255.0), 0, 255))
+			uvs.append(Vector2(9.0, 0.0))
+	_commit(mat, verts, norms, cols, uvs, w8, w9, n - 1)
+
+
+## Low cheap path inputs for the k3 / natural layouts: colour map of the weights (layer mean colours, a = stony share
+## of path + gravel) on the vertex grid, the game's low detail map (TerrainBake), the game's low detail tile.
+func _low_bake(mat: ShaderMaterial, g: Dictionary, layers: Array) -> void:
+	var albs: Array = mat.get_meta("alb")
+	var means: Array[Color] = []
+	for im: Image in albs:
+		var s: Image = im.duplicate() as Image
+		s.resize(1, 1, Image.INTERPOLATE_TRILINEAR)
+		means.append(s.get_pixel(0, 0))
+	var n: int = g["n"]
+	var ws: Array[PackedFloat32Array] = g["w"]
+	var ci: Image = Image.create(n, n, false, Image.FORMAT_RGBA8)
+	for j: int in n:
+		for i: int in n:
+			var w: PackedFloat32Array = ws[j * n + i]
+			var c: Color = Color(0, 0, 0, 0)
+			var t: float = 0.0
+			for q: int in mini(layers.size(), 12):
+				c += means[q] * w[q]
+				t += w[q]
+			c = c / maxf(t, 0.001)
+			c.a = clampf((w[1] + w[3]) / maxf(t, 0.001), 0.0, 1.0)
+			ci.set_pixel(i, j, c)
+	ci.generate_mipmaps()
+	mat.set_shader_parameter("low_color", ImageTexture.create_from_image(ci))
+	var low: Dictionary = TerrainBake.low_data()
+	if low.has("detail"):
+		mat.set_shader_parameter("low_detail", low["detail"])
+	var size: float = g["size"]
+	var st: float = g["st"]
+	mat.set_shader_parameter("splat_map", Vector3(_centre.x - size * 0.5 - st * 0.5, -size * 0.5 - st * 0.5, 1.0 / (float(n) * st)))
+
+
+func _props_scene() -> void:
+	var gx: Vector2 = _to_xz(_path_u(0.0), 0.0)
+	var g: GolemView = GolemView.new()
+	g.position = Vector3(gx.x, _h_at(gx.x, gx.y), gx.y)
+	g.rotation.y = 0.8
+	add_child(g)
+	for r: Array in _rocks:
+		var p: Vector2 = _to_xz(float(r[0]), float(r[1]))
+		_model(str(r[2]), Vector3(p.x, _h_at(p.x, p.y) - float(r[5]), p.y), float(r[4]), float(r[3]))
+	for t: Array in _trees:
+		var p2: Vector2 = _to_xz(float(t[0]), float(t[1]))
+		_model(str(t[2]), Vector3(p2.x, _h_at(p2.x, p2.y) - 0.1, p2.y), float(t[0]) * 1.3, 1.0)
+	var stumps: Array = [[-4.6, -6.5, "tree_stump", 1.0], [-10.0, 3.6, "tree_stump", 1.2], [6.6, -2.0, "tree_log", 1.0]]
+	if _layout == "k3":
+		stumps = [[-3.5, 4.5, "tree_log", 1.0]]
+	for s: Array in stumps:
+		var p3: Vector2 = _to_xz(float(s[0]), float(s[1]))
+		_model(str(s[2]), Vector3(p3.x, _h_at(p3.x, p3.y) - 0.05, p3.y), float(s[0]), float(s[3]))
+	# lantern post at the forest-side path edge, a little ahead of the golem
+	var lv: float = -1.8
+	var lu: float = _path_u(lv) - 2.1
+	var lp: Vector2 = _to_xz(lu, lv)
+	var base: Vector3 = Vector3(lp.x, _h_at(lp.x, lp.y), lp.y)
+	var yaw: float = -PI * 0.25
+	_model("lamp_post", base, yaw, 1.0)
+	var pts: Dictionary = ArtDirector.lighting().get("points", {})
+	var lamp: Dictionary = pts.get("lamp", {"color": "#ff9440", "energy": 5.0, "range": 9.5})
+	_lamp = OmniLight3D.new()
+	_lamp.light_color = Color(str(lamp["color"]))
+	_lamp_e = float(lamp["energy"])
+	_lamp.omni_range = float(lamp["range"])
+	_lamp.omni_attenuation = float(pts.get("attenuation", 1.0))
+	_lamp.light_specular = 0.2
+	_lamp.position = base + Basis(Vector3.UP, yaw) * (SceneLights.FLAME["lamp"] as Vector3) + Vector3(0.0, 0.3, 0.0)
+	add_child(_lamp)
+
+
+func _model(model: String, at: Vector3, yaw: float, s: float) -> void:
+	if not ResourceLoader.exists(ArtAssets.path(model)):
+		return
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.mesh = ArtAssets.model_mesh(model)
+	var ov: Material = ArtAssets.override(model)
+	if ov != null:
+		mi.material_override = ov
+	mi.position = at
+	mi.rotation.y = yaw
+	mi.scale = Vector3.ONE * s
+	add_child(mi)
+
+
+# ---------------------------------------------------------------- 32.2 layouts
 
 ## Combo weights (slots: 0 soil, 1 path, 2 grass, 3 gravel, 4 mud) in view-aligned coordinates: u across the screen,
 ## d = u bent by a slow wiggle; v along the view depth.
@@ -158,6 +480,11 @@ func _patch(mat: Material, size: float, res: int, wf: Callable) -> void:
 				w8.append(clampi(roundi(w[4 + q] * 255.0), 0, 255))
 				w9.append(clampi(roundi(w[8 + q] * 255.0), 0, 255))
 			uvs.append(Vector2(9.0, 0.0))
+	_commit(mat, verts, norms, cols, uvs, w8, w9, res)
+
+
+func _commit(mat: Material, verts: PackedVector3Array, norms: PackedVector3Array, cols: PackedColorArray, uvs: PackedVector2Array, w8: PackedByteArray, w9: PackedByteArray, res: int) -> void:
+	var n: int = res + 1
 	var idx: PackedInt32Array = PackedInt32Array()
 	for j: int in res:
 		for i: int in res:
