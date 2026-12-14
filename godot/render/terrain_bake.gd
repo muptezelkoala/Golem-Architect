@@ -8,6 +8,11 @@ extends RefCounted
 
 const PLANES: int = 5
 static var _cache: Dictionary = {}
+## Aşama 32.1 Low-quality ground + tone pull (tools/terrain/bake_splat.gd -> data/terrain/low.bin, zstd):
+## int32 nl, nl x (mean linear rgb, gain rgb) float32, rock mean rgb, int32 n, n x n RGBA8 baked colour (sRGB rgb,
+## A stony share; splat grid), int32 m, m x m RGBA8 detail (R soft / G stony luminance ratio x 0.5).
+const LOW_PATH: String = "res://data/terrain/low.bin"
+static var _low: Dictionary = {}
 
 var n: int = 0
 var cell: float = 0.5
@@ -69,8 +74,51 @@ static func load_for(world_def: Dictionary) -> TerrainBake:
 	return b
 
 
-## Terrain material parameters (use_splat on).
-func apply(m: ShaderMaterial) -> void:
+## Aşama 32.1 low.bin (cached; empty when missing): {"gains": PackedVector3Array, "rock": Color, "color": ImageTexture,
+## "detail": ImageTexture}.
+static func low_data() -> Dictionary:
+	if not _low.is_empty() or not FileAccess.file_exists(LOW_PATH):
+		return _low
+	var f: FileAccess = FileAccess.open_compressed(LOW_PATH, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+	if f == null:
+		return _low
+	var nl: int = f.get_32()
+	var gains: PackedVector3Array = PackedVector3Array()
+	for i: int in nl:
+		for _k: int in 3:
+			f.get_float()
+		gains.append(Vector3(f.get_float(), f.get_float(), f.get_float()))
+	var rock: Color = Color(f.get_float(), f.get_float(), f.get_float())
+	var n: int = f.get_32()
+	var ci: Image = Image.create_from_data(n, n, false, Image.FORMAT_RGBA8, f.get_buffer(n * n * 4))
+	ci.generate_mipmaps()
+	var m: int = f.get_32()
+	var di: Image = Image.create_from_data(m, m, false, Image.FORMAT_RGBA8, f.get_buffer(m * m * 4))
+	di.generate_mipmaps()
+	f.close()
+	_low = {"gains": gains, "rock": rock.linear_to_srgb(), "color": ImageTexture.create_from_image(ci), "detail": ImageTexture.create_from_image(di)}
+	return _low
+
+
+## Layer tone gains (12 slots, 1 where unknown) for terrain.gdshader layer_gain.
+static func gains12() -> PackedVector3Array:
+	var out: PackedVector3Array = PackedVector3Array()
+	out.resize(12)
+	out.fill(Vector3.ONE)
+	var g: PackedVector3Array = low_data().get("gains", PackedVector3Array())
+	for i: int in mini(g.size(), 12):
+		out[i] = g[i]
+	return out
+
+
+## Terrain material parameters (use_splat on); low = Low-quality path (quality terrainLow) when low.bin exists.
+func apply(m: ShaderMaterial, low_q: bool = false) -> void:
+	var low: Dictionary = low_data()
+	if not low.is_empty():
+		m.set_shader_parameter("low_color", low["color"])
+		m.set_shader_parameter("low_detail", low["detail"])
+		m.set_shader_parameter("rock_mean", low["rock"])
+	m.set_shader_parameter("low_path", not low.is_empty() and low_q)
 	m.set_shader_parameter("use_splat", true)
 	for i: int in 3:
 		m.set_shader_parameter("splat%d" % i, textures[i])

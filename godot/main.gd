@@ -280,6 +280,10 @@ func _ready() -> void:
 		var ski: int = args.find("--soak")
 		if ski >= 0 and ski + 1 < args.size():
 			wk.set("soak_s", float(args[ski + 1]))
+		var dai: int = args.find("--diag-at")
+		if dai >= 0 and dai + 1 < args.size():
+			var xz: PackedStringArray = args[dai + 1].split(",")
+			wk.set("diag_at", Vector2(float(xz[0]), float(xz[1])))
 		add_child(wk)
 	elif bench:
 		var b: Node = (load("res://bench/bench.gd") as GDScript).new()

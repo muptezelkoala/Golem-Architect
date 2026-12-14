@@ -210,8 +210,18 @@ func contact_at(x: float, z: float) -> float:
 ## Village / camp nearness (0..1), as the "settle" field.
 func settle_at(x: float, z: float) -> float:
 	var v: float = 1.0 - smoothstep(0.55, 1.3, Vector2(x - _vx, z - _vz).length() / maxf(1.0, _vr)) if _world else 0.0
+	return maxf(v, camp_at(x, z))
+
+
+## Camp nearness (0..1). Aşama 32.1: no circle: the edge radius wobbles with a 6 m and a 2 m noise (about ±4.5 m)
+## and fades over 15 m, so the trodden camp ground frays into the surroundings.
+func camp_at(x: float, z: float) -> float:
+	var v: float = 0.0
+	if _camp_xz.is_empty():
+		return v
+	var wob: float = (ValueNoise.noise2(x / 6.0 + 3.1, z / 6.0 - 1.7, 101) - 0.5) * 7.0 + (ValueNoise.noise2(x / 2.2, z / 2.2, 103) - 0.5) * 2.4
 	for c: Vector2 in _camp_xz:
-		v = maxf(v, 1.0 - smoothstep(6.0, 17.0, Vector2(x - c.x, z - c.y).length()))
+		v = maxf(v, 1.0 - smoothstep(4.0, 19.0, Vector2(x - c.x, z - c.y).length() + wob))
 	return v
 
 
@@ -270,9 +280,7 @@ func fields(v: Vector3, nrm: Vector3, path: float, wet: float, road_d: float, cl
 	# road side band: just outside the worn surface (road_d in half-widths: 1 = edge)
 	f[F_ROAD_EDGE] = smoothstep(0.7, 1.05, road_d) * (1.0 - smoothstep(1.2, 1.9, road_d))
 	f[F_VILLAGE] = 1.0 - smoothstep(0.55, 1.3, Vector2(x - _vx, z - _vz).length() / maxf(1.0, _vr)) if _world else 0.0
-	var camp: float = 0.0
-	for c: Vector2 in _camp_xz:
-		camp = maxf(camp, 1.0 - smoothstep(6.0, 17.0, Vector2(x - c.x, z - c.y).length()))
+	var camp: float = camp_at(x, z)
 	f[F_CAMP] = camp
 	f[F_FOREST] = forest_at(x, z)
 	f[F_BUILT] = built_at(x, z)

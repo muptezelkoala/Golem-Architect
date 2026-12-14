@@ -102,16 +102,8 @@ static func build(k: Vector2i, chunk: float, n: int, verts: PackedVector3Array, 
 			# trodden ground in villages / camps: little cover (also the budget: settlements are the heaviest views)
 			var trod: float = gl.settle_at(x0 + lx, z0 + lz)
 			var veg_k: float = (1.0 - on_road * 0.85) * (1.0 - w_mud * 0.3) * (0.35 + 1.1 * clump) * (1.0 - 0.75 * trod)
-			var p_dry: float = (0.95 * w_grass + 0.3 * w_sparse + 0.14 * w_earth + 0.12 * w_leaf + 0.1 * w_mud) * veg_k * (1.0 - smoothstep(0.55, 0.8, moist) * 0.6)
-			var p_mead: float = (0.5 * w_moss + 0.85 * w_sparse + 0.15 * w_grass + 0.12 * w_mud) * veg_k * (0.5 + smoothstep(0.35, 0.65, moist))
 			var p_plant: float = (0.04 * w_sparse + 0.05 * w_moss + 0.02 * w_grass + 0.03 * w_leaf) * veg_k * (0.4 + 1.2 * wetband)
 			var p_twig: float = (0.015 + 0.06 * w_leaf + 0.02 * w_grass + 0.015 * w_earth) * (1.0 - on_road * 0.8) * (1.0 - w_mud * 0.7)
-			# Aşama 31.1: second vegetation candidate (quality clutterExtra): denser cover, little bare ground
-			var veg: float = (w_grass + w_sparse + w_moss * 0.5) * (1.0 - on_road) * (1.0 - w_mud)
-			if _extra and veg > 0.2 and rng.randf() < veg * 0.8 * minf(density * 1.4, 1.0) * (0.2 + 1.2 * clump * clump):
-				var p2: Vector3 = Vector3(x0 + clampf(lx + rng.randf_range(-0.5, 0.5) * CELL, 0.0, chunk), y, z0 + clampf(lz + rng.randf_range(-0.5, 0.5) * CELL, 0.0, chunk))
-				var dry2: bool = rng.randf() < (w_grass + 0.1) / maxf(veg + 0.1, 0.001) * (1.0 - smoothstep(0.55, 0.8, moist) * 0.5)
-				_cross(rng, p2, rng.randf_range(0.5, 0.8) * (0.8 + 0.4 * clump), rng.randf_range(0.4, 0.6) * (0.8 + 0.5 * clump), ([0, 2] as Array[int])[rng.randi() % 2] if dry2 else 1, Vector2(p2.x, p2.z), cv, cn, cc, cu, c2)
 			var r: float = rng.randf() / maxf(density, 0.01)
 			var p: Vector3 = Vector3(x0 + lx, y, z0 + lz)
 			var hsh: Vector2 = Vector2(p.x, p.z)
@@ -132,15 +124,7 @@ static func build(k: Vector2i, chunk: float, n: int, verts: PackedVector3Array, 
 				_stone(rng, p, nrm, rad, hsh, sv, sn, sc, s2)
 				continue
 			r -= p_stone
-			if r < p_dry:
-				# dry grass tussock (front or side photo view)
-				_cross(rng, p, rng.randf_range(0.55, 0.85), rng.randf_range(0.42, 0.62), 0 if rng.randf() < 0.55 else 2, hsh, cv, cn, cc, cu, c2)
-				continue
-			r -= p_dry
-			if r < p_mead:
-				_cross(rng, p, rng.randf_range(0.48, 0.72), rng.randf_range(0.42, 0.6), 1, hsh, cv, cn, cc, cu, c2)
-				continue
-			r -= p_mead
+			# (grass tussocks: clump pass below, Aşama 32.1)
 			if r < p_plant:
 				# small wild plants: nettle (damp, settlement edges), weed, dandelion / celandine rosettes (meadow)
 				var pk: float = rng.randf()
@@ -151,6 +135,7 @@ static func build(k: Vector2i, chunk: float, n: int, verts: PackedVector3Array, 
 			r -= p_plant
 			if r < p_twig:
 				_flat(rng, p, nrm, rng.randf_range(0.5, 0.9), 7, hsh, cv, cn, cc, cu, c2)
+	_grass_clumps(rng, chunk, n, step, x0, z0, verts, norms, gl, lws, road, density, cv, cn, cc, cu, c2)
 	var out: Array = [[], []]
 	if not sv.is_empty():
 		var sa: Array = []
@@ -170,6 +155,100 @@ static func build(k: Vector2i, chunk: float, n: int, verts: PackedVector3Array, 
 		ca[Mesh.ARRAY_TEX_UV2] = c2
 		out[1] = ca
 	return out
+
+
+## Aşama 32.1 grass in clumps (was one tuft per jittered 0.5 m cell = rows of evenly spaced, equal tufts):
+## clump centres on a 2.4 m jittered grid (offset by a whole cell, so no lattice shows), chance from the dry / meadow
+## grass share at the centre; each clump 2-14 tufts scattered around it (gaussian, 0.35-1.3 m), taller in the middle,
+## random size, lean and type mix; gaps between clumps stay bare. A few lone tufts in between.
+const CLUMP_CELL: float = 2.4
+
+
+static func _grass_clumps(rng: RandomNumberGenerator, chunk: float, n: int, step: float, x0: float, z0: float, verts: PackedVector3Array, norms: PackedVector3Array, gl: GroundLayers, lws: PackedFloat32Array, road: PackedVector2Array, density: float, cv: PackedVector3Array, cn: PackedVector3Array, cc: PackedColorArray, cu: PackedVector2Array, c2: PackedVector2Array) -> void:
+	var cells: int = int(chunk / CLUMP_CELL)
+	var extra: float = 1.5 if _extra else 1.0
+	for cj: int in cells:
+		for ci: int in cells:
+			var cx: float = (float(ci) + rng.randf() * 1.6 - 0.3) * CLUMP_CELL
+			var cz: float = (float(cj) + rng.randf() * 1.6 - 0.3) * CLUMP_CELL
+			var g: Vector2 = _grass_at(cx, cz, chunk, n, step, x0, z0, norms, gl, lws, road)
+			var pv: float = g.x + g.y
+			var lone: bool = false
+			if rng.randf() >= minf(1.0, pv * density * 4.5):
+				# lone tuft between clumps
+				if rng.randf() >= pv * density * 1.2:
+					continue
+				lone = true
+			var cnt: int = 1 if lone else 2 + int(pow(rng.randf(), 1.3) * 12.0 * clampf(pv, 0.3, 1.2) * extra)
+			var rad: float = rng.randf_range(0.35, 1.3)
+			var dry: bool = rng.randf() < g.x / maxf(pv, 0.001)
+			var hb: float = rng.randf_range(0.4, 0.95)
+			for t: int in cnt:
+				var a: float = rng.randf() * TAU
+				var rr: float = minf(rad * sqrt(-2.0 * log(maxf(rng.randf(), 0.0001))) * 0.55, rad * 1.8)
+				var lx: float = cx + cos(a) * rr
+				var lz: float = cz + sin(a) * rr
+				if lx < 0.0 or lz < 0.0 or lx >= chunk or lz >= chunk:
+					continue
+				var gt: Vector2 = _grass_at(lx, lz, chunk, n, step, x0, z0, norms, gl, lws, road)
+				if gt.x + gt.y < 0.08:
+					continue
+				var y: float = _ground_y(verts, n, step, lx, lz)
+				var h: float = hb * (1.0 - 0.45 * clampf(rr / rad, 0.0, 1.0)) * rng.randf_range(0.6, 1.3)
+				var cell: int = (0 if rng.randf() < 0.55 else 2) if dry != (rng.randf() < 0.15) else 1
+				var p: Vector3 = Vector3(x0 + lx, y, z0 + lz)
+				_cross(rng, p, h, h, cell, Vector2(p.x, p.z), cv, cn, cc, cu, c2)
+
+
+## Dry / meadow grass chance at chunk-local (lx, lz) (the old per-cell terms): Vector2(dry, meadow); 0 on roads,
+## steep ground, mud and trodden settlements.
+static func _grass_at(lx: float, lz: float, chunk: float, n: int, step: float, x0: float, z0: float, norms: PackedVector3Array, gl: GroundLayers, lws: PackedFloat32Array, road: PackedVector2Array) -> Vector2:
+	lx = clampf(lx, 0.0, chunk)
+	lz = clampf(lz, 0.0, chunk)
+	var vi: int = mini(int(lz / step + 0.5), n - 1) * n + mini(int(lx / step + 0.5), n - 1)
+	if norms[vi].y < 0.8:
+		return Vector2.ZERO
+	var nl: int = gl.layer_count()
+	var o: int = vi * nl
+	var w_soil: float = _w(lws, o, gl.index_of("forest_soil"))
+	var w_earth: float = _w(lws, o, gl.index_of("packed_earth")) + w_soil * 0.6
+	var w_mud: float = _w(lws, o, gl.index_of("mud"))
+	var w_moss: float = _w(lws, o, gl.index_of("moss"))
+	var w_sparse: float = _w(lws, o, gl.index_of("grass"))
+	var w_leaf: float = _w(lws, o, gl.index_of("leaf_litter")) + w_soil * 0.3
+	var w_pave: float = _w(lws, o, gl.index_of("paving"))
+	var w_heath: float = _w(lws, o, gl.index_of("dry_heath"))
+	var rd: float = road[vi].x
+	var on_road: float = (1.0 - smoothstep(0.9, 1.3, rd)) * (1.0 - w_pave)
+	var moist: float = 0.45
+	var flow: float = 0.0
+	if bake != null:
+		var fc: Color = bake.rgba(3, x0 + lx, z0 + lz)
+		moist = fc.r
+		flow = fc.g
+	var wetband: float = smoothstep(0.3, 0.6, moist) * (1.0 - smoothstep(0.85, 1.0, moist))
+	var clump: float = clampf(_CLUMP.get_noise_2d(x0 + lx, z0 + lz) * 0.5 + 0.5, 0.0, 1.0)
+	clump = clampf(0.25 + 0.55 * wetband + 0.35 * smoothstep(0.15, 0.6, flow) + (clump - 0.5) * 0.5, 0.0, 1.0)
+	var trod: float = gl.settle_at(x0 + lx, z0 + lz)
+	var veg_k: float = (1.0 - on_road * 0.9) * (1.0 - w_mud * 0.3) * (0.35 + 1.1 * clump) * (1.0 - 0.75 * trod) * (1.0 - w_pave)
+	var p_dry: float = (0.95 * w_heath + 0.3 * w_sparse + 0.14 * w_earth + 0.12 * w_leaf + 0.1 * w_mud) * veg_k * (1.0 - smoothstep(0.55, 0.8, moist) * 0.6)
+	var p_mead: float = (0.5 * w_moss + 0.85 * w_sparse + 0.15 * w_heath + 0.12 * w_mud) * veg_k * (0.5 + smoothstep(0.35, 0.65, moist))
+	return Vector2(p_dry, p_mead)
+
+
+static func _w(lws: PackedFloat32Array, o: int, i: int) -> float:
+	return lws[o + i] if i >= 0 else 0.0
+
+
+static func _ground_y(verts: PackedVector3Array, n: int, step: float, lx: float, lz: float) -> float:
+	var fi: float = lx / step
+	var fj: float = lz / step
+	var i0: int = mini(int(fi), n - 2)
+	var j0: int = mini(int(fj), n - 2)
+	var tx: float = fi - float(i0)
+	var tz: float = fj - float(j0)
+	var a: int = j0 * n + i0
+	return lerpf(lerpf(verts[a].y, verts[a + 1].y, tx), lerpf(verts[a + n].y, verts[a + n + 1].y, tx), tz)
 
 
 ## Aşama 32 natural rock family (render only): displaced icospheres with eroded tops (rounded crowns, sharp

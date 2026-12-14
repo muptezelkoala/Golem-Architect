@@ -268,6 +268,8 @@ static func apply_biome(m: ShaderMaterial, biome: String) -> Dictionary:
 		tiles[i] = float((layers[i] as Dictionary).get("tile", 2.5))
 		wet[i] = float((layers[i] as Dictionary).get("wet", 0.0))
 	m.set_shader_parameter("layer_tile", tiles)
+	# Aşama 32.1 tone pull per layer (baked with the Low colour map; 1 without data/terrain/low.bin)
+	m.set_shader_parameter("layer_gain", TerrainBake.gains12() if id == str(all.get("default", "temperate")) else PackedVector3Array([Vector3.ONE, Vector3.ONE, Vector3.ONE, Vector3.ONE, Vector3.ONE, Vector3.ONE, Vector3.ONE, Vector3.ONE, Vector3.ONE, Vector3.ONE, Vector3.ONE, Vector3.ONE]))
 	var road_i: int = -1
 	for li: int in mini(layers.size(), 12):
 		if str((layers[li] as Dictionary).get("mat", "")) == "paving":
@@ -314,7 +316,6 @@ func apply() -> void:
 	terrain_mat.set_shader_parameter("detail", detail)
 	# Aşama 32: full normal / AO / height of the dominant layer at detail 0 (Medium / High; "nofulldom" diag off)
 	terrain_mat.set_shader_parameter("full_dominant", bool(quality_settings().get("fullDominant", false)) and not "nofulldom" in diag)
-	terrain_mat.set_shader_parameter("lite_normals", bool(quality_settings().get("liteNormals", true)) and not "nolite" in diag)
 	for group: String in _groups:
 		for m: ShaderMaterial in _groups[group]:
 			_apply_grade(m, theme.get(group, theme["models"]))

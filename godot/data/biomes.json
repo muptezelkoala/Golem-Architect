@@ -9,54 +9,55 @@
       "layers": [
         {
           "mat": "forest_soil",
-          "tile": 3.0
+          "tile": 4.8
         },
         {
           "mat": "packed_earth",
-          "tile": 2.6
+          "tile": 4.2
         },
         {
           "mat": "mud",
-          "tile": 2.2,
+          "tile": 3.5,
           "wet": 1.0
         },
         {
           "mat": "moss",
-          "tile": 2.4,
+          "tile": 3.8,
           "wet": 0.3
         },
         {
           "mat": "leaf_litter",
-          "tile": 2.2
+          "tile": 3.5
         },
         {
           "mat": "dry_heath",
-          "tile": 2.2
+          "tile": 3.5
         },
         {
           "mat": "grass",
-          "tile": 2.0
+          "tile": 3.2
         },
         {
           "mat": "gravel",
-          "tile": 2.2
+          "tile": 3.5
         },
         {
           "mat": "paving",
-          "tile": 2.6
+          "tile": 4.2
         },
         {
           "mat": "scree",
-          "tile": 4.5
+          "tile": 7.2
         },
         {
           "mat": "pebbles",
-          "tile": 2.4,
+          "tile": 3.8,
           "wet": 0.4
         }
       ],
       "regionSharp": 1.6,
       "layerSharp": 1.15,
+      "tonePull": 0.45,
       "regions": {
         "road": {
           "base": 0.0,
@@ -206,7 +207,7 @@
                 "built",
                 0.15,
                 0.6,
-                1.1
+                0.45
               ]
             ],
             "paving": [
@@ -776,7 +777,7 @@
       },
       "grade": {
         "saturation": 0.95,
-        "brightness": 0.82,
+        "brightness": 0.95,
         "macro": 0.28
       },
       "fog": {

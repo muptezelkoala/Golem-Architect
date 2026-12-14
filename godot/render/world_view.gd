@@ -78,7 +78,7 @@ func setup(gen: WorldGen, theme: Dictionary, p_quality: int) -> void:
 	_layers = GroundLayers.new(gen)
 	_bake = TerrainBake.load_for(gen.world_def) if not "nosplat" in ArtDirector.diag else null
 	if _bake != null:
-		_bake.apply(_ground_mat as ShaderMaterial)
+		_bake.apply(_ground_mat as ShaderMaterial, bool(ArtDirector.quality_settings().get("terrainLow", false)) and not "nolow" in ArtDirector.diag)
 	GroundClutter.bake = _bake
 	GroundClutter.prepare()
 	_rock_amount = float(ArtDirector.quality_settings().get("rocks", 1.0))
@@ -505,7 +505,23 @@ static func _mist_arrays(n: int, res: int, verts: PackedVector3Array, mist: Pack
 		for i: int in m:
 			var vi: int = (j * st) * n + i * st
 			var f: float = mist[vi]
-			pv[j * m + i] = verts[vi] + Vector3(0.0, 0.3 + 0.4 * f, 0.0)
+			# Aşama 32.1: the sheet rides on the highest ground around the vertex and thins where the ground
+			# rises / falls within the 2 m cell (a camp platform bank cut the sheet in a hard curved line)
+			var hmin: float = verts[vi].y
+			var hmax: float = hmin
+			for dj: int in range(-st, st + 1):
+				var jj: int = j * st + dj
+				if jj < 0 or jj >= n:
+					continue
+				for di: int in range(-st, st + 1):
+					var ii: int = i * st + di
+					if ii < 0 or ii >= n:
+						continue
+					var hy: float = verts[jj * n + ii].y
+					hmin = minf(hmin, hy)
+					hmax = maxf(hmax, hy)
+			f *= 1.0 - smoothstep(0.25, 0.9, hmax - hmin)
+			pv[j * m + i] = Vector3(verts[vi].x, hmax + 0.3 + 0.4 * f, verts[vi].z)
 			pc[j * m + i] = Color(1, 1, 1, f)
 	var idx: PackedInt32Array = PackedInt32Array()
 	for j: int in m - 1:

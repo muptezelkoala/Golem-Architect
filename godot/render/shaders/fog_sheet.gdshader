@@ -28,7 +28,9 @@ void fragment() {
 	float n = smoothstep(0.38, 0.8, n1 * 0.5 + n2 * 0.3 + n3 * 0.2);
 	float a = COLOR.a * density * (0.1 + 1.15 * n);
 	float fd = length(v_wp.xz - focus_pos.xz);
-	a *= mix(0.45, 1.0, smoothstep(near_fade * 0.4, near_fade, fd));
+	// Aşama 32.1: the clearer zone around the golem fades over 2-14 m with a ragged radius (a 2.4-6 m fade read as
+	// a hard circle around the camp / golem)
+	a *= mix(0.6, 1.0, smoothstep(near_fade * 0.3, near_fade * 2.3, fd + (n2 - 0.5) * 5.0));
 	vec3 warm = vec3(0.0);
 	for (int i = 0; i < 8; i++) {
 		vec4 f = fire_pos[i];

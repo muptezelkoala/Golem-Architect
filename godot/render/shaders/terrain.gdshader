@@ -11,6 +11,11 @@ render_mode cull_disabled;
 // Aşama 32 (use_splat): weights from the baked 0.5 m splat (tools/terrain: biome rules fed with erosion data), the
 // three strongest layers height-blended, surface normal from the baked 0.5 m height (relief shading at any mesh LOD),
 // colour only from the erosion fields (moisture, flow, deposit) + cloud shadow; the noise colour fields are gone.
+// Aşama 32.1: at most 2 layers per pixel (the 3rd layer's single-grid read drew a square grid), the dominant layer's
+// normal always from both stochastic grids (the old "lite normal" faded to flat at every tile edge = square grid),
+// per-layer tone pull toward the biome mean (layer_gain: no speckled contrast between layers). low_path (Low quality):
+// 2 texture reads, no normal map: the layer blend comes pre-baked as a colour map on the splat grid (low_color, rgb +
+// a = stony share, tools/terrain/bake_splat.gd), one detail read (low_detail: R soft / G stony luminance ratio).
 
 uniform sampler2DArray layer_alb : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2DArray layer_nrm : filter_linear_mipmap, repeat_enable;
@@ -27,7 +32,6 @@ uniform float height_mix = 0.6;     // how much the layer height maps decide the
 uniform float contact_ao = 0.55;
 uniform float reflections = 0.0;     // Aşama 30.5+31: 1 when the sky / probes give reflections (puddles may mirror)
 uniform float damp_tone = 0.35;
-uniform bool lite_normals = true;  // (see below)
 uniform int road_layer = -1;      // Aşama 31.1 paving layer: per-stone tone + dirt variation (anti repetition)
 uniform float road_var = 1.0;  // Aşama 31.1 detail 0 single normal fetch (quality liteNormals)
 uniform float macro_patch = 0.36;    // Aşama 31.1 40-60 m dark / light patches
@@ -57,6 +61,12 @@ uniform bool full_dominant = false; // Aşama 32: full (two-grid) normal / AO / 
 uniform float moist_tone = 0.5;     // damp ground darker and cooler, dry lighter and warmer
 uniform float flow_wet = 0.5;       // water channels: darker, smoother
 uniform float silt_tone = 0.25;     // deposit fans: finer, slightly lighter, less saturated
+uniform vec3 layer_gain[12];         // Aşama 32.1 tone pull per layer (TerrainBake.gains)
+uniform bool low_path = false;       // Aşama 32.1 Low quality: baked colour + one detail read
+uniform sampler2D low_color : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D low_detail : filter_linear_mipmap, repeat_enable;
+uniform float low_tile = 3.5;
+uniform vec3 rock_mean : source_color = vec3(0.3, 0.29, 0.27);
 global uniform vec2 cloud_offset;
 global uniform float cloud_shadow;
 
@@ -145,16 +155,37 @@ void layer_sample(float idx, vec2 uv, vec2 dx, vec2 dy, bool nm, bool aligned, b
 
 void fragment() {
 	vec2 wp = v_wpos.xz;
+	if (detail < 0) { // perf diagnosis (--art-diag terrainflat): one fetch
+		ALBEDO = texture(layer_alb, vec3(wp / tile_m, 0.0)).rgb;
+		ROUGHNESS = 0.9;
+	} else if (low_path) {
+		// Aşama 32.1 Low: 1) baked colour (layers, tone pull, moisture / deposit / channel tones, cavity, puddle
+		// darkening), 2) one detail luminance read (soft ground or stones by the baked stony share; steep faces
+		// projected on the vertical plane). Mesh normal (1 m), no normal map, no noise / cloud reads.
+		vec2 su = (wp - splat_map.xy) * splat_map.z;
+		vec4 lc = texture(low_color, su);
+		vec3 N = v_wn;
+		float rk = smoothstep(0.28, 0.5, 1.0 - clamp(N.y, 0.0, 1.0));
+		vec2 duv = rk > 0.5 ? (abs(N.x) > abs(N.z) ? v_wpos.zy : v_wpos.xy) : wp;
+		vec4 dt = texture(low_detail, duv / low_tile);
+		float st = max(lc.a, rk);
+		vec3 col = mix(lc.rgb, rock_mean * rock_brightness, rk) * (mix(dt.r, dt.g, st) * 2.0);
+		float rut = smoothstep(0.26, 0.38, v_road) * (1.0 - smoothstep(0.5, 0.64, v_road)) * (1.0 - smoothstep(0.9, 1.2, v_road));
+		col *= (1.0 - rut * 0.22) * brightness;
+		float cao = 1.0 - v_contact * contact_ao;
+		col *= mix(1.0, cao, 0.55);
+		float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+		ALBEDO = mix(vec3(l), col, saturation);
+		NORMAL = normalize((VIEW_MATRIX * vec4(N, 0.0)).xyz);
+		ROUGHNESS = mix(0.9, 0.6, rut);
+		SPECULAR = 0.15 + rut * 0.15;
+	} else {
 	vec2 dwx = dFdx(wp);
 	vec2 dwy = dFdy(wp);
 	bool nm = detail >= 1;
 	vec4 nz1 = texture(noise_tex, v_wpos.xz * 0.06);
 	float e1 = nz1.b;
 	float e2 = nz1.a;
-	if (detail < 0) { // perf diagnosis (--art-diag terrainflat): one fetch
-		ALBEDO = texture(layer_alb, vec3(wp / tile_m, 0.0)).rgb;
-		ROUGHNESS = 0.9;
-	} else {
 	float wt[12];
 	vec4 fld = vec4(0.4, 0.0, 0.0, 0.0);
 	vec4 srf = vec4(0.5, 0.5, 0.5, 0.0);
@@ -187,20 +218,19 @@ void fragment() {
 		// vertex weights (biome test area): region edges broken by noise so they never follow the 1 m grid
 		en = (vec4(e1, e2, 1.0 - e1, 1.0 - e2) * 0.65 + vec4(fn.x, fn.y, 1.0 - fn.y, 1.0 - fn.x) * 0.35) * 0.9 + 0.55;
 	}
-	// three strongest layers; weights relative to the fourth (no seam where ranks swap)
-	float b1 = -1.0; float b2 = -1.0; float b3 = -1.0; float b4 = 0.0;
-	int i1 = 0; int i2 = 0; int i3 = 0;
+	float b1 = -1.0; float b2 = -1.0; float b3 = 0.0;
+	int i1 = 0; int i2 = 0;
 	for (int i = 0; i < 12; i++) {
 		float x = wt[i] * en[i & 3];
-		if (x > b1) { b4 = max(b3, 0.0); b3 = b2; i3 = i2; b2 = b1; i2 = i1; b1 = x; i1 = i; }
-		else if (x > b2) { b4 = max(b3, 0.0); b3 = b2; i3 = i2; b2 = x; i2 = i; }
-		else if (x > b3) { b4 = max(b3, 0.0); b3 = x; i3 = i; }
-		else if (x > b4) { b4 = x; }
+		if (x > b1) { b3 = max(b2, 0.0); b2 = b1; i2 = i1; b1 = x; i1 = i; }
+		else if (x > b2) { b3 = max(b2, 0.0); b2 = x; i2 = i; }
+		else if (x > b3) { b3 = x; }
 	}
-	float wa = b1 - b4;
-	float wb = max(b2 - b4, 0.0);
-	float wc = max(b3 - b4, 0.0);
-	float wsum = wa + wb + wc;
+	// Aşama 32.1: two layers per pixel, weights relative to the third (no seam where ranks swap)
+	float wa = b1 - max(b3, 0.0);
+	float wb = max(b2 - max(b3, 0.0), 0.0);
+	float wc = 0.0;
+	float wsum = max(wa + wb, 0.0001);
 	float t1 = layer_tile[i1] > 0.01 ? layer_tile[i1] : tile_m;
 	bool nm1 = nm || (full_dominant && detail == 0);
 	// Aşama 32: on the road (and its edge ridge) every layer is sampled in road-aligned metres (across, along);
@@ -209,39 +239,31 @@ void fragment() {
 	vec2 lp = ral ? vec2(v_ruv.y, v_ruv.x) : wp;
 	vec2 ldx = ral ? dFdx(lp) : dwx;
 	vec2 ldy = ral ? dFdy(lp) : dwy;
-	vec4 a1; vec4 n1; vec4 a2; vec4 n2; vec4 a3; vec4 n3;
+	vec4 a1; vec4 n1; vec4 a2; vec4 n2;
 	layer_sample(float(i1), lp / t1, ldx / t1, ldy / t1, nm1, ral, false, a1, n1);
+	a1.rgb *= layer_gain[i1];
 	vec4 c = a1;
 	vec4 nn = n1;
 	float s1 = 1.0;
-	// Perf (Aşama 32): a 2nd / 3rd layer is only read where it can show through the height blend
+	// Perf (Aşama 32): the 2nd layer is only read where it can show through the height blend
 	if (wb > wsum * 0.08) {
 		float t2 = layer_tile[i2] > 0.01 ? layer_tile[i2] : tile_m;
 		layer_sample(float(i2), lp / t2 + 0.21, ldx / t2, ldy / t2, nm, ral, false, a2, n2);
-		bool use3 = wc > wsum * 0.15 && (dbg & 2) == 0;
-		if (use3) {
-			float t3 = layer_tile[i3] > 0.01 ? layer_tile[i3] : tile_m;
-			layer_sample(float(i3), lp / t3 + 0.53, ldx / t3, ldy / t3, nm, ral, !nm, a3, n3);
-		} else {
-			a3 = a2; n3 = n2; wc = 0.0;
-		}
+		a2.rgb *= layer_gain[i2];
 		float h1 = nm ? n1.a : dot(a1.rgb, vec3(1.2));
 		float h2 = nm ? n2.a : dot(a2.rgb, vec3(1.2));
-		float h3 = nm ? n3.a : dot(a3.rgb, vec3(1.2));
 		// height blend: the layer whose (height + weight) stands higher shows; ties fade over blend_depth
 		float ha = h1 * height_mix + wa / wsum;
 		float hb = h2 * height_mix + wb / wsum;
-		float hc = use3 ? h3 * height_mix + wc / wsum : -9.0;
-		float ma = max(ha, max(hb, hc)) - blend_depth;
+		float ma = max(ha, hb) - blend_depth;
 		float ba = max(ha - ma, 0.0);
 		float bb = max(hb - ma, 0.0);
-		float bc = max(hc - ma, 0.0);
-		float bs = max(ba + bb + bc, 0.0001);
-		ba /= bs; bb /= bs; bc /= bs;
-		c = a1 * ba + a2 * bb + a3 * bc;
+		float bs = max(ba + bb, 0.0001);
+		ba /= bs; bb /= bs;
+		c = a1 * ba + a2 * bb;
 		s1 = ba;
 		if (nm) {
-			nn = n1 * ba + n2 * bb + n3 * bc;
+			nn = n1 * ba + n2 * bb;
 		}
 	}
 	bool nl = nm;
@@ -249,24 +271,12 @@ void fragment() {
 		// Aşama 32 full dominant normal: two-grid normal / AO of the dominant layer, faded by its blend share
 		nn = vec4(mix(vec2(0.5), n1.xy, s1), mix(1.0, n1.z, s1), n1.a);
 		nl = true;
-	} else if (!nm && detail == 0 && lite_normals) {
-		// Aşama 31.1 lite normals: one fetch of the dominant layer on grid A only, faded to flat at the A cell edges
-		vec2 uvl = lp / t1;
-		float hl = hash12(floor(uvl) + float(i1) * 7.31);
-		mat2 rl = ral ? mat2(1.0) : rot4(hl);
-		vec2 ul = rl * uvl + vec2(hl, fract(hl * 13.7));
-		vec4 nq = textureGrad(layer_nrm, vec3(ul, float(i1)), rl * ldx / t1, rl * ldy / t1);
-		vec2 fl = abs(fract(uvl) - 0.5);
-		float wl = (1.0 - smoothstep(0.3, 0.48, max(fl.x, fl.y))) * clamp(s1 * 1.6 - 0.3, 0.0, 1.0);
-		vec2 nx = transpose(rl) * (nq.xy * 2.0 - 1.0);
-		nn = vec4(mix(vec2(0.0), nx, wl) * 0.5 + 0.5, mix(1.0, nq.z, wl), nq.a);
-		nl = true;
 	}
 	vec3 col = c.rgb;
 	float rough = c.a;
 	// Aşama 31.1 paving variation: slow tone field not aligned to the tile (stones lighter / darker, warmer / colder)
 	// + dirt filling the joints in patches, so the 2.6 m paving tile does not read as a repeated pattern.
-	float rwt = (i1 == road_layer ? wa : 0.0) + (i2 == road_layer ? wb : 0.0) + (i3 == road_layer ? wc : 0.0);
+	float rwt = (i1 == road_layer ? wa : 0.0) + (i2 == road_layer ? wb : 0.0) + 0.0;
 	rwt = clamp(rwt / max(wsum, 0.0001), 0.0, 1.0) * road_var;
 	if (rwt > 0.01) {
 		vec4 pq = texture(noise_tex, wp * 0.21 + 3.1);
@@ -377,7 +387,9 @@ void fragment() {
 		AO = ao;
 		AO_LIGHT_AFFECT = 0.3;
 	}
-	ROUGHNESS = clamp(rough, 0.2, 1.0);
-	SPECULAR = mix(mix(0.12, 0.45, wetf), 0.5, pud);
+	// Aşama 32.1: with the dominant normal on every tile, low sun on the paving read as a white sheet: wet
+	// ground keeps a thin sheen, not a mirror
+	ROUGHNESS = clamp(rough, 0.42, 1.0);
+	SPECULAR = mix(mix(0.1, 0.28, wetf), 0.45, pud);
 	}
 }

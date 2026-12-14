@@ -111,8 +111,9 @@ func _cracks(u: float, v: float, s: int) -> Color:
 
 
 func _glow(u: float, v: float) -> Color:
+	# Aşama 32.1: gaussian pool, no visible rim (the flat decal is cut where the ground rises through it)
 	var r: float = sqrt(u * u + v * v)
-	return _white(pow(clampf(1.0 - r, 0.0, 1.0), 2.2))
+	return _white(exp(-5.0 * r * r) * (1.0 - smoothstep(0.6, 1.0, r)))
 
 
 func _shaft(u: float, v: float) -> Color:

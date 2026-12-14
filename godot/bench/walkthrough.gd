@@ -17,9 +17,13 @@ const FIGHT_R: float = 10.0
 const FIGHT_MAX: float = 26.0
 const MAX_T: float = 210.0
 const DIAG_S: float = 4.0
-const DIAG: PackedStringArray = ["base", "noshadow", "nodecor", "noglow", "novfx", "nofog", "nocover", "nomist", "terrainflat", "t_surf", "t_two", "t_ral"]
+const DIAG: PackedStringArray = ["base", "noshadow", "nodecor", "noglow", "novfx", "nofog", "nocover", "nomist", "terrainflat", "t_surf", "t_two", "t_ral", "t_lowpath"]
 
 var main: Node3D
+## Aşama 32.1: --diag-at X,Z = no route: park the golem at (X, Z), settle DIAG_SETTLE s, run only the A/B diagnosis
+## (shader A/B on the phone in ~1.5 min). t_lowpath flips the Low terrain path (terrainLow) on / off.
+var diag_at: Vector2 = Vector2.INF
+const DIAG_SETTLE: float = 8.0
 ## Aşama 30.5+31: > 0 = repeat the route until this many seconds (sustained / thermal run); per-minute FPS.
 var soak_s: float = 0.0
 var _laps: int = 0
@@ -129,6 +133,21 @@ func _process(delta: float) -> void:
 		_load_ms = Time.get_ticks_msec()
 	if _diag_i >= 0:
 		_diag_step(delta)
+		return
+	if diag_at != Vector2.INF:
+		_t += delta
+		var pp: SimEntity = Sim.player()
+		pp.hp = pp.max_hp
+		pp.x = diag_at.x
+		pp.z = diag_at.y
+		pp.prev_x = pp.x
+		pp.prev_z = pp.z
+		Sim.set_move_dir(0.0, 0.0)
+		if _t > DIAG_SETTLE:
+			_result = {"legs": {}, "heaviest_leg": "", "diag_only": [diag_at.x, diag_at.y], "quality": ArtDirector.quality}
+			_diag_i = 0
+			_diag_t = 0.0
+			_apply_diag(DIAG[0], true)
 		return
 	_t += delta
 	var p: SimEntity = Sim.player()
@@ -441,13 +460,16 @@ func _apply_diag(what: String, on: bool) -> void:
 						(k as Node3D).visible = not on
 		"t_surf", "t_two", "t_ral":
 			ArtDirector.terrain_mat.set_shader_parameter("dbg", ({"t_surf": 1, "t_two": 2, "t_ral": 4}[what] as int) if on else 0)
+		"t_lowpath":
+			var lq: bool = bool(ArtDirector.quality_settings().get("terrainLow", false))
+			ArtDirector.terrain_mat.set_shader_parameter("low_path", (not lq) if on else lq)
 		"terrainflat":
 			ArtDirector.terrain_mat.set_shader_parameter("detail", -1 if on else int(ArtDirector.quality_settings()["terrainDetail"]))
 
 
 func _finish() -> void:
 	_done = true
-	_result["diag_at"] = _result["legs"].get(_result["heaviest_leg"], {}).get("at", [])
+	_result["diag_at"] = _result["legs"].get(_result["heaviest_leg"], {}).get("at", _result.get("diag_only", []))
 	_result["diag"] = _diag
 	var json: String = JSON.stringify(_result)
 	var f: FileAccess = FileAccess.open("user://walkthrough.json", FileAccess.WRITE)
