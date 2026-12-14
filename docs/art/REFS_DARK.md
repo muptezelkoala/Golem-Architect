@@ -5,10 +5,10 @@ Bina/köprü/değirmen tasarımları, karakter kıyafeti, golem göğüs motifi,
 Kimlikler: d1 varlık sayfası, d2 yağmurlu akşam sahnesi, d3 malzeme karoları, d4 bulutlu orman yolu, d5 alacakaranlık + fener,
 d6 altın saat köy, d7 gündüz şelale/nehir.
 
-## Envanter (2026-12-14, Aşama 32.0)
-`C:\Users\Caglarium\golem-ref\` altında yalnız `dark\` var (7 dosya). **ref5–ref9 (orman toprağı + yaprak, taş patika, kümeli seyrek
-çimen, çakıl/taş, çamur) PC'de yok**: tablette kaldı (Aşama 32 pilotu yalnız sayılarını kaydetti, `docs/art/stage-32/README.md`).
-Gelene dek zemin nitelikleri aşağıdaki "Zemin yerine" maddesinden alınır.
+## Envanter (2026-12-14)
+Geçerli referansların hepsi `C:\Users\Caglarium\golem-ref\` altında: şu an `dark\` klasöründeki 7 görsel (kullanıcı kararı:
+eski ref5–ref9 kullanılmıyor). Zemin türlerinin nitelikleri bu görsellerden, özellikle d3 malzeme sayfasından (ıslak taş döşeme,
+çamurlu yol, dere taşları) ve aşağıdaki "Zemin" maddesinden alınır.
 
 | Kimlik | Dosya | Nitelik (1–2 cümle) |
 |---|---|---|
@@ -20,7 +20,7 @@ Gelene dek zemin nitelikleri aşağıdaki "Zemin yerine" maddesinden alınır.
 | d6 | ChatGPT 02_48_31 | Altın saat: alçak sıcak güneş, uzun yumuşak gölge, havada duman/toz; çamurda ayak izi ve birikinti, saman. Doygunluk en yüksek ref, yine de toprak tonları baskın. |
 | d7 | ChatGPT 02_49_09 | Bulutlu gündüz nehir: sığ berrak suda dip taşları, köpük ve buhar; kayalar köşeli, yosun yamalı. Kuru sarı ot öbekleri soğuk gri-yeşil paleti kırıyor. |
 
-**Zemin yerine (ref5–9 gelene dek):** çamur + çakıl + tekerlek izi, izlerde gök yansıtan su (d3, d4, d6); yol kenarında kümeli kuru ot,
+**Zemin türleri için:** çamur + çakıl + tekerlek izi, izlerde gök yansıtan su (d3, d4, d6); yol kenarında kümeli kuru ot,
 çürük yaprak, kök, yosunlu taş (d4, d7); taş patika = yarı gömük, aralarında çamur ve ot olan düzensiz levhalar (d3, d4); boş, düz renk zemin yok.
 
 ## Malzeme
