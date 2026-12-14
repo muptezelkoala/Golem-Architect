@@ -7,6 +7,7 @@ Godot 4.7.2 Mobile (GDScript, statik tip) — `godot/`. PC yok: geliştirme ve t
 TypeScript sürümü Aşama 26'da kapandı: `legacy-ts/` altında donduruldu (etiket `ts-final`), bakım yok, okuma gerekmez.
 
 ## Oryantasyon (token disiplini)
+- Hikâye, Codex, görev, ilerleme, dünya ve ilişkiler üzerinde çalışmadan önce `docs/design/ORIGINAL_VISION.md` ile `docs/design/CAMPAIGN.md` dosyalarını oku. Güncel kararları uygula, onay bekleyen önerileri ayrı tut.
 - Yeni oturum yalnız şunları okur: bu dosya, `docs/STATE.md`, `docs/ROADMAP.md`'nin ilgili satırı (`grep -n "| 27 " docs/ROADMAP.md`).
 - Kod yapısı için `docs/CODEMAP.md`'yi oku, dosyayı değil. CODEMAP'i yenile: `node tools/codemap.mjs` (dosya ekleyince/silince).
 - Dosyaları tamamen okuma: önce CODEMAP/`grep -n`, 300+ satırlık dosyalarda yalnız ilgili aralığı oku (offset/limit, `sed -n`).

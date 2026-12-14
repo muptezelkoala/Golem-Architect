@@ -28,7 +28,7 @@ Kullanıcı istekleri, kimlikleriyle olduğu gibi. Durum: **yapıldı** / **kıs
 | R22 | Üretim yalnız Demirci'den (tarif defteri ve Atölye istasyonu etkileşimi yok). | yapıldı (Aşama 18) |
 | R23 | Ana dil İngilizce; karakter, yer, bölge isimleri İngilizce/fantastik. Türkçe ikinci dil. Godot'ta görünen tüm metin anahtarla (`tr()`), CSV dil dosyası. | karar (Aşama 22–25'te uygulanır) |
 | R24 | Motor Godot; geliştirme ortamı tabletteki Termux proot Ubuntu/Debian içindeki Claude Code, kablosuz adb. | karar |
-| R25 | Uzun oynanış: kurtarma seferi yapısı (köy → ittifak ağı → bölge → krallık), hedef 20–30 sa ana oyun + oyun sonu. | karar (GDD "Kurtarma seferi") |
+| R25 | Uzun oynanış: kurtarma seferi yapısı (köy → ittifak ağı → bölge → krallık), hedef 20–30 sa ana hikâye + aynı kayıtta açık uçlu dünya. | karar (GDD "Kurtarma seferi") |
 | R26 | Kurtarılan köyler haritada mavi, ittifak listesinde; köy seviyeleri (köy / kasaba / şehir), kaynak üretimi, hızlı yolculuk noktası. Köy kaybedilmez; savunma olayında yalnız üretim durur. | planlı (Aşama 29) |
 | R27 | Bölge: 4–6 köy, 1 haydut ini, 1 zindan, 1 patron, tehdit göstergesi. | planlı (Aşama 28 altyapı, 30 ilk bölge) |
 | R28 | İçerik şablon + seed ile üretilir; önemli anlar elle yazılır. | planlı (Aşama 31) |
@@ -40,9 +40,10 @@ Kullanıcı istekleri, kimlikleriyle olduğu gibi. Durum: **yapıldı** / **kıs
 - **Nesne/model denetimi:** her nesnenin amacı olacak; kamp türüne göre şablonlar (küçük, devriye, askerî, komutan, terk edilmiş); örn. kamp şablonunda iki banner_legion istenmiyor. Gereksiz/eski/kopya/kullanılmayan varlık ve collider raporu ilgili yenileme aşamasında; şimdilik silme yok.
 - **Büyük dünya hedefi:** Krallık → bölge → başkent/şehir/kasaba/köy/kale/kamp/zindan; ırklar, kültürler. 32.5 öncesi bağımsız büyük dünya mimarisi incelemesi (streaming, bölgesel veri, kalıcı kimlikler, kayıt sürümleme/göç, deterministik üretim, uzak sim, aktivasyon, koordinat hassasiyeti, yol bulma, boşaltma, şehir yoğunluğu, çoklu biyom, bölgesel içerik); uygulama yok, yeniden yazılacak noktalar belirlenir.
 - **Yol haritası tutarlılığı:** aşağıdaki tabloda 32 = karakterler yazıyor, gerçekte 32 zemin/bitki örtüsü; model yenileme numaraları belgeler arasında farklı; GDD'de eski TS/tablet bilgisi. Tarih korunarak tutarlı öneri hazırlanacak; gelecek aşamalar onaysız yeniden numaralanmaz/silinmez.
+- **[Sefer ve Codex](design/CAMPAIGN.md)** (planlı) • Orin’in köyü → ilk ipucu → karşılaşma → zafer ve yeni izler → Bone Lord. Sonrasında aynı dünyada gelişim sürer. İlk bölge testinde bir komutan zincirini doğrula.
 - **Orijinal vizyon:** kullanıcının hikâyesi ve mekanik fikirleri aynen `docs/design/ORIGINAL_VISION.md` (değiştirilmez/genişletilmez; öneriler ve kesin kararlar ayrı).
 - **Hareketli bitki testi (32.3a ve sonrası):** L0/L1/L2 ve Orta testlerinde sabit karelere ek olarak golem yürürken/koşarken/atılırken ve chunk sınırı geçerken: bitkiler oyuncuyla kaymaz, görünür ot çemberi yok, ani belirme/kaybolma yok, geri dönünce aynı yerleşim, geometri yenilemesi takılma yapmaz; kare süresi sıçramaları ve %1 düşük ölçülür. V0 örtüsüz referans, V1 seyrek, V2 dengeli, V3 yoğun.
-- **Oyun hedefi:** 20-30 saat ana oyun + oyun sonu; Bone Lord, işgal altındaki krallıklar, kurtarma seferi, ittifaklar, yerleşim gelişimi, golem ilerlemesi, bölgesel içerik korunur; 46+ hedefleri ayrı sistem/aşamalara bölünür; kesin kararlar ile fikirler ayrılır.
+- **Oyun hedefi:** 20–30 saat ana hikâye + açık uçlu dünya; Bone Lord, işgal altındaki krallıklar, kurtarma seferi, ittifaklar, yerleşim gelişimi, golem ilerlemesi, bölgesel içerik korunur; 46+ hedefleri ayrı sistem/aşamalara bölünür; kesin kararlar ile fikirler ayrılır.
 
 ## Aşama kayıtları
 - Aşama 9 (5h): görev ipucu (diyalog eksik listesi + kaynağı), iki satırlık HUD görev ilerlemesi, minimap + tam harita, renkli yığınlar. Minimap Aşama 10'da R8 gereği kaldırıldı.

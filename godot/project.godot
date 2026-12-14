@@ -9,7 +9,7 @@ config/name="Golem Architect"
 config/description="Isometric open-world hack & slash (Godot port)"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
-config/icon="res://icon.svg"
+config/icon="res://guardian.png"
 config/project_settings_override="user://renderer.cfg"
 
 [autoload]

@@ -1,6 +1,7 @@
 # Golem Architect – Oyun Tasarım Dokümanı
 
 ## Özet
+> [Güncel hikâye, Codex ve final kararları](design/CAMPAIGN.md) • Orin’in köyündeki ilk ipucundan Bone Lord’a kadar bilgi aşamalı açılır.
 > Kullanıcının orijinal hikâyesi ve mekanik fikirleri (aynen): `docs/design/ORIGINAL_VISION.md`. Orijinal fikir, kesin karar ve öneri ayrı tutulur.
 
 Golem Architect, izometrik bakış açılı, açık dünyada geçen, RPG öğeleri içeren bir hack and slash oyunu. Singleplayer başlayacak, ileride multiplayer eklenecek. Hedef platform: Android (Google Play).
@@ -129,14 +130,14 @@ Golem bir kurtarma seferindedir: yağmalanan köyleri kurtarır, kurtarılanlar 
 - Köy: yağmacıları temizle, onar; kurtarılan köy haritada mavi, ittifak listesinde (R26). Seviyeler köy → kasaba → şehir; kaynak üretir; hızlı yolculuk noktasıdır.
 - İttifak ağı: kurtarılan köyler birbirini destekler (üretim, ticaret, görev); köy kaybedilmez, savunma olayında yalnız üretimi durur.
 - Bölge (R27): 4–6 köy, 1 haydut ini, 1 zindan, 1 patron, tehdit göstergesi (yağmacı baskısı).
-- Krallık: tüm bölgeler kurtarılınca oyun sonu; sonrası oyun sonu içeriği.
+- Krallıkların kurtuluşu dünya ilerlemesidir. Bone Lord yenildiğinde ana hikâye biter. Aynı kayıtta mücadele, köy gelişimi, ittifaklar ve golem gelişimi sürer.
 
 **Süre hedefi (taslak)**
 | Katman | Hedef süre |
 |---|---|
 | Köy | 20–40 dk |
 | Bölge (4–6 köy + in + zindan + patron) | 3–5 sa |
-| Ana oyun (5–6 bölge) | 20–30 sa |
+| Ana hikâye (bölge sayısı taslak) | 20–30 sa |
 | Oyun sonu | açık uçlu |
 
 **İlerleme:** golem bölgeye bağlı malzeme kademeleri, setler ve rünlerle gelişir (R29). İçerik şablon + seed ile üretilir, önemli anlar (patronlar, hikâye perdeleri) elle yazılır (R28).
@@ -144,7 +145,7 @@ Golem bir kurtarma seferindedir: yağmalanan köyleri kurtarır, kurtarılanlar 
 **Dil:** ana dil İngilizce, isimler İngilizce/fantastik, Türkçe ikinci dil (R23).
 
 **Açık kararlar**
-- Ana düşman yer tutucu: "the Bone Lord" ve ordusu Bone Legion (yukarıda; hikâye sonra yazılacak).
+- Ana düşman Bone Lord. Komutanların kimlikleri ve finalin yeri henüz kesinleşmedi.
 - Bölge sayısı, şehir/krallık biçimi, savunma olayı sıklığı, kademe sayısı: ilk dikey kesitte (Aşama 29) ölçülüp kararlaştırılır.
 
 ## Bosslar
