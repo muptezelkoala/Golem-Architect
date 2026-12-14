@@ -200,4 +200,5 @@ def main():
     log("done")
 
 
-main()
+if __name__ == "__main__":  # importable (tools/assets/candidates.py)
+    main()

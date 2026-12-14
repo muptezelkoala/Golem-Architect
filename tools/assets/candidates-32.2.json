@@ -1,0 +1,509 @@
+{
+ "comment": "Aşama 32.2 ground texture CANDIDATES (draft; not fetched by fetch.sh, not in the game). Files stay outside the repo (C:/Users/Caglarium/golem-cache/cand/, 2K); only the chosen ones move to sources.json in 32.5. All CC0.",
+ "candidates": [
+  {
+   "code": "Z1-A",
+   "source": "polyhaven",
+   "asset": "mud_forest",
+   "name": "Mud Forest",
+   "page": "https://polyhaven.com/a/mud_forest",
+   "author": "eye-candy.xyz",
+   "license": "CC0",
+   "size_m": 2.35,
+   "files_2k": {
+    "albedo": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mud_forest/mud_forest_diff_2k.jpg",
+    "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mud_forest/mud_forest_nor_gl_2k.jpg",
+    "arm": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mud_forest/mud_forest_arm_2k.jpg",
+    "rough": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mud_forest/mud_forest_rough_2k.jpg",
+    "ao": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mud_forest/mud_forest_ao_2k.jpg",
+    "height": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/mud_forest/mud_forest_disp_2k.png"
+   }
+  },
+  {
+   "code": "Z1-B",
+   "source": "polyhaven",
+   "asset": "forest_leaves_04",
+   "name": "Forest Leaves 04",
+   "page": "https://polyhaven.com/a/forest_leaves_04",
+   "author": "Rob Tuytel",
+   "license": "CC0",
+   "size_m": 1.5,
+   "files_2k": {
+    "albedo": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_leaves_04/forest_leaves_04_diff_2k.jpg",
+    "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_leaves_04/forest_leaves_04_nor_gl_2k.jpg",
+    "arm": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_leaves_04/forest_leaves_04_arm_2k.jpg",
+    "rough": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_leaves_04/forest_leaves_04_rough_2k.jpg",
+    "ao": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_leaves_04/forest_leaves_04_ao_2k.jpg",
+    "height": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/forest_leaves_04/forest_leaves_04_disp_2k.png"
+   }
+  },
+  {
+   "code": "Z1-C",
+   "source": "polyhaven",
+   "asset": "forest_ground_06",
+   "name": "Forest Ground 06",
+   "page": "https://polyhaven.com/a/forest_ground_06",
+   "author": "Charlotte Baglioni",
+   "license": "CC0",
+   "size_m": 2.11,
+   "files_2k": {
+    "albedo": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_ground_06/forest_ground_06_diff_2k.jpg",
+    "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_ground_06/forest_ground_06_nor_gl_2k.jpg",
+    "arm": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_ground_06/forest_ground_06_arm_2k.jpg",
+    "rough": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_ground_06/forest_ground_06_rough_2k.jpg",
+    "ao": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_ground_06/forest_ground_06_ao_2k.jpg",
+    "height": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/forest_ground_06/forest_ground_06_disp_2k.png"
+   }
+  },
+  {
+   "code": "Z1-D",
+   "source": "polyhaven",
+   "asset": "leaves_forest_ground",
+   "name": "Leaves Forest Ground",
+   "page": "https://polyhaven.com/a/leaves_forest_ground",
+   "author": "Dario Barresi, Dimitrios Savva",
+   "license": "CC0",
+   "size_m": 1.26,
+   "files_2k": {
+    "albedo": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/leaves_forest_ground/leaves_forest_ground_diff_2k.jpg",
+    "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/leaves_forest_ground/leaves_forest_ground_nor_gl_2k.jpg",
+    "arm": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/leaves_forest_ground/leaves_forest_ground_arm_2k.jpg",
+    "rough": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/leaves_forest_ground/leaves_forest_ground_rough_2k.jpg",
+    "ao": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/leaves_forest_ground/leaves_forest_ground_ao_2k.jpg",
+    "height": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/leaves_forest_ground/leaves_forest_ground_disp_2k.png"
+   }
+  },
+  {
+   "code": "Z1-E",
+   "source": "ambientcg",
+   "asset": "Ground023",
+   "name": "Ground 023",
+   "page": "https://ambientcg.com/view?id=Ground023",
+   "author": "Lennart Demes (ambientCG)",
+   "license": "CC0",
+   "size_m": 2.0,
+   "files_2k": {
+    "zip": "https://ambientcg.com/get?file=Ground023_2K-JPG.zip"
+   }
+  },
+  {
+   "code": "Z1-F",
+   "source": "ambientcg",
+   "asset": "Ground042",
+   "name": "Ground 042",
+   "page": "https://ambientcg.com/view?id=Ground042",
+   "author": "Lennart Demes (ambientCG)",
+   "license": "CC0",
+   "size_m": 2.0,
+   "files_2k": {
+    "zip": "https://ambientcg.com/get?file=Ground042_2K-JPG.zip"
+   }
+  },
+  {
+   "code": "Z2-A",
+   "source": "polyhaven",
+   "asset": "grassy_cobblestone",
+   "name": "Grassy Cobblestone",
+   "page": "https://polyhaven.com/a/grassy_cobblestone",
+   "author": "Dario Barresi, Charlotte Baglioni",
+   "license": "CC0",
+   "size_m": 2.0,
+   "files_2k": {
+    "albedo": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grassy_cobblestone/grassy_cobblestone_diff_2k.jpg",
+    "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grassy_cobblestone/grassy_cobblestone_nor_gl_2k.jpg",
+    "arm": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grassy_cobblestone/grassy_cobblestone_arm_2k.jpg",
+    "rough": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grassy_cobblestone/grassy_cobblestone_rough_2k.jpg",
+    "ao": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grassy_cobblestone/grassy_cobblestone_ao_2k.jpg",
+    "height": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/grassy_cobblestone/grassy_cobblestone_disp_2k.png"
+   }
+  },
+  {
+   "code": "Z2-B",
+   "source": "polyhaven",
+   "asset": "stone_pathway",
+   "name": "Stone Pathway",
+   "page": "https://polyhaven.com/a/stone_pathway",
+   "author": "Amal Kumar",
+   "license": "CC0",
+   "size_m": 2.0,
+   "files_2k": {
+    "albedo": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/stone_pathway/stone_pathway_diff_2k.jpg",
+    "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/stone_pathway/stone_pathway_nor_gl_2k.jpg",
+    "arm": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/stone_pathway/stone_pathway_arm_2k.jpg",
+    "rough": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/stone_pathway/stone_pathway_rough_2k.jpg",
+    "ao": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/stone_pathway/stone_pathway_ao_2k.jpg",
+    "height": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/stone_pathway/stone_pathway_disp_2k.png"
+   }
+  },
+  {
+   "code": "Z2-C",
+   "source": "polyhaven",
+   "asset": "monastery_stone_floor",
+   "name": "Monastery Stone Floor",
+   "page": "https://polyhaven.com/a/monastery_stone_floor",
+   "author": "Amal Kumar",
+   "license": "CC0",
+   "size_m": 1.8,
+   "files_2k": {
+    "albedo": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/monastery_stone_floor/monastery_stone_floor_diff_2k.jpg",
+    "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/monastery_stone_floor/monastery_stone_floor_nor_gl_2k.jpg",
+    "arm": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/monastery_stone_floor/monastery_stone_floor_arm_2k.jpg",
+    "rough": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/monastery_stone_floor/monastery_stone_floor_rough_2k.jpg",
+    "ao": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/monastery_stone_floor/monastery_stone_floor_ao_2k.jpg",
+    "height": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/monastery_stone_floor/monastery_stone_floor_disp_2k.png"
+   }
+  },
+  {
+   "code": "Z2-D",
+   "source": "polyhaven",
+   "asset": "grey_stone_path",
+   "name": "Grey Stone Path",
+   "page": "https://polyhaven.com/a/grey_stone_path",
+   "author": "Amal Kumar",
+   "license": "CC0",
+   "size_m": 1.8,
+   "files_2k": {
+    "albedo": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grey_stone_path/grey_stone_path_diff_2k.jpg",
+    "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grey_stone_path/grey_stone_path_nor_gl_2k.jpg",
+    "arm": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grey_stone_path/grey_stone_path_arm_2k.jpg",
+    "rough": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grey_stone_path/grey_stone_path_rough_2k.jpg",
+    "ao": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grey_stone_path/grey_stone_path_ao_2k.jpg",
+    "height": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/grey_stone_path/grey_stone_path_disp_2k.png"
+   }
+  },
+  {
+   "code": "Z2-E",
+   "source": "polyhaven",
+   "asset": "cobblestone_floor_001",
+   "name": "Cobblestone Floor 001",
+   "page": "https://polyhaven.com/a/cobblestone_floor_001",
+   "author": "Rob Tuytel",
+   "license": "CC0",
+   "size_m": 2.4,
+   "files_2k": {
+    "albedo": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cobblestone_floor_001/cobblestone_floor_001_diff_2k.jpg",
+    "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cobblestone_floor_001/cobblestone_floor_001_nor_gl_2k.jpg",
+    "arm": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cobblestone_floor_001/cobblestone_floor_001_arm_2k.jpg",
+    "rough": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cobblestone_floor_001/cobblestone_floor_001_rough_2k.jpg",
+    "height": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/cobblestone_floor_001/cobblestone_floor_001_disp_2k.png"
+   }
+  },
+  {
+   "code": "Z2-F",
+   "source": "ambientcg",
+   "asset": "PavingStones115A",
+   "name": "Paving Stones 115 A",
+   "page": "https://ambientcg.com/view?id=PavingStones115A",
+   "author": "Lennart Demes (ambientCG)",
+   "license": "CC0",
+   "size_m": 2.0,
+   "files_2k": {
+    "zip": "https://ambientcg.com/get?file=PavingStones115A_2K-JPG.zip"
+   }
+  },
+  {
+   "code": "Z3-A",
+   "source": "polyhaven",
+   "asset": "sparse_grass",
+   "name": "Sparse Grass",
+   "page": "https://polyhaven.com/a/sparse_grass",
+   "author": "Amal Kumar",
+   "license": "CC0",
+   "size_m": 2.0,
+   "files_2k": {
+    "albedo": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sparse_grass/sparse_grass_diff_2k.jpg",
+    "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sparse_grass/sparse_grass_nor_gl_2k.jpg",
+    "arm": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sparse_grass/sparse_grass_arm_2k.jpg",
+    "rough": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sparse_grass/sparse_grass_rough_2k.jpg",
+    "ao": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sparse_grass/sparse_grass_ao_2k.jpg",
+    "height": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/sparse_grass/sparse_grass_disp_2k.png"
+   }
+  },
+  {
+   "code": "Z3-B",
+   "source": "polyhaven",
+   "asset": "grass_ground",
+   "name": "Grass Ground",
+   "page": "https://polyhaven.com/a/grass_ground",
+   "author": "Charlotte Baglioni",
+   "license": "CC0",
+   "size_m": 2.51,
+   "files_2k": {
+    "albedo": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grass_ground/grass_ground_diff_2k.jpg",
+    "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grass_ground/grass_ground_nor_gl_2k.jpg",
+    "arm": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grass_ground/grass_ground_arm_2k.jpg",
+    "rough": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grass_ground/grass_ground_rough_2k.jpg",
+    "ao": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grass_ground/grass_ground_ao_2k.jpg",
+    "height": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/grass_ground/grass_ground_disp_2k.png"
+   }
+  },
+  {
+   "code": "Z3-C",
+   "source": "polyhaven",
+   "asset": "forrest_ground_01",
+   "name": "Forest Ground 01",
+   "page": "https://polyhaven.com/a/forrest_ground_01",
+   "author": "Rob Tuytel",
+   "license": "CC0",
+   "size_m": 2.0,
+   "files_2k": {
+    "albedo": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forrest_ground_01/forrest_ground_01_diff_2k.jpg",
+    "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forrest_ground_01/forrest_ground_01_nor_gl_2k.jpg",
+    "arm": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forrest_ground_01/forrest_ground_01_arm_2k.jpg",
+    "rough": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forrest_ground_01/forrest_ground_01_rough_2k.jpg",
+    "ao": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forrest_ground_01/forrest_ground_01_ao_2k.jpg",
+    "height": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/forrest_ground_01/forrest_ground_01_disp_2k.png"
+   }
+  },
+  {
+   "code": "Z3-D",
+   "source": "polyhaven",
+   "asset": "leafy_grass",
+   "name": "Leafy Grass",
+   "page": "https://polyhaven.com/a/leafy_grass",
+   "author": "Charlotte Baglioni",
+   "license": "CC0",
+   "size_m": 2.0,
+   "files_2k": {
+    "albedo": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/leafy_grass/leafy_grass_diff_2k.jpg",
+    "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/leafy_grass/leafy_grass_nor_gl_2k.jpg",
+    "arm": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/leafy_grass/leafy_grass_arm_2k.jpg",
+    "rough": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/leafy_grass/leafy_grass_rough_2k.jpg",
+    "ao": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/leafy_grass/leafy_grass_ao_2k.jpg",
+    "height": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/leafy_grass/leafy_grass_disp_2k.png"
+   }
+  },
+  {
+   "code": "Z3-E",
+   "source": "ambientcg",
+   "asset": "Ground037",
+   "name": "Ground 037",
+   "page": "https://ambientcg.com/view?id=Ground037",
+   "author": "Lennart Demes (ambientCG)",
+   "license": "CC0",
+   "size_m": 2.1,
+   "files_2k": {
+    "zip": "https://ambientcg.com/get?file=Ground037_2K-JPG.zip"
+   }
+  },
+  {
+   "code": "Z3-F",
+   "source": "ambientcg",
+   "asset": "Ground003",
+   "name": "Ground 003",
+   "page": "https://ambientcg.com/view?id=Ground003",
+   "author": "Lennart Demes (ambientCG)",
+   "license": "CC0",
+   "size_m": 2.0,
+   "files_2k": {
+    "zip": "https://ambientcg.com/get?file=Ground003_2K-JPG.zip"
+   }
+  },
+  {
+   "code": "Z4-A",
+   "source": "polyhaven",
+   "asset": "brown_mud_rocks_01",
+   "name": "Brown Mud Rocks 01",
+   "page": "https://polyhaven.com/a/brown_mud_rocks_01",
+   "author": "Rob Tuytel",
+   "license": "CC0",
+   "size_m": 1.3,
+   "files_2k": {
+    "albedo": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_rocks_01/brown_mud_rocks_01_diff_2k.jpg",
+    "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_rocks_01/brown_mud_rocks_01_nor_gl_2k.jpg",
+    "arm": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_rocks_01/brown_mud_rocks_01_arm_2k.jpg",
+    "rough": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_rocks_01/brown_mud_rocks_01_rough_2k.jpg",
+    "ao": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_rocks_01/brown_mud_rocks_01_ao_2k.jpg",
+    "height": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/brown_mud_rocks_01/brown_mud_rocks_01_disp_2k.png"
+   }
+  },
+  {
+   "code": "Z4-B",
+   "source": "polyhaven",
+   "asset": "rocks_ground_03",
+   "name": "Rocks Ground 03",
+   "page": "https://polyhaven.com/a/rocks_ground_03",
+   "author": "Rob Tuytel",
+   "license": "CC0",
+   "size_m": 3.0,
+   "files_2k": {
+    "albedo": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rocks_ground_03/rocks_ground_03_diff_2k.jpg",
+    "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rocks_ground_03/rocks_ground_03_nor_gl_2k.jpg",
+    "arm": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rocks_ground_03/rocks_ground_03_arm_2k.jpg",
+    "rough": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rocks_ground_03/rocks_ground_03_rough_2k.jpg",
+    "ao": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rocks_ground_03/rocks_ground_03_ao_2k.jpg",
+    "height": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/rocks_ground_03/rocks_ground_03_disp_2k.png"
+   }
+  },
+  {
+   "code": "Z4-C",
+   "source": "polyhaven",
+   "asset": "river_small_rocks",
+   "name": "River Small Rocks",
+   "page": "https://polyhaven.com/a/river_small_rocks",
+   "author": "Rob Tuytel, Rico Cilliers",
+   "license": "CC0",
+   "size_m": 2.9,
+   "files_2k": {
+    "albedo": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/river_small_rocks/river_small_rocks_diff_2k.jpg",
+    "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/river_small_rocks/river_small_rocks_nor_gl_2k.jpg",
+    "arm": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/river_small_rocks/river_small_rocks_arm_2k.jpg",
+    "rough": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/river_small_rocks/river_small_rocks_rough_2k.jpg",
+    "ao": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/river_small_rocks/river_small_rocks_ao_2k.jpg",
+    "height": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/river_small_rocks/river_small_rocks_disp_2k.png"
+   }
+  },
+  {
+   "code": "Z4-D",
+   "source": "polyhaven",
+   "asset": "rocky_trail",
+   "name": "Rocky Trail",
+   "page": "https://polyhaven.com/a/rocky_trail",
+   "author": "Amal Kumar",
+   "license": "CC0",
+   "size_m": 2.0,
+   "files_2k": {
+    "albedo": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rocky_trail/rocky_trail_diff_2k.jpg",
+    "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rocky_trail/rocky_trail_nor_gl_2k.jpg",
+    "arm": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rocky_trail/rocky_trail_arm_2k.jpg",
+    "rough": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rocky_trail/rocky_trail_rough_2k.jpg",
+    "ao": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rocky_trail/rocky_trail_ao_2k.jpg",
+    "height": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/rocky_trail/rocky_trail_disp_2k.png"
+   }
+  },
+  {
+   "code": "Z4-E",
+   "source": "polyhaven",
+   "asset": "ganges_river_pebbles",
+   "name": "Ganges River Pebbles",
+   "page": "https://polyhaven.com/a/ganges_river_pebbles",
+   "author": "Amal Kumar",
+   "license": "CC0",
+   "size_m": 2.16,
+   "files_2k": {
+    "albedo": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/ganges_river_pebbles/ganges_river_pebbles_diff_2k.jpg",
+    "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/ganges_river_pebbles/ganges_river_pebbles_nor_gl_2k.jpg",
+    "arm": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/ganges_river_pebbles/ganges_river_pebbles_arm_2k.jpg",
+    "rough": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/ganges_river_pebbles/ganges_river_pebbles_rough_2k.jpg",
+    "ao": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/ganges_river_pebbles/ganges_river_pebbles_ao_2k.jpg",
+    "height": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/ganges_river_pebbles/ganges_river_pebbles_disp_2k.png"
+   }
+  },
+  {
+   "code": "Z4-F",
+   "source": "ambientcg",
+   "asset": "Ground108",
+   "name": "Ground 108",
+   "page": "https://ambientcg.com/view?id=Ground108",
+   "author": "Lennart Demes (ambientCG)",
+   "license": "CC0",
+   "size_m": 1.5,
+   "files_2k": {
+    "zip": "https://ambientcg.com/get?file=Ground108_2K-JPG.zip"
+   }
+  },
+  {
+   "code": "Z5-A",
+   "source": "polyhaven",
+   "asset": "brown_mud_03",
+   "name": "Brown Mud 03",
+   "page": "https://polyhaven.com/a/brown_mud_03",
+   "author": "Rob Tuytel",
+   "license": "CC0",
+   "size_m": 1.3,
+   "files_2k": {
+    "albedo": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_03/brown_mud_03_diff_2k.jpg",
+    "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_03/brown_mud_03_nor_gl_2k.jpg",
+    "arm": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_03/brown_mud_03_arm_2k.jpg",
+    "rough": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_03/brown_mud_03_rough_2k.jpg",
+    "ao": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_03/brown_mud_03_ao_2k.jpg",
+    "height": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/brown_mud_03/brown_mud_03_disp_2k.png"
+   }
+  },
+  {
+   "code": "Z5-B",
+   "source": "polyhaven",
+   "asset": "muddy_tracks",
+   "name": "Muddy Tracks",
+   "page": "https://polyhaven.com/a/muddy_tracks",
+   "author": "Amal Kumar",
+   "license": "CC0",
+   "size_m": 2.25,
+   "files_2k": {
+    "albedo": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/muddy_tracks/muddy_tracks_diff_2k.jpg",
+    "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/muddy_tracks/muddy_tracks_nor_gl_2k.jpg",
+    "arm": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/muddy_tracks/muddy_tracks_arm_2k.jpg",
+    "rough": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/muddy_tracks/muddy_tracks_rough_2k.jpg",
+    "ao": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/muddy_tracks/muddy_tracks_ao_2k.jpg",
+    "height": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/muddy_tracks/muddy_tracks_disp_2k.png"
+   }
+  },
+  {
+   "code": "Z5-C",
+   "source": "polyhaven",
+   "asset": "rocks_ground_08",
+   "name": "Rocks Ground 08",
+   "page": "https://polyhaven.com/a/rocks_ground_08",
+   "author": "Rob Tuytel",
+   "license": "CC0",
+   "size_m": 3.0,
+   "files_2k": {
+    "albedo": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rocks_ground_08/rocks_ground_08_diff_2k.jpg",
+    "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rocks_ground_08/rocks_ground_08_nor_gl_2k.jpg",
+    "arm": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rocks_ground_08/rocks_ground_08_arm_2k.jpg",
+    "rough": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rocks_ground_08/rocks_ground_08_rough_2k.jpg",
+    "ao": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rocks_ground_08/rocks_ground_08_ao_2k.jpg",
+    "height": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/rocks_ground_08/rocks_ground_08_disp_2k.png"
+   }
+  },
+  {
+   "code": "Z5-D",
+   "source": "polyhaven",
+   "asset": "brown_mud_02",
+   "name": "Brown Mud 02",
+   "page": "https://polyhaven.com/a/brown_mud_02",
+   "author": "Rob Tuytel",
+   "license": "CC0",
+   "size_m": 1.3,
+   "files_2k": {
+    "albedo": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_02/brown_mud_02_diff_2k.jpg",
+    "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_02/brown_mud_02_nor_gl_2k.jpg",
+    "arm": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_02/brown_mud_02_arm_2k.jpg",
+    "rough": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_02/brown_mud_02_rough_2k.jpg",
+    "ao": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_02/brown_mud_02_ao_2k.jpg",
+    "height": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/brown_mud_02/brown_mud_02_disp_2k.png"
+   }
+  },
+  {
+   "code": "Z5-E",
+   "source": "polyhaven",
+   "asset": "brown_mud",
+   "name": "Brown Mud",
+   "page": "https://polyhaven.com/a/brown_mud",
+   "author": "Rob Tuytel",
+   "license": "CC0",
+   "size_m": 1.3,
+   "files_2k": {
+    "albedo": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud/brown_mud_diff_2k.jpg",
+    "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud/brown_mud_nor_gl_2k.jpg",
+    "arm": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud/brown_mud_arm_2k.jpg",
+    "rough": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud/brown_mud_rough_2k.jpg",
+    "ao": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud/brown_mud_ao_2k.jpg",
+    "height": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/brown_mud/brown_mud_disp_2k.png"
+   }
+  },
+  {
+   "code": "Z5-F",
+   "source": "ambientcg",
+   "asset": "Ground050",
+   "name": "Ground 050",
+   "page": "https://ambientcg.com/view?id=Ground050",
+   "author": "Lennart Demes (ambientCG)",
+   "license": "CC0",
+   "size_m": 2.0,
+   "files_2k": {
+    "zip": "https://ambientcg.com/get?file=Ground050_2K-JPG.zip"
+   }
+  }
+ ]
+}

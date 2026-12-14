@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Aşama 32.2: ground texture candidate frames in the debug trial area (debug/ground_trial.gd), real GPU (PC, debug build).
+# Usage: tools/art/ground-trial CAND_DIR OUTDIR CODE[,CODE..] SHOTS...
+#   CAND_DIR: candidate cache (tools/assets/candidates.py output in CAND_DIR/out/<CODE>/); outside the repo.
+#   CODE: one candidate (Z1-A ...) or, for the combo layout, 5 codes "Z1-A,Z2-B,Z3-C,Z4-D,Z5-E" + NAME via COMBO=K-1.
+#   SHOTS: a (game, 12:00, tile 7 m) b (game, dusk, 7 m) c (close-up, 12:00, 7 m) d (game, 12:00, current tile of the type)
+#          e (game, 12:00, Low quality cheap path, 7 m) raw (as a, ungraded albedo).  Default: a b c d e.
+#   env: TILE=7 (a-c, e), WAIT=9, RES=1680x1050 (frame size, independent of the desktop: --capture-size), WIN=840x525.
+# Writes OUTDIR/<CODE|COMBO>_<shot>.jpg (1600 px, caption: code, tile, time, quality) and appends
+# "<name> fps=.. min=.. gpu=.. ms" to OUTDIR/fps.txt (PC numbers never stand in for device FPS).
+set -uo pipefail
+CAND="$1"; OUT="$2"; CODES="$3"; shift 3
+SHOTS="${*:-a b c d e}"
+[ -f "$HOME/.local/golem-env.sh" ] && source "$HOME/.local/golem-env.sh"
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+G="${GODOT_GUI:-${GODOT:-godot}}"
+mkdir -p "$OUT" "$ROOT/logs"; OUT="$(cd "$OUT" && pwd)"
+mp() { command -v cygpath >/dev/null && cygpath -m "$1" || echo "$1"; }
+TILE="${TILE:-7}"
+# current game tile of each type's matching layer (godot/data/biomes.json after 32.1 x1.6): soil, paving, grass, gravel, mud
+declare -A CUR=( [Z1]=4.8 [Z2]=4.2 [Z3]=3.2 [Z4]=3.5 [Z5]=3.5 )
+declare -A WET=( [Z1]=0.15 [Z2]=0.0 [Z3]=0.0 [Z4]=0.4 [Z5]=1.0 )
+IFS=',' read -r -a list <<< "$CODES"
+name="${COMBO:-${list[0]}}"
+for s in $SHOTS; do
+  hour=12; hl="12:00"; zoom=""; q=1; ql="Orta"; low=false; raw=""
+  case "$s" in
+    b) hour=18.5; hl="18:30 alacakaranlık" ;;
+    c) zoom="--zoom 0.4" ;;
+    e) q=0; ql="Düşük ucuz yol"; low=true ;;
+    raw) raw="_raw" ;;
+  esac
+  layers=""; tl=""
+  for c in "${list[@]}"; do
+    z="${c%%-*}"; t="$TILE"; [ "$s" = d ] && t="${CUR[$z]}"
+    d="$(mp "$CAND/out/$c")"
+    layers="$layers{\"alb\":\"$d/alb$raw.webp\",\"nrm\":\"$d/nrm.webp\",\"tile\":$t,\"wet\":${WET[$z]}},"
+    tl="$tl$t/"
+  done
+  layers="[${layers%,}]"; tl="${tl%/}"
+  road=-1; [ ${#list[@]} -gt 1 ] && road=1; [ ${#list[@]} -eq 1 ] && [ "${list[0]%%-*}" = Z2 ] && road=0
+  layout=single; [ ${#list[@]} -gt 1 ] && layout=combo
+  st=0; [ "${list[0]%%-*}" = Z2 ] || [ "${list[0]%%-*}" = Z4 ] && st=1
+  lc=$(jq -c --arg c "${list[0]}" '.[$c].mean_srgb' "$CAND/out/stats.json")
+  cap="$name$([ $layout = combo ] && echo " ($CODES)") · karo ${tl} m · $hl · $ql$([ -n "$raw" ] && echo " · DÜZELTMESİZ")$([ "$s" = c ] && echo " · yakın plan")"
+  cfg="$OUT/.cfg_${name}_$s.json"
+  jq -n --argjson layers "$layers" --arg layout "$layout" --argjson road $road --argjson low $low --argjson lc "$lc" \
+    --arg ld "$(mp "$CAND/out/${list[0]}")/low_detail.png" --argjson lt "$TILE" --argjson st $st --arg cap "$cap" \
+    '{layers:$layers, layout:$layout, road:$road, low:$low, low_color:$lc, low_detail:$ld, low_tile:$lt, low_stony:$st, caption:$cap}' > "$cfg"
+  f="$OUT/${name}_$s.png"
+  # shellcheck disable=SC2086
+  timeout 180 "$G" --path "$(mp "$ROOT/godot")" --resolution "${WIN:-840x525}" -- --capture-size "${RES:-1680x1050}" --ground-trial "$(mp "$cfg")" $zoom --time "$hour" \
+    --time-scale 0 --invulnerable --quality $q --capture-novsync --capture "$(mp "$f")" "${WAIT:-9}" > "$ROOT/logs/ground-trial.log" 2>&1
+  rm -f "$cfg"
+  line=$(grep -a -o "GOLEM_CAPTURE .*" "$ROOT/logs/ground-trial.log" | tail -1)
+  if [ -s "$f" ]; then
+    "${GODOT:-godot}" --headless --path "$(mp "$ROOT/godot")" -s "$(mp "$ROOT/tools/art/img.gd")" -- jpg "$(mp "$f")" "$(mp "${f%.png}.jpg")" 1600 0.82 > /dev/null 2>&1 \
+      && [ -s "${f%.png}.jpg" ] && rm -f "$f"
+    fps=$(echo "$line" | grep -o "fps=[0-9.]*"); gpu=$(echo "$line" | grep -o "gpu=[0-9.]*")
+    echo "${name}_$s $fps $gpu q=$q" | tee -a "$OUT/fps.txt"
+  else echo "FAIL ${name}_$s: $(grep -a -m2 -E "SCRIPT ERROR|ERROR:|at: " "$ROOT/logs/ground-trial.log" | tr '\n' ' ' | cut -c1-300)"; fi
+done

@@ -69,6 +69,20 @@ func _ready() -> void:
 		get_tree().root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
 		if uvi + 2 < args.size() and args[uvi + 2].is_valid_float():
 			UiTheme.dp_test = float(args[uvi + 2])
+	# Aşama 32.2 (debug, PC captures): --capture-size WxH renders the root viewport at exactly WxH whatever the window
+	# size (stretch mode viewport; 2D factor = the canvas_items scale of a WxH window, so the frame is identical to a
+	# WxH window). tools/art/pc-shot and ground-trial open a small window that fits any desktop.
+	var csi: int = args.find("--capture-size")
+	if csi >= 0 and csi + 1 < args.size() and OS.is_debug_build():
+		var cs: PackedStringArray = args[csi + 1].split("x")
+		var base: Vector2 = Vector2(float(ProjectSettings.get_setting("display/window/size/viewport_width")), float(ProjectSettings.get_setting("display/window/size/viewport_height")))
+		var root: Window = get_tree().root
+		root.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+		root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
+		var f: float = minf(float(cs[0]) / base.x, float(cs[1]) / base.y)
+		# the viewport renders at content_scale_size / factor: pre-multiply so the frame is exactly WxH
+		root.content_scale_size = Vector2i(roundi(float(cs[0]) * f), roundi(float(cs[1]) * f))
+		root.content_scale_factor = f
 	var usi: int = args.find("--ui-scale")
 	if usi >= 0 and usi + 1 < args.size() and OS.is_debug_build():
 		Settings.override_ui_scale(float(args[usi + 1]))
@@ -76,7 +90,7 @@ func _ready() -> void:
 	if msi >= 0 and msi + 1 < args.size():
 		add_child(ModelSheet.new(args[msi + 1]))
 		return
-	plain = not (bench or "--smoke" in args or "--shot" in args or "--walkthrough" in args or "--no-menu" in args)
+	plain = not (bench or "--smoke" in args or "--shot" in args or "--walkthrough" in args or "--no-menu" in args or "--ground-trial" in args)
 	if "--smoke" in args:
 		# The smoke test never touches the player's own slots; a fresh smoke run starts with no smoke slots.
 		Save.dir = "user://smoke_saves/"
@@ -259,8 +273,15 @@ func _ready() -> void:
 		ms.set("main", self)
 		ms.set("mode", args[msh + 1] if msh + 1 < args.size() else "library")
 		add_child(ms)
+	# Aşama 32.2 (debug): ground texture trial area (debug/ground_trial.gd, tools/art/ground-trial).
+	var gti: int = args.find("--ground-trial")
+	if gti >= 0 and gti + 1 < args.size() and OS.is_debug_build():
+		var gt: Node = (load("res://debug/ground_trial.gd") as GDScript).new()
+		gt.set("main", self)
+		gt.set("cfg_path", args[gti + 1])
+		add_child(gt)
 	# Loading screen + shader pre-warm (Aşama 23.8): start, village, camps, west forest road; not for screenshots.
-	if not "--shot" in args and not "--no-prewarm" in args and msh < 0:
+	if not "--shot" in args and not "--no-prewarm" in args and msh < 0 and gti < 0:
 		var p0: SimEntity = Sim.player()
 		var spots: Array[Vector3] = [Vector3(p0.x, 0.0, p0.z)]
 		var vd: Dictionary = Sim.gen.world_def["village"]
