@@ -111,7 +111,7 @@ V0 = örtüsüz. R1 satırları `mip_alpha` 0,4 ile ölçüldü (son seçim 0,15
 
 Overdraw (`overdraw/`, Godot overdraw görünümü, V0'a göre fark `od-diff.gd`): örtünün katman eklediği ekran payı kamera A'da
 **R0 %51, R1 %41, R2 %36**; katman yoğunluğu (parlaklık .43 → .62-.64) üçünde aynı. Bellek: doku belleği üçünde 172,7 MB
-(atlas boyu aynı, 2048² RGBA + 1024² normal), video belleği R0 261,7, R1 259,8, R2 256,3 MB.
+(atlas boyu aynı, 2048² RGBA kart atlası + 1024² taş atlası), video belleği R0 261,7, R1 259,8, R2 256,3 MB.
 
 **Sonuç:** R1, R0'dan %11 az kartla daha görünür; GPU farkı ölçüm gürültüsünde (PC'de örtünün tamamı ≈ 0,12 ms).
 R2 ek %28 kart ve %22 chunk üretimi kazandırıyor, en kötü chunk 27 → 19 ms. Görsel fark kamera A'da küçük.
@@ -158,11 +158,11 @@ dışı, `tools/art/cover-import`) üretim içe aktarma ayarlarıyla (`compress/
 | sıkıştırmasız (çalışma anı PNG) | 5 (RGBA8) | R8G8B8A8_UNORM | 2048² / 12 | 27 306 | 169,9 | 235,7 |
 | içe aktarılmış ETC2 | 31 (ETC2_RGBA8) | **ETC2_R8G8B8A8_UNORM_BLOCK** | 2048² / 12 | 10 922 | 153,2 | 219,2 |
 
-- Kuramsal değer: atlas 2048² × 1 B (ETC2) ya da 4 B × 4/3 mip, artı 1024² RGBA8 normal haritası (5 461 KB, sıkıştırılmıyor).
+- Kuramsal değer: atlas 2048² × 1 B (ETC2) ya da 4 B × 4/3 mip, artı 1024² RGBA8 taş atlası (G7, 5 461 KB, debug denemede sıkıştırılmıyor).
   Ölçülen fark 16,7 MB, kuramsal 16,0 MiB.
 - Cihazda doğrulanan: GPU'daki format ETC2 blok, 12 mip seviyesi. Doğrulanmayan: sürücünün gerçek ayırması (hizalama,
   dolgu) ve toplam süreç belleği. Godot sayaçları yalnız kendi ayırdığını sayar.
-- Not: normal haritası (1024², 5,3 MB) de sıkıştırılabilir; 32.3b-2 için öneri.
+- Not: taş atlası (1024², 5,3 MB) de sıkıştırılmalı (kart shader normal haritası kullanmıyor, normal geometriden bükülüyor); 32.3b-2 için öneri.
 
 ## 8. Hareketli test
 
@@ -233,7 +233,7 @@ pipeline derleme farkı, doku belleği ve statik bellek farkı, TIME_PROCESS.
 2. **Yüksek: R1 + solma 15-24 m** (deneysel, kamera B'de ufka kadar dolu, +0,01-0,02 ms PC).
 3. **R2** (−%28 kart, −%22 chunk üretimi): kamera A'da R1'e çok yakın; zayıf cihaz Orta'sı için yedek.
 4. **Düşük: L0.** L1-R hazır, ama durağan ölçümdeki +4 ms açıklanmadan açılmamalı.
-5. Atlas: G4-B çıkarılsın; G2-E düşük ağırlıkta kalsın; G1-E yalnız ton düzeltmesiyle kullanılsın. Normal haritası sıkıştırılsın.
+5. Atlas: G4-B çıkarılsın; G2-E düşük ağırlıkta kalsın; G1-E yalnız ton düzeltmesiyle kullanılsın. Taş atlası sıkıştırılsın (32.3b-1 raporundaki "normal haritası" ifadesi yanlıştı: ikinci doku taş atlası).
 6. Takılma: üretimde ekran görüntüsü yok, ot sistemi temiz. Akışta chunk bırakma işi kareler arasına yayılsın (tek 43 ms kare).
 7. Zemin dokusu: K3'teki kesintisiz çim halısı kartla değil zemin dokusuyla verilmeli (kart artırmadan).
 

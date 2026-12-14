@@ -51,3 +51,18 @@ Sources, sha256 and physical size: `tools/assets/sources.json` group `cover`.
 | [dandelion_01](https://polyhaven.com/a/dandelion_01) | Rob Tuytel, Rico Cilliers | CC0 | dandelion card (32.3a: out of this region's default distribution) |
 | [celandine_01](https://polyhaven.com/a/celandine_01) | Rob Tuytel, Rico Cilliers | CC0 | celandine card (32.3a: out of this region's default distribution) |
 | [dry_branches_medium_01](https://polyhaven.com/a/dry_branches_medium_01) | Rico Cilliers | CC0 | twigs (top view flat card) |
+
+## Aşama 32.3b-2 production ground cover (CC0; cards rendered / composed by tools/terrain/cover_cards.py, atlas
+`godot/assets/terrain/cover_r1*.png`, stones `cover_stones.png`; colour graded per type in data/art/cover.json + clutter_card.gdshader)
+Sources, sha256 and physical size: `tools/assets/sources.json` group `cover32b` (G2-E Foliage001 and G4-B weed_plant_02 dropped).
+| Asset | Author | License | Use / change |
+|---|---|---|---|
+| [grass_medium_01](https://polyhaven.com/a/grass_medium_01) | Rob Tuytel, Rico Cilliers | CC0 | G1-A short grass, G2-A / G2-AW forest grass (rendered clumps) |
+| [nettle_plant](https://polyhaven.com/a/nettle_plant) | Rob Tuytel, Rico Cilliers | CC0 | G4-A nettle card |
+| [fern_02](https://polyhaven.com/a/fern_02) | Rob Tuytel, Rico Cilliers | CC0 | G5-A / G5-C fern cards |
+| [dry_branches_medium_01](https://polyhaven.com/a/dry_branches_medium_01) | Rico Cilliers | CC0 | G6-D twigs (top view flat card) |
+| [stone_01](https://polyhaven.com/a/stone_01) | Dario Barresi, Rico Cilliers | CC0 | G7-C small stone (decimated) |
+| [namaqualand_stones_01](https://polyhaven.com/a/namaqualand_stones_01) | Greg Zaal, Jenelle van Heerden | CC0 | G7-A small stones (decimated) |
+| [Foliage005](https://ambientcg.com/view?id=Foliage005) | ambientCG (Lennart Demes) | CC0 | G3-E dry grass blades composed into tufts |
+| [Foliage007](https://ambientcg.com/view?id=Foliage007) | ambientCG (Lennart Demes) | CC0 | G1-E grass blades composed into tufts, darkened to olive |
+| [LeafSet012](https://ambientcg.com/view?id=LeafSet012) | ambientCG (Lennart Demes) | CC0 | G6-B fallen leaf clusters (flat cards) |

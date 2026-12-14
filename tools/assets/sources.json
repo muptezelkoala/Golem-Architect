@@ -1135,7 +1135,7 @@
       "license": "CC0",
       "size_m": 7.266,
       "note": "green + dry tussocks (small / medium / large objects)",
-      "use": "G1-A (1.) + G2-A (1.) (32.3b-1 selection; not shipped until 32.3b-2)",
+      "use": "G1-A + G2-A (+ wider G2-AW clump): production cover atlas (32.3b-2 decision; godot/assets/terrain/cover_r1*)",
       "files": {
         "albedo": {
           "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/grass_medium_01/grass_medium_01_diff_2k.png",
@@ -1173,7 +1173,7 @@
       "license": "CC0",
       "size_m": 1.084,
       "note": "nettle",
-      "use": "G4-A (1.) (32.3b-1 selection; not shipped until 32.3b-2)",
+      "use": "G4-A: production cover atlas (32.3b-2 decision; godot/assets/terrain/cover_r1*)",
       "files": {
         "albedo": {
           "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/nettle_plant/nettle_plant_diff_2k.png",
@@ -1211,7 +1211,7 @@
       "license": "CC0",
       "size_m": 2.125,
       "note": "broad-leaf weed",
-      "use": "G4-B (2.) (32.3b-1 selection; not shipped until 32.3b-2)",
+      "use": "G4-B: DROPPED in 32.3b-2 (user decision 2026-12-14); not in the production atlas, kept as provenance of the 32.3b-1 trial",
       "files": {
         "albedo": {
           "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/weed_plant_02/weed_plant_02_diff_2k.png",
@@ -1237,7 +1237,8 @@
           "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/weed_plant_02/weed_plant_02.bin",
           "sha256": "2b77b91a881055365a56156e8a131277187f72b82c1d55806bb5b0a5053e5e9d"
         }
-      }
+      },
+      "dropped": true
     },
     {
       "name": "cv_fern_02",
@@ -1249,7 +1250,7 @@
       "license": "CC0",
       "size_m": 1.973,
       "note": "fern plants (only CC0 fern model found)",
-      "use": "G5-A (1.) + G5-C (2.) (32.3b-1 selection; not shipped until 32.3b-2)",
+      "use": "G5-A + G5-C: production cover atlas (32.3b-2 decision; godot/assets/terrain/cover_r1*)",
       "files": {
         "albedo": {
           "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/fern_02/fern_02_diff_2k.png",
@@ -1287,7 +1288,7 @@
       "license": "CC0",
       "size_m": 1.299,
       "note": "dry branches",
-      "use": "G6-D (2.) (32.3b-1 selection; not shipped until 32.3b-2)",
+      "use": "G6-D: production cover atlas (32.3b-2 decision; godot/assets/terrain/cover_r1*)",
       "files": {
         "albedo": {
           "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/dry_branches_medium_01/dry_branches_medium_01_diff_2k.png",
@@ -1321,7 +1322,7 @@
       "license": "CC0",
       "size_m": 0.147,
       "note": "stones in dirt",
-      "use": "G7-C (2.) (32.3b-1 selection; not shipped until 32.3b-2)",
+      "use": "G7-C: production cover atlas (32.3b-2 decision; godot/assets/terrain/cover_r1*)",
       "files": {
         "albedo": {
           "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/stone_01/stone_01_diff_2k.png",
@@ -1355,14 +1356,15 @@
       "license": "CC0",
       "size_m": 0.02,
       "note": "grass blade scans (wide)",
-      "use": "G2-E (2.) (32.3b-1 selection; not shipped until 32.3b-2)",
+      "use": "G2-E: DROPPED in 32.3b-2 (user decision 2026-12-14); not in the production atlas, kept as provenance of the 32.3b-1 trial",
       "size_src": "estimate",
       "files": {
         "zip": {
           "url": "https://ambientcg.com/get?file=Foliage001_2K-JPG.zip",
           "sha256": "3a617bfe6abd5bcb4add69fad928e48371d02b9717802ddffbd95a9c44001c7d"
         }
-      }
+      },
+      "dropped": true
     },
     {
       "name": "cv_foliage005",
@@ -1374,7 +1376,7 @@
       "license": "CC0",
       "size_m": 0.02,
       "note": "dry flat blade scans",
-      "use": "G3-E (1.) (32.3b-1 selection; not shipped until 32.3b-2)",
+      "use": "G3-E: production cover atlas (32.3b-2 decision; godot/assets/terrain/cover_r1*)",
       "size_src": "estimate",
       "files": {
         "zip": {
@@ -1393,7 +1395,7 @@
       "license": "CC0",
       "size_m": 0.02,
       "note": "thin grass scans",
-      "use": "G1-E (2., renk düzeltmesiyle) (32.3b-1 selection; not shipped until 32.3b-2)",
+      "use": "G1-E (colour corrected): production cover atlas (32.3b-2 decision; godot/assets/terrain/cover_r1*)",
       "size_src": "estimate",
       "files": {
         "zip": {
@@ -1412,7 +1414,7 @@
       "license": "CC0",
       "size_m": 0.02,
       "note": "brown oak leaves",
-      "use": "G6-B (1.) (32.3b-1 selection; not shipped until 32.3b-2)",
+      "use": "G6-B: production cover atlas (32.3b-2 decision; godot/assets/terrain/cover_r1*)",
       "size_src": "estimate",
       "files": {
         "zip": {
@@ -1431,7 +1433,7 @@
       "license": "CC0",
       "size_m": 1.022,
       "note": "quartz stones (desert)",
-      "use": "G7-A (1.) (32.3b-1 selection; not shipped until 32.3b-2)",
+      "use": "G7-A: production cover atlas (32.3b-2 decision; godot/assets/terrain/cover_r1*)",
       "files": {
         "albedo": {
           "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/namaqualand_stones_01/namaqualand_stones_01_diff_2k.png",
