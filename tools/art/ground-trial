@@ -5,7 +5,8 @@
 #   CODE: one candidate (Z1-A ...) or, for the combo layout, 5 codes "Z1-A,Z2-B,Z3-C,Z4-D,Z5-E" + NAME via COMBO=K-1.
 #   SHOTS: a (game, 12:00, tile 7 m) b (game, dusk, 7 m) c (close-up, 12:00, 7 m) d (game, 12:00, current tile of the type)
 #          e (game, 12:00, Low quality cheap path, 7 m) raw (as a, ungraded albedo).  Default: a b c d e.
-#   env: TILE=7 (a-c, e), WAIT=9, RES=1680x1050 (frame size, independent of the desktop: --capture-size), WIN=840x525.
+#          f (as a at TILE_F metres, e.g. the scan's physical size).
+#   env: TOV="Z2:2.6 .." per-type tile override (all shots but d), TILE_F, TILE=7 (a-c, e), WAIT=9, RES=1680x1050 (frame size, independent of the desktop: --capture-size), WIN=840x525.
 # Writes OUTDIR/<CODE|COMBO>_<shot>.jpg (1600 px, caption: code, tile, time, quality) and appends
 # "<name> fps=.. min=.. gpu=.. ms" to OUTDIR/fps.txt (PC numbers never stand in for device FPS).
 set -uo pipefail
@@ -32,7 +33,8 @@ for s in $SHOTS; do
   esac
   layers=""; tl=""
   for c in "${list[@]}"; do
-    z="${c%%-*}"; t="$TILE"; [ "$s" = d ] && t="${CUR[$z]}"
+    z="${c%%-*}"; t="$TILE"; [ "$s" = d ] && t="${CUR[$z]}"; [ "$s" = f ] && t="${TILE_F:?TILE_F}"
+    for ov in ${TOV:-}; do [ "$s" != d ] && [ "${ov%%:*}" = "$z" ] && t="${ov#*:}"; done
     d="$(mp "$CAND/out/$c")"
     layers="$layers{\"alb\":\"$d/alb$raw.webp\",\"nrm\":\"$d/nrm.webp\",\"tile\":$t,\"wet\":${WET[$z]}},"
     tl="$tl$t/"

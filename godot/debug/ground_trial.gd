@@ -116,11 +116,11 @@ func _combo_weights(px: float, pz: float) -> PackedFloat32Array:
 	var d: float = u + 0.9 * sin(vv * 0.22) + 0.35 * sin(vv * 0.71 + 1.3)
 	var w: PackedFloat32Array = PackedFloat32Array()
 	w.resize(12)
-	var path: float = 1.0 - smoothstep(1.3, 2.1, absf(d))
+	var path: float = 1.0 - smoothstep(1.2, 2.3, absf(d))
 	var mud: float = (smoothstep(1.4, 2.0, -d) * (1.0 - smoothstep(3.0, 4.2, -d))) * (0.75 + 0.25 * sin(vv * 0.5))
-	mud = maxf(mud, 1.0 - smoothstep(2.0, 3.6, Vector2(u + 7.5, vv - 6.0).length()))
+	mud = maxf(mud, 1.0 - smoothstep(1.6, 4.2, _blob(u + 7.5, vv - 6.0, 0.4)))
 	var grav: float = (smoothstep(1.4, 2.0, d) * (1.0 - smoothstep(2.8, 4.0, d))) * (0.7 + 0.3 * sin(vv * 0.37 + 0.6))
-	grav = maxf(grav, 1.0 - smoothstep(2.2, 4.0, Vector2(u - 8.5, vv + 5.0).length()))
+	grav = maxf(grav, 1.0 - smoothstep(1.8, 4.6, _blob(u - 8.5, vv + 5.0, 2.1)))
 	var rest: float = maxf(0.0, 1.0 - path - mud - grav)
 	w[1] = path
 	w[4] = mud * (1.0 - path)
@@ -128,6 +128,12 @@ func _combo_weights(px: float, pz: float) -> PackedFloat32Array:
 	w[0] = rest * (1.0 - smoothstep(-1.0, 1.0, d))
 	w[2] = rest * smoothstep(-1.0, 1.0, d)
 	return w
+
+
+## Irregular patch distance: radius wobbles with the angle (no round discs).
+static func _blob(x: float, z: float, seed: float) -> float:
+	var a: float = atan2(z, x)
+	return Vector2(x, z).length() / (1.0 + 0.28 * sin(3.0 * a + seed) + 0.16 * sin(5.0 * a + seed * 2.3) + 0.1 * sin(9.0 * a - seed))
 
 
 ## Flat patch with the terrain shader's vertex layout (COLOR / CUSTOM0 / CUSTOM1 weights, UV.x = road distance far).

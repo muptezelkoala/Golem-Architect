@@ -2,6 +2,8 @@
 # Aşama 31.1: reference measurement (img.gd stats) of game frames vs ~/golem-ref/ref1.png (not in the repo).
 # Usage: tools/art/ref-stats FRAME.jpg...  -> one line per frame: p10 p50 p90 sat warm% far_mean far_std near_std mean_rgb
 # Game frames: 3D area without the HUD (x 0.2-0.75, y 0.06-0.62); the reference: whole image.
+# Aşama 32.2: env REGION="x0 y0 x1 y1" overrides the frame crop (ground trial frames: "0 0 1 0.95", no HUD, caption cut);
+# env REFS="file .." measures these reference images (whole) instead of ~/golem-ref/ref1.png.
 [ -f "$HOME/.local/golem-env.sh" ] && source "$HOME/.local/golem-env.sh"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 row() {
@@ -12,5 +14,6 @@ row() {
     "$(echo $e | awk '{print $3}')" "$(echo $e | awk '{print $5}')" "$(echo $e | awk '{print $11}')" "$(echo $e | awk '{print $7}')" "$(echo $e | awk '{print $9}')" \
     "$(echo $s | awk '{print $15}')" "$(echo $s | awk '{print $16}')" "$(echo $s | awk '{print $17}')"
 }
-[ -f "$HOME/golem-ref/ref1.png" ] && row "$HOME/golem-ref/ref1.png" "0 0 1 1"
-for f in "$@"; do row "$(cd "$(dirname "$f")" && pwd)/$(basename "$f")" "0.2 0.06 0.75 0.62"; done
+if [ -n "${REFS:-}" ]; then for r in $REFS; do row "$r" "0 0 1 1"; done
+else [ -f "$HOME/golem-ref/ref1.png" ] && row "$HOME/golem-ref/ref1.png" "0 0 1 1"; fi
+for f in "$@"; do row "$(cd "$(dirname "$f")" && pwd)/$(basename "$f")" "${REGION:-0.2 0.06 0.75 0.62}"; done

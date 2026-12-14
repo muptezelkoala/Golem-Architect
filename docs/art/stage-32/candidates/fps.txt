@@ -148,3 +148,16 @@ Z5-F_b fps=1082.6 gpu=0.28 q=1
 Z5-F_c fps=1058.1 gpu=0.28 q=1
 Z5-F_d fps=1059.4 gpu=0.27 q=1
 Z5-F_e fps=1208.0 gpu=0.09 q=0
+Z2-A_f fps=1098.8 gpu=0.28 q=1
+Z2-B_f fps=1104.3 gpu=0.28 q=1
+Z2-C_f fps=1113.3 gpu=0.28 q=1
+Z2-D_f fps=1104.8 gpu=0.28 q=1
+Z2-E_f fps=1080.6 gpu=0.29 q=1
+Z2-F_f fps=1075.2 gpu=0.28 q=1
+K-1_a fps=1105.3 gpu=0.35 q=1
+K-1_b fps=1106.5 gpu=0.34 q=1
+K-1_c fps=1093.8 gpu=0.35 q=1
+K-1_raw fps=1089.9 gpu=0.35 q=1
+K-2_a fps=1082.8 gpu=0.35 q=1
+K-2_b fps=1091.1 gpu=0.34 q=1
+K-2_c fps=1086.2 gpu=0.35 q=1
