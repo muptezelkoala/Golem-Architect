@@ -30,10 +30,11 @@ TypeScript sürümü Aşama 26'da kapandı: `legacy-ts/` altında donduruldu (et
   (Godot 4.7.2 + JDK 17 `C:\Tools\`, şablonlar `%APPDATA%\Godot\export_templates`, SDK `%LOCALAPPDATA%\Android\Sdk`, Blender/jq/gh winget).
   Aynı `~/.local/golem-env.sh` üretilir: `GODOT` = console exe (headless), `GODOT_GUI` = pencereli exe.
 - Çalışan: `tools/godot-check [--export]`, `tools/sim-thread-stress`, `tools/map-audit`, `tools/art/make-pbr` (Blender 5.3), `tools/assets/fetch.sh`.
-  Cihaz araçları (`device-smoke`, `walkthrough`, `device-shot`, `--install/--bench`) USB adb ile Android cihaz bağlıysa. `tools/terrain/bake` gcc ister (Windows'ta yok).
+  Cihaz araçları (`device-smoke`, `walkthrough`, `device-shot`, `godot-check --install/--bench`) ilk argüman `--device SERIAL` ya da `DEVICE=SERIAL`
+  (yoksa tek adb cihazı). Realme 8 (USB, `9LU84XCMTO7XEA4X`, zayıf ikinci cihaz; hedefleri ayrı, `docs/perf/realme8-*.md`): `SMOKE_SLOW=2.5`. `tools/terrain/bake` gcc ister (Windows'ta yok).
 - PC görüntüsü: `tools/art/pc-shot OUTDIR [day dusk night]` (gerçek GPU, debug `--capture`; PC FPS cihaz FPS'inin yerine geçmez).
 - Blender örneği: `blender -b --factory-startup --python tools/blender/export_glb_example.py -- OUT.glb` (zemin örtüsü Blender'da üretilmez).
-- Referanslar: `C:\Users\Caglarium\golem-ref\` (repo dışı).
+- Referanslar: `C:\Users\Caglarium\golem-ref\` (repo dışı); nitelik notu `docs/art/REFS_DARK.md`.
 
 ## Temel kurallar
 1. **Data-driven:** içerik `godot/data/*.json`'da (tek kaynak); koda gömme. Godot'a özgü sabitler `godot/data/port/`.
