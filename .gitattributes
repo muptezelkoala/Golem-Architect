@@ -1,4 +1,7 @@
 # Windows (autocrlf) + tablet: every text file stays LF in the working tree (bash scripts break with CRLF).
 * text=auto eol=lf
+*.bat text eol=crlf
 *.jks binary
 *.apk binary
+# frozen (ts-final): stored as-is
+legacy-ts/** -text
