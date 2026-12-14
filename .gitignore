@@ -21,3 +21,6 @@ legacy-ts/public/world/
 logs/
 tools/terrain/.cache/
 __pycache__/
+
+# Aşama 32.3b-1 imported candidate atlases (tools/art/cover-import, debug only)
+godot/debug/cover_import/

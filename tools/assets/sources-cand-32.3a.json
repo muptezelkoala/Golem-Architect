@@ -1,5 +1,5 @@
 {
-  "comment": "Aşama 32.3a cover candidates (CC0, not shipped): fetch with GOLEM_SOURCES=tools/assets/sources-cand-32.3a.json tools/assets/fetch.sh; the chosen ones move to sources.json group cover in 32.3b.",
+  "comment": "Aşama 32.3a cover candidates (CC0, not shipped): fetch with GOLEM_SOURCES=tools/assets/sources-cand-32.3a.json tools/assets/fetch.sh; the chosen ones move to sources.json group cover in 32.3b. 32.3b-1 user selection (2026-12-14): entries with selected_32_3b; also copied to sources.json group cover32b (shipped from 32.3b-2). G3-B uses the production source cover_grass_a (sources.json group cover).",
   "materials": [
     {
       "name": "c_grass_medium_01",
@@ -37,7 +37,11 @@
           "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/grass_medium_01/grass_medium_01.bin",
           "sha256": "f4587cabdb96a2e96d8be644923dc954a248edfaaa717a0ff224cacb898bee1f"
         }
-      }
+      },
+      "selected_32_3b": [
+        "G1-A (1.)",
+        "G2-A (1.)"
+      ]
     },
     {
       "name": "c_grass_medium_02",
@@ -151,7 +155,10 @@
           "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/nettle_plant/nettle_plant.bin",
           "sha256": "24810f9d80b5fafdd71e1599b0cc81afa3eb9b744cfa8bf388c5e9f30271ba46"
         }
-      }
+      },
+      "selected_32_3b": [
+        "G4-A (1.)"
+      ]
     },
     {
       "name": "c_weed_02",
@@ -189,7 +196,10 @@
           "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/weed_plant_02/weed_plant_02.bin",
           "sha256": "2b77b91a881055365a56156e8a131277187f72b82c1d55806bb5b0a5053e5e9d"
         }
-      }
+      },
+      "selected_32_3b": [
+        "G4-B (2.)"
+      ]
     },
     {
       "name": "c_shrub_01",
@@ -379,7 +389,11 @@
           "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/fern_02/fern_02.bin",
           "sha256": "fe1abb762bcbbc7ad9e86925c8080437a62add257d9280e9142fdc85c226e64c"
         }
-      }
+      },
+      "selected_32_3b": [
+        "G5-A (1.)",
+        "G5-C (2.)"
+      ]
     },
     {
       "name": "c_moss_01",
@@ -451,7 +465,10 @@
           "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/dry_branches_medium_01/dry_branches_medium_01.bin",
           "sha256": "969da1e8cbb2d8201e7fa0fc0dac5b19ef354b32c3d8c62dd9faa7cb3833d8ca"
         }
-      }
+      },
+      "selected_32_3b": [
+        "G6-D (2.)"
+      ]
     },
     {
       "name": "c_bark_debris_01",
@@ -655,7 +672,10 @@
           "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/stone_01/stone_01.bin",
           "sha256": "ad037d15be3619be6aa3ddb144d450aea43b5efb66b670ba756272bf839418e3"
         }
-      }
+      },
+      "selected_32_3b": [
+        "G7-C (2.)"
+      ]
     },
     {
       "name": "c_foliage001",
@@ -674,7 +694,10 @@
           "url": "https://ambientcg.com/get?file=Foliage001_2K-JPG.zip",
           "sha256": "3a617bfe6abd5bcb4add69fad928e48371d02b9717802ddffbd95a9c44001c7d"
         }
-      }
+      },
+      "selected_32_3b": [
+        "G2-E (2.)"
+      ]
     },
     {
       "name": "c_foliage002",
@@ -750,7 +773,10 @@
           "url": "https://ambientcg.com/get?file=Foliage005_2K-JPG.zip",
           "sha256": "248a4dc2d457e61b0dc77ec00335188d93341df956051e72275ef89fbfc434af"
         }
-      }
+      },
+      "selected_32_3b": [
+        "G3-E (1.)"
+      ]
     },
     {
       "name": "c_foliage006",
@@ -788,7 +814,10 @@
           "url": "https://ambientcg.com/get?file=Foliage007_2K-JPG.zip",
           "sha256": "da59e7304648b4142c6e8b5886d1fad479f26a77161d2b992a34b8e66eae3c21"
         }
-      }
+      },
+      "selected_32_3b": [
+        "G1-E (2., renk düzeltmesiyle)"
+      ]
     },
     {
       "name": "c_leafset030",
@@ -826,7 +855,10 @@
           "url": "https://ambientcg.com/get?file=LeafSet012_2K-JPG.zip",
           "sha256": "83179b63a6fd18a4a8b0d75b265649be15ead9c05515eb06574699ca4c49a1eb"
         }
-      }
+      },
+      "selected_32_3b": [
+        "G6-B (1.)"
+      ]
     },
     {
       "name": "c_leafset011",
@@ -879,7 +911,10 @@
           "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/namaqualand_stones_01/namaqualand_stones_01.bin",
           "sha256": "435e06e2dbe6f9d1a7eceffb2f95abd24f330714bcc9cc7502519ac592881e77"
         }
-      }
+      },
+      "selected_32_3b": [
+        "G7-A (1.)"
+      ]
     },
     {
       "name": "c_sand_rocks_small_01",

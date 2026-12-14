@@ -271,6 +271,8 @@ def build_cards(cc, spec):
         vb = (H - (y0 + oy)) / H
         meta.append({"cell": i, "id": c["id"], "src": c["src"], "kind": c["kind"], "view": "top" if top_view else "front",
                      "w_m": round(wm, 4), "h_m": round(hm, 4), "uv": [round(u0, 5), round(vt, 5), round(u1, 5), round(vb, 5)]})
+        if "tone" in c:  # 32.3b-1: per cell colour correction, applied by CoverScatter (pixels stay the photo)
+            meta[-1]["tone"] = c["tone"]
         print("CARD", i, c["id"], "%.3f x %.3f m" % (wm, hm))
     img = _np_to_img("atlas", atlas)
     img.filepath_raw = spec["out"]

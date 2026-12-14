@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Aşama 32.3b-1: build a cover atlas from tools/art/cover/spec_NAME.json into the cover cache (Blender, CPU Cycles).
+# Usage: tools/art/cover/make-atlas NAME   -> $COVER_CACHE/atlas_NAME.{png,json}
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
+CV="${COVER_CACHE:-$(cygpath -m "$HOME" 2>/dev/null || echo "$HOME")/golem-cache/cover}"
+n="$1"; tmp="$CV/spec_$n.json"
+jq --arg o "$CV/atlas_$n.png" --arg m "$CV/atlas_$n.json" '. + {out:$o, meta:$m}' "$ROOT/tools/art/cover/spec_$n.json" > "$tmp"
+"${BLENDER:-blender}" -b --factory-startup -P "$ROOT/tools/terrain/cover_cards.py" -- --list "$tmp" > "$CV/log_$n.txt" 2>&1
+grep -E "^ATLAS|Error|Traceback" "$CV/log_$n.txt" | tail -3

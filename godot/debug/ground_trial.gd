@@ -53,6 +53,12 @@ var _build_ms_max: float = 0.0
 var _walk: Dictionary = {}
 var _wt: float = -1.0
 var _dts: PackedFloat32Array = PackedFloat32Array()
+# Aşama 32.3b-1 stutter trace: one row per measured frame [dt s, lap, phase, mesh adds, add us, dispatched builds,
+# readback us, pipeline compilations, texture mem delta B, static mem delta B, main process ms]; the counters cover the
+# work done since the previous row (the previous frame's stream / readback / draw, which is what this frame's dt pays)
+var _trace: Array = []
+var _ev: Dictionary = {"adds": 0, "add_us": 0, "disp": 0, "grab_us": 0}
+var _mon_last: Array = []
 var _shot_a: Image
 var _tasks: Array[int] = []
 # Aşama 32.3a visibility / memory report (static cover): per tuft [anchor x, z, base y, height, type]
@@ -88,6 +94,8 @@ func _ready() -> void:
 		_props_scene()
 		if _cfg.has("cover"):
 			_cover(grid)
+		if _cfg.has("walk") and _walk.is_empty():
+			_walk = _cfg["walk"] # 32.3b-1: the route without any cover (true L0 reference)
 	elif _layout == "lineup":
 		var gs: int = int(_cfg.get("lineup_ground", 2))
 		_patch(mat, 80.0, 80, func(_px: float, _pz: float) -> PackedFloat32Array:
@@ -596,9 +604,14 @@ func _cover_assets(cc: Dictionary, q: Dictionary) -> Dictionary:
 	# compression: "none" (RGBA8 + mips), "etc2" (the Android import format; a desktop GPU without ETC2 gets it
 	# decompressed by Godot), "s3tc" (BC3, the desktop import format of the same atlas: 1 byte / texel like ETC2 RGBA)
 	var comp: String = str(cc.get("compress", "etc2" if bool(cc.get("etc2", false)) else "none"))
-	var img: Image = Image.load_from_file(str(cc["atlas"]))
+	# 32.3b-1: "atlas_res" = the same atlas imported by Godot (res://debug/cover_import/, VRAM compressed + mipmaps at
+	# import, debug APK only): no runtime compression, the texture is used exactly as a shipped one would be
+	var imported: Texture2D = load(str(cc["atlas_res"])) as Texture2D if cc.has("atlas_res") else null
+	var img: Image = imported.get_image() if imported != null else Image.load_from_file(str(cc["atlas"]))
+	if imported != null:
+		comp = "import"
 	var simg: Image = Image.load_from_file(str(cc["stones"]))
-	for im: Image in [img, simg]:
+	for im: Image in ([simg] if imported != null else [img, simg]):
 		im.convert(Image.FORMAT_RGBA8)
 		im.generate_mipmaps()
 		if comp == "etc2":
@@ -607,7 +620,7 @@ func _cover_assets(cc: Dictionary, q: Dictionary) -> Dictionary:
 			im.compress(Image.COMPRESS_S3TC, Image.COMPRESS_SOURCE_SRGB)
 	var card: ShaderMaterial = ShaderMaterial.new()
 	card.shader = load("res://render/shaders/clutter_card.gdshader")
-	var ctex: ImageTexture = ImageTexture.create_from_image(img)
+	var ctex: Texture2D = imported if imported != null else ImageTexture.create_from_image(img)
 	card.set_shader_parameter("atlas", ctex)
 	var stone: ShaderMaterial = ShaderMaterial.new()
 	stone.shader = load("res://render/shaders/cover_stone.gdshader")
@@ -622,6 +635,7 @@ func _cover_assets(cc: Dictionary, q: Dictionary) -> Dictionary:
 	card.set_shader_parameter("wind", 0.05 if bool(q["wind"]) and not _cfg.has("walk") else 0.0)
 	card.set_shader_parameter("normal_bend", float(cc.get("normal_bend", 0.35)))
 	card.set_shader_parameter("backlight", float(cc.get("backlight", q["backlight"])))
+	card.set_shader_parameter("mip_alpha", float(cc.get("mip_alpha", 0.0)))
 	return {"cells": cells, "stones": stones, "card": card, "stone": stone, "atlas_bytes": img.get_data_size() + simg.get_data_size()}
 
 
@@ -797,9 +811,9 @@ func _lineup() -> void:
 				var st: Dictionary = as_["stones"][pick[rng.randi() % pick.size()]]
 				CoverScatter._stone(rng, st, p, Vector3.UP, h / maxf(float(st["size_m"][1]), 0.01) if lu.get("real_size", false) == false else 1.0, g, anchor, sv, sn, sc, su, s2)
 			elif kind == "debris":
-				CoverScatter._flat(rng, as_["cells"][id], p, Vector3.UP, h, g, anchor, cv, cn, ccol, cu, c2)
+				CoverScatter._flat(rng, as_["cells"][id], p, Vector3.UP, h, Color(g * 0.5, g * 0.5, g * 0.48, 0.0), anchor, cv, cn, ccol, cu, c2)
 			else:
-				CoverScatter._cross(rng, as_["cells"][id], p, h, 3 if kind == "fern" else 2, 12.0, g, 0.0, anchor, cv, cn, ccol, cu, c2)
+				CoverScatter._cross(rng, as_["cells"][id], p, h, 3 if kind == "fern" else 2, 12.0, Color(g, g, g), [1.0, 1.0, 1.0], 0.62, 0.0, anchor, cv, cn, ccol, cu, c2)
 		var lb: Label3D = Label3D.new()
 		lb.text = str(ids[i])
 		lb.font_size = 40
@@ -876,6 +890,7 @@ func _stream() -> void:
 	for k: Vector2i in want:
 		if not _chunks.has(k):
 			_chunks[k] = []
+			_ev["disp"] = int(_ev["disp"]) + 1
 			var rect2: Rect2 = want[k]
 			_tasks.append(WorkerThreadPool.add_task(func() -> void:
 				var t0: int = Time.get_ticks_usec()
@@ -895,6 +910,7 @@ func _stream() -> void:
 	var take: Array = _ready_q.slice(0, 2)
 	_ready_q = _ready_q.slice(2)
 	_q_mx.unlock()
+	var ta: int = Time.get_ticks_usec()
 	for out: Dictionary in take:
 		var k2: Vector2i = out["k"]
 		_builds += 1
@@ -919,6 +935,9 @@ func _stream() -> void:
 			mis.append(Node3D.new()) # built, nothing to draw (keeps the chunk marked)
 			add_child(mis[0])
 		_chunks[k2] = mis
+		_ev["adds"] = int(_ev["adds"]) + 1
+	if not take.is_empty():
+		_ev["add_us"] = int(_ev["add_us"]) + Time.get_ticks_usec() - ta
 
 
 ## Scripted route beside the path (in the cover): walk 3 m/s, run 6 m/s, three dashes (14 m/s, 0.25 s), then run
@@ -941,7 +960,8 @@ func _walk_step(dt: float) -> void:
 			if _wt > 3.0:
 				_walk["phase"] = "shotA"
 		"shotA":
-			_grab("a")
+			if bool(_walk.get("shots", true)):
+				_grab("a")
 			_walk["phase"] = "walk"
 			_walk["t0"] = _wt
 		"walk":
@@ -966,10 +986,23 @@ func _walk_step(dt: float) -> void:
 				_walk["t0"] = _wt
 		"hold":
 			if _wt - float(_walk["t0"]) > 2.0:
-				_walk["phase"] = "done"
-				_grab("b")
+				var lap: int = int(_walk.get("lap", 1))
+				if lap < int(_walk.get("laps", 1)):
+					# 32.3b-1: the same route again in the same process (lap 1 cold, later laps warm)
+					_walk["lap"] = lap + 1
+					_walk["phase"] = "walk"
+					_walk["t0"] = _wt
+				else:
+					_walk["phase"] = "done"
+					if bool(_walk.get("shots", true)):
+						_grab("b")
+					else:
+						_walk_report(null)
 	if ph != "settle" and ph != "shotA" and ph != "hold" and ph != "done":
 		_dts.append(dt)
+		_trace_row(dt, ph)
+	elif ph == "settle" or ph == "hold":
+		_trace_row(-1.0, ph) # keeps the counter baseline current, not measured
 	v -= sp * dt
 	_walk["v"] = v
 	var p: Vector2 = _to_xz(_path_u(v) + 2.2, v)
@@ -987,16 +1020,22 @@ func _walk_step(dt: float) -> void:
 
 func _grab(which: String) -> void:
 	await RenderingServer.frame_post_draw
+	var tg: int = Time.get_ticks_usec()
 	var img: Image = get_viewport().get_texture().get_image()
+	_ev["grab_us"] = int(_ev["grab_us"]) + Time.get_ticks_usec() - tg
 	var out: String = str(_walk.get("out", "user://walk"))
 	img.save_jpg("%s_%s.jpg" % [out, which], 0.9)
 	if which == "a":
 		_shot_a = img
 		return
+	_walk_report(img)
+
+
+func _walk_report(img: Image) -> void:
 	# placement check: mean absolute pixel difference start vs return (same golem / camera position)
 	var diff: float = 0.0
 	var n: int = 0
-	for y: int in range(0, img.get_height(), 4):
+	for y: int in range(0, img.get_height() if img != null and _shot_a != null else 0, 4):
 		for x: int in range(0, img.get_width(), 4):
 			var c1: Color = img.get_pixel(x, y)
 			var c2: Color = _shot_a.get_pixel(x, y)
@@ -1017,9 +1056,69 @@ func _grab(which: String) -> void:
 	var tot: float = 0.0
 	for d2: float in _dts:
 		tot += d2
-	print("GOLEM_WALK frames=%d fps=%.1f low1=%.1f max_ms=%.1f median_ms=%.2f spikes=%d builds=%d build_ms_max=%.1f return_diff=%.4f chunks=%d" % [
-		_dts.size(), float(_dts.size()) / maxf(tot, 0.001), 1.0 / maxf(w1, 0.0001), s[s.size() - 1] * 1000.0, med * 1000.0, spikes, _builds, _build_ms_max, diff / float(maxi(n, 1)) / 3.0, _chunks.size()])
+	print("GOLEM_WALK frames=%d fps=%.1f low1=%.1f max_ms=%.1f median_ms=%.2f spikes=%d builds=%d build_ms_max=%.1f return_diff=%.4f chunks=%d laps=%d shots=%s" % [
+		_dts.size(), float(_dts.size()) / maxf(tot, 0.001), 1.0 / maxf(w1, 0.0001), s[s.size() - 1] * 1000.0, med * 1000.0, spikes, _builds, _build_ms_max, diff / float(maxi(n, 1)) / 3.0, _chunks.size(),
+		int(_walk.get("laps", 1)), str(bool(_walk.get("shots", true)))])
+	_trace_report(med)
 
+
+## 32.3b-1: per-lap frame statistics and the slowest frames with what happened since the previous frame.
+func _trace_report(med: float) -> void:
+	var laps: int = int(_walk.get("laps", 1))
+	for lp: int in range(1, laps + 1):
+		var d: PackedFloat32Array = PackedFloat32Array()
+		for r: Array in _trace:
+			if int(r[1]) == lp:
+				d.append(float(r[0]))
+		if d.is_empty():
+			continue
+		var tot: float = 0.0
+		var mx: float = 0.0
+		var sp: int = 0
+		for x: float in d:
+			tot += x
+			mx = maxf(mx, x)
+			if x > med * 2.0 and x > 1.0 / 50.0:
+				sp += 1
+		var sd: PackedFloat32Array = d.duplicate()
+		sd.sort()
+		var n1: int = maxi(1, sd.size() / 100)
+		var w1: float = 0.0
+		for i: int in n1:
+			w1 += sd[sd.size() - 1 - i]
+		w1 /= float(n1)
+		print("GOLEM_LAP lap=%d frames=%d fps=%.1f low1=%.1f max_ms=%.1f spikes=%d" % [lp, d.size(), float(d.size()) / maxf(tot, 0.001), 1.0 / maxf(w1, 0.0001), mx * 1000.0, sp])
+	# the 6 slowest frames: row = events since the previous row; prev = the row before (two-frame attribution)
+	var idx: Array = range(_trace.size())
+	idx.sort_custom(func(x: int, y: int) -> bool: return float(_trace[x][0]) > float(_trace[y][0]))
+	for j: int in mini(6, idx.size()):
+		var i2: int = idx[j]
+		var r2: Array = _trace[i2]
+		var pv: Array = _trace[i2 - 1] if i2 > 0 else []
+		print("GOLEM_SPIKE #%d frame=%d dt_ms=%.1f lap=%d phase=%s adds=%d add_ms=%.2f disp=%d readback_ms=%.1f pipelines=%d tex_kb=%d static_kb=%d proc_ms=%.1f | prev dt_ms=%.1f adds=%d readback_ms=%.1f pipelines=%d" % [
+			j + 1, i2, float(r2[0]) * 1000.0, int(r2[1]), str(r2[2]), int(r2[3]), float(r2[4]) / 1000.0, int(r2[5]), float(r2[6]) / 1000.0, int(r2[7]), int(r2[8]) / 1024, int(r2[9]) / 1024, float(r2[10]),
+			float(pv[0]) * 1000.0 if not pv.is_empty() else 0.0, int(pv[3]) if not pv.is_empty() else 0, float(pv[6]) / 1000.0 if not pv.is_empty() else 0.0, int(pv[7]) if not pv.is_empty() else 0])
+
+
+func _mon() -> Array:
+	var pl: float = 0.0
+	for m: int in [Performance.PIPELINE_COMPILATIONS_CANVAS, Performance.PIPELINE_COMPILATIONS_MESH, Performance.PIPELINE_COMPILATIONS_SURFACE,
+			Performance.PIPELINE_COMPILATIONS_DRAW, Performance.PIPELINE_COMPILATIONS_SPECIALIZATION]:
+		pl += Performance.get_monitor(m)
+	return [pl, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED), Performance.get_monitor(Performance.MEMORY_STATIC)]
+
+
+## One trace row (dt < 0: baseline only, not stored).
+func _trace_row(dt: float, ph: String) -> void:
+	var m: Array = _mon()
+	if _mon_last.is_empty():
+		_mon_last = m
+	if dt >= 0.0:
+		_trace.append([dt, int(_walk.get("lap", 1)), ph, int(_ev["adds"]), int(_ev["add_us"]), int(_ev["disp"]), int(_ev["grab_us"]),
+			int(float(m[0]) - float(_mon_last[0])), int(float(m[1]) - float(_mon_last[1])), int(float(m[2]) - float(_mon_last[2])),
+			Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0])
+	_mon_last = m
+	_ev = {"adds": 0, "add_us": 0, "disp": 0, "grab_us": 0}
 
 
 ## Worker builds still running at quit would touch freed data (the 32.3a walk runs crashed at exit): wait for them.
@@ -1051,16 +1150,31 @@ func _cover_report() -> void:
 	if not _atlas_tex.is_empty():
 		var rd: RenderingDevice = RenderingServer.get_rendering_device()
 		var gf: Array = []
-		for t: ImageTexture in [_atlas_tex[0], _atlas_tex[1]]:
+		var mips: Array = []
+		for t: Texture2D in [_atlas_tex[0], _atlas_tex[1]]:
 			var rid: RID = RenderingServer.texture_get_rd_texture(t.get_rid())
-			var fi: int = rd.texture_get_format(rid).format if rd != null and rid.is_valid() else -1
+			var tf: RDTextureFormat = rd.texture_get_format(rid) if rd != null and rid.is_valid() else null
+			var fi: int = tf.format if tf != null else -1
+			mips.append("%dx%d/%d" % [tf.width, tf.height, tf.mipmaps] if tf != null else "?")
 			var fname: String = str(fi)
 			for en: String in ClassDB.class_get_enum_constants("RenderingDevice", "DataFormat"):
 				if ClassDB.class_get_integer_constant("RenderingDevice", en) == fi:
 					fname = en.trim_prefix("DATA_FORMAT_")
 			gf.append(fname)
-		print("GOLEM_ATLAS compress=%s img_fmt=%s data_kb=%d gpu_fmt=%s/%s tex_mb=%.1f vmem_mb=%.1f" % [_atlas_tex[4], _atlas_tex[2], int(_atlas_tex[3]) / 1024,
-			gf[0], gf[1], Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])
+		# theoretical GPU size from the format Godot created (bytes / texel) x size x mip chain (4/3)
+		var theory: float = 0.0
+		for i: int in 2:
+			var bpt: float = 4.0
+			if gf[i].begins_with("ETC2_R8G8B8A8") or gf[i].begins_with("BC3") or gf[i].begins_with("ASTC_4x4") or gf[i].begins_with("BC7"):
+				bpt = 1.0
+			elif gf[i].begins_with("ETC2_R8G8B8_") or gf[i].begins_with("BC1"):
+				bpt = 0.5
+			var parts: PackedStringArray = str(mips[i]).split("/")
+			if parts.size() == 2:
+				var wh: PackedStringArray = parts[0].split("x")
+				theory += float(wh[0]) * float(wh[1]) * bpt * (4.0 / 3.0 if int(parts[1]) > 1 else 1.0)
+		print("GOLEM_ATLAS compress=%s img_fmt=%s data_kb=%d gpu_fmt=%s/%s size_mips=%s/%s theory_kb=%d tex_mb=%.1f vmem_mb=%.1f" % [_atlas_tex[4], _atlas_tex[2], int(_atlas_tex[3]) / 1024,
+			gf[0], gf[1], mips[0], mips[1], int(theory / 1024.0), Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])
 	if _vis.is_empty():
 		return
 	var c: Camera3D = get_viewport().get_camera_3d()

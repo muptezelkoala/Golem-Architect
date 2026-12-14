@@ -18,6 +18,9 @@ uniform bool wind_v2 = false;          // COLOR.a = per-tuft bend weight (< 0.5 
 uniform vec2 wind_dir = vec2(0.8, 0.6); // gust fronts travel across the world along this direction
 uniform float normal_bend = 0.0;       // 0 = ground normal (production); > 0 bends towards the card's facing
 uniform float backlight = 0.0;         // thin-leaf translucency (Medium / High; 0 = off)
+// Aşama 32.3b-1 (trial; 0 = production): alpha boost per mip level so thin blades keep their coverage at distance
+// (box-filtered mips average a 2 px blade into a faint smear that the 0.4 test drops)
+uniform float mip_alpha = 0.0;
 
 global uniform vec3 focus_pos;
 varying float v_var;
@@ -54,8 +57,15 @@ float bayer4(vec2 p) {
 
 void fragment() {
 	vec4 t = texture(atlas, UV);
+	float ta = t.a;
+	if (mip_alpha > 0.0) {
+		vec2 ts = vec2(textureSize(atlas, 0));
+		vec2 dx = dFdx(UV * ts);
+		vec2 dy = dFdy(UV * ts);
+		ta = min(1.0, ta * (1.0 + max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy)))) * mip_alpha));
+	}
 	// sharpened alpha: the edge stays where alpha = 0.5 at every mip (thin blades do not dissolve with distance)
-	float a = (t.a - 0.4) / max(fwidth(t.a), 0.0001) + 0.5;
+	float a = (ta - 0.4) / max(fwidth(ta), 0.0001) + 0.5;
 	vec3 c = t.rgb * COLOR.rgb * brightness * mix(0.7, 1.05, v_var);
 	float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
 	ALBEDO = mix(vec3(l), c, grade_sat * mix(0.85, 1.1, fract(v_var * 3.7))) * grade_tint;

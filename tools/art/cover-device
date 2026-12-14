@@ -8,7 +8,8 @@
 #   PROFILE V0 (no cover) | V1 | V2 | V3; QUALITY low_l1 | low_l2 | medium | high; SHOT La / Lb (Low cheap path 12:00 /
 #   18:30, game quality 0) or a / b (Medium, 12:00 / 18:30); walk = the scripted walk / run / dash / return test
 #   (start and return frames pulled as OUTDIR/<name>_walk_{a,b}.jpg). env PUSH=1 forces the upload, WAIT (s, default 14;
-#   walk 30), COVER_EXTRA (json fragment, e.g. ',"fade":[0.0,0.01]' = cover hidden), SUFFIX.
+#   walk 30), WALK (walk json, 32.3b-1: {"out":"user://walk","shots":false,"laps":2}; PROFILE V0 + walk = route
+#   without any cover), CONFIG (cover config file, pushed), IMPORT=1 (atlas imported by Godot, tools/art/cover-import; in the APK), COVER_EXTRA (json fragment, e.g. ',"fade":[0.0,0.01]' = cover hidden), SUFFIX.
 # Appends one line per run to OUTDIR/fps.txt.
 set -uo pipefail
 PKG=com.golemarchitect.godot
@@ -25,6 +26,13 @@ rs() { adb shell "run-as $PKG sh -c '$1'"; }
 # remote paths (/data/...) must not be rewritten by Git Bash; local paths go through mp
 export MSYS_NO_PATHCONV=1
 
+pushf() { # local file -> user://trial/NAME (32.3b-1: extra atlases / configs without re-pushing the layers)
+  adb push "$(mp "$1")" "/data/local/tmp/gt_$2" > /dev/null; adb shell chmod a+r "/data/local/tmp/gt_$2"
+  rs "mkdir -p files/trial && cp /data/local/tmp/gt_$2 files/trial/$2"
+}
+if [ -z "${PUSH:-}" ] && rs "test -f files/trial/stones.json" > /dev/null 2>&1 && ! rs "test -f files/trial/$AT.json" > /dev/null 2>&1; then
+  pushf "$CV/$AT.png" "$AT.png"; pushf "$CV/$AT.json" "$AT.json"; echo "pushed atlas $AT"
+fi
 if [ -n "${PUSH:-}" ] || ! rs "test -f files/trial/$AT.json" > /dev/null 2>&1; then
   T=/data/local/tmp/gt; adb shell "rm -rf $T && mkdir -p $T"
   for c in $CODES; do
@@ -35,6 +43,10 @@ if [ -n "${PUSH:-}" ] || ! rs "test -f files/trial/$AT.json" > /dev/null 2>&1; t
   adb shell "chmod -R a+rX $T"
   rs "rm -rf files/trial && mkdir -p files/trial && cp -r $T/* files/trial/"
   echo "pushed trial data ($AT)"
+fi
+CFG_EXTRA=""
+if [ -n "${CONFIG:-}" ]; then # 32.3b-1: cover config file (tools/art/cover/cover_*.json) pushed beside the atlas
+  pushf "$CONFIG" "$(basename "$CONFIG")"; CFG_EXTRA=",\"config\":\"user://trial/$(basename "$CONFIG")\""
 fi
 
 layers=""
@@ -48,9 +60,9 @@ low=false; q=1; hour=12
 case "$SHOT" in La) low=true; q=0;; Lb) low=true; q=0; hour=18.5;; b) hour=18.5;; esac
 name="N4-$PROF-$Q${SUFFIX:-}_$SHOT"
 cover=null
-[ "$PROF" != V0 ] && cover="{\"atlas\":\"user://trial/$AT.png\",\"atlas_meta\":\"user://trial/$AT.json\",\"stones\":\"user://trial/stones.png\",\"stones_meta\":\"user://trial/stones.json\",\"profile\":\"$PROF\",\"quality\":\"$Q\"${COVER_EXTRA:-}}"
+[ "$PROF" != V0 ] && cover="{\"atlas\":\"user://trial/$AT.png\",\"atlas_meta\":\"user://trial/$AT.json\",\"stones\":\"user://trial/stones.png\",\"stones_meta\":\"user://trial/stones.json\",\"profile\":\"$PROF\",\"quality\":\"$Q\"${IMPORT:+,\"atlas_res\":\"res://debug/cover_import/$AT.png\"}$CFG_EXTRA${COVER_EXTRA:-}}"
 walk=null; wait="${WAIT:-14}"
-[ "$MODE" = walk ] && { walk="{\"out\":\"user://walk\"}"; wait="${WAIT:-30}"; }
+if [ "$MODE" = walk ]; then walk='{"out":"user://walk"}'; [ -n "${WALK:-}" ] && walk="$WALK"; wait="${WAIT:-30}"; fi
 cfg="$OUT/.cfg.json"
 jq -n --argjson layers "$layers" --argjson low $low --argjson cover "$cover" --argjson walk "$walk" --arg cap "$name · Realme 8 (gerçek cihaz)" \
   '{layers:$layers, layout:"natural", road:1, low:$low, low_tile:7, low_stony:0, caption:$cap} + (if $cover == null then {} else {cover:$cover} end) + (if $walk == null then {} else {walk:$walk} end)' > "$cfg"
@@ -78,6 +90,9 @@ for r in $(seq 1 "$REPS"); do
   done
   m=$(echo "$line" | grep -o "fps=.*" | tr -d '\r')
   echo "${name} r$r $m |$extra" | tee -a "$OUT/fps.txt"
+  if [ "$MODE" = walk ]; then
+    { echo "== ${name} r$r"; grep -a -o "GOLEM_LAP .*\|GOLEM_SPIKE .*" "$ROOT/logs/cover-device.log" | tr -d '\r'; } >> "$OUT/trace.txt"
+  fi
   if [ "$r" = 1 ]; then
     adb exec-out run-as "$PKG" cat files/cap.png > "$OUT/$name.png"
     "${GODOT:-godot}" --headless --path "$(mp "$ROOT/godot")" -s "$(mp "$ROOT/tools/art/img.gd")" -- jpg "$(mp "$OUT/$name.png")" "$(mp "$OUT/${name}_realme8.jpg")" 1600 0.82 > /dev/null 2>&1 \

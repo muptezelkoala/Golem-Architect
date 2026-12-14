@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Aşama 32.3b-1: put a candidate cover atlas (cover cache) into godot/debug/cover_import/ with the production atlas
+# import settings (VRAM compressed: s3tc_bptc + etc2_astc, mipmaps) and run the Godot import. Git-ignored, debug APK
+# only (the release preset excludes debug/*). The trial then uses it with "atlas_res":"res://debug/cover_import/NAME.png"
+# (tools/art/cover-device: IMPORT=1). Usage: tools/art/cover-import NAME [NAME..]   (default atlas_mix2)
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+CV="${COVER_CACHE:-$HOME/golem-cache/cover}"
+D="$ROOT/godot/debug/cover_import"; mkdir -p "$D"
+for n in "${@:-atlas_mix2}"; do
+  cp "$CV/$n.png" "$D/$n.png"
+  sed -e '/^uid=/d' -e '/^path\./d' -e '/^dest_files=/d' -e 's|assets/terrain/cover_atlas.png|debug/cover_import/'"$n"'.png|' \
+    "$ROOT/godot/assets/terrain/cover_atlas.png.import" > "$D/$n.png.import"
+done
+"${GODOT:-godot}" --headless --path "$ROOT/godot" --import > /dev/null 2>&1 || true
+ls "$ROOT"/godot/.godot/imported/ | grep -E "$(echo "${@:-atlas_mix2}" | tr ' ' '|')" || { echo "import failed"; exit 1; }

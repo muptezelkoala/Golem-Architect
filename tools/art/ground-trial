@@ -65,6 +65,15 @@ for s in $SHOTS; do
     --argjson cam "${camb:-null}" --argjson cover "${COVER:-null}" --argjson lineup "${LINEUP:-null}" --argjson walk "${WALK:-null}" --argjson lg "${LINEUP_GROUND:-2}" \
     '{layers:$layers, layout:$layout, road:$road, low:$low, low_color:$lc, low_detail:$ld, low_tile:$lt, low_stony:$st, caption:$cap} + (if $cam == null then {} else {cam:$cam} end) + (if $cover == null then {} else {cover:$cover} end) + (if $lineup == null then {} else {lineup:$lineup, lineup_ground:$lg} end) + (if $walk == null then {} else {walk:$walk} end)' > "$cfg"
   f="$OUT/${name}_$s.png"
+  if [ -n "${DRY:-}" ]; then
+    # 32.3b-1: placement only (headless, no GPU, no frame): the GOLEM_COVER line (tuft / card counts per type)
+    timeout 120 "${GODOT:-godot}" --headless --path "$(mp "$ROOT/godot")" --quit-after 40 -- --ground-trial "$(mp "$cfg")" --time "$hour" --time-scale 0 \
+      --invulnerable --quality $q > "$ROOT/logs/ground-trial-dry.log" 2>&1
+    rm -f "$cfg"
+    echo "$name $s $(grep -a -o "GOLEM_COVER .*" "$ROOT/logs/ground-trial-dry.log" | tail -1)"
+    grep -a "SCRIPT ERROR\|cover:" "$ROOT/logs/ground-trial-dry.log" | head -3
+    continue
+  fi
   # shellcheck disable=SC2086
   timeout 180 "$G" --path "$(mp "$ROOT/godot")" --resolution "${WIN:-840x525}" -- --capture-size "${RES:-1680x1050}" --ground-trial "$(mp "$cfg")" $zoom --time "$hour" \
     --time-scale 0 --invulnerable --quality $q --capture-novsync ${CAP_EXTRA:-} --capture "$(mp "$f")" "${WAIT:-9}" > "$ROOT/logs/ground-trial.log" 2>&1

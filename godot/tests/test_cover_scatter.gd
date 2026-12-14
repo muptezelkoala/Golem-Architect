@@ -109,3 +109,44 @@ func test_cell_uv_production_unchanged() -> void:
 		var uv: Array[Vector2] = GroundClutter._cell_uv(cell)
 		assert_eq(uv[0], Vector2(u0 + 0.004, v0 + 0.5))
 		assert_eq(uv[1], Vector2(u0 + 0.246, v0 + 0.004))
+
+
+## 32.3b-1 optional colour keys: absent = explicit defaults (bit for bit); a hue changes colours only, never placement.
+func test_optional_colour_keys() -> void:
+	var f: CoverScatter.Field = CoverScatter.Field.new()
+	_fill(f, 21)
+	var opts: Dictionary = {"profile": "V2", "quality": "medium", "macro": CoverScatter.make_macro(_cfg())}
+	var base: Dictionary = CoverScatter.build(f, _cfg(), _cells(), _stones(), Rect2(0, 0, 40, 40), opts)
+	var c2: Dictionary = _cfg()
+	for t: Dictionary in c2["types"]:
+		t["color"] = [1.0, 1.0, 1.0]
+		t["tip"] = [1.0, 1.0, 1.0]
+		t["root"] = 0.5 if str(t["kind"]) == "debris" else 0.62
+	assert_eq(CoverScatter.validate(c2).size(), 0, str(CoverScatter.validate(c2)))
+	var same: Dictionary = CoverScatter.build(f, c2, _cells(), _stones(), Rect2(0, 0, 40, 40), opts)
+	assert_eq((same["cards"] as Array)[Mesh.ARRAY_COLOR], (base["cards"] as Array)[Mesh.ARRAY_COLOR])
+	var c3: Dictionary = _cfg()
+	for t: Dictionary in c3["types"]:
+		t["color"] = [0.8, 0.9, 0.6]
+		t["tip"] = [1.1, 1.0, 0.9]
+	var hued: Dictionary = CoverScatter.build(f, c3, _cells(), _stones(), Rect2(0, 0, 40, 40), opts)
+	assert_eq((hued["cards"] as Array)[Mesh.ARRAY_VERTEX], (base["cards"] as Array)[Mesh.ARRAY_VERTEX])
+	assert_ne((hued["cards"] as Array)[Mesh.ARRAY_COLOR], (base["cards"] as Array)[Mesh.ARRAY_COLOR])
+	c3["types"][0]["color"] = [1.0, 1.0]
+	assert_eq(CoverScatter.validate(c3).size(), 1)
+
+
+## 32.3b-1 trial configs (tools/art/cover/*.json, not shipped) stay valid against the scatter schema.
+func test_revision_configs_valid() -> void:
+	var dir: String = ProjectSettings.globalize_path("res://").path_join("../tools/art/cover")
+	var names: PackedStringArray = DirAccess.get_files_at(dir)
+	var n: int = 0
+	for nm: String in names:
+		if nm.begins_with("cover_") and nm.ends_with(".json"):
+			var cfg: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join(nm)))
+			assert_true(cfg is Dictionary, nm)
+			if cfg is Dictionary:
+				var e: PackedStringArray = CoverScatter.validate(cfg)
+				assert_eq(e.size(), 0, nm + ": " + str(e))
+				n += 1
+	assert_gt(n, 0, "no revision configs found in " + dir)

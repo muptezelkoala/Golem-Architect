@@ -21,6 +21,10 @@ const Z: Array[String] = ["Z1", "Z2", "Z3", "Z4", "Z5", "Z6"]
 const KINDS: Array[String] = ["grass", "plant", "fern", "debris", "stone"]
 const TYPE_KEYS: Array[String] = ["id", "kind", "cells", "weights", "h", "density", "cluster", "lean_deg", "tint", "tone", "wind",
 	"ground", "moisture", "slope_max", "path", "settle", "near", "macro", "quality"]
+## Optional (32.3b-1; absent = the 32.3a output, bit for bit): "color" [r, g, b] hue of the type (olive / forest green,
+## straw), "tip" [r, g, b] extra tint of the tips (controlled tip variation), "root" root darkening (default 0.62,
+## debris 0.5). Atlas cells may carry "tone" (per photo brightness correction, e.g. a pale scan darkened).
+const OPT_RGB: Array[String] = ["color", "tip"]
 
 
 ## Precomputed ground data on a square grid (world XZ origin, step m, n x n vertices). Channels are flat arrays.
@@ -121,6 +125,11 @@ static func validate(cfg: Dictionary) -> PackedStringArray:
 				missing = true
 		if missing:
 			continue
+		for k: String in OPT_RGB:
+			if t.has(k) and (not (t[k] is Array) or (t[k] as Array).size() != 3):
+				e.append("type %s: %s must be [r, g, b]" % [tid, k])
+		if t.has("root") and (float(t["root"]) <= 0.0 or float(t["root"]) > 1.0):
+			e.append("type %s: root must be in (0, 1]" % tid)
 		if ids.has(tid):
 			e.append("type %s: duplicate id" % tid)
 		ids[tid] = true
@@ -161,8 +170,15 @@ static func atlas_cells(meta: Dictionary) -> Dictionary:
 	for c: Dictionary in meta.get("cells", []):
 		var uv: Array = c["uv"]
 		out[str(c["id"])] = {"uv": Rect2(float(uv[0]), float(uv[1]), float(uv[2]) - float(uv[0]), float(uv[3]) - float(uv[1])),
-			"w": float(c["w_m"]), "h": float(c["h_m"]), "kind": str(c["kind"])}
+			"w": float(c["w_m"]), "h": float(c["h_m"]), "kind": str(c["kind"]), "tone": _tone(c.get("tone", 1.0))}
 	return out
+
+
+## Cell tone: a brightness factor or an [r, g, b] correction (pale / off-hue scans), as a Color (default white).
+static func _tone(v: Variant) -> Color:
+	if v is Array and (v as Array).size() == 3:
+		return Color(float(v[0]), float(v[1]), float(v[2]))
+	return Color(float(v), float(v), float(v))
 
 
 ## Errors for type cells that are missing from the atlas / stone set (checked before the worker starts).
@@ -223,6 +239,9 @@ static func build(f: Field, cfg: Dictionary, cells: Dictionary, stones: Dictiona
 		var cl: Dictionary = t["cluster"]
 		var s: float = float(cl["spacing"])
 		var kind: String = str(t["kind"])
+		var hue: Array = t.get("color", [1.0, 1.0, 1.0])
+		var tipc: Array = t.get("tip", [1.0, 1.0, 1.0])
+		var rootk: float = float(t.get("root", 0.5 if kind == "debris" else 0.62))
 		var w_sum: float = 0.0
 		for wv: Variant in t["weights"]:
 			w_sum += float(wv)
@@ -275,13 +294,17 @@ static func build(f: Field, cfg: Dictionary, cells: Dictionary, stones: Dictiona
 						nstones += 1
 					elif kind == "debris":
 						var cd: Dictionary = cells[cell]
-						_flat(rng, cd, Vector3(px, y, pz), f.normal_at(px, pz), hgt, g, anchor, cv, cn, cc, cu, c2)
+						var td: Color = cd.get("tone", Color.WHITE)
+						var colf: Color = Color(g * td.r * float(hue[0]) * rootk, g * td.g * float(hue[1]) * rootk, g * td.b * float(hue[2]) * (0.48 if rootk == 0.5 else rootk * 0.96), 0.0)
+						_flat(rng, cd, Vector3(px, y, pz), f.normal_at(px, pz), hgt, colf, anchor, cv, cn, cc, cu, c2)
 						ncards += 1
 					else:
 						var cd2: Dictionary = cells[cell]
 						var wind: float = clampf(float(t["wind"]) * clampf(hgt / 0.3, 0.35, 1.3), 0.0, 0.49)
 						var quads: int = 3 if kind == "fern" else 2
-						_cross(rng, cd2, Vector3(px, y, pz), hgt, quads, float(t["lean_deg"]), g, wind + (0.5 if kind == "fern" else 0.0), anchor, cv, cn, cc, cu, c2)
+						var tc: Color = cd2.get("tone", Color.WHITE)
+						var base: Color = Color(g * tc.r * float(hue[0]), g * tc.g * float(hue[1]), g * tc.b * float(hue[2]))
+						_cross(rng, cd2, Vector3(px, y, pz), hgt, quads, float(t["lean_deg"]), base, tipc, rootk, wind + (0.5 if kind == "fern" else 0.0), anchor, cv, cn, cc, cu, c2)
 						ncards += quads
 	var out: Dictionary = {"cards": [], "stones": [], "tufts": tufts, "cards_n": ncards, "stones_n": nstones, "per": per}
 	if not cv.is_empty():
@@ -334,7 +357,7 @@ static func _affinity(f: Field, t: Dictionary, macro: FastNoiseLite, mac: Dictio
 
 ## Upright crossed cards (2, fern 3), base in the ground, card aspect from the photo, lean / yaw per tuft; root
 ## darker (no black ring: 0.62), tip slightly drier / lighter; COLOR.a at the top = wind weight (fern + 0.5).
-static func _cross(rng: RandomNumberGenerator, cd: Dictionary, p: Vector3, h: float, quads: int, lean_deg: float, g: float, wind: float, anchor: Vector2, v: PackedVector3Array, nn: PackedVector3Array, c: PackedColorArray, uv: PackedVector2Array, u2: PackedVector2Array) -> void:
+static func _cross(rng: RandomNumberGenerator, cd: Dictionary, p: Vector3, h: float, quads: int, lean_deg: float, base: Color, tipc: Array, rootk: float, wind: float, anchor: Vector2, v: PackedVector3Array, nn: PackedVector3Array, c: PackedColorArray, uv: PackedVector2Array, u2: PackedVector2Array) -> void:
 	# the photo keeps a plausible physical size: 0.6-1.6 x its scanned height (a 7 cm rosette never becomes a 1 m bush)
 	h = clampf(h, float(cd["h"]) * 0.6, float(cd["h"]) * 1.6)
 	var w: float = h * float(cd["w"]) / maxf(float(cd["h"]), 0.01)
@@ -343,9 +366,9 @@ static func _cross(rng: RandomNumberGenerator, cd: Dictionary, p: Vector3, h: fl
 	var ld: float = rng.randf() * TAU
 	var lean: Vector3 = Vector3(cos(ld), 0.0, sin(ld)) * tan(la) * h
 	var r: Rect2 = cd["uv"]
-	var root: Color = Color(g * 0.62, g * 0.62, g * 0.6, 0.0)
+	var root: Color = Color(base.r * rootk, base.g * rootk, base.b * (0.6 if rootk == 0.62 else rootk * (0.6 / 0.62)), 0.0)
 	var dry: float = rng.randf_range(0.0, 0.12)
-	var tip: Color = Color(g * (1.0 + dry), g * (1.0 + dry * 0.8), g * (0.95 + dry * 0.2), wind)
+	var tip: Color = Color(base.r * (1.0 + dry) * float(tipc[0]), base.g * (1.0 + dry * 0.8) * float(tipc[1]), base.b * (0.95 + dry * 0.2) * float(tipc[2]), wind)
 	for q: int in quads:
 		var a: float = rot + float(q) * PI / float(quads)
 		var d: Vector3 = Vector3(cos(a), 0, sin(a)) * w * 0.5
@@ -365,7 +388,7 @@ static func _cross(rng: RandomNumberGenerator, cd: Dictionary, p: Vector3, h: fl
 
 
 ## Flat card lying on the ground (leaves, twigs, bark): size = longest photo side scaled to h, no wind.
-static func _flat(rng: RandomNumberGenerator, cd: Dictionary, p: Vector3, up: Vector3, size: float, g: float, anchor: Vector2, v: PackedVector3Array, nn: PackedVector3Array, c: PackedColorArray, uv: PackedVector2Array, u2: PackedVector2Array) -> void:
+static func _flat(rng: RandomNumberGenerator, cd: Dictionary, p: Vector3, up: Vector3, size: float, col: Color, anchor: Vector2, v: PackedVector3Array, nn: PackedVector3Array, c: PackedColorArray, uv: PackedVector2Array, u2: PackedVector2Array) -> void:
 	var cw: float = float(cd["w"])
 	var ch: float = float(cd["h"])
 	var k: float = size / maxf(maxf(cw, ch), 0.01)
@@ -375,7 +398,6 @@ static func _flat(rng: RandomNumberGenerator, cd: Dictionary, p: Vector3, up: Ve
 	var b: Vector3 = up.cross(t).normalized() * ch * k * 0.5
 	var o: Vector3 = p + up * 0.012
 	# lying debris faces the sky (full ambient): darker than upright cards so leaves do not read as pale patches
-	var col: Color = Color(g * 0.5, g * 0.5, g * 0.48, 0.0)
 	var r: Rect2 = cd["uv"]
 	var q0: Vector3 = o - t + b
 	var q1: Vector3 = o + t + b
