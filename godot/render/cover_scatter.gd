@@ -19,7 +19,7 @@ extends RefCounted
 
 const Z: Array[String] = ["Z1", "Z2", "Z3", "Z4", "Z5", "Z6"]
 const KINDS: Array[String] = ["grass", "plant", "fern", "debris", "stone"]
-const TYPE_KEYS: Array[String] = ["id", "kind", "cells", "weights", "h", "density", "cluster", "lean_deg", "tint", "wind",
+const TYPE_KEYS: Array[String] = ["id", "kind", "cells", "weights", "h", "density", "cluster", "lean_deg", "tint", "tone", "wind",
 	"ground", "moisture", "slope_max", "path", "settle", "near", "macro", "quality"]
 
 
@@ -212,6 +212,7 @@ static func build(f: Field, cfg: Dictionary, cells: Dictionary, stones: Dictiona
 	var tufts: int = 0
 	var ncards: int = 0
 	var nstones: int = 0
+	var per: Dictionary = {}
 	var mac: Dictionary = cfg["macro"]
 	var seed: int = int(cfg["seed"])
 	for ti: int in (cfg["types"] as Array).size():
@@ -251,7 +252,8 @@ static func build(f: Field, cfg: Dictionary, cells: Dictionary, stones: Dictiona
 					if f.at(f.water, px, pz) > 0.5 or f.at(f.slope, px, pz) > float(t["slope_max"]):
 						continue
 					var al: float = _affinity(f, t, macro, mac, px, pz)
-					if rng.randf() > minf(1.0, al * 1.25):
+					# relative to the cluster centre: the cluster thins out where the ground turns against it (soft edge)
+					if rng.randf() > minf(1.0, al / maxf(a0, 0.001)):
 						continue
 					var pick: float = rng.randf() * w_sum
 					var cell: String = ""
@@ -264,8 +266,9 @@ static func build(f: Field, cfg: Dictionary, cells: Dictionary, stones: Dictiona
 					var hr: Array = t["h"]
 					var hgt: float = rng.randf_range(float(hr[0]), float(hr[1])) * (1.0 + 0.25 * (1.0 - r / maxf(rad, 0.01))) * float(prof["height"])
 					var anchor: Vector2 = Vector2(px, pz)
-					var g: float = 1.0 + rng.randf_range(-1.0, 1.0) * float(t["tint"])
+					var g: float = (1.0 + rng.randf_range(-1.0, 1.0) * float(t["tint"])) * float(t["tone"])
 					tufts += 1
+					per[t["id"]] = int(per.get(t["id"], 0)) + 1
 					if kind == "stone":
 						var st: Dictionary = stones[cell]
 						_stone(rng, st, Vector3(px, y, pz), f.normal_at(px, pz), hgt / maxf(float(st["size_m"][1]), 0.01), g, anchor, sv, sn, sc, su, s2)
@@ -280,7 +283,7 @@ static func build(f: Field, cfg: Dictionary, cells: Dictionary, stones: Dictiona
 						var quads: int = 3 if kind == "fern" else 2
 						_cross(rng, cd2, Vector3(px, y, pz), hgt, quads, float(t["lean_deg"]), g, wind + (0.5 if kind == "fern" else 0.0), anchor, cv, cn, cc, cu, c2)
 						ncards += quads
-	var out: Dictionary = {"cards": [], "stones": [], "tufts": tufts, "cards_n": ncards, "stones_n": nstones}
+	var out: Dictionary = {"cards": [], "stones": [], "tufts": tufts, "cards_n": ncards, "stones_n": nstones, "per": per}
 	if not cv.is_empty():
 		var ca: Array = []
 		ca.resize(Mesh.ARRAY_MAX)
@@ -371,7 +374,8 @@ static func _flat(rng: RandomNumberGenerator, cd: Dictionary, p: Vector3, up: Ve
 	t = (t - up * t.dot(up)).normalized() * cw * k * 0.5
 	var b: Vector3 = up.cross(t).normalized() * ch * k * 0.5
 	var o: Vector3 = p + up * 0.012
-	var col: Color = Color(g * 0.9, g * 0.9, g * 0.88, 0.0)
+	# lying debris faces the sky (full ambient): darker than upright cards so leaves do not read as pale patches
+	var col: Color = Color(g * 0.5, g * 0.5, g * 0.48, 0.0)
 	var r: Rect2 = cd["uv"]
 	var q0: Vector3 = o - t + b
 	var q1: Vector3 = o + t + b

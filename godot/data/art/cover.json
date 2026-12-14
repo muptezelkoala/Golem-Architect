@@ -1,5 +1,5 @@
 {
- "_doc": "Aşama 32.3a zemin örtüsü dağılımı (render/cover_scatter.gd). seed: sabit dünya tohumu. macro: geniş ölçek yoğunluk gürültüsü (scale_m m, floor..ceil smoothstep; tür macro 0 = etkisiz, 1 = tam). profiles: V1 seyrek / V2 dengeli / V3 yoğun çarpanları (density küme şansı, count tutam sayısı, radius küme yarıçapı, height boy). quality: kademe (density çarpanı, fade [yakın, uzak] m golemden incelme, radius > 0: yalnız golemin bu yarıçapındaki kümeler üretilir (Düşük L1/L2), wind / backlight shader). types: kind grass|plant|fern|debris|stone; cells atlas hücre kimlikleri (stone: taş kimlikleri) + weights; h [min, max] m (debris: kümenin uzun kenarı, stone: taş yüksekliği); density küme şansı; cluster spacing (dünya kafes aralığı m), radius [min, max] m, count [min, max] tutam; lean_deg eğim; tint renk değişimi ±; wind bükülme (0-0.49); ground Z1-Z6 zemin sınıfı ağırlığı; moisture pref / width nem tercihi (gauss); slope_max (1 - normal.y); path core (patika merkezi çarpanı), edge (kenar artışı), edge_w (kenar genişliği m); settle yerleşim azaltma; near rock / tree çarpanı, r m; quality kademe çarpanı.",
+ "_doc": "Aşama 32.3a zemin örtüsü dağılımı (render/cover_scatter.gd). seed: sabit dünya tohumu. macro: geniş ölçek yoğunluk gürültüsü (scale_m m, floor..ceil smoothstep; tür macro 0 = etkisiz, 1 = tam). profiles: V1 seyrek / V2 dengeli / V3 yoğun çarpanları (density küme şansı, count tutam sayısı, radius küme yarıçapı, height boy). quality: kademe (density çarpanı, fade [yakın, uzak] m golemden incelme, radius > 0: yalnız golemin bu yarıçapındaki kümeler üretilir (Düşük L1/L2), wind / backlight shader). types: kind grass|plant|fern|debris|stone; cells atlas hücre kimlikleri (stone: taş kimlikleri) + weights; h [min, max] m (debris: kümenin uzun kenarı, stone: taş yüksekliği); density küme şansı; cluster spacing (dünya kafes aralığı m), radius [min, max] m, count [min, max] tutam; lean_deg eğim; tint renk değişimi ±; tone tür parlaklık çarpanı (fotoğraf albedosu açık türleri zemine oturtur); wind bükülme (0-0.49); ground Z1-Z6 zemin sınıfı ağırlığı; moisture pref / width nem tercihi (gauss); slope_max (1 - normal.y); path core (patika merkezi çarpanı), edge (kenar artışı), edge_w (kenar genişliği m); settle yerleşim azaltma; near rock / tree çarpanı, r m; quality kademe çarpanı.",
  "seed": 32031,
  "macro": {
   "scale_m": 18.0,
@@ -81,19 +81,19 @@
     0.4
    ],
    "h": [
-    0.08,
-    0.18
+    0.12,
+    0.2
    ],
-   "density": 0.85,
+   "density": 2.5,
    "cluster": {
     "spacing": 1.3,
     "radius": [
-     0.3,
-     0.9
+     0.6,
+     1.8
     ],
     "count": [
-     4,
-     12
+     10,
+     26
     ]
    },
    "lean_deg": 14,
@@ -129,7 +129,8 @@
     "low_l2": 1,
     "medium": 1,
     "high": 1.2
-   }
+   },
+   "tone": 0.8
   },
   {
    "id": "forest_grass",
@@ -143,10 +144,10 @@
     0.5
    ],
    "h": [
-    0.15,
-    0.32
+    0.24,
+    0.35
    ],
-   "density": 0.6,
+   "density": 1.8,
    "cluster": {
     "spacing": 1.8,
     "radius": [
@@ -154,8 +155,8 @@
      1.2
     ],
     "count": [
-     3,
-     9
+     5,
+     12
     ]
    },
    "lean_deg": 14,
@@ -163,7 +164,7 @@
    "wind": 0.3,
    "ground": {
     "Z1": 0.35,
-    "Z3": 0.7,
+    "Z3": 0.9,
     "Z6": 0.4,
     "Z5": 0.1
    },
@@ -189,7 +190,8 @@
     "low_l2": 0.6,
     "medium": 1,
     "high": 1.2
-   }
+   },
+   "tone": 0.8
   },
   {
    "id": "dry_grass",
@@ -200,15 +202,15 @@
     "G3-D"
    ],
    "weights": [
-    0.45,
-    0.35,
-    0.2
+    0.5,
+    0.4,
+    0.1
    ],
    "h": [
-    0.18,
-    0.42
+    0.3,
+    0.45
    ],
-   "density": 0.55,
+   "density": 1.8,
    "cluster": {
     "spacing": 2.2,
     "radius": [
@@ -216,8 +218,8 @@
      1.0
     ],
     "count": [
-     3,
-     8
+     5,
+     12
     ]
    },
    "lean_deg": 14,
@@ -225,7 +227,7 @@
    "wind": 0.42,
    "ground": {
     "Z2": 0.2,
-    "Z3": 0.55,
+    "Z3": 1.0,
     "Z4": 0.6,
     "Z1": 0.1
    },
@@ -251,7 +253,8 @@
     "low_l2": 0.7,
     "medium": 1,
     "high": 1.2
-   }
+   },
+   "tone": 0.72
   },
   {
    "id": "herbs",
@@ -270,7 +273,7 @@
     0.12,
     0.32
    ],
-   "density": 0.35,
+   "density": 0.7,
    "cluster": {
     "spacing": 3.0,
     "radius": [
@@ -313,7 +316,8 @@
     "low_l2": 0,
     "medium": 1,
     "high": 1.2
-   }
+   },
+   "tone": 0.8
   },
   {
    "id": "fern",
@@ -330,7 +334,7 @@
     0.2,
     0.36
    ],
-   "density": 0.4,
+   "density": 0.9,
    "cluster": {
     "spacing": 3.2,
     "radius": [
@@ -371,7 +375,8 @@
     "low_l2": 0,
     "medium": 1,
     "high": 1.25
-   }
+   },
+   "tone": 0.75
   },
   {
    "id": "leaves",
@@ -388,7 +393,7 @@
     0.3,
     0.55
    ],
-   "density": 0.8,
+   "density": 0.45,
    "cluster": {
     "spacing": 1.6,
     "radius": [
@@ -397,7 +402,7 @@
     ],
     "count": [
      2,
-     6
+     5
     ]
    },
    "lean_deg": 14,
@@ -431,7 +436,8 @@
     "low_l2": 0,
     "medium": 1,
     "high": 1.2
-   }
+   },
+   "tone": 1.0
   },
   {
    "id": "twigs",
@@ -448,7 +454,7 @@
     0.3,
     0.6
    ],
-   "density": 0.3,
+   "density": 0.25,
    "cluster": {
     "spacing": 3.0,
     "radius": [
@@ -490,7 +496,8 @@
     "low_l2": 0,
     "medium": 1,
     "high": 1.2
-   }
+   },
+   "tone": 1.0
   },
   {
    "id": "stones",
@@ -565,7 +572,8 @@
     "low_l2": 0,
     "medium": 1,
     "high": 1.2
-   }
+   },
+   "tone": 1.0
   }
  ]
 }

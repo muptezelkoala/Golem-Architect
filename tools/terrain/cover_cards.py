@@ -13,6 +13,7 @@ cell bottom, centred) + cover_atlas.json (cell, kind, width/height in metres).
 """
 import bpy, json, math, os, sys
 import numpy as np
+from mathutils import Matrix, Vector
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 CACHE = os.environ.get("GOLEM_ASSET_CACHE", os.path.expanduser("~/.cache/golem-assets"))
@@ -90,7 +91,7 @@ def link_buffer(name):
                 shutil.copy(os.path.join(d, "bin.bin"), p)
 
 
-def render_card(name, hint, view, path):
+def render_card(name, hint, view, path, clump=None):
     link_buffer(name)
     sc = reset()
     bpy.ops.import_scene.gltf(filepath=os.path.join(CACHE, name, "gltf.gltf"))
@@ -104,8 +105,22 @@ def render_card(name, hint, view, path):
     mat = plant_mat(name)
     o.data.materials.clear()
     o.data.materials.append(mat)
+    parts = [o]
+    if clump:
+        # Aşama 32.3a clump card: n copies of the scanned tuft side by side across "width" m (random yaw, scale,
+        # depth), one card shows a natural grass clump instead of a single thin tuft
+        import random
+        rnd = random.Random(clump.get("seed", 1))
+        for _ in range(int(clump["n"]) - 1):
+            d = o.copy()
+            sc.collection.objects.link(d)
+            k = rnd.uniform(*clump.get("scale", [0.7, 1.1]))
+            # keep the import transform (glTF Y-up rotation / scale), add yaw about world Z and a scale
+            d.matrix_world = Matrix.Rotation(rnd.uniform(0, 6.283), 4, "Z") @ Matrix.Diagonal((k, k, k * rnd.uniform(0.85, 1.15), 1.0)) @ o.matrix_world
+            d.matrix_world.translation = o.matrix_world.translation + Vector((rnd.uniform(-0.5, 0.5) * clump["width"], rnd.uniform(-0.12, 0.12) * clump["width"], 0))
+            parts.append(d)
     bpy.context.view_layer.update()
-    co = np.array([o.matrix_world @ v.co for v in o.data.vertices])
+    co = np.array([p.matrix_world @ v.co for p in parts for v in p.data.vertices])
     mn, mx = co.min(0), co.max(0)
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     sc.collection.objects.link(cam)

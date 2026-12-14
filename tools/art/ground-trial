@@ -62,8 +62,8 @@ for s in $SHOTS; do
   cfg="$OUT/.cfg_${name}_$s.json"
   jq -n --argjson layers "$layers" --arg layout "$layout" --argjson road $road --argjson low $low --argjson lc "$lc" \
     --arg ld "$(mp "$CAND/out/${list[0]}")/low_detail.png" --argjson lt "$TILE" --argjson st $st --arg cap "$cap" \
-    --argjson cam "${camb:-null}" --argjson cover "${COVER:-null}" --argjson lineup "${LINEUP:-null}" --argjson lg "${LINEUP_GROUND:-2}" \
-    '{layers:$layers, layout:$layout, road:$road, low:$low, low_color:$lc, low_detail:$ld, low_tile:$lt, low_stony:$st, caption:$cap} + (if $cam == null then {} else {cam:$cam} end) + (if $cover == null then {} else {cover:$cover} end) + (if $lineup == null then {} else {lineup:$lineup, lineup_ground:$lg} end)' > "$cfg"
+    --argjson cam "${camb:-null}" --argjson cover "${COVER:-null}" --argjson lineup "${LINEUP:-null}" --argjson walk "${WALK:-null}" --argjson lg "${LINEUP_GROUND:-2}" \
+    '{layers:$layers, layout:$layout, road:$road, low:$low, low_color:$lc, low_detail:$ld, low_tile:$lt, low_stony:$st, caption:$cap} + (if $cam == null then {} else {cam:$cam} end) + (if $cover == null then {} else {cover:$cover} end) + (if $lineup == null then {} else {lineup:$lineup, lineup_ground:$lg} end) + (if $walk == null then {} else {walk:$walk} end)' > "$cfg"
   f="$OUT/${name}_$s.png"
   # shellcheck disable=SC2086
   timeout 180 "$G" --path "$(mp "$ROOT/godot")" --resolution "${WIN:-840x525}" -- --capture-size "${RES:-1680x1050}" --ground-trial "$(mp "$cfg")" $zoom --time "$hour" \
@@ -77,6 +77,8 @@ for s in $SHOTS; do
     fps=$(echo "$line" | grep -o "fps=[0-9.]*"); gpu=$(echo "$line" | grep -o "gpu=[0-9.]*")
     ext=$(echo "$line" | grep -o "cpu=.*")
     cov=$(grep -a -o "GOLEM_COVER .*" "$ROOT/logs/ground-trial.log" | tail -1 | sed 's/GOLEM_COVER //')
+    wk=$(grep -a -o "GOLEM_WALK .*" "$ROOT/logs/ground-trial.log" | tail -1)
+    [ -n "$wk" ] && cov="$cov $wk"
     echo "${name}_$s $fps $gpu q=$q $ext${cov:+ | $cov}" | tee -a "$OUT/fps.txt"
     [ -n "$camline" ] && echo "${name}_$s ${camline#GOLEM_TRIAL_CAM }" >> "$OUT/cam.txt"
   else echo "FAIL ${name}_$s: $(grep -a -m2 -E "SCRIPT ERROR|ERROR:|at: " "$ROOT/logs/ground-trial.log" | tr '\n' ' ' | cut -c1-300)"; fi

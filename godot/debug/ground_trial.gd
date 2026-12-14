@@ -42,6 +42,18 @@ var _lamp_e: float = 5.0
 var _cam: Camera3D
 var _cam_printed: bool = false
 var _focus: Vector3 = Vector3(TRIAL_X, 0.0, 0.0)
+var _golem: Node3D
+# Aşama 32.3a moving test: streamed cover chunks around the golem (worker thread builds, main thread adds meshes)
+var _cv: Dictionary = {} # cfg, assets, field, opts, chunk size, keep radius
+var _chunks: Dictionary = {} # Vector2i -> Array[MeshInstance3D] (empty while building)
+var _ready_q: Array = []
+var _q_mx: Mutex = Mutex.new()
+var _builds: int = 0
+var _build_ms_max: float = 0.0
+var _walk: Dictionary = {}
+var _wt: float = -1.0
+var _dts: PackedFloat32Array = PackedFloat32Array()
+var _shot_a: Image
 
 
 func _ready() -> void:
@@ -110,11 +122,15 @@ func _ready() -> void:
 
 func _process(_dt: float) -> void:
 	# cover / stone fade is measured from the golem standing in the trial area (process_priority: after WorldView)
+	if not _walk.is_empty():
+		_walk_step(_dt)
+	if not _cv.is_empty():
+		_stream()
 	RenderingServer.global_shader_parameter_set("focus_pos", _focus)
 	var cam: IsoCamera = main.get("camera")
 	if _cam == null and cam != null:
 		# after main._process (children process later): the game camera framing, aimed at the trial centre
-		cam.follow(_centre + Vector3(0.0, _h_at(0.0, 0.0) + 0.6, 0.0))
+		cam.follow((_focus + Vector3(0.0, 0.6, 0.0)) if not _walk.is_empty() else (_centre + Vector3(0.0, _h_at(0.0, 0.0) + 0.6, 0.0)))
 	if _lamp != null:
 		var ls: Variant = main.get("lights")
 		var fs: float = float((ls as Object).get("fire_scale")) if ls != null else 1.0
@@ -396,6 +412,7 @@ func _props_scene() -> void:
 	var g: GolemView = GolemView.new()
 	g.position = Vector3(gx.x, _h_at(gx.x, gx.y), gx.y)
 	_focus = _centre + g.position
+	_golem = g
 	g.rotation.y = 0.8
 	add_child(g)
 	for r: Array in _rocks:
@@ -592,7 +609,7 @@ func _cover_assets(cc: Dictionary, q: Dictionary) -> Dictionary:
 		m.set_shader_parameter("fade_near", float(fade[0]))
 		m.set_shader_parameter("fade_far", float(fade[1]))
 	card.set_shader_parameter("wind_v2", true)
-	card.set_shader_parameter("wind", 0.05 if bool(q["wind"]) else 0.0)
+	card.set_shader_parameter("wind", 0.05 if bool(q["wind"]) and not _cfg.has("walk") else 0.0)
 	card.set_shader_parameter("normal_bend", float(cc.get("normal_bend", 0.35)))
 	card.set_shader_parameter("backlight", float(cc.get("backlight", q["backlight"])))
 	return {"cells": cells, "stones": stones, "card": card, "stone": stone, "atlas_bytes": img.get_data_size() + simg.get_data_size()}
@@ -614,6 +631,15 @@ func _cover(g: Dictionary) -> void:
 	if not errs.is_empty():
 		return
 	var opts: Dictionary = {"profile": str(cc.get("profile", "V2")), "quality": qn, "focus": _focus, "macro": CoverScatter.make_macro(cfg)}
+	if _cfg.has("walk"):
+		# streaming: no build-time focus filter (placement must not depend on where the golem was), chunks kept
+		# within the quality radius (Low) or the fade distance, the shader fades the rest
+		opts.erase("focus")
+		var fade: Array = q["fade"]
+		var keep: float = (float(q["radius"]) if float(q["radius"]) > 0.0 else float(fade[1])) + 2.0
+		_cv = {"cfg": cfg, "as": as_, "f": f, "opts": opts, "ch": float(cc.get("chunk", 8.0)), "keep": keep}
+		_walk = _cfg["walk"]
+		return
 	var size: float = g["size"]
 	var ch: float = float(cc.get("chunk", 14.0))
 	var nc: int = ceili(size / ch)
@@ -624,6 +650,7 @@ func _cover(g: Dictionary) -> void:
 	var tris: int = 0
 	var surf: int = 0
 	var worst: float = 0.0
+	var per_t: Dictionary = {}
 	for j: int in nc:
 		for i: int in nc:
 			var c0: int = Time.get_ticks_usec()
@@ -631,6 +658,8 @@ func _cover(g: Dictionary) -> void:
 			var out: Dictionary = CoverScatter.build(f, cfg, as_["cells"], as_["stones"], r, opts)
 			worst = maxf(worst, float(Time.get_ticks_usec() - c0) / 1000.0)
 			tufts += int(out["tufts"])
+			for pk: String in out["per"]:
+				per_t[pk] = int(per_t.get(pk, 0)) + int(out["per"][pk])
 			cards += int(out["cards_n"])
 			stones += int(out["stones_n"])
 			for kv: Array in [[out["cards"], as_["card"]], [out["stones"], as_["stone"]]]:
@@ -647,8 +676,8 @@ func _cover(g: Dictionary) -> void:
 				mi.top_level = true
 				add_child(mi)
 				surf += 1
-	print("GOLEM_COVER profile=%s quality=%s chunks=%d surfaces=%d tufts=%d cards=%d stones=%d tris=%d build_ms=%.1f worst_chunk_ms=%.1f atlas_kb=%d" % [
-		opts["profile"], qn, nc * nc, surf, tufts, cards, stones, tris, float(Time.get_ticks_usec() - t0) / 1000.0, worst, int(as_["atlas_bytes"]) / 1024])
+	print("GOLEM_COVER profile=%s quality=%s chunks=%d surfaces=%d tufts=%d cards=%d stones=%d tris=%d build_ms=%.1f worst_chunk_ms=%.1f atlas_kb=%d per=%s" % [
+		opts["profile"], qn, nc * nc, surf, tufts, cards, stones, tris, float(Time.get_ticks_usec() - t0) / 1000.0, worst, int(as_["atlas_bytes"]) / 1024, JSON.stringify(per_t).replace(" ", "")])
 
 
 ## Ground data of the k3 / natural grid for CoverScatter (world coordinates): Z1-Z6 = trial slots 0-5 normalised,
@@ -814,3 +843,168 @@ func _lineup() -> void:
 		pm.material_override = cloth
 		pm.transform = tr[pi]
 		vroot.add_child(pm)
+
+
+# ---------------------------------------------------------------- Aşama 32.3a moving test
+
+func _stream() -> void:
+	var ch: float = _cv["ch"]
+	var keep: float = _cv["keep"]
+	var fc: Vector2 = Vector2(_focus.x, _focus.z)
+	var r: int = ceili(keep / ch)
+	var c0: Vector2i = Vector2i(floori(fc.x / ch), floori(fc.y / ch))
+	var want: Dictionary = {}
+	for j: int in range(-r, r + 1):
+		for i: int in range(-r, r + 1):
+			var k: Vector2i = c0 + Vector2i(i, j)
+			var rect: Rect2 = Rect2(float(k.x) * ch, float(k.y) * ch, ch, ch)
+			var d: float = Vector2(clampf(fc.x, rect.position.x, rect.end.x), clampf(fc.y, rect.position.y, rect.end.y)).distance_to(fc)
+			if d <= keep:
+				want[k] = rect
+	for k: Vector2i in want:
+		if not _chunks.has(k):
+			_chunks[k] = []
+			var rect2: Rect2 = want[k]
+			WorkerThreadPool.add_task(func() -> void:
+				var t0: int = Time.get_ticks_usec()
+				var out: Dictionary = CoverScatter.build(_cv["f"], _cv["cfg"], _cv["as"]["cells"], _cv["as"]["stones"], rect2, _cv["opts"])
+				out["k"] = k
+				out["ms"] = float(Time.get_ticks_usec() - t0) / 1000.0
+				_q_mx.lock()
+				_ready_q.append(out)
+				_q_mx.unlock())
+	for k: Vector2i in _chunks.keys():
+		if not want.has(k) and not (_chunks[k] as Array).is_empty():
+			for mi: MeshInstance3D in _chunks[k]:
+				mi.queue_free()
+			_chunks.erase(k)
+	# at most two finished chunks become meshes per frame (no frame spike)
+	_q_mx.lock()
+	var take: Array = _ready_q.slice(0, 2)
+	_ready_q = _ready_q.slice(2)
+	_q_mx.unlock()
+	for out: Dictionary in take:
+		var k2: Vector2i = out["k"]
+		_builds += 1
+		_build_ms_max = maxf(_build_ms_max, float(out["ms"]))
+		if not _chunks.has(k2):
+			continue
+		var mis: Array = []
+		for kv: Array in [[out["cards"], _cv["as"]["card"]], [out["stones"], _cv["as"]["stone"]]]:
+			var arr: Array = kv[0]
+			if arr.is_empty():
+				continue
+			var m: ArrayMesh = ArrayMesh.new()
+			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			var mi2: MeshInstance3D = MeshInstance3D.new()
+			mi2.mesh = m
+			mi2.material_override = kv[1]
+			mi2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi2.top_level = true
+			add_child(mi2)
+			mis.append(mi2)
+		if mis.is_empty():
+			mis.append(Node3D.new()) # built, nothing to draw (keeps the chunk marked)
+			add_child(mis[0])
+		_chunks[k2] = mis
+
+
+## Scripted route beside the path (in the cover): walk 3 m/s, run 6 m/s, three dashes (14 m/s, 0.25 s), then run
+## back to the start. Camera B follows. A frame at the start and the same frame after returning are compared
+## (placement must be identical; wind is off in this test). Prints GOLEM_WALK with frame-time statistics.
+func _walk_step(dt: float) -> void:
+	if _golem == null:
+		return
+	if _wt < 0.0:
+		_wt = 0.0
+		_walk["v"] = 0.0
+		_walk["dir"] = -1.0
+		_walk["phase"] = "settle"
+	_wt += dt
+	var v: float = float(_walk["v"])
+	var ph: String = _walk["phase"]
+	var sp: float = 0.0
+	match ph:
+		"settle":
+			if _wt > 3.0:
+				_walk["phase"] = "shotA"
+		"shotA":
+			_grab("a")
+			_walk["phase"] = "walk"
+			_walk["t0"] = _wt
+		"walk":
+			sp = 3.0
+			if v < -8.0:
+				_walk["phase"] = "run"
+		"run":
+			sp = 6.0
+			if v < -20.0:
+				_walk["phase"] = "dash"
+				_walk["t0"] = _wt
+		"dash":
+			var tt: float = fmod(_wt - float(_walk["t0"]), 0.8)
+			sp = 14.0 if tt < 0.25 else 4.0
+			if v < -27.0:
+				_walk["phase"] = "back"
+		"back":
+			sp = -6.0
+			if v >= 0.0:
+				v = 0.0
+				_walk["phase"] = "hold"
+				_walk["t0"] = _wt
+		"hold":
+			if _wt - float(_walk["t0"]) > 2.0:
+				_walk["phase"] = "done"
+				_grab("b")
+	if ph != "settle" and ph != "shotA" and ph != "hold" and ph != "done":
+		_dts.append(dt)
+	v -= sp * dt
+	_walk["v"] = v
+	var p: Vector2 = _to_xz(_path_u(v) + 2.2, v)
+	_golem.position = Vector3(p.x, _h_at(p.x, p.y), p.y)
+	_focus = _centre + _golem.position
+	if _cam != null:
+		var cc: Dictionary = _cfg["cam"]
+		var yaw: float = deg_to_rad(float(cc.get("yaw", 45.0)))
+		var pitch: float = deg_to_rad(float(cc.get("pitch", 40.0)))
+		var dir: Vector3 = Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
+		var tgt: Vector3 = _focus + Vector3(0.0, 0.6, 0.0)
+		_cam.global_position = tgt + dir * float(cc.get("dist", 12.0))
+		_cam.look_at(tgt)
+
+
+func _grab(which: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img: Image = get_viewport().get_texture().get_image()
+	var out: String = str(_walk.get("out", "user://walk"))
+	img.save_jpg("%s_%s.jpg" % [out, which], 0.9)
+	if which == "a":
+		_shot_a = img
+		return
+	# placement check: mean absolute pixel difference start vs return (same golem / camera position)
+	var diff: float = 0.0
+	var n: int = 0
+	for y: int in range(0, img.get_height(), 4):
+		for x: int in range(0, img.get_width(), 4):
+			var c1: Color = img.get_pixel(x, y)
+			var c2: Color = _shot_a.get_pixel(x, y)
+			diff += absf(c1.r - c2.r) + absf(c1.g - c2.g) + absf(c1.b - c2.b)
+			n += 1
+	var s: PackedFloat32Array = _dts.duplicate()
+	s.sort()
+	var med: float = s[s.size() / 2]
+	var n1: int = maxi(1, s.size() / 100)
+	var w1: float = 0.0
+	for i: int in n1:
+		w1 += s[s.size() - 1 - i]
+	w1 /= float(n1)
+	var spikes: int = 0
+	for d: float in _dts:
+		if d > med * 2.0 and d > 1.0 / 50.0:
+			spikes += 1
+	var tot: float = 0.0
+	for d2: float in _dts:
+		tot += d2
+	print("GOLEM_WALK frames=%d fps=%.1f low1=%.1f max_ms=%.1f median_ms=%.2f spikes=%d builds=%d build_ms_max=%.1f return_diff=%.4f chunks=%d" % [
+		_dts.size(), float(_dts.size()) / maxf(tot, 0.001), 1.0 / maxf(w1, 0.0001), s[s.size() - 1] * 1000.0, med * 1000.0, spikes, _builds, _build_ms_max, diff / float(maxi(n, 1)) / 3.0, _chunks.size()])
+

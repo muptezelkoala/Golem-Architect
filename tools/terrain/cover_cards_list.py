@@ -5,7 +5,8 @@
 SPEC: {"grid": [cols, rows], "cell": 512, "pad": 12, "render": 1024, "out": "atlas.png", "meta": "atlas.json",
        "cards": [CARD...], "stones": {"out": "stones.png", "meta": "stones.json", "tex": 512, "pieces": [STONE...]}}
 CARD (one atlas cell):
-  {"id", "kind": grass|plant|fern|debris, "src": cache name, "hint": object name part, "view": front|side|top}
+  {"id", "kind": grass|plant|fern|debris, "src": cache name, "hint": object name part, "view": front|side|top,
+   "clump": optional {"n", "width" m, "scale": [min, max], "seed"}: n copies of the tuft in one card (a clump)}
       photo-textured model rendered unlit (cover_cards.render_card);
   {"id", "kind", "compose": "blades", "src": ambientCG atlas cache name, "n": [min, max], "h": [min, max] m,
    "spread": m, "lean": deg, "axis": "v"|"h", "base": "bottom"|"left"|"right", "seed"}
@@ -245,7 +246,7 @@ def build_cards(cc, spec):
         elif comp == "leaves":
             size = card_leaves(cc, c, p, res)
         else:
-            size = cc.render_card(c["src"], c["hint"], c.get("view", "front"), p)[0]
+            size = cc.render_card(c["src"], c["hint"], c.get("view", "front"), p, c.get("clump"))[0]
         px = _load_np(p)
         if px.shape[2] == 3:
             px = np.concatenate([px, np.ones(px.shape[:2] + (1,), np.float32)], 2)
