@@ -20,3 +20,4 @@ legacy-ts/android/app/src/main/res/xml/config.xml
 legacy-ts/public/world/
 logs/
 tools/terrain/.cache/
+__pycache__/
