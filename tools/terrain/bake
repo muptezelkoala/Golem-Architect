@@ -7,8 +7,11 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 [ -f "$HOME/.local/golem-env.sh" ] && source "$HOME/.local/golem-env.sh"
 export GODOT_SILENCE_ROOT_WARNING=1
 C="$ROOT/tools/terrain/.cache"; mkdir -p "$C"
-command -v gcc >/dev/null || { echo "gcc missing (apt-get install gcc libc6-dev)"; exit 1; }
-gcc -O3 -o "$C/erode" "$ROOT/tools/terrain/erode.c" -lm
+command -v gcc >/dev/null || { echo "gcc missing (apt-get install gcc libc6-dev; Windows: setup-env-windows.sh w64devkit)"; exit 1; }
+# aarch64 gcc (tablet, the committed bake) fuses a*b+c into FMA by default; x86-64 needs -mfma to match it
+# (without: erosion diverges, up to 0.6 m). Windows result = tablet except ~200 cells at 1 ulp (libm expf/logf).
+CFL=""; case "$(uname -m)" in x86_64|amd64) CFL="-mfma -ffp-contract=fast" ;; esac
+gcc -O3 $CFL -o "$C/erode" "$ROOT/tools/terrain/erode.c" -lm
 "$GODOT" --headless --path "$ROOT/godot" -s ../tools/terrain/dump_base.gd -- "$C/base.bin" 2>&1 | grep -E "^DUMP|ERROR" || true
 "$C/erode" "$C/base.bin" "$ROOT/godot/data/terrain/height.bin" "$C/fields.bin"
 if [ -f "$ROOT/tools/terrain/bake_splat.gd" ]; then

@@ -5,6 +5,24 @@ Bina/köprü/değirmen tasarımları, karakter kıyafeti, golem göğüs motifi,
 Kimlikler: d1 varlık sayfası, d2 yağmurlu akşam sahnesi, d3 malzeme karoları, d4 bulutlu orman yolu, d5 alacakaranlık + fener,
 d6 altın saat köy, d7 gündüz şelale/nehir.
 
+## Envanter (2026-12-14, Aşama 32.0)
+`C:\Users\Caglarium\golem-ref\` altında yalnız `dark\` var (7 dosya). **ref5–ref9 (orman toprağı + yaprak, taş patika, kümeli seyrek
+çimen, çakıl/taş, çamur) PC'de yok**: tablette kaldı (Aşama 32 pilotu yalnız sayılarını kaydetti, `docs/art/stage-32/README.md`).
+Gelene dek zemin nitelikleri aşağıdaki "Zemin yerine" maddesinden alınır.
+
+| Kimlik | Dosya | Nitelik (1–2 cümle) |
+|---|---|---|
+| d1 | ref-dark-1-assets.png | Varlık sayfası: her yüzey ıslak, yosunlu, yıpranmış; taşta blok başına ton farkı, ahşapta gri-kahve lif ve pas. Her varlık kendi küçük zemin adasıyla (çakıl, ot, birikinti) yere oturuyor. |
+| d2 | ref-dark-2-scene.png | Yağmurlu akşam: soğuk gri-mavi dağınık ışık, tek sıcak fener ıslak taşta uzun yansıma bırakıyor. Sis ve dere buharı katmanlı; gölgeler koyu ama okunur. |
+| d3 | ref-dark-3-materials.png | Malzeme karoları: ıslak kaldırım, tekerlek izli çamur + çakıl, berrak sığ su, kesme taş, perçinli koyu tahta, arduvaz. Hepsi orta tonlu, ince parlama ve kir katmanlı; düz renk yok. |
+| d4 | ChatGPT 02_47_02 | Bulutlu orman yolu: çamurda tekerlek izi ve gök yansıtan birikintiler, kenarda turuncu-kahve yaprak, kuru ot tutamı, yosunlu kaya. Uzak plan gri siste söner, ağaç gövdeleri 3 kademe. |
+| d5 | ChatGPT 02_47_37 | Alacakaranlık: soğuk mavi sis ile sıcak fener/ateş adacıkları arasında güçlü sıcak-soğuk kontrast; ıslak tahtada sıcak parlama. Köpüklü su ve kaya en karanlıkta bile ayrıntılı. |
+| d6 | ChatGPT 02_48_31 | Altın saat: alçak sıcak güneş, uzun yumuşak gölge, havada duman/toz; çamurda ayak izi ve birikinti, saman. Doygunluk en yüksek ref, yine de toprak tonları baskın. |
+| d7 | ChatGPT 02_49_09 | Bulutlu gündüz nehir: sığ berrak suda dip taşları, köpük ve buhar; kayalar köşeli, yosun yamalı. Kuru sarı ot öbekleri soğuk gri-yeşil paleti kırıyor. |
+
+**Zemin yerine (ref5–9 gelene dek):** çamur + çakıl + tekerlek izi, izlerde gök yansıtan su (d3, d4, d6); yol kenarında kümeli kuru ot,
+çürük yaprak, kök, yosunlu taş (d4, d7); taş patika = yarı gömük, aralarında çamur ve ot olan düzensiz levhalar (d3, d4); boş, düz renk zemin yok.
+
 ## Malzeme
 - **Islaklık her yerde:** taş ve tahtada ince, kırık parlama (pürüzlülük düşük ama tekdüze değil), çukurlarda su birikintisi ve gök yansıması (d2–d4, d3 karo 1–2).
 - **Taş:** kesme blokta kırık kenar, yüzeyde ince damar ve leke; derzde yosun ve koyu kir; tek renk değil, blok başına ton farkı (d1, d3).

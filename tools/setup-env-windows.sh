@@ -76,6 +76,16 @@ if [ -n "$JQ" ] && [ "$JQ" != "$L/bin/jq" ]; then printf '#!/usr/bin/env bash\ne
 [ -x "$L/bin/jq" ] || command -v jq >/dev/null || log "jq yok: winget install jqlang.jq"
 command -v gh >/dev/null || [ -x "/c/Program Files/GitHub CLI/gh.exe" ] || log "gh yok: winget install GitHub.cli"
 
+# --- C derleyici (tools/terrain/bake): w64devkit (gcc, taşınabilir) C:\Tools\w64devkit; yalnız gcc kısayolu PATH'e girer ---
+W64V=2.12.1
+if [ ! -x /c/Tools/w64devkit/bin/gcc.exe ]; then
+  log "w64devkit $W64V indiriliyor (~70 MB)"
+  curl -fsSLo "$DL/w64devkit.7z.exe" "https://github.com/skeeto/w64devkit/releases/download/v$W64V/w64devkit-x64-$W64V.7z.exe"
+  "$SEVENZ" x -y -o"C:/Tools" "$DL/w64devkit.7z.exe" >/dev/null
+fi
+printf '#!/usr/bin/env bash\nexec /c/Tools/w64devkit/bin/gcc.exe "$@"\n' > "$L/bin/gcc" && chmod +x "$L/bin/gcc"
+log "gcc $("$L/bin/gcc" -dumpversion)"
+
 # --- imza: depodaki test anahtarı ---
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 KS="$REPO/android/keystores/test.jks"

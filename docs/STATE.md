@@ -1,7 +1,7 @@
 # Durum (yeni oturum yalnız CLAUDE.md + bu dosya + ilgili ROADMAP satırını okur)
 Son güncelleme: 2026-12-13 · son aşama: 30 (arayüz ölçeği + düzenleyici, zemin geçişleri, su, atmosfer ilkesi) · 29 (görsel standart + 8 katman zemin/örtü + triplanar uçurum + kaya + perspektif kamera/dither + kalıntılar) · 28 (PBR hattı pilotu: aile malzemeleri + pilotlar + kesme taş golem; güz/koni alev/koni ot kalktı; Arayüz boyutu ekrana sığar; perf; kamp/kapı çarpıştırıcıları) · 27 (görsel yeniden yapım: ışık havuzları, uçurum/şelale, props; oyun içi diyalog; arayüz kaplaması) · 26 (TS eşitliği + kapanış) · 25 (köy/NPC/ekonomi/görev/diyalog + haritadan hareket + sekme ikonları) · 24 (UI pencereleri, kayıt yuvaları) · 23.x (savaş, karanlık fantezi görünüm, gece-gündüz). Tek sürüm Godot; TS `legacy-ts/` (etiket `ts-final`).
 ## Çalışan aşama: 32.0 (hazırlık, görünüm değişmez; kurallar `docs/stages/stage-32-rules.md`, her adım onu okuyarak başlar)
-32.0: 1 kurallar bitti · 2 çözünürlük başlanmadı · 3 C derleyici başlanmadı · 4 ref envanteri başlanmadı · 5 başlangıç kareleri başlanmadı.
+32.0: 1 kurallar bitti · 2 çözünürlük başlanmadı · 3 C derleyici bitti (w64devkit; bake = tablet, 196 hücre 1 ulp, splat 1 bayt) · 4 ref envanteri bitti (ref5–9 PC'de yok) · 5 başlangıç kareleri başlanmadı.
 ### Önceki Aşama 32 pilotu (tablet, 2026-12-13): (zemini kökten kurma; pilot köprü + kamplar x -77..73, z -109..41). Ara kontrol teyidi (2026-12-13); pilot raporundan sonra DUR, onay bekle.
 | Madde | Durum | Not |
 |---|---|---|
