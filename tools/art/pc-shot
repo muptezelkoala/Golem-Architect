@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
 # PC screenshots with the real GPU (Windows dev; Godot editor binary runs the project windowed, debug build).
-# Same fixed spots as tools/art/stage-shots: bridge, camp, village (+ wild, water); day (11), dusk (18.5), night (23).
-# Usage: tools/art/pc-shot OUTDIR [TIMES...]   env: PLACES="bridge camp village", RES=1680x1050 (16:10 like the tablet; must fit the desktop),
+# Fixed spots (Aşama 32 rules, docs/stages/stage-32-rules.md): bridge, camp, village, wild, water; day (12:00), dusk (18.5),
+# night (23); game distance + close-up (--zoom 0.4); E list extras "village evening" (17:00) and "camp noon" (12:00).
+# Usage: tools/art/pc-shot OUTDIR [TIMES...]   (TIMES: day dusk night evening noon; default day dusk night)
+#   env: PLACES="bridge camp village" (default; ALL=1 -> all five), VIEWS="game" ("game close"), SPOTS="village:evening camp:noon"
+#        (extra place:time pairs, also shot in every VIEW), RES=1680x1050 (16:10 like the tablet; must fit the desktop),
 #        QUALITY=0|1|2 (default: game setting), WAIT=12 (s before capture), NOVSYNC=1 (uncapped FPS), SHOT_ARGS (extra args).
-# Writes OUTDIR/<place>_<time>.jpg (1600 px, like stage-shots; KEEP_PNG=1 keeps the full PNG) and OUTDIR/fps.txt (PC FPS: never a stand-in for device FPS).
+# The golem is invulnerable in these runs (debug --invulnerable; sim goldens unaffected).
+# Writes OUTDIR/<place>_<time>[_close].jpg (1600 px; KEEP_PNG=1 keeps the PNG) and OUTDIR/fps.txt (PC FPS: never a stand-in for device FPS).
 set -uo pipefail
 OUT="$1"; shift
 TIMES="${*:-day dusk night}"
@@ -12,21 +16,25 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 G="${GODOT_GUI:-${GODOT:-godot}}"
 mkdir -p "$OUT" "$ROOT/logs"; OUT="$(cd "$OUT" && pwd)"
 declare -A PLACE=( [bridge]="--shot at:19,-56" [camp]="--shot camp" [village]="--shot at:26,-8" [wild]="--shot at:-55,40" [water]="--shot at:47,-64" )
-declare -A HOUR=( [day]=11 [night]=23 [dusk]=18.5 )
+declare -A HOUR=( [day]=12 [noon]=12 [evening]=17 [dusk]=18.5 [night]=23 )
+declare -A VIEW=( [game]="" [close]="--zoom 0.4" )
 mp() { command -v cygpath >/dev/null && cygpath -m "$1" || echo "$1"; }
 q=""; [ -n "${QUALITY:-}" ] && q="--quality $QUALITY"; [ -n "${NOVSYNC:-}" ] && q="$q --capture-novsync"
-for t in $TIMES; do
-  for p in ${PLACES:-bridge camp village}; do
-    f="$OUT/${p}_${t}.png"
+places="${PLACES:-bridge camp village}"; [ -n "${ALL:-}" ] && places="bridge camp village wild water"
+pairs=""; for t in $TIMES; do for p in $places; do pairs="$pairs $p:$t"; done; done; pairs="$pairs ${SPOTS:-}"
+for pt in $pairs; do
+  p="${pt%%:*}"; t="${pt#*:}"
+  for v in ${VIEWS:-game}; do
+    f="$OUT/${p}_${t}$([ "$v" = game ] || echo "_$v").png"; n="$(basename "${f%.png}")"
     # shellcheck disable=SC2086
-    timeout 180 "$G" --path "$(mp "$ROOT/godot")" --resolution "${RES:-1680x1050}" -- ${PLACE[$p]} --time "${HOUR[$t]}" \
-      --time-scale 0 $q ${SHOT_ARGS:-} --capture "$(mp "$f")" "${WAIT:-12}" > "$ROOT/logs/pc-shot.log" 2>&1
+    timeout 180 "$G" --path "$(mp "$ROOT/godot")" --resolution "${RES:-1680x1050}" -- ${PLACE[$p]} ${VIEW[$v]} --time "${HOUR[$t]}" \
+      --time-scale 0 --invulnerable $q ${SHOT_ARGS:-} --capture "$(mp "$f")" "${WAIT:-12}" > "$ROOT/logs/pc-shot.log" 2>&1
     line=$(grep -o "GOLEM_CAPTURE .*" "$ROOT/logs/pc-shot.log" | tail -1)
     if [ -s "$f" ] && [ -z "${KEEP_PNG:-}" ]; then
       "${GODOT:-godot}" --headless --path "$(mp "$ROOT/godot")" -s "$(mp "$ROOT/tools/art/img.gd")" -- jpg "$(mp "$f")" "$(mp "${f%.png}.jpg")" 1600 0.85 > /dev/null 2>&1 \
         && [ -s "${f%.png}.jpg" ] && rm -f "$f" && f="${f%.png}.jpg"
     fi
-    if [ -s "$f" ] && [ -n "$line" ]; then echo "ok ${p}_${t} ${line#* * }"; echo "${p}_${t} ${line#* * }" >> "$OUT/fps.txt"
-    else echo "FAIL ${p}_${t} (logs/pc-shot.log)"; fi
+    if [ -s "$f" ] && [ -n "$line" ]; then echo "ok $n ${line#* * }"; echo "$n ${line#* * }" >> "$OUT/fps.txt"
+    else echo "FAIL $n (logs/pc-shot.log)"; fi
   done
 done

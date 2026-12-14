@@ -115,6 +115,8 @@ func _ready() -> void:
 		VillageSys.escort_begin(Sim.world, Sim.player())
 		if plain and not Settings.intro_seen:
 			_open_at_start = "intro"
+	# Aşama 32.0 (debug, screenshots): the golem cannot die (tools/art/pc-shot passes it).
+	Sim.world.debug_invulnerable = "--invulnerable" in args and OS.is_debug_build()
 	var vi: int = args.find("--village")
 	if vi >= 0 and vi + 1 < args.size():
 		VillageSys.force_state(Sim.world, "start", args[vi + 1])

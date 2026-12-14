@@ -136,7 +136,7 @@ static func deal_damage(w: SimWorld, src: SimEntity, target: SimEntity, raw: flo
 		var m: float = StatusSys.zone_damage_taken(w, target)
 		if m < 1.0:
 			amount = maxf(1.0, I32.js_round(amount * m))
-	target.hp = maxf(0.0, target.hp - amount)
+	target.hp = maxf(1.0 if w.debug_invulnerable and target.kind == "player" else 0.0, target.hp - amount)
 	if target.kind == "player":
 		target.hurt_tick = w.tick
 	w.events.append({"type": "damage", "target": target.id, "source": src.id, "amount": amount, "crit": crit, "x": target.x, "z": target.z})

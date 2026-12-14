@@ -124,6 +124,9 @@ var shops: Dictionary = {}
 var escort: Dictionary = {}
 ## Per-system wall time (usec, summed) when profile is on (bench).
 var profile: bool = false
+## Debug only (main.gd --invulnerable, screenshots): player HP never drops below 1. False everywhere else, so goldens
+## and RNG use are unchanged (the damage roll still happens).
+var debug_invulnerable: bool = false
 var prof: Dictionary = {}
 var _slide_memo: Dictionary = {}
 var _woke: Dictionary = {}
