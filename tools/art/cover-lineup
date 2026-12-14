@@ -26,7 +26,7 @@ for g in $GROUPS_; do
   mv "$OUT/L-${g}_bB.jpg" "$OUT/${g}_game.jpg"
   COVER="{\"atlas\":\"$CV/$atlas.png\",\"atlas_meta\":\"$CV/$atlas.json\",\"stones\":\"$CV/stones.png\",\"stones_meta\":\"$CV/stones.json\"}" \
   LINEUP="{\"cells\":$cells,\"kind\":\"$kind\",\"h\":$h,\"count\":${COUNT:-26},\"spacing\":1.6$extra}" LINEUP_GROUND=$ground \
-  LAYOUT=lineup COMBO=L-$g PHYS=1 CAMB='{"pitch":22,"fov":40,"dist":4.6,"yaw":45}' \
+  LAYOUT=lineup COMBO=L-$g PHYS=1 CAMB='{"pitch":22,"fov":40,"dist":7.0,"yaw":45}' \
     "$ROOT/tools/art/ground-trial" "$CA" "$OUT" "$CODES" bB
   mv "$OUT/L-${g}_bB.jpg" "$OUT/${g}_close.jpg"
 done

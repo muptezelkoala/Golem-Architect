@@ -743,6 +743,8 @@ func _lineup() -> void:
 			var p2: Vector2 = _to_xz(uc + cos(a) * r, sin(a) * r)
 			var p: Vector3 = Vector3(_centre.x + p2.x, 0.0, p2.y)
 			var h: float = rng.randf_range(float(hr[0]), float(hr[1]))
+			if not bool(lu.get("stones", false)) and kind != "debris":
+				h = float(as_["cells"][str(ids[i])]["h"]) * rng.randf_range(0.75, 1.25) # scanned size
 			var anchor: Vector2 = Vector2(p.x, p.z)
 			var g: float = 1.0 + rng.randf_range(-0.1, 0.1)
 			var id: String = str(ids[i])

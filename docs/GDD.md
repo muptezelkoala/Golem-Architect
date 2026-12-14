@@ -1,6 +1,8 @@
 # Golem Architect – Oyun Tasarım Dokümanı
 
 ## Özet
+> Kullanıcının orijinal hikâyesi ve mekanik fikirleri (aynen): `docs/design/ORIGINAL_VISION.md`. Orijinal fikir, kesin karar ve öneri ayrı tutulur.
+
 Golem Architect, izometrik bakış açılı, açık dünyada geçen, RPG öğeleri içeren bir hack and slash oyunu. Singleplayer başlayacak, ileride multiplayer eklenecek. Hedef platform: Android (Google Play).
 
 ## Platform ve teknik

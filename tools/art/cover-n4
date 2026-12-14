@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Aşama 32.3a: N-4 natural area with data-driven ground cover (godot/data/art/cover.json via render/cover_scatter.gd).
+# Same scene, seeds, camera, time and light as tools/art/n4-compare; only the cover profile / quality changes.
+# Usage: tools/art/cover-n4 OUTDIR PROFILE QUALITY [SHOTS]   PROFILE V0 (no cover) | V1 | V2 | V3;
+#        QUALITY medium | high | low_l1 | low_l2 (Low tiers: use shots La / Lb). ATLAS env = cards atlas base name
+#        in the cover cache (default atlas_mix). Frames are named N4-<PROFILE>-<QUALITY>_<shot>.jpg.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+OUT="$1"; PROF="$2"; Q="$3"; shift 3; SHOTS="${*:-a bB}"
+CV="${COVER_CACHE:-$(cygpath -m "$HOME")/golem-cache/cover}"; AT="${ATLAS:-atlas_mix}"
+if [ "$PROF" = "V0" ]; then COVER=null; else
+  COVER="{\"atlas\":\"$CV/$AT.png\",\"atlas_meta\":\"$CV/$AT.json\",\"stones\":\"$CV/stones.png\",\"stones_meta\":\"$CV/stones.json\",\"profile\":\"$PROF\",\"quality\":\"$Q\"${COVER_EXTRA:-}}"
+fi
+export COVER
+COMBO="N4-$PROF-$Q" "$ROOT/tools/art/n4-compare" "$OUT" "${CAND_DIR:-$HOME/golem-cache/cand}" $SHOTS

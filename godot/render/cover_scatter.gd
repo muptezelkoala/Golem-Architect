@@ -114,10 +114,12 @@ static func validate(cfg: Dictionary) -> PackedStringArray:
 	var ids: Dictionary = {}
 	for t: Dictionary in cfg["types"]:
 		var tid: String = str(t.get("id", "?"))
+		var missing: bool = false
 		for k: String in TYPE_KEYS:
 			if not t.has(k):
 				e.append("type %s: missing %s" % [tid, k])
-		if not e.is_empty():
+				missing = true
+		if missing:
 			continue
 		if ids.has(tid):
 			e.append("type %s: duplicate id" % tid)
@@ -330,6 +332,8 @@ static func _affinity(f: Field, t: Dictionary, macro: FastNoiseLite, mac: Dictio
 ## Upright crossed cards (2, fern 3), base in the ground, card aspect from the photo, lean / yaw per tuft; root
 ## darker (no black ring: 0.62), tip slightly drier / lighter; COLOR.a at the top = wind weight (fern + 0.5).
 static func _cross(rng: RandomNumberGenerator, cd: Dictionary, p: Vector3, h: float, quads: int, lean_deg: float, g: float, wind: float, anchor: Vector2, v: PackedVector3Array, nn: PackedVector3Array, c: PackedColorArray, uv: PackedVector2Array, u2: PackedVector2Array) -> void:
+	# the photo keeps a plausible physical size: 0.6-1.6 x its scanned height (a 7 cm rosette never becomes a 1 m bush)
+	h = clampf(h, float(cd["h"]) * 0.6, float(cd["h"]) * 1.6)
 	var w: float = h * float(cd["w"]) / maxf(float(cd["h"]), 0.01)
 	var rot: float = rng.randf() * TAU
 	var la: float = deg_to_rad(rng.randf_range(0.0, lean_deg))

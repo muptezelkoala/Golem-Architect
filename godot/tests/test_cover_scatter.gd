@@ -1,0 +1,111 @@
+extends GutTest
+## Aşama 32.3a: data-driven ground cover (render/cover_scatter.gd + data/art/cover.json) and the metadata atlas grid
+## of GroundClutter (production UVs unchanged for the 4 x 2 atlas).
+
+
+func _cfg() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string("res://data/art/cover.json"))
+
+
+func test_config_valid() -> void:
+	var cfg: Dictionary = _cfg()
+	assert_eq(CoverScatter.validate(cfg).size(), 0, str(CoverScatter.validate(cfg)))
+
+
+func test_config_errors_reported() -> void:
+	var cfg: Dictionary = _cfg()
+	cfg["types"][0].erase("cluster")
+	cfg["types"][1]["ground"]["Z9"] = 1.0
+	cfg["types"][2]["h"] = [0.4, 0.1]
+	cfg.erase("macro")
+	assert_gt(CoverScatter.validate(cfg).size(), 0)
+	var c2: Dictionary = _cfg()
+	c2["types"][1]["ground"]["Z9"] = 1.0
+	c2["types"][2]["h"] = [0.4, 0.1]
+	var e: PackedStringArray = CoverScatter.validate(c2)
+	assert_eq(e.size(), 2, str(e))
+
+
+func test_field_check() -> void:
+	var f: CoverScatter.Field = CoverScatter.Field.new()
+	f.n = 3
+	assert_gt(f.check().size(), 0, "missing channels must be reported")
+	_fill(f, 3)
+	assert_eq(f.check().size(), 0, str(f.check()))
+
+
+func _fill(f: CoverScatter.Field, n: int) -> void:
+	f.n = n
+	f.step = 2.0
+	var nn: int = n * n
+	f.zw.clear()
+	for i: int in 6:
+		var a: PackedFloat32Array = PackedFloat32Array()
+		a.resize(nn)
+		a.fill(1.0 if i == 2 else 0.0)
+		f.zw.append(a)
+	for nm: String in ["height", "moist", "slope", "path_d", "settle", "rock_d", "tree_d", "water"]:
+		var b: PackedFloat32Array = PackedFloat32Array()
+		b.resize(nn)
+		b.fill(0.5 if nm == "moist" else (50.0 if nm.ends_with("_d") else 0.0))
+		f.set(nm, b)
+
+
+func _cells() -> Dictionary:
+	var out: Dictionary = {}
+	var cfg: Dictionary = _cfg()
+	for t: Dictionary in cfg["types"]:
+		for c: Variant in t["cells"]:
+			out[str(c)] = {"uv": Rect2(0, 0, 0.25, 0.25), "w": 0.2, "h": 0.2, "kind": str(t["kind"])}
+	return out
+
+
+func _stones() -> Dictionary:
+	var out: Dictionary = {}
+	var tri: PackedFloat32Array = PackedFloat32Array([0, 0, 0, 0.1, 0, 0, 0, 0.1, 0])
+	for i: String in ["G7-A0", "G7-A1", "G7-A2", "G7-A3", "G7-A4", "G7-B0", "G7-B1", "G7-B2", "G7-B3"]:
+		out[i] = {"size_m": [0.1, 0.1, 0.1], "v": tri, "n": PackedFloat32Array([0, 1, 0, 0, 1, 0, 0, 1, 0]), "u": PackedFloat32Array([0, 0, 1, 0, 0, 1])}
+	return out
+
+
+## Same world rect built as one chunk or as four: identical tuft count (no duplicates, no gaps at chunk edges)
+## and identical output for a rebuild (deterministic).
+func test_deterministic_and_seamless() -> void:
+	var cfg: Dictionary = _cfg()
+	var f: CoverScatter.Field = CoverScatter.Field.new()
+	_fill(f, 21)
+	var cells: Dictionary = _cells()
+	var st: Dictionary = _stones()
+	assert_eq(CoverScatter.check_cells(cfg, cells, st).size(), 0)
+	var opts: Dictionary = {"profile": "V2", "quality": "medium", "macro": CoverScatter.make_macro(cfg)}
+	var whole: Dictionary = CoverScatter.build(f, cfg, cells, st, Rect2(0, 0, 40, 40), opts)
+	var again: Dictionary = CoverScatter.build(f, cfg, cells, st, Rect2(0, 0, 40, 40), opts)
+	assert_gt(int(whole["tufts"]), 0)
+	assert_eq(whole["tufts"], again["tufts"])
+	assert_eq((whole["cards"] as Array)[Mesh.ARRAY_VERTEX], (again["cards"] as Array)[Mesh.ARRAY_VERTEX])
+	var parts: int = 0
+	for r: Rect2 in [Rect2(0, 0, 20, 20), Rect2(20, 0, 20, 20), Rect2(0, 20, 20, 20), Rect2(20, 20, 20, 20)]:
+		parts += int(CoverScatter.build(f, cfg, cells, st, r, opts)["tufts"])
+	assert_eq(parts, int(whole["tufts"]))
+
+
+func test_profiles_order() -> void:
+	var cfg: Dictionary = _cfg()
+	var f: CoverScatter.Field = CoverScatter.Field.new()
+	_fill(f, 21)
+	var n: Array[int] = []
+	for p: String in ["V1", "V2", "V3"]:
+		n.append(int(CoverScatter.build(f, cfg, _cells(), _stones(), Rect2(0, 0, 40, 40), {"profile": p, "quality": "medium", "macro": CoverScatter.make_macro(cfg)})["tufts"]))
+	assert_lt(n[0], n[1])
+	assert_lt(n[1], n[2])
+
+
+## The production 4 x 2 atlas keeps its exact UVs after the metadata grid (Aşama 32 values).
+func test_cell_uv_production_unchanged() -> void:
+	GroundClutter.prepare()
+	for cell: int in 8:
+		var u0: float = float(cell % 4) * 0.25
+		var v0: float = float(cell / 4) * 0.5
+		var uv: Array[Vector2] = GroundClutter._cell_uv(cell)
+		assert_eq(uv[0], Vector2(u0 + 0.004, v0 + 0.5))
+		assert_eq(uv[1], Vector2(u0 + 0.246, v0 + 0.004))
