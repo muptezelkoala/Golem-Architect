@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
 # Tablet screenshot of the Godot debug APK, full screen (Aşama 23.5 art test).
-# Usage: tools/art/device-shot OUT.png "ARGS" [WAIT_SEC]
+# Usage: tools/art/device-shot [--device SERIAL] OUT.png "ARGS" [WAIT_SEC]
 #   ARGS go to user://bench_request (e.g. "--theme b --shot bridge"); the app is started, the task is resized to
 #   the whole screen (am task resize; in Samsung pop-up mode that is ignored, then the window's maximize button in
 #   the caption bar is tapped), and after WAIT_SEC (default 9) the screen is captured.
 set -uo pipefail
-OUT="$1"; ARGS="${2:-}"; WAIT="${3:-9}"
 PKG=com.golemarchitect.godot
 [ -f "$HOME/.local/golem-env.sh" ] && source "$HOME/.local/golem-env.sh"
+# Device choice (2026-12-14, USB phone + tablet): first args --device SERIAL, or env DEVICE=SERIAL; adb reads ANDROID_SERIAL.
+# Without it adb uses its only device (tablet flow unchanged).
+if [ "${1:-}" = "--device" ]; then export ANDROID_SERIAL="${2:?--device SERIAL}"; shift 2; fi
+[ -n "${DEVICE:-}" ] && export ANDROID_SERIAL="$DEVICE"
+OUT="$1"; ARGS="${2:-}"; WAIT="${3:-9}"
 adb shell am force-stop "$PKG"
 adb shell "run-as $PKG sh -c 'mkdir -p files && echo $ARGS > files/bench_request'"
 adb shell am start -W -n "$PKG/com.godot.game.GodotAppLauncher" > /dev/null

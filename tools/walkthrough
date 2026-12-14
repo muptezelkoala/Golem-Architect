@@ -2,7 +2,7 @@
 # Walkthrough bench (Aşama 23.8; every visual stage, docs/STAGE_TEMPLATE.md): real gameplay route from the new-game
 # start (bridge -> north road -> ruined village -> south / west road -> 3 camps with fights), day and night, on the
 # device, full screen. Result json per run -> docs/perf/data/godot-walk-<date>-<day|night>.json + a short table.
-#   tools/walkthrough [--no-install] [day|night|both]   (default both; export: tools/godot-check --export)
+#   tools/walkthrough [--device SERIAL] [--no-install] [day|night|both]   (default both; export: tools/godot-check --export)
 #   env WALK_EXTRA="--art-diag noshadow" (extra args), WALK_TAG=x (file name tag), WALK_WAIT=s (result wait, default 330;
 #   Aşama 30.5+31: WALK_EXTRA="--soak 600" repeats the route for 10 min -> fps_per_min, use WALK_WAIT=800)
 set -uo pipefail
@@ -10,6 +10,10 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 PKG=com.golemarchitect.godot
 APK="$ROOT/godot/build/golem-architect-godot.apk"
 [ -f "$HOME/.local/golem-env.sh" ] && source "$HOME/.local/golem-env.sh"
+# Device choice (2026-12-14, USB phone + tablet): first args --device SERIAL, or env DEVICE=SERIAL; adb reads ANDROID_SERIAL.
+# Without it adb uses its only device (tablet flow unchanged).
+if [ "${1:-}" = "--device" ]; then export ANDROID_SERIAL="${2:?--device SERIAL}"; shift 2; fi
+[ -n "${DEVICE:-}" ] && export ANDROID_SERIAL="$DEVICE"
 fail() { echo "FAIL walkthrough: $*"; exit 1; }
 adb get-state > /dev/null 2>&1 || fail "no adb device (adb devices)"
 INSTALL=1; WHICH=both

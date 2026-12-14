@@ -11,7 +11,7 @@
 #      (--smoke --menu), tap Continue: the golem's progress signature must match the saved one.
 # and check: controls visible, size > 0 and on screen; golem moved > 1 u; at least one damage event on an enemy
 # and the living enemies' HP went down; the attack / skill presses reached the sim.
-# Usage: tools/device-smoke [--no-install]   (needs an adb device; export first: tools/godot-check --export)
+# Usage: tools/device-smoke [--device SERIAL] [--no-install]   (needs an adb device; export first: tools/godot-check --export)
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 PKG=com.golemarchitect.godot
@@ -19,6 +19,10 @@ APK="$ROOT/godot/build/golem-architect-godot.apk"
 LOG="$ROOT/logs/device-smoke.log"
 mkdir -p "$ROOT/logs"
 [ -f "$HOME/.local/golem-env.sh" ] && source "$HOME/.local/golem-env.sh"
+# Device choice (2026-12-14, USB phone + tablet): first args --device SERIAL, or env DEVICE=SERIAL; adb reads ANDROID_SERIAL.
+# Without it adb uses its only device (tablet flow unchanged).
+if [ "${1:-}" = "--device" ]; then export ANDROID_SERIAL="${2:?--device SERIAL}"; shift 2; fi
+[ -n "${DEVICE:-}" ] && export ANDROID_SERIAL="$DEVICE"
 fail() { echo "FAIL device-smoke: $*"; exit 1; }
 adb get-state > /dev/null 2>&1 || fail "no adb device (adb devices)"
 if [ "${1:-}" != "--no-install" ]; then
@@ -34,10 +38,12 @@ adb logcat -c
 adb shell am start -W --windowingMode 1 -n "$PKG/com.godot.game.GodotAppLauncher" > /dev/null
 smoke() { adb logcat -d -s godot:I | grep -o 'GOLEM_SMOKE .*' | sed 's/^GOLEM_SMOKE //'; }
 first=""
-for _ in $(seq 1 40); do first=$(smoke | tail -1); [ -n "$first" ] && break; sleep 0.5; done
-[ -n "$first" ] || fail "no GOLEM_SMOKE line in 20 s"
+# SMOKE_WAIT (s, default 90): first line + pre-warm limit; slow phones (Realme 8: ~40 s to the first line). Loops exit early.
+W2=$(( ${SMOKE_WAIT:-90} * 2 ))
+for _ in $(seq 1 $W2); do first=$(smoke | tail -1); [ -n "$first" ] && break; sleep 0.5; done
+[ -n "$first" ] || fail "no GOLEM_SMOKE line in ${SMOKE_WAIT:-90} s"
 # Aşama 29: wait until the world is built and the controls are shown (the loading screen eats joystick input).
-for _ in $(seq 1 60); do [ "$(smoke | tail -1 | jq -r .warm)" = "false" ] && break; sleep 0.5; done
+for _ in $(seq 1 $W2); do [ "$(smoke | tail -1 | jq -r .warm)" = "false" ] && break; sleep 0.5; done
 sleep 1; first=$(smoke | tail -1)
 echo "$first" > "$LOG"
 rect() { echo "$first" | jq -r ".$1 | map(floor|tostring) | join(\" \")"; }
@@ -51,6 +57,10 @@ read -r sw sh <<< "$(adb shell wm size | grep -o "[0-9]*x[0-9]*" | tail -1 | tr 
 # reports position 0,0. Read the app bounds from the window manager and shift the control rects.
 read -r ox oy <<< "$(adb shell dumpsys window windows 2>/dev/null | grep -A40 "Window{.*$PKG" | grep -o 'mAppBounds=Rect([0-9]*, [0-9]*' | head -1 | grep -o '[0-9]*, [0-9]*' | tr -d ,)"
 ox=${ox:-0}; oy=${oy:-0}
+# Full-screen window (Godot win_size = screen): no shift. Phones with a display cutout report app bounds from the
+# cutout edge (Realme 8: 110,0) although the game draws (and takes input) over the whole screen.
+read -r ww wh <<< "$(echo "$first" | jq -r '.win_size | map(floor|tostring) | join(" ")')"
+if [ "${ww:-0}" -ge "$sw" ] && [ "${wh:-0}" -ge "$sh" ]; then ox=0; oy=0; fi
 jx=$((jx + ox)); jy=$((jy + oy)); dx=$((dx + ox)); dy=$((dy + oy)); ax=$((ax + ox)); ay=$((ay + oy)); sx=$((sx + ox)); sy=$((sy + oy))
 on() { awk -v x="$1" -v y="$2" -v w="$3" -v h="$4" -v W="$sw" -v H="$sh" 'BEGIN{exit !(w>0 && h>0 && x>=0 && y>=0 && x+w<=W && y+h<=H)}'; }
 vis=$(echo "$first" | jq -r .visible)
@@ -112,18 +122,20 @@ rj() { echo "$2" | jq -r "$1 | if . == null then \"\" else map(floor|tostring) |
 ui() { adb logcat -d -s godot:I | grep -o 'GOLEM_UI .*' | sed 's/^GOLEM_UI //' | tail -1; }
 # Smoke line + UI line of the same moment merged into one object.
 cur() { echo "$(smoke | tail -1) $(ui)" | jq -sc '.[0] + .[1]'; }
+# SMOKE_SLOW (default 1): wait factor for the window steps (Realme 8: 2; its smoke lines come every 1-2.4 s).
+st() { sleep "$(awk -v a="$1" -v k="${SMOKE_SLOW:-1}" 'BEGIN{print a*k}')"; }
 s0=$(cur)
-tapr "$(rj .tabs.bag "$s0")"; sleep 1.2; s1=$(cur)
+tapr "$(rj .tabs.bag "$s0")"; st 1.2; s1=$(cur)
 bag_win=$(echo "$s1" | jq -r .win); bag_paused=$(echo "$s1" | jq .paused); bag_hud=$(echo "$s1" | jq .hud_vis); bag_ctl=$(echo "$s1" | jq .visible)
 head0=$(echo "$s1" | jq -r .head); inv0=$(echo "$s1" | jq .inv)
-tapr "$(rj '.btn["Slot_head"]' "$s1")"; sleep 1.0; s2=$(cur)
-tapr "$(rj .btn.Action "$s2")"; sleep 1.0; s3=$(cur)
+tapr "$(rj '.btn["Slot_head"]' "$s1")"; st 1.0; s2=$(cur)
+tapr "$(rj .btn.Action "$s2")"; st 1.0; s3=$(cur)
 head1=$(echo "$s3" | jq -r .head); inv1=$(echo "$s3" | jq .inv)
 lk=$(echo "$s3" | jq -r '.btn | keys[] | select(startswith("Limb_"))' | head -1)
-tapr "$(rj ".btn[\"$lk\"]" "$s3")"; sleep 1.0; s4=$(cur)
-tapr "$(rj .btn.Action "$s4")"; sleep 1.0; s5=$(cur)
+tapr "$(rj ".btn[\"$lk\"]" "$s3")"; st 1.0; s4=$(cur)
+tapr "$(rj .btn.Action "$s4")"; st 1.0; s5=$(cur)
 head2=$(echo "$s5" | jq -r .head); inv2=$(echo "$s5" | jq .inv)
-tapr "$(rj .btn.Close "$s5")"; sleep 1.0; s6=$(cur)
+tapr "$(rj .btn.Close "$s5")"; st 1.0; s6=$(cur)
 closed_win=$(echo "$s6" | jq -r .win); closed_paused=$(echo "$s6" | jq .paused); closed_hud=$(echo "$s6" | jq .hud_vis)
 echo "windows: bag open win=$bag_win paused=$bag_paused hud=$bag_hud controls=$bag_ctl; head $head0 -> unequip '$head1' (inv $inv0 -> $inv1) -> equip $head2 (inv $inv2); close win='$closed_win' paused=$closed_paused hud=$closed_hud"
 # 6. Save -> restart -> Continue.
@@ -140,7 +152,7 @@ adb shell am start -W --windowingMode 1 -n "$PKG/com.godot.game.GodotAppLauncher
 menu=""; for _ in $(seq 1 30); do menu=$(adb logcat -d -s godot:I | grep -o 'GOLEM_MENU .*' | sed 's/^GOLEM_MENU //' | tail -1); [ -n "$menu" ] && break; sleep 0.5; done
 menu_latest=$(echo "$menu" | jq -r .latest 2>/dev/null)
 tapr "$(rj .btn.Continue "$menu")"
-cont=""; for _ in $(seq 1 40); do cont=$(smoke | tail -1); [ -n "$cont" ] && [ "$(echo "$cont" | jq -r .loaded)" != "" ] && break; sleep 0.5; done
+cont=""; for _ in $(seq 1 $W2); do cont=$(smoke | tail -1); [ -n "$cont" ] && [ "$(echo "$cont" | jq -r .loaded)" != "" ] && break; sleep 0.5; done
 cont_sig=$(echo "$cont" | jq -r .sig 2>/dev/null); cont_slot=$(echo "$cont" | jq -r .loaded 2>/dev/null)
 echo "save: slot1 sig '$saved_sig'; menu latest '$menu_latest'; Continue -> loaded '$cont_slot' sig '$cont_sig'"
 [ "$bag_win" = bag ] || { echo "FAIL Bag tab did not open"; ok=0; }
@@ -154,7 +166,7 @@ adb shell am force-stop "$PKG"
 adb shell "run-as $PKG sh -c 'echo --smoke --village invaded --village-flow > files/bench_request'"
 adb logcat -c
 adb shell am start -W --windowingMode 1 -n "$PKG/com.godot.game.GodotAppLauncher" > /dev/null
-flow=""; for _ in $(seq 1 60); do flow=$(adb logcat -d -s godot:I | grep -o 'GOLEM_FLOW .*' | sed 's/^GOLEM_FLOW //' | tail -1); [ -n "$flow" ] && break; sleep 0.5; done
+flow=""; for _ in $(seq 1 $W2); do flow=$(adb logcat -d -s godot:I | grep -o 'GOLEM_FLOW .*' | sed 's/^GOLEM_FLOW //' | tail -1); [ -n "$flow" ] && break; sleep 0.5; done
 echo "village flow: $flow" >> "$LOG"; echo "village flow: $flow"
 [ "$(echo "$flow" | jq -r .dialog_open 2>/dev/null)" = true ] && [ "$(echo "$flow" | jq -r .q1 2>/dev/null)" = active ] && [ "$(echo "$flow" | jq -r .dialog_closed 2>/dev/null)" = true ] || { echo "FAIL village flow: Orin dialogue / Q1"; ok=0; }
 [ "$(echo "$flow" | jq -r .trade_open 2>/dev/null)" = true ] && [ "$(echo "$flow" | jq '.gold_gain // 0' 2>/dev/null)" -gt 0 ] || { echo "FAIL village flow: Merchant sale"; ok=0; }
