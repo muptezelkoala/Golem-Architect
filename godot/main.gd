@@ -302,6 +302,8 @@ func _ready() -> void:
 		var wk: Node = (load("res://bench/walkthrough.gd") as GDScript).new()
 		wk.set("main", self)
 		# Aşama 30.5+31: --soak SEC repeats the route for SEC seconds (thermal / sustained FPS, renderer trial).
+		# Aşama 32.3b-2: --move-mix = walk / run / dodge / quick turns on the open legs (movement test of the cover map).
+		wk.set("move_mix", "--move-mix" in args)
 		var ski: int = args.find("--soak")
 		if ski >= 0 and ski + 1 < args.size():
 			wk.set("soak_s", float(args[ski + 1]))

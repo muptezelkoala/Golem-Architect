@@ -1,0 +1,5 @@
+bridge_day fps=60.0 min=60.0 size=1680x1050 err=0 gpu=0.98 cpu=18.25 low1=60.0 dc=121 prims=60991 tex_mb=64.4 vmem_mb=114.1
+village_day fps=60.0 min=60.0 size=1680x1050 err=0 gpu=0.61 cpu=17.50 low1=60.0 dc=140 prims=106711 tex_mb=73.1 vmem_mb=126.4
+wild_day fps=60.0 min=60.0 size=1680x1050 err=0 gpu=0.30 cpu=17.20 low1=60.0 dc=105 prims=40491 tex_mb=63.4 vmem_mb=114.5
+forest_day fps=60.0 min=60.0 size=1680x1050 err=0 gpu=0.28 cpu=17.29 low1=60.0 dc=103 prims=39717 tex_mb=63.4 vmem_mb=114.6
+camp_day fps=60.0 min=60.0 size=1680x1050 err=0 gpu=0.55 cpu=17.53 low1=60.0 dc=147 prims=82825 tex_mb=72.3 vmem_mb=124.4

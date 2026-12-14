@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Aşama 32.3b-2: Realme 8 route FPS (tools/walkthrough, day) for the installed APK, REPS rounds alternating Low (quality 0)
+# and Medium (quality 1); one summary line per run to OUT/walk.txt. The APK must already be installed (no export here).
+# Usage: tools/art/cover/walk-device OUT TAG [REPS]   (env DEVICE / --device as tools/walkthrough)
+set -uo pipefail
+ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
+OUT="$1"; TAG="$2"; REPS="${3:-3}"; mkdir -p "$OUT"
+for r in $(seq 1 "$REPS"); do
+  for q in 0 1; do
+    WALK_EXTRA="--quality $q" WALK_TAG="$TAG-q$q" bash "$ROOT/tools/walkthrough" --device "${DEVICE:-9LU84XCMTO7XEA4X}" --no-install day > "$OUT/last.log" 2>&1
+    echo "$TAG q$q r$r $(grep -a -m1 -o 'fps [0-9.]*, 1% low [0-9.]*, p99 [0-9.]* ms, >50 ms [0-9]*, >100 ms [0-9]*' "$OUT/last.log") | $(grep -a -m1 -o 'gpu [0-9.]* ms, cpu main [0-9.]*, render [0-9.]*' "$OUT/last.log") | $(grep -a -m1 -o 'draws [0-9]*' "$OUT/last.log") $(grep -a -m1 -o 'prims [0-9]*' "$OUT/last.log")" >> "$OUT/walk.txt"
+    cp "$OUT/last.log" "$OUT/$TAG-q$q-r$r.log"
+  done
+done
+echo done

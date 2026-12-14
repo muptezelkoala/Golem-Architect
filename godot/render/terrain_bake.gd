@@ -13,6 +13,10 @@ static var _cache: Dictionary = {}
 ## A stony share; splat grid), int32 m, m x m RGBA8 detail (R soft / G stony luminance ratio x 0.5).
 const LOW_PATH: String = "res://data/terrain/low.bin"
 static var _low: Dictionary = {}
+## Aşama 32.3b-2 LB: another Low colour map of the same layout (data/terrain/low_lb.bin, tools/terrain/bake_lb.gd: the
+## Medium cover rasterised into it). "" = low.bin; set by WorldView (view.json quality.low.lowMap, diag lb / nolb).
+static var low_map: String = ""
+static var _lb_cache: Dictionary = {}
 
 var n: int = 0
 var cell: float = 0.5
@@ -100,6 +104,26 @@ static func low_data() -> Dictionary:
 	return _low
 
 
+## Colour plane of a low.bin-layout file (LB), mipmapped like low.bin's; null when missing.
+static func _lb_color(path: String) -> ImageTexture:
+	if _lb_cache.has(path):
+		return _lb_cache[path]
+	if not FileAccess.file_exists(path):
+		push_error("lowMap missing: " + path)
+		return null
+	var f: FileAccess = FileAccess.open_compressed(path, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+	var nl: int = f.get_32()
+	for _i: int in nl * 6 + 3:
+		f.get_float()
+	var n: int = f.get_32()
+	var ci: Image = Image.create_from_data(n, n, false, Image.FORMAT_RGBA8, f.get_buffer(n * n * 4))
+	ci.generate_mipmaps()
+	f.close()
+	var tex: ImageTexture = ImageTexture.create_from_image(ci)
+	_lb_cache[path] = tex
+	return tex
+
+
 ## Layer tone gains (12 slots, 1 where unknown) for terrain.gdshader layer_gain.
 static func gains12() -> PackedVector3Array:
 	var out: PackedVector3Array = PackedVector3Array()
@@ -115,7 +139,10 @@ static func gains12() -> PackedVector3Array:
 func apply(m: ShaderMaterial, low_q: bool = false) -> void:
 	var low: Dictionary = low_data()
 	if not low.is_empty():
-		m.set_shader_parameter("low_color", low["color"])
+		var lc: Texture2D = low["color"]
+		if low_map != "" and low_q:
+			lc = _lb_color(low_map)
+		m.set_shader_parameter("low_color", lc if lc != null else low["color"])
 		m.set_shader_parameter("low_detail", low["detail"])
 		m.set_shader_parameter("rock_mean", low["rock"])
 	m.set_shader_parameter("low_path", not low.is_empty() and low_q)

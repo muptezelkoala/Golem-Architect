@@ -51,6 +51,7 @@ for r in "${runs[@]}"; do
     "  spikes: \([.spikes[] | "\(.ms)ms@\(.leg)/\(.t)s L\(.lights) P\(.particles) E\(.enemies) C\(.chunks) main\(.main_ms) gpu\(.gpu_ms) tick\(.tick_ms) @\(.x),\(.z)"] | join(" "))",
     "  leg start s: \(.leg_start_s)",
     "  laps \(.laps // 0), fps per min: \(.fps_per_min // [])",
+    "  mem: \([(.mem // [])[] | "\(.at)@\(.t)s st\(.static_mb) v\(.vmem_mb) o\(.objects) n\(.nodes) c\(.chunks) cb\(.cover_builds)/\(.cover_avg_ms)/\(.cover_max_ms)ms"] | join(" ")); dodges \(.dodges // 0)",
     "  diag @\(.heaviest_leg) \(.diag_at): \([.diag | to_entries[] | "\(.key) \(.value.fps)fps gpu\(.value.gpu_ms) d\(.value.draws)"] | join(" | "))"'
 done
 adb shell am force-stop "$PKG"

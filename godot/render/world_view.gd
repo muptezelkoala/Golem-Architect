@@ -39,6 +39,8 @@ var _clutter_r: float = 30.0
 var _cover: CoverWorld = null
 var _cover_q: String = ""
 var _cover_mats: Array[ShaderMaterial] = []
+## cover build stats (worker thread, under _mutex): builds, total / worst ms, tufts; debug builds print GOLEM_COVER_BUILD
+var cover_stats: Array = [0, 0.0, 0.0, 0]
 var _art_root: Node3D
 var _npc_mm: Dictionary = {}
 var _npc_xf: Array[Transform3D] = []
@@ -82,6 +84,12 @@ func setup(gen: WorldGen, theme: Dictionary, p_quality: int) -> void:
 	GroundClutter._extra = bool(ArtDirector.quality_settings().get("clutterExtra", false))
 	_layers = GroundLayers.new(gen)
 	_bake = TerrainBake.load_for(gen.world_def) if not "nosplat" in ArtDirector.diag else null
+	# Aşama 32.3b-2 LB: Low colour map choice (view.json quality.*.lowMap; diag lb forces data/terrain/low_lb.bin, nolb low.bin)
+	TerrainBake.low_map = str(ArtDirector.quality_settings().get("lowMap", ""))
+	if "lb" in ArtDirector.diag:
+		TerrainBake.low_map = "res://data/terrain/low_lb.bin"
+	if "nolb" in ArtDirector.diag:
+		TerrainBake.low_map = ""
 	if _bake != null:
 		_bake.apply(_ground_mat as ShaderMaterial, bool(ArtDirector.quality_settings().get("terrainLow", false)) and not "nolow" in ArtDirector.diag)
 	GroundClutter.bake = _bake
@@ -535,7 +543,20 @@ func _chunk_arrays_baked(k: Vector2i, terrain: Terrain, res: int) -> Array:
 					lws[ci * nl + q] = w[q]
 		clutter = GroundClutter.build(k, CHUNK, cn, cv, cnr, _layers, lws, cuv, _clutter_density)
 	var rocks: Array = GroundClutter.build_rocks(k, CHUNK, n, verts, norms, uvs, _rock_amount)
-	var cover: Dictionary = _cover.build(k, CHUNK, terrain, _cover_q) if _cover != null else {}
+	var cover: Dictionary = {}
+	if _cover != null:
+		var ct0: int = Time.get_ticks_usec()
+		cover = _cover.build(k, CHUNK, terrain, _cover_q)
+		var cms: float = float(Time.get_ticks_usec() - ct0) / 1000.0
+		_mutex.lock()
+		cover_stats[0] = int(cover_stats[0]) + 1
+		cover_stats[1] = float(cover_stats[1]) + cms
+		cover_stats[2] = maxf(float(cover_stats[2]), cms)
+		cover_stats[3] = int(cover_stats[3]) + int(cover.get("tufts", 0))
+		var nb: int = cover_stats[0]
+		_mutex.unlock()
+		if OS.is_debug_build() and nb % 25 == 0:
+			print("GOLEM_COVER_BUILD builds=%d avg_ms=%.1f max_ms=%.1f tufts=%d" % [nb, float(cover_stats[1]) / float(nb), float(cover_stats[2]), int(cover_stats[3])])
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts

@@ -185,3 +185,28 @@ func test_production_assets_and_mapping() -> void:
 			assert_true(zones.has(str(l["mat"])), "%s: layer %s has no zone mapping" % [bn, l["mat"]])
 	var r2: Dictionary = CoverScatter.load_config("res://data/art/cover_r2.json")
 	assert_false(r2.is_empty(), "R2 kept as a valid alternative")
+
+
+## Aşama 32.3b-2 D: the LB Low colour map (tools/terrain/bake_lb.gd) has the low.bin layout, stays a gentle change of L0
+## (no texel pushed far, path cores almost untouched) and is chosen only through data (view.json quality.low.lowMap).
+func test_lb_low_map() -> void:
+	var path: String = "res://data/terrain/low_lb.bin"
+	assert_true(FileAccess.file_exists(path))
+	var tex: ImageTexture = TerrainBake._lb_color(path)
+	assert_not_null(tex)
+	var base: Texture2D = TerrainBake.low_data()["color"]
+	assert_eq(tex.get_width(), base.get_width())
+	var a: Image = base.get_image()
+	var b: Image = tex.get_image()
+	var big: int = 0
+	var n: int = 0
+	for y: int in range(0, a.get_height(), 13):
+		for x: int in range(0, a.get_width(), 13):
+			var ca: Color = a.get_pixel(x, y)
+			var cb: Color = b.get_pixel(x, y)
+			n += 1
+			if maxf(absf(ca.r - cb.r), maxf(absf(ca.g - cb.g), absf(ca.b - cb.b))) > 0.2:
+				big += 1
+	assert_lt(float(big) / float(n), 0.01, "LB changes few texels strongly")
+	var view: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/art/view.json"))
+	assert_true(view["quality"]["low"].has("lowMap"))

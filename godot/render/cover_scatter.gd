@@ -231,6 +231,10 @@ static func build(f: Field, cfg: Dictionary, cells: Dictionary, stones: Dictiona
 	var per: Dictionary = {}
 	var mac: Dictionary = cfg["macro"]
 	var seed: int = int(cfg["seed"])
+	# 32.3b-2 LB bake: opts.points = no meshes, one record per tuft [x, z, height, type index, r, g, b] (base colour)
+	var pts_on: bool = bool(opts.get("points", false))
+	var pts: PackedFloat32Array = PackedFloat32Array()
+	var pcell: PackedStringArray = PackedStringArray()
 	for ti: int in (cfg["types"] as Array).size():
 		var t: Dictionary = cfg["types"][ti]
 		var tq: float = float(t["quality"][qn])
@@ -288,6 +292,11 @@ static func build(f: Field, cfg: Dictionary, cells: Dictionary, stones: Dictiona
 					var g: float = (1.0 + rng.randf_range(-1.0, 1.0) * float(t["tint"])) * float(t["tone"])
 					tufts += 1
 					per[t["id"]] = int(per.get(t["id"], 0)) + 1
+					if pts_on:
+						var tcl: Color = (cells[cell] as Dictionary).get("tone", Color.WHITE) if kind != "stone" else Color.WHITE
+						pts.append_array(PackedFloat32Array([px, pz, hgt, float(ti), g * tcl.r * float(hue[0]), g * tcl.g * float(hue[1]), g * tcl.b * float(hue[2])]))
+						pcell.append(cell)
+						continue
 					if kind == "stone":
 						var st: Dictionary = stones[cell]
 						_stone(rng, st, Vector3(px, y, pz), f.normal_at(px, pz), hgt / maxf(float(st["size_m"][1]), 0.01), g, anchor, sv, sn, sc, su, s2)
@@ -307,6 +316,9 @@ static func build(f: Field, cfg: Dictionary, cells: Dictionary, stones: Dictiona
 						_cross(rng, cd2, Vector3(px, y, pz), hgt, quads, float(t["lean_deg"]), base, tipc, rootk, wind + (0.5 if kind == "fern" else 0.0), anchor, cv, cn, cc, cu, c2)
 						ncards += quads
 	var out: Dictionary = {"cards": [], "stones": [], "tufts": tufts, "cards_n": ncards, "stones_n": nstones, "per": per}
+	if pts_on:
+		out["points"] = pts
+		out["point_cells"] = pcell
 	if not cv.is_empty():
 		var ca: Array = []
 		ca.resize(Mesh.ARRAY_MAX)

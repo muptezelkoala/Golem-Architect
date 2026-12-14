@@ -141,6 +141,13 @@ WORLD = {
 }
 
 
+# LB (32.3b-2 D, tools/terrain/bake_lb.gd): the Medium placement rasterised into the Low colour map. kinds = opacity weight
+# per cover kind (stones none: the rocks are in the ground layers), footprint = top-down disc radius / half card width,
+# blend = min(max, 1 - exp(-coverage x strength)); grade = the card shader's common grade (sat, tint) x brightness.
+LOWBAKE = {"quality": "medium", "kinds": {"grass": 1.0, "plant": 0.8, "fern": 0.9, "debris": 0.6}, "footprint": 0.6,
+           "strength": 1.2, "max": 0.5, "grade_sat": 0.55, "grade_tint": [0.74, 0.73, 0.66], "brightness": 0.75}
+
+
 def prod(c1: dict, r2_like: bool = False) -> dict:
     c = copy.deepcopy(c1)
     c["_doc"] = ("Aşama 32.3b-2 production ground cover (" + ("R2, kept as the lighter alternative for weaker Medium devices "
@@ -152,6 +159,7 @@ def prod(c1: dict, r2_like: bool = False) -> dict:
         if t["id"] in PROD_CELLS:
             t["cells"], t["weights"] = [list(x) for x in PROD_CELLS[t["id"]]]
     c["world"] = copy.deepcopy(WORLD)
+    c["lowbake"] = copy.deepcopy(LOWBAKE)
     return c
 
 

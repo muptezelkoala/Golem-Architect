@@ -198,11 +198,13 @@ func field(k: Vector2i, chunk: float, terrain: Terrain) -> CoverScatter.Field:
 
 
 ## Cover meshes of chunk k for a quality key of cover.json: {"cards": arrays|[], "stones": arrays|[], tufts, ...}.
-func build(k: Vector2i, chunk: float, terrain: Terrain, quality: String, profile: String = "V2") -> Dictionary:
+func build(k: Vector2i, chunk: float, terrain: Terrain, quality: String, profile: String = "V2", extra: Dictionary = {}) -> Dictionary:
 	if not chunk_in_area(k, chunk) or not (cfg["quality"] as Dictionary).has(quality):
 		return {"cards": [], "stones": [], "tufts": 0, "cards_n": 0, "stones_n": 0}
 	var f: CoverScatter.Field = field(k, chunk, terrain)
 	var rect: Rect2 = Rect2(float(k.x) * chunk, float(k.y) * chunk, chunk, chunk)
 	if _has_area:
 		rect = rect.intersection(_area)
-	return CoverScatter.build(f, cfg, cells, stones, rect, {"profile": profile, "quality": quality, "macro": macro})
+	var opts: Dictionary = {"profile": profile, "quality": quality, "macro": macro}
+	opts.merge(extra)
+	return CoverScatter.build(f, cfg, cells, stones, rect, opts)

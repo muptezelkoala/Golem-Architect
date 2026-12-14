@@ -26,6 +26,12 @@ var diag_at: Vector2 = Vector2.INF
 const DIAG_SETTLE: float = 8.0
 ## Aşama 30.5+31: > 0 = repeat the route until this many seconds (sustained / thermal run); per-minute FPS.
 var soak_s: float = 0.0
+## Aşama 32.3b-2: movement mix on the legs without a camp (6 s cycle: walk 0.45 for 1.5 s, run, dodge at 4 s, a 0.4 s
+## reversal at 4.8 s = quick turn), plus memory / chunk samples (start, each leg, end) for growth and release.
+var move_mix: bool = false
+var _mix_t: float = 0.0
+var _mix_dodges: int = 0
+var _mem: Array = []
 var _laps: int = 0
 var _min_frames: PackedFloat32Array = PackedFloat32Array()
 var _min_ms: PackedFloat32Array = PackedFloat32Array()
@@ -131,6 +137,7 @@ func _process(delta: float) -> void:
 		return
 	if _load_ms < 0:
 		_load_ms = Time.get_ticks_msec()
+		_mem_sample("start")
 	if _diag_i >= 0:
 		_diag_step(delta)
 		return
@@ -253,10 +260,31 @@ func _drive(p: SimEntity, delta: float) -> void:
 	if _side_t > 0.0:
 		_side_t -= delta
 		dir = (dir + Vector2(-dir.y, dir.x) * _side * 1.4).normalized()
-	Sim.set_move_dir(snappedf(dir.x * SPEED_CAP, 0.01), snappedf(dir.y * SPEED_CAP, 0.01))
+	var sp: float = SPEED_CAP
+	if move_mix:
+		_mix_t += delta
+		var c: float = fmod(_mix_t, 6.0)
+		if c < 1.5:
+			sp = 0.45
+		elif c >= 4.8 and c < 5.2:
+			dir = -dir
+		if c >= 4.0 and c - delta < 4.0:
+			Sim.dodge()
+			_mix_dodges += 1
+	Sim.set_move_dir(snappedf(dir.x * sp, 0.01), snappedf(dir.y * sp, 0.01))
+
+
+func _mem_sample(tag: String) -> void:
+	var wv: WorldView = main.get("world_view") as WorldView
+	_mem.append({"at": tag, "t": snappedf(_t, 0.1), "static_mb": snappedf(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, 0.1),
+		"vmem_mb": snappedf(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, 0.1),
+		"objects": int(Performance.get_monitor(Performance.OBJECT_COUNT)), "nodes": int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
+		"chunks": wv.chunk_count(), "cover_builds": int(wv.cover_stats[0]), "cover_avg_ms": snappedf(float(wv.cover_stats[1]) / maxf(1.0, float(wv.cover_stats[0])), 0.1),
+		"cover_max_ms": snappedf(float(wv.cover_stats[2]), 0.1)})
 
 
 func _next_leg() -> void:
+	_mem_sample(str(_legs[mini(_leg, _legs.size() - 1)][0]))
 	_leg += 1
 	_wp = 0
 	_fight_t = 0.0
@@ -339,6 +367,7 @@ func _summarize() -> void:
 		for j: int in 7:
 			avg[j] += r[5 + j]
 	var n: float = maxf(1.0, float(_rows.size()))
+	_mem_sample("end")
 	_result = {
 		"mode": "walkthrough",
 		"time_of_day": snappedf(DayNight.hour, 0.01),
@@ -362,6 +391,9 @@ func _summarize() -> void:
 		"cpu_render_ms": snappedf(avg[5] / n, 0.01),
 		"sim_tick_ms": snappedf(avg[6] / n, 0.01),
 		"soak_s": soak_s,
+		"move_mix": move_mix,
+		"dodges": _mix_dodges,
+		"mem": _mem,
 		"laps": _laps,
 		"fps_per_min": Array(range(_min_frames.size())).map(func(i: int) -> float: return snappedf(1000.0 * _min_frames[i] / maxf(1.0, _min_ms[i]), 0.1)),
 		"startup_ms": _start_ms,

@@ -1,0 +1,10 @@
+before q0 r1 fps 29.0, 1% low 16.3, p99 53.27 ms, >50 ms 45, >100 ms 0 | gpu 30.1 ms, cpu main 10.81, render 2.96 | draws 162
+draws 0 prims 93116
+before q1 r1 fps 8.8, 1% low 6.8, p99 143.8 ms, >50 ms 983, >100 ms 836 | gpu 111.76 ms, cpu main 23.18, render 4.22 | draws 273
+draws 94 prims 266034
+before q0 r2 fps 28.9, 1% low 19.0, p99 47.4 ms, >50 ms 11, >100 ms 0 | gpu 30.28 ms, cpu main 10.9, render 2.94 | draws 163
+draws 0 prims 93755
+before q1 r2 fps 8.5, 1% low 6.9, p99 142.29 ms, >50 ms 989, >100 ms 916 | gpu 116.13 ms, cpu main 24.49, render 4.7 | draws 273
+draws 94 prims 267324
+before q0 r3 fps 29.7, 1% low 18.6, p99 48.17 ms, >50 ms 15, >100 ms 0 | gpu 28.74 ms, cpu main 10.49, render 2.87 | draws 163
+draws 0 prims 93715

@@ -39,7 +39,7 @@
       "terrainDetail": 0,
       "shadowSplits": 1,
       "shadowSize": 2048,
-      "clutter": 0, "cover": "",
+      "clutter": 0, "cover": "", "lowMap": "",
       "shadowBlend": false,
       "localShadows": 0,
       "reflection": 0,

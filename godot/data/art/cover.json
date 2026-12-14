@@ -711,5 +711,24 @@
   },
   "near_cap": 6.0,
   "area": null
+ },
+ "lowbake": {
+  "quality": "medium",
+  "kinds": {
+   "grass": 1.0,
+   "plant": 0.8,
+   "fern": 0.9,
+   "debris": 0.6
+  },
+  "footprint": 0.6,
+  "strength": 1.2,
+  "max": 0.5,
+  "grade_sat": 0.55,
+  "grade_tint": [
+   0.74,
+   0.73,
+   0.66
+  ],
+  "brightness": 0.75
  }
 }
