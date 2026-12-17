@@ -1,7 +1,16 @@
 # AGENTS.md (Codex ve diğer ajanlar)
 
-Tek kaynak `CLAUDE.md`: kurallar, komutlar, doğrulama politikası ve rapor biçimi oradadır. Bu dosya yalnız kısa bir giriştir;
-ikisi çelişirse `CLAUDE.md` geçerlidir. Kural değişikliği yalnız `CLAUDE.md`'ye yazılır.
+## Kalıcı çalışma politikası · 17 Aralık 2026
+
+Bu politika eski çalışma yöntemlerinin önüne geçer. Teknik ayrıntılar CLAUDE.md içindedir.
+
+- En az kullanımla somut ilerleme sağla. Standartlara göre rutin teknik ve sanatsal kararları ver, küçük eksikleri gider. Yalnız temel tasarımı değiştiren, geri dönüşü zor veya gerçekten engelleyici kararlarda danış. Onaysız oyun içeriği icat etme.
+- Yalnız ilgili dosya ve bölümleri incele. Araştırma tekrarı, gereksiz internet, alt ajan, uzun plan ve gereksiz terminal çıktısı yok. Mevcut araçları kullan, çalışan sistemi gerekçesiz yeniden yazma.
+- Model başına doğrudan üretim kalitesinde tek çözüm uygula. A/B/C, alternatif seçimi ve gereksiz pilot veya prototip yok. Başarılı varlıkları yeniden üretme. Aynı aileyi mevcut Blender ve PBR hattında topluca, doğal çeşitliliği parametrik üret. Gerçek oyun haritasına bağla.
+- İlgili hızlı testleri ve kritik regresyon kontrollerini çalıştır. Başarılı testi gereksiz tekrarlama. Paket sonunda en fazla üç gerekli gerçek oyun görüntüsü al. Galeri, HTML, kıyas tablosu ve nesne başına performans testi yok. Kapsamlı cihaz ve performans testleri büyük aşama sonunda veya gerçek riskte yapılır.
+- Analizden uygulamaya geç. Görevin tüm maddelerini sırayla tamamla, küçük nesnelerde durma veya aynı plan için tekrar onay isteme. İlgisiz kullanıcı değişikliklerini koru. İlerlemeyi docs/STATE.md'ye kısaca yaz. Anlamlı paketleri commit ve push et ([skip apk]). Kullanım sınırı riski varsa küçük, kurtarılabilir commitlere böl.
+- Felaketten birkaç yıl sonra geçen post-apokaliptik karanlık fantezi. Kül, yanık kabuk, kuru dallar ve aşınmış harabeler baskın. Yer yer canlı bitkiler var, yemyeşil orman görünümünden kaçın. K3, d4 ve kampın materyal, ışık ve model kalitesini doğal geometri ve Android performans hedefiyle koru.
+- Türkçe sonuç raporu en çok 10 satır. Tamamlananlar, gerçek oyun entegrasyonu, testler, commit ve push, gerçek engel veya eksik ve sıradaki iş. Test edilmeyeni başarılı gösterme.
 
 - Proje: izometrik karanlık fantezi hack & slash / RPG, Android (yatay, dokunmatik). Godot 4.7.2 Mobile, GDScript statik tip, `godot/`.
 - Oryantasyon: `CLAUDE.md`, `docs/STATE.md`, kod yapısı için `docs/CODEMAP.md`. Büyük dosyaları tamamen okuma.
@@ -15,7 +24,4 @@ ikisi çelişirse `CLAUDE.md` geçerlidir. Kural değişikliği yalnız `CLAUDE.
   - Kayıt şeması değişirse sürüm artar.
   - Yeni metinler yalnız İngilizce (`godot/data/loc/strings.csv`).
 - Ortam: Windows'ta `bash tools/setup-env.sh` (Git Bash), sonra `source ~/.local/golem-env.sh`. Ayrıntı `CLAUDE.md` "Windows geliştirme".
-- Doğrulama: `tools/godot-check` (import + GUT + goldenlar). Oyun mekaniği, sim, Android export ve CI (`.github/workflows/`) bozulmaz.
-- Gizli bilgi repoya girmez. Referans görselleri (`~/golem-ref/`) repoya girmez.
-- Oturumda tek aşama. Kullanıcı onayı olmadan sonraki aşamaya geçilmez. Commit + push madde sonlarında (`[skip apk]`).
-- Raporlar Türkçe, kısa (`CLAUDE.md` "Rapor formatı").
+- Sim, Android export, CI ve kritik regresyon kontrollerini koru. Gizli bilgi ve referans görüntüleri repoya girmez.

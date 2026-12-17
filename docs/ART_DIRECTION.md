@@ -1,5 +1,7 @@
 # Sanat yönü: karanlık fantezi dünyası (Aşama 23.6'dan itibaren)
 
+Felaketten birkaç yıl sonra geçen post-apokaliptik karanlık fantezi. Kül, yanık kabuk, kuru dallar ve aşınmış harabeler baskın. Yer yer canlı bitkiler var, yemyeşil orman görünümünden kaçın. K3, d4 ve kampın materyal, ışık ve model kalitesini doğal geometri ve Android performans hedefiyle koru.
+
 ## Güncel sanat yönü ve yetki · Session 03 · 17 Aralık 2026
 
 **Kullanıcı kararı.** Gerçekçi karanlık fantezi, ağır ve aşınmış biçimler, soğuk nötr çevre ve sınırlı sıcak ışık korunur. İşgal ve kurtuluş aynı dünyanın farklı durumlarıdır. Golemin taş kütlesi, mevcut rün dili ve Bone Legion kimliği oyunun kendi tasarımından gelir. Karanlıkta bile oyuncunun ayağı, düşmanın saldırı yönü ve geçilebilir zemin seçilmelidir. Eski modeller kalite ölçütü olamaz. Yeni zemin ve malzemelerin niteliği eski modellere uyum uğruna düşürülmez.

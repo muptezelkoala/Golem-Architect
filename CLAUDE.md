@@ -8,7 +8,7 @@ TypeScript sürümü Aşama 26'da kapandı: `legacy-ts/` altında donduruldu (et
 
 ## Oryantasyon (token disiplini)
 - Hikâye, Codex, görev, ilerleme, dünya ve ilişkiler üzerinde çalışmadan önce `docs/design/ORIGINAL_VISION.md` ile `docs/design/CAMPAIGN.md` dosyalarını oku. Güncel kararları uygula, onay bekleyen önerileri ayrı tut.
-- Yeni oturum yalnız şunları okur: bu dosya, `docs/STATE.md`, `docs/ROADMAP.md`'nin ilgili satırı (`grep -n "| 27 " docs/ROADMAP.md`).
+- Oryantasyonda yalnız görevle ilgili STATE, ROADMAP ve kılavuz bölümlerine bak.
 - Kod yapısı için `docs/CODEMAP.md`'yi oku, dosyayı değil. CODEMAP'i yenile: `node tools/codemap.mjs` (dosya ekleyince/silince).
 - Dosyaları tamamen okuma: önce CODEMAP/`grep -n`, 300+ satırlık dosyalarda yalnız ilgili aralığı oku (offset/limit, `sed -n`).
 - `docs/GDD.md` tasarım referansı: tamamını okuma; `grep -n "^## " docs/GDD.md` ile başlık bul, yalnız o bölümü oku.
@@ -64,19 +64,9 @@ TypeScript sürümü Aşama 26'da kapandı: `legacy-ts/` altında donduruldu (et
 8. Kayıt şeması (`godot/autoload/save.gd` SCHEMA) değişirse sürüm artar, eski şemalar açılmaya devam eder.
 9. Metinler `godot/data/loc/strings.csv`; Türkçe donduruldu: yeni metinler yalnız İngilizce, boş `tr` hücresi İngilizce gösterir.
 
-## Doğrulama politikası v2 (her aşamada varsayılan)
-Prompt açıkça daha fazlasını istemedikçe budur. Raporda tek satır: "Doğrulama politikası v2 uygulandı: …".
-1. **Madde sonunda:** yalnız ilgili GUT testleri + commit + push (`[skip apk]`). Cihaz testi yok.
-2. **Tüm iş bitince bir kez** (bölüm sonlarında değil): `tools/godot-check` (goldenlar dahil), `tools/device-smoke`, `tools/walkthrough` 1 koşu gündüz (ışık/aydınlatma değiştiyse gece de).
-   `tools/sim-thread-stress --min 2` yalnız sim/thread kodu değiştiyse, 1 seed.
-3. **CI beklenmez:** push et, devam et. Rapora son tam SHA yazılır; CI kontrolü sonraki aşamanın başında yapılır (`gh run list --limit 5 --json headSha,name,status,conclusion`).
-4. **Görsel kalite öncelikli:** görsel ayar/deneme turlarında sınır yok; cihazda ekran görüntüsü alıp (`tools/art/device-shot`) sonuç iyi görünene kadar iyileştir.
-   Rapora konan görüntü sayısı serbest (`docs/art/stage-N/README.md`), seçim tablosu yok.
-5. Rapor: en çok 25 satır, tablo ağırlıklı ("yapıldı / doğrulandı / doğrulanmadı"), sonda kısa "cihazda kontrol et" listesi.
+## Çalışma ve raporlama
 
-## Rapor formatı
-- Kullanıcıya Türkçe, Doğrulama politikası v2 madde 5 (prompt daha kısa sınır verirse o). Uzun açıklama verme.
-- APK: `https://github.com/muptezelkoala/Golem-Architect/releases/download/godot-dev-latest/golem-architect-godot.apk`.
+[AGENTS.md](AGENTS.md) kalıcı çalışma, doğrulama ve en çok 10 satırlık rapor politikasında önceliklidir. İlgili GUT testlerini seç. Kritik regresyonlarda tools/godot-check (import, GUT, goldenlar), sim/thread değiştiğinde sim-thread-stress kullan. Büyük aşama veya gerçek riskte device-smoke ve walkthrough uygula.
 
 ## Dosya konumları
 - Durum: `docs/STATE.md` (≤ 60 satır). Aşama geçmişi: `docs/PROGRESS.md` (aşama başına ≤ 5 satır). Tam geçmiş: `docs/archive/`.
@@ -89,11 +79,7 @@ Prompt açıkça daha fazlasını istemedikçe budur. Raporda tek satır: "Doğr
 - ADB kontrol: `adb devices`. Yoksa kullanıcıdan yeni bağlantı portunu iste. Diğer ADB komutları `docs/DEV.md`.
 
 ## Oturum kuralları
-- Aşama sonunda politika v2 madde 2 doğrulaması, `docs/STATE.md` ve `docs/PROGRESS.md` güncelle, git commit ve push.
-- **Ara commit + push zorunlu:** her ana madde (prompttaki numaralı madde / A-B-C bölümü) bitince commit + push, uzun maddede aşama ortasında da. Ortam (Termux) kaybında push edilmemiş iş kaybolur (Aşama 21 spike kaybı). Ara commit'lerde `[skip apk]`.
-- **İlerleme kaydı (Aşama 30'dan beri):** her madde bitince commit + push'tan ÖNCE `docs/STATE.md` "Çalışan aşama" bölümünü güncelle:
-  aşama no, her madde için durum (bitti / yarım / başlanmadı), yarım maddede nerede kalındığı (1-2 satır), son SHA, sıradaki adım.
-  Bağlam/kullanım sınırına yaklaşıldığı uyarısı gelirse yeni maddeye başlama: işi commit + push et, STATE'i güncelle, kısa özet yaz, dur.
+- Görev kapsamındaki tüm maddeleri tamamla. Kapsam dışı yeni aşama başlatma.
 - Cihaz ekran görüntüsü yalnız oyun ön plandayken alınır (`device-shot` odak kontrolü); tablet kullanımdaysa görüntü işini ertele.
 - Başka uygulamaların verisine, hesaplara, ödemelere, sistem ayarlarına dokunma.
 - Silme işlemi yalnızca repo içinde.

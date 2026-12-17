@@ -1,5 +1,7 @@
 # Model üretim mimarisi · Session 03B
 
+Güncel uygulamada AGENTS.md ve ART_DIRECTION.md önceliklidir. A3 revizyonu ve A4 C üretim ailesi doğrudan haritada kullanılır. Aşağıdaki eski aday, onay, sunum ve ölçüm adımları tarihsel referanstır.
+
 **ONAY BEKLEYEN ÖNERİ.** 5723fc1 üzerindeki bulgular ile önerilen yöntemler ayrıdır. [Ortak ölçütler](../VISUAL_STANDARD.md), [mevcut envanter](ASSET_AUDIT.md), [referanslar](REFS_DARK.md) ve [pilot deneyleri](../stages/visual-pilot-plan.md) kendi belgelerinde tutulur. Bu tasarım uygulama izni vermez.
 
 ## Yerel kanıt ve sınırlar

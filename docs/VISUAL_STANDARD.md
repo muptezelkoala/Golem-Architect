@@ -1,5 +1,7 @@
 # Görsel standart (Aşama 29) — her varlık bu kurallarla ölçülür
 
+Güncel uygulamada AGENTS.md ve ART_DIRECTION.md önceliklidir. A3 revizyonu ve A4 C üretim ailesi doğrudan haritada kullanılır. Aşağıdaki eski aday, onay, sunum ve ölçüm adımları tarihsel referanstır.
+
 ## Session 03B · teslim ve değerlendirme · ONAY BEKLEYEN ÖNERİ
 
 Ortak A–J ölçütleri korunur. [Üretim mimarisi](art/MODEL_PRODUCTION_PIPELINE.md) aileye özgü reçete, geometri bütçesi ve yükleyici sözleşmelerini içerir. [Pilot planı](stages/visual-pilot-plan.md) aşağıdaki dört ailelik denemeyi Pilot A olarak sınırlar. Çevre bütünü, erken karakter denemesi ve birleşik Android ölçümü B–D'de ayrı ele alınır. Geometri ve Android sayıları deneysel kalır.

@@ -1,5 +1,7 @@
 # Görsel pilot planı · Session 03B
 
+Güncel uygulamada AGENTS.md ve ART_DIRECTION.md önceliklidir. A3 revizyonu ve A4 C üretim ailesi doğrudan haritada kullanılır. Aşağıdaki eski aday, onay, sunum ve ölçüm adımları tarihsel referanstır.
+
 **ONAY BEKLEYEN ÖNERİ.** Bu belge deney sırasını tanımlar. [Üretim mimarisi](../art/MODEL_PRODUCTION_PIPELINE.md) yöntem ve dosya sözleşmesini, [standart](../VISUAL_STANDARD.md) ortak hedef ve kabul kaydını içerir. Pilot harfleri aşama veya kamera adı değildir. Uygulama başlamadı.
 
 ## Ortak kontrol
