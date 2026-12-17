@@ -16,7 +16,8 @@ func test_family_texture_sets() -> void:
 	for fam: String in fams:
 		var t: String = str((fams[fam] as Dictionary).get("tex", fam))
 		for k: String in ["albedo", "normal", "orm"]:
-			var p: String = PBR + "tex/%s_%s.png" % [t, k]
+			var lib: String = str(fams[fam].get("lib", ""))
+			var p: String = PBR + "tex/%s_%s.png" % [t, k] if lib.is_empty() else "res://assets/materials/%s/%s.webp" % [lib, k]
 			assert_true(ResourceLoader.exists(p), p)
 			var imp: String = FileAccess.get_file_as_string(p + ".import")
 			assert_true(imp.contains("compress/mode=2"), p + " VRAM compressed")
@@ -59,3 +60,37 @@ func test_golem_parts_and_material() -> void:
 	var g: GolemView = GolemView.new()
 	add_child_autofree(g)
 	assert_eq(g.get_child_count() > 0, true, "golem view built")
+
+
+func test_bridge_kit_matches_world_spans() -> void:
+	var gen := SimFixture.gen()
+	assert_false(gen.terrain.bridges.is_empty())
+	for lod: int in [2, 1]:
+		var kit := WorldView.BridgeKit.new(lod)
+		var mats := WorldView.BridgeKit.materials(lod == 1)
+		for b: Terrain.Bridge in gen.terrain.bridges:
+			var mesh := kit.assemble(2.0 * b.half_len, 2.0 * b.half_wid)
+			var box := mesh.get_aabb()
+			assert_almost_eq(box.size.z, 2.0 * b.half_len, 0.08)
+			assert_gt(box.size.x, 2.0 * b.half_wid)
+			assert_eq(mesh.get_surface_count(), 2)
+			for s: int in mesh.get_surface_count():
+				assert_true(mats.has(mesh.surface_get_name(s)))
+				assert_not_null(mesh.surface_get_arrays(s)[Mesh.ARRAY_TANGENT])
+
+
+func test_environment_placement_coverage() -> void:
+	var gen := SimFixture.gen()
+	var art := ArtDirector.new()
+	art.apply()
+	art.free()
+	var seen := {}
+	for it: Layout.Inst in gen.props.instances:
+		assert_true(ArtAssets.is_pbr(it.model), it.model)
+		seen[it.model] = true
+	for it: Layout.Inst in gen.layout.instances + gen.village_looks["ruined"] + gen.village_looks["clean"]:
+		var rk := ArtAssets.kind_for(DecorMeshes.kind_of(it.model), it.x, it.z)
+		if ArtAssets.is_asset(rk):
+			seen[rk.substr(6).get_slice("|", 0)] = true
+	for name: String in ["tent", "crate", "barrel", "cage", "palisade", "fence", "well", "ruin_column", "ruin_block", "rock_shard", "brazier", "torch_post", "lamp_post", "banner_legion", "banner_town", "tree_log", "tree_stump", "tower_corrupt", "rock_bank"]:
+		assert_true(seen.has(name), name)

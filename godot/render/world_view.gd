@@ -744,42 +744,31 @@ func _river_pt(t: Terrain, river: Terrain.Polyline, i: int, side: float) -> Vect
 	return Vector3(river.xs[i] - dz / l * w, y, river.zs[i] + dx / l * w)
 
 
-## Bridges from the generated kit (assets/gen/models/bridge_<variant>.scn: deck / rail / post in a 1 m frame), tiled
-## along each sim bridge (same footprint as before); procedural planks if the kit is missing.
+const BridgeKit = preload("res://render/bridge_kit.gd")
+
+
 func _build_bridges() -> void:
-	var kp: String = ArtAssets.path("bridge")
-	if not ResourceLoader.exists(kp) or _gen.terrain.bridges.is_empty():
+	if _gen.terrain.bridges.is_empty():
+		return
+	var lod := 2 if quality == 0 else 1
+	if not ResourceLoader.exists(BridgeKit.DIR + "kit%d.glb" % lod):
 		_build_bridges_procedural()
 		return
-	var parts: Dictionary = {}
-	var root: Node = (load(kp) as PackedScene).instantiate()
-	for c: Node in root.get_children():
-		parts[str(c.name)] = (c as MeshInstance3D).mesh
-	root.free()
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var kit := BridgeKit.new(lod)
+	var mats := BridgeKit.materials(quality > 0)
+	var meshes := {}
 	for b: Terrain.Bridge in _gen.terrain.bridges:
-		var basis: Basis = Basis(Vector3.UP, atan2(b.dx, b.dz))
-		var o: Vector3 = Vector3(b.x, b.deck_y, b.z)
-		var length: float = b.half_len * 2.0
-		var segs: int = maxi(1, int(round(length)))
-		var seg: float = length / float(segs)
-		var wid: float = b.half_wid * 2.0
-		for i: int in segs:
-			var along: float = -b.half_len + seg * (float(i) + 0.5)
-			st.append_from(parts["deck"], 0, Transform3D(basis * Basis.from_scale(Vector3(wid, 1.0, seg)), o + basis * Vector3(0, 0, along)))
-			for side: float in [-1.0, 1.0]:
-				st.append_from(parts["rail"], 0, Transform3D(basis * Basis.from_scale(Vector3(1.0, 1.0, seg)), o + basis * Vector3(side * (b.half_wid + 0.12), 0, along)))
-		for side: float in [-1.0, 1.0]:
-			var posts: int = maxi(2, int(round(length / 2.5)) + 1)
-			for pi: int in posts:
-				var along2: float = -b.half_len + float(pi) * length / float(posts - 1)
-				st.append_from(parts["post"], 0, Transform3D(basis, o + basis * Vector3(side * (b.half_wid + 0.12), 0, along2)))
-	var mi: MeshInstance3D = MeshInstance3D.new()
-	mi.name = "bridges"
-	mi.mesh = st.commit()
-	mi.material_override = _material
-	_art_root.add_child(mi)
+		var size := Vector2(b.half_len * 2.0, b.half_wid * 2.0)
+		if not meshes.has(size):
+			var mesh := kit.assemble(size.x, size.y)
+			for s: int in mesh.get_surface_count():
+				mesh.surface_set_material(s, mats[mesh.surface_get_name(s)])
+			meshes[size] = mesh
+		var mi := MeshInstance3D.new()
+		mi.name = "bridge_%d" % _art_root.get_child_count()
+		mi.mesh = meshes[size]
+		mi.transform = Transform3D(Basis(Vector3.UP, atan2(b.dx, b.dz)), Vector3(b.x, b.deck_y, b.z))
+		_art_root.add_child(mi)
 
 
 func _build_bridges_procedural() -> void:

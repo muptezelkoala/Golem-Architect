@@ -156,7 +156,8 @@
         "ruin_column",
         "ruin_wall_b",
         "rock_boulder",
-        "cliff_rock_b"
+        "cliff_rock_b",
+        "rock_bank"
       ],
       "wide"
     ],

@@ -98,6 +98,11 @@ static func pbr_mat(family: String) -> ShaderMaterial:
 	m.set_shader_parameter("metal_mul", float(f.get("metalMul", 1.0)))
 	m.set_shader_parameter("ao_albedo", float(f.get("aoAlbedo", 0.6)))
 	m.set_shader_parameter("specular", float(f.get("specular", 0.35)))
+	if f.has("emission"):
+		var glow: Array = f["emission"]
+		m.set_shader_parameter("glow_color", Vector3(glow[0], glow[1], glow[2]))
+	if f.get("sway", false):
+		m.set_shader_parameter("sway", true)
 	if f.has("moss"):
 		m.set_shader_parameter("moss_color", Color(str(f["moss"])))
 	_pbr_quality(m)

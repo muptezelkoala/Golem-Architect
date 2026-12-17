@@ -19,12 +19,20 @@ uniform float metal_mul = 1.0;
 uniform float ao_albedo = 0.6;
 uniform float specular = 0.35;
 uniform vec3 moss_color : source_color = vec3(0.16, 0.19, 0.12);
+uniform vec3 glow_color = vec3(0.0);
+uniform bool sway = false;
 uniform float flash = 0.0;
 
 varying vec3 v_wpos;
 varying vec3 v_wnormal;
 
 void vertex() {
+	if (sway) {
+		float w = clamp((VERTEX.x - 0.08) / 1.15, 0.0, 1.0) * (1.0 - smoothstep(3.2, 3.42, VERTEX.y));
+		float ph = TIME * 2.1 + (MODEL_MATRIX[3].x + MODEL_MATRIX[3].z) * 0.37 + VERTEX.y * 1.7;
+		VERTEX.z += sin(ph) * 0.17 * w;
+		VERTEX.x -= (1.0 - cos(ph)) * 0.04 * w;
+	}
 	v_wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_wnormal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
@@ -47,6 +55,7 @@ void fragment() {
 	ROUGHNESS = clamp(orm.g * rough_mul + rough_add + moss * 0.2, 0.0, 1.0);
 	METALLIC = orm.b * metal_mul;
 	SPECULAR = specular;
+	EMISSION = glow_color * COLOR.rgb;
 	if (flash > 0.0) {
 		// Aşama 29 (VISUAL_STANDARD flash rule): neutral, light, edge-weighted; no colour shift of the albedo.
 		float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);

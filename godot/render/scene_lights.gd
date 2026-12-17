@@ -129,21 +129,11 @@ func refresh() -> void:
 						var fo: Array = fires[fi]
 						sources.append({"id": "v%d_%d" % [n, fi], "kind": "villageFire", "x": it.x + float(fo[0]) * 0.5, "y": it.y + float(fo[1]) * 0.55, "z": it.z + float(fo[2]) * 0.5, "k": lvl})
 					n += 1
-	_multi("campfires", _mesh("campfire"), fire_xf)
+	_multi("campfires", ArtAssets.model_mesh("campfire"), fire_xf)
 	_build_glow()
 	if _vfx != null:
 		_vfx.set_sources(sources)
 		_vfx.set_ambient(_cfg)
-
-
-func _mesh(model: String) -> Mesh:
-	var p: String = ArtAssets.path(model)
-	if not ResourceLoader.exists(p):
-		return null
-	var root: Node = (load(p) as PackedScene).instantiate()
-	var m: Mesh = ArtAssets._find(root).mesh
-	root.free()
-	return m
 
 
 func _multi(n: String, mesh: Mesh, xfs: Array[Transform3D]) -> void:
@@ -160,7 +150,7 @@ func _multi(n: String, mesh: Mesh, xfs: Array[Transform3D]) -> void:
 	var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	mmi.name = n
 	mmi.multimesh = mm
-	mmi.material_override = ArtDirector.model_mat
+	mmi.material_override = ArtAssets.override("campfire")
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ArtDirector.shadows_on(ArtDirector.quality) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_props.add_child(mmi)
 

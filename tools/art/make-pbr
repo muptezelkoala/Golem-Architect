@@ -9,14 +9,14 @@ if [ "$#" -gt 1 ]; then
   [ "$#" = 2 ] && [ "$2" = --force ] || exit 2
   force=1
 fi
-case "$want" in all|textures|ground|ruins|cart|rocks|golem|bank) ;; *) echo "Invalid PBR step" >&2; exit 2;; esac
+case "$want" in all|textures|ground|ruins|cart|rocks|golem|environment|bank) ;; *) echo "Invalid PBR step" >&2; exit 2;; esac
 for tool in blender node sha256sum tee grep; do
   command -v "$tool" >/dev/null || { echo "Missing $tool" >&2; exit 1; }
 done
 B=tools/art/blender
 ST=godot/assets/gen/pbr/.stamps
 pilot=godot/debug/bank_a1
-steps=(textures ground ruins cart rocks golem)
+steps=(textures ground ruins cart rocks golem environment)
 opts=()
 if [ "$want" = bank ]; then
   steps=(bank)

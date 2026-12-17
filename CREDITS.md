@@ -28,13 +28,13 @@ Changes for every texture: downscaled to 1024 px (ground layers of debug-only bi
 | stone_brick | object | [Poly Haven: stone_wall_04](https://polyhaven.com/a/stone_wall_04) | Amal Kumar | CC0 | cut stone blocks |
 | plaster | object | [Poly Haven: white_plaster_rough_01](https://polyhaven.com/a/white_plaster_rough_01) | Rob Tuytel | CC0 | rough lime plaster |
 | planks | object | [Poly Haven: weathered_brown_planks](https://polyhaven.com/a/weathered_brown_planks) | Dimitrios Savva, Rico Cilliers | CC0 | weathered planks |
-| old_wood | object | [Poly Haven: rough_wood](https://polyhaven.com/a/rough_wood) | Rob Tuytel | CC0 | old split wood |
+| old_wood | object | [Poly Haven: rough_wood](https://polyhaven.com/a/rough_wood) | Rob Tuytel | CC0 | old split wood and A2 bridge timbers |
 | bark | object | [Poly Haven: pine_bark](https://polyhaven.com/a/pine_bark) | Dimitrios Savva | CC0 | pine bark |
 | fabric | object | [ambientCG: Fabric061](https://ambientcg.com/view?id=Fabric061) | ambientCG (Lennart Demes) | CC0 | rough canvas / linen |
 | leather | object | [ambientCG: Leather030](https://ambientcg.com/view?id=Leather030) | ambientCG (Lennart Demes) | CC0 | dark worn leather |
 | rusty_metal | object | [Poly Haven: rust_coarse_01](https://polyhaven.com/a/rust_coarse_01) | Dimitrios Savva, Rico Cilliers | CC0 | coarse rusted iron |
 | bone | object | [Poly Haven: dry_ground_01](https://polyhaven.com/a/dry_ground_01) | Rob Tuytel | CC0 | bone (fine cracked dry clay scan graded to old bone) |
-| bank_a1 C3 | rock | [Poly Haven: Lichen Rock](https://polyhaven.com/a/lichen_rock) | Rico Cilliers | CC0 | Isolated pilot, 2 m scan, colour grade, triplanar projection, damp and moss masks, baked ORM and normals. Hashes in tools/art/blender/bank_source.json |
+| bank_a1 C3 | rock | [Poly Haven: Lichen Rock](https://polyhaven.com/a/lichen_rock) | Rico Cilliers | CC0 | Production rock_bank (A1 C3 LOD1), 2 m scan, colour grade, triplanar projection, damp and moss masks, baked ORM and normals. Hashes in tools/art/blender/bank_source.json |
 | rock | rock | [Poly Haven: rock_wall_08](https://polyhaven.com/a/rock_wall_08) | Amal Kumar | CC0 | dark layered rock face |
 | z1_forest_mud | ground32 | [Poly Haven: mud_forest](https://polyhaven.com/a/mud_forest) | eye-candy.xyz | CC0 | Z1-A forest soil + leaves: dark damp soil, scattered rotten leaves |
 | z2_flagstone | ground32 | [Poly Haven: monastery_stone_floor](https://polyhaven.com/a/monastery_stone_floor) | Amal Kumar | CC0 | Z2-C stone path: irregular dark flagstones (physical scale only, never a 7 m tile) |

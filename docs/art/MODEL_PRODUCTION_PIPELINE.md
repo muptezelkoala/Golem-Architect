@@ -2,6 +2,12 @@
 
 Güncel uygulamada AGENTS.md ve ART_DIRECTION.md önceliklidir. A3 revizyonu ve A4 C üretim ailesi doğrudan haritada kullanılır. Aşağıdaki eski aday, onay, sunum ve ölçüm adımları tarihsel referanstır.
 
+### Yapılar ve çevre · Görev 03
+
+`bash tools/art/make-pbr environment` mevcut 19 dekorun geometrisini, köşe gölgelemesini ve malzeme yüzeylerini Blender ile topluca üretir. Ölçüler metre, yerel Y yukarı, başlangıç noktası mevcut yerleşim üzerindedir. Aydınlatma bağlantıları SceneLights içinde kalır. Dünya modeli listesi ve ortak malzemeler `godot/data/art/pbr.json` dosyasındadır.
+
+A1 C3 LOD1, yarım boyutlu haritalarıyla rock_bank olarak büyük taş grubundadır. A2 kit1 ve kit2 parçalarını `render/bridge_kit.gd` gerçek açıklığa göre birleştirir. Düşük kalite kit2 kullanır. Yenilemede üretim kopyalarının import kimliklerini koru. Oyun kaynakları debug dizinlerine bağlı değildir.
+
 ### Haritadaki bitki ailesi · 17 Aralık 2026
 
 Mevcut Blender çıktıları kullanılır. `debug/tree_a3/rev/` içindeki pine_r125, pine_rv1, pine_rv2 sırasıyla tree_a3_0..2, `debug/shrub_a4/` içindeki C ailesi shrub_v0..2 ise bush_c_0..2 olarak `assets/vegetation/` altında. Düşük LOD2, Orta ve Yüksek LOD1 kullanır. Güncellemede aynı GLB ve yarım boyutlu leaf/needle atlas dosyalarını değiştir, üretim import kimliklerini koru. Pilot dizinleri Android paketine girmez. ArtAssets kabuk için ortak bark kütüphanesini kullanır. plant_weather.gdshaderinc konuma göre kuruma, yanık ve seyrek canlılık tonlarını paylaşır. Yerleşimler ve çarpışmalar korunur.
