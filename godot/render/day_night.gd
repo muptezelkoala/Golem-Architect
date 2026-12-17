@@ -200,6 +200,10 @@ func apply_now(sky_too: bool) -> void:
 	var rim: float = maxf(float(v["rim"]), float(fl["rim"]))
 	for m: ShaderMaterial in ArtDirector._groups.get("enemy", []):
 		m.set_shader_parameter("rim_glow", rim)
+	# Existing daylight curve, no per-window lights.
+	var windows: ShaderMaterial = ArtDirector._pbr.get("hearth_occlusion")
+	if windows != null:
+		windows.set_shader_parameter("window_gain", smoothstep(0.28, 0.96, float(v["fire"])) * 0.88 + 0.12)
 	if _lights != null:
 		_lights.fire_scale = float(v["fire"])
 	if _vfx != null:

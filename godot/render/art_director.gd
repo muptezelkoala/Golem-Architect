@@ -76,13 +76,14 @@ static func ensure_materials() -> void:
 
 ## PBR family material (Aşama 28): one per family, shared by every model whose glTF surface is named after it
 ## (stone_brick, wood, metal, rock, props_trim, cloth, bone, golem). Settings: data/art/pbr.json families.
-static func pbr_mat(family: String) -> ShaderMaterial:
-	if _pbr.has(family):
-		return _pbr[family]
+static func pbr_mat(family: String, occlude: bool = false) -> ShaderMaterial:
+	var key := family + ("_occlusion" if occlude else "")
+	if _pbr.has(key):
+		return _pbr[key]
 	var fams: Dictionary = (_json("res://data/art/pbr.json") as Dictionary).get("families", {})
 	var f: Dictionary = fams.get(family, fams.get("stone_brick", {}))
 	var m: ShaderMaterial = ShaderMaterial.new()
-	m.shader = PBR_SHADER
+	m.shader = preload("res://render/shaders/pbr_occluder.gdshader") if occlude else PBR_SHADER
 	var t: String = str(f.get("tex", family))
 	var lib: String = str(f.get("lib", ""))
 	for k: String in ["albedo", "normal", "orm"]:
@@ -106,7 +107,7 @@ static func pbr_mat(family: String) -> ShaderMaterial:
 	if f.has("moss"):
 		m.set_shader_parameter("moss_color", Color(str(f["moss"])))
 	_pbr_quality(m)
-	_pbr[family] = m
+	_pbr[key] = m
 	var group: String = str(f.get("group", "pbr"))
 	if group == "golem":
 		return m

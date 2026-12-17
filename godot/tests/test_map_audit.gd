@@ -26,7 +26,7 @@ func test_every_decor_kind_mapped() -> void:
 	insts.append_array(gen.village_looks["ruined"])
 	var seen: Dictionary = {}
 	for it: Layout.Inst in insts:
-		var rk: String = ArtAssets.kind_for(DecorMeshes.kind_of(it.model), it.x, it.z)
+		var rk: String = ArtAssets.instance_kind(it)
 		if rk == ArtAssets.HIDE:
 			continue
 		assert_true(ArtAssets.is_asset(rk), "procedural fallback: " + rk)

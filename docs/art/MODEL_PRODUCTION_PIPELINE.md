@@ -2,6 +2,12 @@
 
 Güncel uygulamada AGENTS.md ve ART_DIRECTION.md önceliklidir. A3 revizyonu ve A4 C üretim ailesi doğrudan haritada kullanılır. Aşağıdaki eski aday, onay, sunum ve ölçüm adımları tarihsel referanstır.
 
+### Köy mimarisi · Görev 04
+
+`bash tools/art/make-pbr village` altı konutun hasarlı ve onarılmış çiftlerini, pazar tezgâhlarını ve köy donatılarını üretir. Evlerin yerel +Z cephesi kapıya bakar. Blender ölçüleri metre cinsindendir. Dışa aktarımda yerleşim ölçeği geri alınır. Kırık çatı ve eksik duvarlar modelin merkezini kaydırmamalıdır.
+
+`data/themes/world.json` içindeki villageHouses dizisi köy öğe indeksini, villageModels ise yerleşim model adını kullanır. Yerleşim sırası değişirse ev eşlemelerini de kontrol et. Mevcut onarım aşaması görünürlük gruplarını seçer. Ev ve tezgâh malzemeleri oyuncunun önünü kapattığında seyrelir. Pencere ışığı mevcut gün döngüsüne bağlıdır.
+
 ### Yapılar ve çevre · Görev 03
 
 `bash tools/art/make-pbr environment` mevcut 19 dekorun geometrisini, köşe gölgelemesini ve malzeme yüzeylerini Blender ile topluca üretir. Ölçüler metre, yerel Y yukarı, başlangıç noktası mevcut yerleşim üzerindedir. Aydınlatma bağlantıları SceneLights içinde kalır. Dünya modeli listesi ve ortak malzemeler `godot/data/art/pbr.json` dosyasındadır.

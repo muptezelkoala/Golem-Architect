@@ -9,14 +9,14 @@ if [ "$#" -gt 1 ]; then
   [ "$#" = 2 ] && [ "$2" = --force ] || exit 2
   force=1
 fi
-case "$want" in all|textures|ground|ruins|cart|rocks|golem|environment|bank) ;; *) echo "Invalid PBR step" >&2; exit 2;; esac
+case "$want" in all|textures|ground|ruins|cart|rocks|golem|environment|village|bank) ;; *) echo "Invalid PBR step" >&2; exit 2;; esac
 for tool in blender node sha256sum tee grep; do
   command -v "$tool" >/dev/null || { echo "Missing $tool" >&2; exit 1; }
 done
 B=tools/art/blender
 ST=godot/assets/gen/pbr/.stamps
 pilot=godot/debug/bank_a1
-steps=(textures ground ruins cart rocks golem environment)
+steps=(textures ground ruins cart rocks golem environment village)
 opts=()
 if [ "$want" = bank ]; then
   steps=(bank)
@@ -38,6 +38,7 @@ for s in "${steps[@]}"; do
   log="logs/make-pbr-$s.log"
   [ ! -L "$log" ] && [ ! -L "$ST/$s" ] || exit 2
   inputs=("$B/pbrkit.py" "$B/$s.py" tools/art/make-pbr tools/art/pbr-import.mjs)
+  if [ "$s" = village ]; then inputs+=("$B/environment.py" godot/data/village.json godot/data/colliders.json); fi
   if [ "$s" = bank ]; then inputs+=(godot/assets/materials/rock/{albedo,orm}.webp); fi
   key=$(sha256sum "${inputs[@]}")
   key=$(printf '%s\n' "$version" "$key" | sha256sum)

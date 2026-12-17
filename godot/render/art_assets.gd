@@ -12,7 +12,7 @@ const GEN: String = "res://assets/gen/models/"
 ## (ArtDirector.pbr_mat by surface material name); listed in data/art/pbr.json "models".
 const PBR: String = "res://assets/gen/pbr/"
 ## Model name prefix -> family (map audit, model sheet).
-const FAMILY: Dictionary = {"tree_": "trees", "rock_": "rocks", "ruin_": "rocks", "house": "house", "fence": "props", "gate": "props", "well": "props", "post": "props", "campfire": "props", "golem": "golem", "villager": "villager", "bridge": "bridge", "tent": "camp", "palisade": "camp", "cart": "camp", "crate": "camp", "barrel": "camp", "cage": "camp", "brazier": "lights", "torch_post": "lights", "lamp_post": "lights", "banner_": "lights", "tower_": "gothic", "bush_": "trees", "cliff_": "rocks", "grass_": "trees", "heath_": "trees"}
+const FAMILY: Dictionary = {"stall_": "props", "tree_": "trees", "rock_": "rocks", "ruin_": "rocks", "house": "house", "fence": "props", "gate": "props", "well": "props", "post": "props", "campfire": "props", "golem": "golem", "villager": "villager", "bridge": "bridge", "tent": "camp", "palisade": "camp", "cart": "camp", "crate": "camp", "barrel": "camp", "cage": "camp", "brazier": "lights", "torch_post": "lights", "lamp_post": "lights", "banner_": "lights", "tower_": "gothic", "bush_": "trees", "cliff_": "rocks", "grass_": "trees", "heath_": "trees"}
 const HIDE: String = "hide"
 
 static var enabled: bool = true
@@ -91,7 +91,7 @@ static func model_mesh(model: String) -> Mesh:
 
 
 ## Copy of every surface of m through xf (PBR: family materials by surface material name).
-static func merged(m: Mesh, xf: Transform3D, pbr: bool, plant: bool = false) -> ArrayMesh:
+static func merged(m: Mesh, xf: Transform3D, pbr: bool, plant: bool = false, occlude: bool = false) -> ArrayMesh:
 	var out: ArrayMesh = ArrayMesh.new()
 	for s: int in m.get_surface_count():
 		var st: SurfaceTool = SurfaceTool.new()
@@ -101,7 +101,7 @@ static func merged(m: Mesh, xf: Transform3D, pbr: bool, plant: bool = false) -> 
 			out.surface_set_material(s, _plant_material(m.surface_get_material(s).resource_name))
 		elif pbr:
 			var sm: Material = m.surface_get_material(s)
-			out.surface_set_material(out.get_surface_count() - 1, ArtDirector.pbr_mat(sm.resource_name if sm != null else ""))
+			out.surface_set_material(out.get_surface_count() - 1, ArtDirector.pbr_mat(sm.resource_name if sm != null else "", occlude))
 	return out
 
 
@@ -137,6 +137,24 @@ static func lib_stone_mat(lib: String) -> ShaderMaterial:
 	m.set_shader_parameter("tile_m", 1.7 if lib == "stone_brick" else 2.0)
 	_lib_mats[lib] = m
 	return m
+
+
+## Village meshes retain the layout origin, even when a roof or wall is missing.
+static func instance_kind(it: Layout.Inst) -> String:
+	var kind := DecorMeshes.kind_of(it.model)
+	if enabled and it.item >= 0:
+		var houses: Array = ArtDirector.theme.get("villageHouses", [])
+		var models: Dictionary = ArtDirector.theme.get("villageModels", {})
+		var model: String = models.get(it.model, "")
+		if it.model.begins_with("k_house_") and it.item < houses.size():
+			model = str(houses[it.item]) + ("_ruin" if kind == "house_ruin" else "")
+		if model != "" and is_pbr(model):
+			return "asset:%s|%s|local" % [model, kind]
+		if it.model == "k_cart":
+			return "asset:cart|stall|cart"
+		if it.model == "k_fence":
+			return "asset:fence|fence|rail"
+	return kind_for(kind, it.x, it.z)
 
 
 ## Render kind for one instance: "asset:<model>|<kind>|<fit>" or the procedural kind itself.
@@ -187,7 +205,14 @@ static func mesh(render_kind: String) -> Mesh:
 	elif parts[2] == "wide":
 		s = maxf(ref.size.x, ref.size.z) / maxf(0.001, maxf(a.size.x, a.size.z))
 	var xf: Transform3D = Transform3D(Basis().scaled(Vector3.ONE * s), Vector3(-(a.position.x + a.size.x * 0.5) * s, -a.position.y * s - 0.03 * ref.size.y, -(a.position.z + a.size.z * 0.5) * s))
-	var out: ArrayMesh = merged(m, xf * node_xf, is_pbr(parts[0]), _plant(parts[0]))
+	if parts[2] == "local":
+		xf = Transform3D.IDENTITY
+	elif parts[2] == "rail":
+		xf = Transform3D(Basis(Vector3.UP, PI * 0.5).scaled(Vector3.ONE / a.size.x), Vector3(0.465, 0, 0))
+	elif parts[2] == "cart":
+		var fit := minf(0.8 / a.size.x, 1.2 / a.size.z)
+		xf = Transform3D(Basis().scaled(Vector3.ONE * fit), Vector3(0, -a.position.y * fit, 0.02 - a.get_center().z * fit))
+	var out: ArrayMesh = merged(m, xf * node_xf, is_pbr(parts[0]), _plant(parts[0]), parts[1].begins_with("house") or parts[1] == "stall")
 	_meshes[key] = out
 	root.free()
 	return out

@@ -419,6 +419,19 @@
     }
   },
   "particleTint": "#8a92a0",
+  "villageHouses": ["house_0","house_1","house_2","house_3","house_4","house_5"],
+  "villageModels": {
+    "k_stall_green": "stall_green",
+    "k_stall_red": "stall_red",
+    "k_stall_ruin": "stall_ruin",
+    "k_stall_bench": "stall_bench",
+    "k_stall_stool": "stall_stool",
+    "k_well_ruin": "well_ruin",
+    "k_fence_broken": "fence_broken",
+    "k_lantern_ruin": "lamp_post_ruin",
+    "k_cart_ruin": "cart_ruin",
+    "k_wheel": "cart_wheel"
+  },
   "nodeModels": {
     "log": "tree_log",
     "stone_large": "rock_boulder"

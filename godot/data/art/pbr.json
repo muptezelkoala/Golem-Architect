@@ -7,6 +7,8 @@
     "metal": {"tex": "metal", "normal": 0.8, "aoAlbedo": 0.5, "specular": 0.5},
     "props_trim": {"tex": "props_trim", "normal": 1.0, "aoAlbedo": 0.6, "specular": 0.4},
     "cloth": {"tex": "cloth", "normal": 0.8, "aoAlbedo": 0.5, "specular": 0.2},
+    "plaster": {"lib": "plaster", "normal": 0.85, "specular": 0.18},
+    "hearth": {"tex": "cloth", "emission": [0.96, 0.42, 0.12], "specular": 0.1},
     "bank_c3": {"tex": "bank_c3", "normal": 1.0, "specular": 0.28},
     "bark": {"lib": "bark", "normal": 0.9, "specular": 0.23},
     "ember": {"tex": "metal", "emission": [1.65, 0.36, 0.045], "metalMul": 0.0},
@@ -17,5 +19,6 @@
     "golem": {"tex": "golem", "normal": 1.0, "aoAlbedo": 0.0, "specular": 0.25, "roughAdd": 0.0, "group": "golem", "moss": "#2a3020"}
   },
   "models": ["ruin_wall", "ruin_wall_b", "ruin_gate", "cart", "cliff_rock", "cliff_rock_b", "rock_boulder", "rock_slab", "golem",
-    "tent", "crate", "barrel", "cage", "palisade", "fence", "well", "ruin_column", "ruin_block", "rock_shard", "campfire", "brazier", "torch_post", "lamp_post", "banner_legion", "banner_town", "tree_log", "tree_stump", "tower_corrupt", "rock_bank"]
+    "tent", "crate", "barrel", "cage", "palisade", "fence", "well", "ruin_column", "ruin_block", "rock_shard", "campfire", "brazier", "torch_post", "lamp_post", "banner_legion", "banner_town", "tree_log", "tree_stump", "tower_corrupt", "rock_bank",
+    "house_0", "house_0_ruin", "house_1", "house_1_ruin", "house_2", "house_2_ruin", "house_3", "house_3_ruin", "house_4", "house_4_ruin", "house_5", "house_5_ruin", "stall_green", "stall_red", "stall_ruin", "stall_bench", "stall_stool", "well_ruin", "fence_broken", "lamp_post_ruin", "cart_ruin", "cart_wheel"]
 }

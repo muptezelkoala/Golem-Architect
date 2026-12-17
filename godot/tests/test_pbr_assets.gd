@@ -89,8 +89,44 @@ func test_environment_placement_coverage() -> void:
 		assert_true(ArtAssets.is_pbr(it.model), it.model)
 		seen[it.model] = true
 	for it: Layout.Inst in gen.layout.instances + gen.village_looks["ruined"] + gen.village_looks["clean"]:
-		var rk := ArtAssets.kind_for(DecorMeshes.kind_of(it.model), it.x, it.z)
+		var rk := ArtAssets.instance_kind(it)
 		if ArtAssets.is_asset(rk):
 			seen[rk.substr(6).get_slice("|", 0)] = true
 	for name: String in ["tent", "crate", "barrel", "cage", "palisade", "fence", "well", "ruin_column", "ruin_block", "rock_shard", "brazier", "torch_post", "lamp_post", "banner_legion", "banner_town", "tree_log", "tree_stump", "tower_corrupt", "rock_bank"]:
 		assert_true(seen.has(name), name)
+
+
+func test_village_architecture_uses_layout_anchors() -> void:
+	var gen := SimFixture.gen()
+	var art := ArtDirector.new()
+	art.apply()
+	art.free()
+	var seen := {}
+	for state: String in ["clean", "ruined"]:
+		var homes := 0
+		var stalls := 0
+		for it: Layout.Inst in gen.village_looks[state]:
+			var rk := ArtAssets.instance_kind(it)
+			var model := rk.substr(6).get_slice("|", 0)
+			assert_true(ArtAssets.is_pbr(model), it.model)
+			var mesh := ArtAssets.mesh(rk)
+			var box := mesh.get_aabb()
+			seen[model] = true
+			if it.model.begins_with("k_house_"):
+				homes += 1
+				assert_eq(model, "house_%d" % it.item + ("_ruin" if state == "ruined" else ""))
+				assert_lt(box.position.y, 0.0)
+				assert_almost_eq(box.size.x, 1.12, 0.15)
+				assert_almost_eq(box.size.z, 3.0 if it.item == 0 else 2.0, 0.27)
+				for s: int in mesh.get_surface_count():
+					var mat := mesh.surface_get_material(s) as ShaderMaterial
+					assert_eq(mat.shader, preload("res://render/shaders/pbr_occluder.gdshader"))
+			elif it.model in ["k_stall_green", "k_stall_red", "k_stall_ruin"]:
+				stalls += 1
+				assert_eq(model, it.model.trim_prefix("k_"))
+			elif it.model == "k_fence":
+				assert_almost_eq(box.get_center().x, 0.465, 0.03)
+		assert_eq(homes, 6)
+		assert_eq(stalls, 3)
+	for model: String in ["stall_bench", "stall_stool", "cart_wheel", "cart_ruin", "fence_broken", "lamp_post_ruin", "well_ruin"]:
+		assert_true(seen.has(model), model)

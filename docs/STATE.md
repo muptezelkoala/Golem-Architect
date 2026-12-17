@@ -1,5 +1,6 @@
 # Durum
 ## visual-pilots · 2026-12-17
+Görev 04 · Köyde 22 Blender PBR modeli (6 evin iki hâli, 10 pazar ve çevre modeli). GUT 52/52, dünya 32.303 eşleşme. PC gündüz, akşam, işgal. Son kiriş düzeltmesi PBR testinden geçti, yeni kare alınmadı. Android ölçülmedi. Karakter görevinde işgal sırasında çıkışta kalan Skeleton3D ve AnimationPlayer kaynaklarını incele.
 Görev 03 · Gerçek haritada 19 yeni Blender PBR modeli, A1 C3 kaya ve A2 ahşap köprü. Araba, kemer, duvar ve ana kayalar korundu. GUT 23/23. PC Orta kamp, köprü, harabe. Son ahşap lif yönü düzeltmesi GLB ve GUT ile kontrol edildi. Android ölçülmedi. Sırada köy binaları ve karakterler.
 Görev 02 · 32.5 gerçek harita zemini tamamlandı. Yedi ground32 kaynağı, bölgesel kül, nem, yosun, kıyı, patika ve kaya geçişleri, Düşük yol kontrastı. height.bin aynı. GUT 28/28, PC Orta köprü ve orman, Düşük köy. Android GPU maliyeti ölçülmedi.
 A1–A4 6e62cfb ile gönderildi. Kalıcı politika ve sanat yönü güncellendi. A3 revize çam ve A4 C çalı aileleri (üçer varyant, Düşük LOD2, diğerleri LOD1) gerçek haritada. Kuru gövdeler, çalılar ve yer örtüsü ortak yanık dağılımını kullanıyor.

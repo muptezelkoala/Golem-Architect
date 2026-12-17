@@ -112,7 +112,7 @@ func refresh() -> void:
 				var st: int = stage_of[it.item] if it.item >= 0 and it.item < stage_of.size() else 1
 				if st > done:
 					continue
-				var rk: String = ArtAssets.kind_for(DecorMeshes.kind_of(it.model), it.x, it.z)
+				var rk: String = ArtAssets.instance_kind(it)
 				var hgt: float = ArtAssets.mesh(rk).get_aabb().size.y * it.scale if ArtAssets.is_asset(rk) else 2.4
 				sources.append({"id": "l%d" % li, "kind": "lamp", "x": it.x, "y": it.y + hgt * 0.8 - 0.3, "z": it.z})
 				li += 1

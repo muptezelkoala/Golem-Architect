@@ -121,7 +121,7 @@ def sheet(rows, mat='cloth', tint=1):
     mesh(face + [p+offset for p in face], fs, mat, tint)
 
 
-def export(name):
+def export(name, scale=1.0, budget=2600):
     obj = K.join(parts, name)
     parts.clear()
     # Triangulate end caps before glTF tangent generation. Bake crevice contact once.
@@ -135,8 +135,12 @@ def export(name):
     attr.data.foreach_set("color", rgba.ravel())
     colors.active_color = attr
     colors.render_color_index = colors.find("Col")
+    if scale != 1.0:
+        for vertex in obj.data.vertices:
+            vertex.co /= scale
+        obj.data.update()
     tris = K.export_glb([obj], name)
-    assert tris < 2600, name
+    assert tris < budget, name
     bpy.data.objects.remove(obj, do_unlink=True)
     bpy.context.view_layer.update()
 
@@ -392,7 +396,8 @@ def landmark():
     export('tower_corrupt')
 
 
-K.reset()
-for build in (canvas, stores, barriers, masonry, fires, standards, deadwood, landmark):
-    build()
-K.log("environment done")
+if __name__ == "__main__":
+    K.reset()
+    for build in (canvas, stores, barriers, masonry, fires, standards, deadwood, landmark):
+        build()
+    K.log("environment done")

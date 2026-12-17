@@ -74,7 +74,7 @@ static func run(gen: WorldGen) -> Dictionary:
 	insts.append_array(gen.village_looks["ruined"])
 	for it: Layout.Inst in insts:
 		var kind: String = DecorMeshes.kind_of(it.model)
-		var rk: String = ArtAssets.kind_for(kind, it.x, it.z)
+		var rk: String = ArtAssets.instance_kind(it)
 		_count(out, gen, it.x, it.z, rk, kind, problems)
 	for n: Dictionary in gen.nodes:
 		var td: Dictionary = Data.json("nodes")["types"][n["type"]]

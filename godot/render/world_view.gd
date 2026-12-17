@@ -802,7 +802,7 @@ func _build_decor(list: Array[Layout.Inst], tag: String) -> Array[Node]:
 		return made
 	var groups: Dictionary = {}
 	for it: Layout.Inst in list:
-		var rk: String = ArtAssets.kind_for(DecorMeshes.kind_of(it.model), it.x, it.z)
+		var rk: String = ArtAssets.instance_kind(it)
 		if rk == ArtAssets.HIDE:
 			continue
 		var key: String = "%d,%d,%s" % [floori(it.x / BLOCK), floori(it.z / BLOCK), rk]
