@@ -16,6 +16,8 @@ render_mode cull_disabled;
 // per-layer tone pull toward the biome mean (layer_gain: no speckled contrast between layers). low_path (Low quality):
 // 2 texture reads, no normal map: the layer blend comes pre-baked as a colour map on the splat grid (low_color, rgb +
 // a = stony share, tools/terrain/bake_splat.gd), one detail read (low_detail: R soft / G stony luminance ratio).
+// Görev 06: Medium / High fade to a baked macro ground (macro_ground: low_color + detail + relief normal) by camera
+// distance (macro_range); Medium reads the 2nd layer from grid A only (cheap_second).
 
 uniform sampler2DArray layer_alb : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2DArray layer_nrm : filter_linear_mipmap, repeat_enable;
@@ -67,6 +69,11 @@ uniform sampler2D low_color : source_color, filter_linear_mipmap, repeat_disable
 uniform sampler2D low_detail : filter_linear_mipmap, repeat_enable;
 uniform float low_tile = 2.1;
 uniform vec3 rock_mean : source_color = vec3(0.3, 0.29, 0.27);
+// Görev 06 (Medium / High): camera distance below x (x macro_dist) = full layer blend, beyond y = baked macro ground (low_color +
+// one detail read + baked relief normal: 3 reads instead of ~14), cross-fade between; (0, 0) = off.
+uniform vec2 macro_range = vec2(0.0);  // multiples of macro_dist
+uniform float macro_dist = 26.0;     // live camera-to-target distance (IsoCamera, aspect dependent: 22-26 m)
+uniform bool cheap_second = false;   // Görev 06 Medium: 2nd layer reads grid A only (stochastic tiling on the dominant)
 global uniform vec2 cloud_offset;
 global uniform float cloud_shadow;
 
@@ -153,6 +160,27 @@ void layer_sample(float idx, vec2 uv, vec2 dx, vec2 dy, bool nm, bool aligned, b
 	}
 }
 
+// Görev 06 macro ground (far Medium / High): the Low path's baked colour and detail read, lit by the baked 0.5 m relief
+// normal (tsurf) instead of the mesh normal. Brightness applied; cloud / contact / saturation follow in fragment().
+void macro_ground(vec2 wp, vec3 wpos, vec3 wn, float road, out vec3 col, out vec3 nw, out float rough, out float spec, out float ao) {
+	vec2 su = (wp - splat_map.xy) * splat_map.z;
+	vec4 lc = texture(low_color, su);
+	vec4 sf = texture(tsurf, su);
+	vec2 nxz = sf.xy * 2.0 - 1.0;
+	nw = normalize(vec3(nxz.x, sqrt(max(0.0, 1.0 - dot(nxz, nxz))), nxz.y));
+	nw = normalize(mix(nw, wn, smoothstep(0.15, 0.4, nw.y - wn.y)));
+	// rock share from the relief normal like the full blend (the coarse mesh normal paints road edge ridges as rock)
+	float rk = smoothstep(0.28, 0.5, 1.0 - clamp(nw.y, 0.0, 1.0) + sf.a * 0.065);
+	vec2 duv = rk > 0.5 ? (abs(nw.x) > abs(nw.z) ? wpos.zy : wpos.xy) : wp;
+	vec4 dt = texture(low_detail, duv / low_tile);
+	col = mix(lc.rgb, rock_mean * rock_brightness, rk) * (mix(dt.r, dt.g, max(lc.a, rk)) * 2.0);
+	float rut = smoothstep(0.26, 0.38, road) * (1.0 - smoothstep(0.5, 0.64, road)) * (1.0 - smoothstep(0.9, 1.2, road));
+	col *= (1.0 - rut * 0.22) * brightness;
+	rough = mix(0.9, 0.6, rut);
+	spec = 0.15 + rut * 0.15;
+	ao = 1.0 - clamp((sf.b - 0.5) * 4.0, 0.0, 1.0) * 0.25;
+}
+
 void fragment() {
 	vec2 wp = v_wpos.xz;
 	if (detail < 0) { // perf diagnosis (--art-diag terrainflat): one fetch
@@ -182,6 +210,22 @@ void fragment() {
 	} else {
 	vec2 dwx = dFdx(wp);
 	vec2 dwy = dFdy(wp);
+	// derivatives outside the distance branch (undefined in divergent control flow)
+	vec2 rlp = vec2(v_ruv.y, v_ruv.x);
+	vec2 rdx = dFdx(rlp);
+	vec2 rdy = dFdy(rlp);
+	float vd = length(v_wpos - CAMERA_POSITION_WORLD);
+	float ff = macro_range.y > 0.0 && use_splat ? smoothstep(macro_range.x * macro_dist, macro_range.y * macro_dist, vd) : 0.0;
+	// roads keep the full blend: low.bin bakes a Low-only worn road boost (x 1.38 out to road distance ~1.45 with a
+	// noisy rim) that read as pale double lines at the far end of the view
+	ff *= smoothstep(1.45, 1.75, v_road);
+	vec3 col = vec3(0.0);
+	vec3 nw = v_wn;
+	float rough = 0.9;
+	float spec = 0.15;
+	float ao = 1.0;
+	bool set_ao = use_splat;
+	if (ff < 0.999) {
 	bool nm = detail >= 1;
 	vec4 nz1 = texture(noise_tex, v_wpos.xz * 0.06);
 	float e1 = nz1.b;
@@ -239,9 +283,9 @@ void fragment() {
 	// Aşama 32: on the road (and its edge ridge) every layer is sampled in road-aligned metres (across, along);
 	// the switch sits in the outer edge band, broken by the fine field
 	bool ral = use_splat && v_road + (fn.x - 0.5) * 0.3 < 1.3 && (dbg & 4) == 0;
-	vec2 lp = ral ? vec2(v_ruv.y, v_ruv.x) : wp;
-	vec2 ldx = ral ? dFdx(lp) : dwx;
-	vec2 ldy = ral ? dFdy(lp) : dwy;
+	vec2 lp = ral ? rlp : wp;
+	vec2 ldx = ral ? rdx : dwx;
+	vec2 ldy = ral ? rdy : dwy;
 	vec4 a1; vec4 n1; vec4 a2; vec4 n2;
 	layer_sample(float(i1), lp / t1, ldx / t1, ldy / t1, nm1, ral, false, a1, n1);
 	a1.rgb *= layer_gain[i1];
@@ -251,7 +295,7 @@ void fragment() {
 	// Perf (Aşama 32): the 2nd layer is only read where it can show through the height blend
 	if (wb > wsum * 0.08) {
 		float t2 = layer_tile[i2] > 0.01 ? layer_tile[i2] : tile_m;
-		layer_sample(float(i2), lp / t2 + 0.21, ldx / t2, ldy / t2, nm, ral, false, a2, n2);
+		layer_sample(float(i2), lp / t2 + 0.21, ldx / t2, ldy / t2, nm, ral, cheap_second && !nm, a2, n2);
 		a2.rgb *= layer_gain[i2];
 		float h1 = nm ? n1.a : dot(a1.rgb, vec3(1.2));
 		float h2 = nm ? n2.a : dot(a2.rgb, vec3(1.2));
@@ -275,8 +319,8 @@ void fragment() {
 		nn = vec4(mix(vec2(0.5), n1.xy, s1), mix(1.0, n1.z, s1), n1.a);
 		nl = true;
 	}
-	vec3 col = c.rgb;
-	float rough = c.a;
+	col = c.rgb;
+	rough = c.a;
 	// Reuse the two edge samples for close grain, ash and dirt between stones.
 	// The broad moisture field already contains the 26–60 m regional variation.
 	col *= 1.0 + (fn.x - 0.5) * 0.18;
@@ -323,10 +367,9 @@ void fragment() {
 	rough = mix(rough, mix(0.35, 0.21, reflections), pud);
 	col *= brightness;
 	// World-space normal (ground tangent frame: T = +X, B = +Z, OpenGL +v = +Z).
-	vec3 nw = N;
-	float ao = 1.0;
+	nw = N;
+	ao = 1.0;
 	if (nl) {
-		float vd = length(v_wpos - CAMERA_POSITION_WORLD);
 		vec2 t2 = (nn.xy * 2.0 - 1.0) * normal_depth * (1.0 + far_normal * smoothstep(12.0, 40.0, vd));
 		t2 = clamp(t2, vec2(-0.85), vec2(0.85));
 		nw = normalize(vec3(t2.x, 0.0, t2.y) + N * sqrt(max(0.0, 1.0 - dot(t2, t2))));
@@ -369,6 +412,20 @@ void fragment() {
 			ao = mix(ao, 1.0, rk);
 		}
 	}
+	// Aşama 32.1: with the dominant normal on every tile, low sun on the paving read as a white sheet: wet
+	// ground keeps a thin sheen, not a mirror
+	spec = mix(mix(0.08, 0.22, wetf), 0.4, pud);
+	set_ao = nl || use_splat;
+	}
+	if (ff > 0.001) {
+		vec3 mc; vec3 mn; float mr; float ms; float ma;
+		macro_ground(wp, v_wpos, v_wn, v_road, mc, mn, mr, ms, ma);
+		col = mix(col, mc, ff);
+		nw = normalize(mix(nw, mn, ff));
+		rough = mix(rough, mr, ff);
+		spec = mix(spec, ms, ff);
+		ao = mix(ao, ma, ff);
+	}
 	if (cloud_shadow > 0.0) {
 		vec2 cp = v_wpos.xz * 0.025 + cloud_offset * 40.0;
 		float cn = texture(noise_tex, cp * 0.125).a;
@@ -382,13 +439,11 @@ void fragment() {
 	float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
 	ALBEDO = mix(vec3(l), col, saturation);
 	NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
-	if (nl || use_splat) {
+	if (set_ao) {
 		AO = ao;
 		AO_LIGHT_AFFECT = 0.3;
 	}
-	// Aşama 32.1: with the dominant normal on every tile, low sun on the paving read as a white sheet: wet
-	// ground keeps a thin sheen, not a mirror
 	ROUGHNESS = clamp(rough, 0.55, 1.0);
-	SPECULAR = mix(mix(0.08, 0.22, wetf), 0.4, pud);
+	SPECULAR = spec;
 	}
 }

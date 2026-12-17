@@ -23,6 +23,7 @@ var zoom: float = 1.0
 var debug_zoom: float = 1.0
 var _dir: Vector3 = Vector3.ONE.normalized()
 var _tan_half: float = 0.25
+var _macro_dist: float = -1.0
 
 
 func _ready() -> void:
@@ -53,6 +54,11 @@ func _update_offset() -> void:
 	var d: float = view_height * 0.5 / _tan_half
 	distance = d
 	offset = _dir * d * zoom * debug_zoom
+	# Görev 06: the terrain's near (full blend) / far (baked macro) split follows the live framing distance
+	var md: float = d * zoom * debug_zoom
+	if ArtDirector.terrain_mat != null and not is_equal_approx(md, _macro_dist):
+		_macro_dist = md
+		ArtDirector.terrain_mat.set_shader_parameter("macro_dist", md)
 
 
 func follow(target: Vector3, lift: float = 0.0) -> void:

@@ -323,6 +323,12 @@ func apply() -> void:
 	terrain_mat.set_shader_parameter("detail", detail)
 	# Aşama 32: full normal / AO / height of the dominant layer at detail 0 (Medium / High; "nofulldom" diag off)
 	terrain_mat.set_shader_parameter("full_dominant", bool(quality_settings().get("fullDominant", false)) and not "nofulldom" in diag)
+	# Görev 06: baked macro ground beyond terrainMacro (x live camera distance, IsoCamera sets macro_dist; full layer blend only near), cheap 2nd
+	# layer (grid A only) where terrainCheap2; diag "nomacro" / "nocheap2" for A/B
+	var mr: Array = quality_settings().get("terrainMacro", [])
+	var mv: Vector2 = Vector2(float(mr[0]), float(mr[1])) if mr.size() == 2 and not "nomacro" in diag else Vector2.ZERO
+	terrain_mat.set_shader_parameter("macro_range", mv)
+	terrain_mat.set_shader_parameter("cheap_second", bool(quality_settings().get("terrainCheap2", false)) and not "nocheap2" in diag)
 	for group: String in _groups:
 		for m: ShaderMaterial in _groups[group]:
 			_apply_grade(m, theme.get(group, theme["models"]))
