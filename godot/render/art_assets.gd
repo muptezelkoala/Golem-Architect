@@ -28,7 +28,43 @@ static func family_of(model: String) -> String:
 	return ""
 
 
+const VEGETATION := "res://assets/vegetation/"
+static var _plant_mats: Dictionary = {}
+
+
+static func _plant(model: String) -> bool:
+	return model.begins_with("tree_a3_") or model.begins_with("bush_c_")
+
+
+static func _plant_material(family: String) -> ShaderMaterial:
+	if not _plant_mats.has(family):
+		var mat := ShaderMaterial.new()
+		var pine := family.begins_with("pine_")
+		if family.ends_with("_bark"):
+			mat.shader = preload("res://render/shaders/plant_bark.gdshader")
+			for channel: String in ["albedo", "normal", "orm"]:
+				mat.set_shader_parameter(channel + "_tex", load("res://assets/materials/bark/" + channel + ".webp"))
+			mat.set_shader_parameter("gain", 3.0 if pine else 2.6)
+			mat.set_shader_parameter("bare", family == "dead_bark")
+		else:
+			mat.shader = preload("res://render/shaders/plant_cards.gdshader")
+			var stem := VEGETATION + ("needle_half_" if pine else "leaf_half_")
+			mat.set_shader_parameter("atlas", load(stem + "albedo.png"))
+			mat.set_shader_parameter("atlas_normal", load(stem + "normal.png"))
+			if pine:
+				mat.set_shader_parameter("mip_alpha", 0.1)
+				mat.set_shader_parameter("mip_start", 5.0)
+				mat.set_shader_parameter("mip_cap", 1.2)
+		ArtDirector.register(mat, "pbr")
+		_plant_mats[family] = mat
+	var cached: ShaderMaterial = _plant_mats[family]
+	cached.set_shader_parameter("use_normal", ArtDirector.quality > 0)
+	return cached
+
+
 static func path(model: String) -> String:
+	if _plant(model):
+		return VEGETATION + model + ("_lod2.glb" if ArtDirector.quality == 0 else "_lod1.glb")
 	if is_pbr(model):
 		return PBR + model + ".glb"
 	return GEN + model + ".scn"
@@ -48,20 +84,22 @@ static func model_mesh(model: String) -> Mesh:
 		return _raw[model]
 	var root: Node = (load(path(model)) as PackedScene).instantiate()
 	var src: MeshInstance3D = _find(root)
-	var out: Mesh = merged(src.mesh, src.transform, is_pbr(model))
+	var out: Mesh = merged(src.mesh, src.transform, is_pbr(model), _plant(model))
 	root.free()
 	_raw[model] = out
 	return out
 
 
 ## Copy of every surface of m through xf (PBR: family materials by surface material name).
-static func merged(m: Mesh, xf: Transform3D, pbr: bool) -> ArrayMesh:
+static func merged(m: Mesh, xf: Transform3D, pbr: bool, plant: bool = false) -> ArrayMesh:
 	var out: ArrayMesh = ArrayMesh.new()
 	for s: int in m.get_surface_count():
 		var st: SurfaceTool = SurfaceTool.new()
 		st.append_from(m, s, xf)
 		st.commit(out)
-		if pbr:
+		if plant:
+			out.surface_set_material(s, _plant_material(m.surface_get_material(s).resource_name))
+		elif pbr:
 			var sm: Material = m.surface_get_material(s)
 			out.surface_set_material(out.get_surface_count() - 1, ArtDirector.pbr_mat(sm.resource_name if sm != null else ""))
 	return out
@@ -71,10 +109,12 @@ static func merged(m: Mesh, xf: Transform3D, pbr: bool) -> ArrayMesh:
 ## banners, else the shared vertex-colour model material.
 static func override(model: String) -> Material:
 	ArtDirector.ensure_materials()
-	if is_pbr(model):
+	if _plant(model) or is_pbr(model):
 		return null
 	if model.begins_with("banner_"):
 		return ArtDirector.banner_mat
+	if model.begins_with("tree_dead") or model == "tree_stump" or model == "tree_log":
+		return _plant_material("dead_bark")
 	if model.begins_with("tree_") or model.begins_with("house"):
 		return ArtDirector.occluder_mat
 	# Aşama 30.5+31: untextured stone blocks get the library stone (triplanar) until their Aşama 33 rebuild.
@@ -147,7 +187,7 @@ static func mesh(render_kind: String) -> Mesh:
 	elif parts[2] == "wide":
 		s = maxf(ref.size.x, ref.size.z) / maxf(0.001, maxf(a.size.x, a.size.z))
 	var xf: Transform3D = Transform3D(Basis().scaled(Vector3.ONE * s), Vector3(-(a.position.x + a.size.x * 0.5) * s, -a.position.y * s - 0.03 * ref.size.y, -(a.position.z + a.size.z * 0.5) * s))
-	var out: ArrayMesh = merged(m, xf * node_xf, is_pbr(parts[0]))
+	var out: ArrayMesh = merged(m, xf * node_xf, is_pbr(parts[0]), _plant(parts[0]))
 	_meshes[key] = out
 	root.free()
 	return out

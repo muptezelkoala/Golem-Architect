@@ -2,6 +2,12 @@
 
 Güncel uygulamada AGENTS.md ve ART_DIRECTION.md önceliklidir. A3 revizyonu ve A4 C üretim ailesi doğrudan haritada kullanılır. Aşağıdaki eski aday, onay, sunum ve ölçüm adımları tarihsel referanstır.
 
+### Haritadaki bitki ailesi · 17 Aralık 2026
+
+Mevcut Blender çıktıları kullanılır. `debug/tree_a3/rev/` içindeki pine_r125, pine_rv1, pine_rv2 sırasıyla tree_a3_0..2, `debug/shrub_a4/` içindeki C ailesi shrub_v0..2 ise bush_c_0..2 olarak `assets/vegetation/` altında. Düşük LOD2, Orta ve Yüksek LOD1 kullanır. Güncellemede aynı GLB ve yarım boyutlu leaf/needle atlas dosyalarını değiştir, üretim import kimliklerini koru. Pilot dizinleri Android paketine girmez. ArtAssets kabuk için ortak bark kütüphanesini kullanır. plant_weather.gdshaderinc konuma göre kuruma, yanık ve seyrek canlılık tonlarını paylaşır. Yerleşimler ve çarpışmalar korunur.
+
+### Önceki öneri
+
 **ONAY BEKLEYEN ÖNERİ.** 5723fc1 üzerindeki bulgular ile önerilen yöntemler ayrıdır. [Ortak ölçütler](../VISUAL_STANDARD.md), [mevcut envanter](ASSET_AUDIT.md), [referanslar](REFS_DARK.md) ve [pilot deneyleri](../stages/visual-pilot-plan.md) kendi belgelerinde tutulur. Bu tasarım uygulama izni vermez.
 
 ## Yerel kanıt ve sınırlar

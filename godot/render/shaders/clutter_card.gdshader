@@ -27,11 +27,14 @@ uniform float mip_alpha = 0.0;
 uniform bool tuft_fade = false;
 
 global uniform vec3 focus_pos;
+#include "res://render/shaders/plant_weather.gdshaderinc"
+varying flat vec2 weather;
 varying float v_var;
 varying float v_keep;
 varying float v_tf;
 
 void vertex() {
+	weather = plant_weather(UV2);
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_keep = 1.0 - smoothstep(fade_near, fade_far, length(UV2 - focus_pos.xz));
 	float hsh = fract(sin(dot(UV2, vec2(12.9898, 78.233))) * 43758.5453);
@@ -79,7 +82,7 @@ void fragment() {
 	float a = (ta - mix(0.97, 0.4, v_tf)) / max(fwidth(ta), 0.0001) + 0.5;
 	vec3 c = t.rgb * COLOR.rgb * brightness * mix(0.7, 1.05, v_var);
 	float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-	ALBEDO = mix(vec3(l), c, grade_sat * mix(0.85, 1.1, fract(v_var * 3.7))) * grade_tint;
+	ALBEDO = weathered_leaf(mix(vec3(l), c, grade_sat * mix(0.85, 1.1, fract(v_var * 3.7))), weather) * grade_tint;
 	// distance dither through the alpha test (no early discard: derivatives stay defined)
 	ALPHA = bayer4(FRAGCOORD.xy) > v_keep ? 0.0 : clamp(a, 0.0, 1.0);
 	ALPHA_SCISSOR_THRESHOLD = 0.5;

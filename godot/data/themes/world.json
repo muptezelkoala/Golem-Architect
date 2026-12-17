@@ -77,60 +77,59 @@
     "tree": [
       [
         "tree_dead",
-        "tree_pine",
+        "tree_a3_0",
         "tree_dead_b",
-        "tree_pine",
+        "tree_a3_1",
         "tree_dead_c",
-        "tree_pine",
+        "tree_a3_2",
         "tree_dead",
-        "tree_pine"
+        "tree_a3_0"
       ],
       "tall"
     ],
     "tree_small": [
       [
         "tree_dead_c",
-        "tree_pine",
+        "tree_a3_1",
         "tree_dead"
       ],
       "tall"
     ],
     "pine": [
       [
-        "tree_pine",
-        "tree_pine",
+        "tree_a3_2",
+        "tree_a3_0",
         "tree_dead_b"
       ],
       "tall"
     ],
     "pine_tall": [
       [
-        "tree_pine",
+        "tree_a3_1",
         "tree_dead_b",
-        "tree_pine"
+        "tree_a3_2"
       ],
       "tall"
     ],
     "pine_round": [
       [
         "tree_dead",
-        "tree_pine",
+        "tree_a3_0",
         "tree_dead_b"
       ],
       "tall"
     ],
     "pine_small": [
       [
-        "heath_dry"
+        "bush_c_1"
       ],
       "wide"
     ],
     "bush": [
       [
-        "heath_dry",
-        "grass_dry",
-        "heath_dry",
-        "grass_dry"
+        "bush_c_0",
+        "bush_c_1",
+        "bush_c_2"
       ],
       "wide"
     ],

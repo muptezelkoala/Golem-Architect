@@ -44,3 +44,30 @@ func test_no_variant_files() -> void:
 	for f: String in DirAccess.get_files_at("res://assets/gen/models"):
 		if f.ends_with(".scn") and not f.begins_with("enemy_"):
 			assert_false(f.contains("_v"), "variant file left: " + f)
+
+
+func test_world_vegetation_surfaces() -> void:
+	assert_true(ArtAssets.override("tree_dead") is ShaderMaterial)
+	var previous := ArtDirector.quality
+	for quality: int in [0, 1]:
+		ArtDirector.quality = quality
+		for kind: String in ["tree", "bush"]:
+			var models: Array = ArtDirector.theme["decor"][kind][0]
+			var seen := {}
+			for model: String in models:
+				if model.begins_with("tree_dead") or seen.has(model):
+					continue
+				seen[model] = true
+				var rk := "asset:%s|%s|%s" % [model, kind, ArtDirector.theme["decor"][kind][1]]
+				var mesh := ArtAssets.mesh(rk)
+				assert_eq(mesh.get_surface_count(), 2, model)
+				assert_null(ArtAssets.material(rk))
+				for surface: int in mesh.get_surface_count():
+					var mat := mesh.surface_get_material(surface) as ShaderMaterial
+					assert_not_null(mat, model)
+					if mat != null:
+						assert_eq(mat.get_shader_parameter("use_normal"), quality > 0)
+						assert_true(mat.get_shader_parameter("atlas") is Texture2D or mat.get_shader_parameter("albedo_tex") is Texture2D)
+			assert_eq(seen.size(), 3)
+	ArtDirector.quality = previous
+	ArtAssets.clear_cache()

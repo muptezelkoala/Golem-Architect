@@ -1,6 +1,7 @@
 # Durum
 ## visual-pilots · 2026-12-17
-A1–A4 6e62cfb ile gönderildi. Kalıcı politika ve sanat yönü güncellendi. Sırada A3 ve A4 C harita entegrasyonu var.
+A1–A4 6e62cfb ile gönderildi. Kalıcı politika ve sanat yönü güncellendi. A3 revize çam ve A4 C çalı aileleri (üçer varyant, Düşük LOD2, diğerleri LOD1) gerçek haritada. Kuru gövdeler, çalılar ve yer örtüsü ortak yanık dağılımını kullanıyor.
+Harita ve örtü GUT 14/14, PC Orta üç kare. Son çıplak gövde parlaklık ayarı görüntülenmedi. Büyük aşama sonunda Android maliyetini doğrula.
 ## Önceki aşama
 32.3b-2 maddeler: A-J bitti (2026-12-15), KULLANICI DEĞERLENDİRMESİ BEKLENİYOR, 32.4'e geçme. Sayfa `docs/art/stage-32/cover-production/README.md`. Orta/Yüksek R1 tüm haritada (`render/cover_world.gd`, eşleme `data/art/cover.json` world.zones), atlas cihazda ETC2. PC Orta GPU en çok +0,22 ms (bütçe +0,3). Realme 8 Düşük 29,0 → 29,6 FPS (korundu), Orta 8,6 → 8,2 (tanı). LB (`data/terrain/low_lb.bin`) maliyetsiz ölçüldü (29,6/29,5) ama köyde lekeli → varsayılan L0. Uzun rota 10 dk bellek sabit. Bilinen: telefonda chunk örtüsü 210-540 ms işçi, LOD değişiminde yeniden üretim. 32.4 notları `docs/stages/stage-32.4-notes.md`.
 ### Önceki: 32.3b-1 (bitti, onaylandı 2026-12-14)
