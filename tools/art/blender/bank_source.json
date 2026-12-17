@@ -1,0 +1,27 @@
+{
+  "page": "https://polyhaven.com/a/lichen_rock",
+  "author": "Rico Cilliers",
+  "license": "CC0",
+  "metres": [
+    2,
+    2
+  ],
+  "cache": "~/.cache/golem-bank-lichen/",
+  "files": [
+    {
+      "name": "Diffuse.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/lichen_rock/lichen_rock_diff_1k.jpg",
+      "sha256": "780128a5757920a7e30c50042e8975e8333ef4ae5809b30bb5be6a2f9fec3ec5"
+    },
+    {
+      "name": "arm.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/lichen_rock/lichen_rock_arm_1k.jpg",
+      "sha256": "10b16d185c2ff5f4ac3894f2d3aec2a959c0d34766f8e5445ff1d10d7170aae9"
+    },
+    {
+      "name": "Displacement.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/lichen_rock/lichen_rock_disp_1k.jpg",
+      "sha256": "4f92597a03fc305931e58bcb362744efc0e54cda0a45fad6f4eeab3483b4d814"
+    }
+  ]
+}

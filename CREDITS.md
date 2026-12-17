@@ -34,6 +34,7 @@ Changes for every texture: downscaled to 1024 px (ground layers of debug-only bi
 | leather | object | [ambientCG: Leather030](https://ambientcg.com/view?id=Leather030) | ambientCG (Lennart Demes) | CC0 | dark worn leather |
 | rusty_metal | object | [Poly Haven: rust_coarse_01](https://polyhaven.com/a/rust_coarse_01) | Dimitrios Savva, Rico Cilliers | CC0 | coarse rusted iron |
 | bone | object | [Poly Haven: dry_ground_01](https://polyhaven.com/a/dry_ground_01) | Rob Tuytel | CC0 | bone (fine cracked dry clay scan graded to old bone) |
+| bank_a1 C3 | rock | [Poly Haven: Lichen Rock](https://polyhaven.com/a/lichen_rock) | Rico Cilliers | CC0 | Isolated pilot, 2 m scan, colour grade, triplanar projection, damp and moss masks, baked ORM and normals. Hashes in tools/art/blender/bank_source.json |
 | rock | rock | [Poly Haven: rock_wall_08](https://polyhaven.com/a/rock_wall_08) | Amal Kumar | CC0 | dark layered rock face |
 
 ## Code

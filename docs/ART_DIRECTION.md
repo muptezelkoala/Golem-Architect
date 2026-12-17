@@ -1,5 +1,16 @@
 # Sanat yönü: karanlık fantezi dünyası (Aşama 23.6'dan itibaren)
 
+## Güncel sanat yönü ve yetki · Session 03 · 17 Aralık 2026
+
+**Kullanıcı kararı.** Gerçekçi karanlık fantezi, ağır ve aşınmış biçimler, soğuk nötr çevre ve sınırlı sıcak ışık korunur. İşgal ve kurtuluş aynı dünyanın farklı durumlarıdır. Golemin taş kütlesi, mevcut rün dili ve Bone Legion kimliği oyunun kendi tasarımından gelir. Karanlıkta bile oyuncunun ayağı, düşmanın saldırı yönü ve geçilebilir zemin seçilmelidir. Eski modeller kalite ölçütü olamaz. Yeni zemin ve malzemelerin niteliği eski modellere uyum uğruna düşürülmez.
+
+[Dokuz onaylı görsel](art/REFS_DARK.md) içinde **kamp.png** model, anatomi, kamp objeleri, savaş boşluğu, zemin, ateş ve atmosfer için, **K3.png** arazi, patika, kaya, bitki katları, köprü ve dere bütünlüğü için ana kaynaktır. Tamamlayıcılar d1 biçim ve yüzey, d2 yağış ve nem, d3 malzeme ayrıntısı, d4 orman derinliği, d5 alacakaranlık, d6 köy ve insan ölçeği, d7 akış ve kıyı için kullanılır.
+
+- Siluet, fiziksel oran, geometrik ayrıntı, aşınma, renk ilişkisi, ışık dağılımı, temas ve kompozisyon incelenir. Örneğin köprüde geçişin zemine nasıl oturduğu, kampta ateşin hangi yüzleri görünür kıldığı değerlendirilir.
+- Onay yalnız kaliteyi kapsar. Karakter, özel golem biçimi veya sembolü, silah, zırh, eşya, NPC türü veya mesleği, düşman, bina, harita yerleşimi, mekanik, biyom ve başka yaratıcı içerik aktarılmaz. Görseller, kırpımlar ve türevler repo dışında kalır. Referanstan doku çıkarılmaz.
+- Mevcut özgün geometri ve lisans politikası korunur. Teknik değerlendirme [üretim standardında](VISUAL_STANDARD.md), kanıtlar [envanterde](art/ASSET_AUDIT.md), sıra [yol haritasında](ROADMAP.md) tutulur. **Görsel kabul kullanıcıya aittir.** 32.3b-2 değerlendirmesi açıktır.
+- Aşağıdaki geçmiş kararlarda ref1, ref4 ve eski dark setine yapılan atıflar tarihseldir. ref5–ref9 kullanılmaz. Eski seçim yetkisi, karşılaştırma istisnası veya aşama numarası bu güncel kapsamı genişletmez. Diğer sanat ve tasarım kararları korunur.
+
 ## Oyunun vizyonu (Aşama 31.1, kullanıcı)
 - **Mobilde iyi seviye:** Android tablet ve telefonda akıcı (60 FPS hedef, kademe bütçeleri), görsel kalite mobil sınırında en iyisi.
 - **Çocuksu değil:** oyuncak, çizgi film, parlak doygun renk, yuvarlak sevimli biçim yok.

@@ -1,5 +1,43 @@
 # Kalite hedefi referansları: "dark" seti (2026-12-14)
 
+## Güncel kalite kaynakları · Session 03 · 17 Aralık 2026
+
+**Kullanıcı kararı.** Ana çift kamp ve K3 önceliklidir. d1–d7 belirli sorular için tamamlayıcıdır. [Kullanım ilkeleri](../ART_DIRECTION.md) ve [oyun karşılaştırması](ASSET_AUDIT.md) birlikte okunur. Aşağıdaki dosyalar `~/golem-ref/` altındadır. Her PNG açıldı, görsel olarak incelendi ve özgün dosya baytlarından SHA256 hesaplandı. Verilen 12 haneli önekler 9/9 eşleşti. Tam özetler bu incelemenin kaydıdır.
+
+| Öncelik ve dosya | Piksel | SHA256 | Görülen özellik ve değerlendirme alanı |
+|---|---|---|---|
+| Ana `kamp.png` | 1672×941 | `AD66AA18AA45E30C710891E403C1E466BF9CED7DF4B19BE1BD7B6A2022DBC267` | Ateşin çevresindeki iskeletlerin ince eklemleri, iri taş kütleye karşı seçiliyor. Duman yükselirken çadır kıvrımları, araba tekeri ve çamurdaki kısa yansıma okunuyor. Modelleme, anatomi, kamp objeleri, yerel ışık, atmosfer, zemin ve açık savaş alanı. |
+| Ana `K3.png` | 1672×941 | `A092BB23E62AE6C951044B19542ABC7587B39D80E03B6627DD47B84E181B5260` | Teker izleri yükselip ahşap köprüye bağlanıyor. Taş dayanak, yarılmış kıyı, sığlık, kökler ve seyrek örtü süreklilik kuruyor. Arazi profili, patika, ağaç, kaya, bitki ve dere bütünlüğü. |
+| Ek `dark/d1.png` | 1672×941 | `A1F61ED05D330BB5955212BEA4AAE23F5CDEC1CBB4519D65B2CA6C90CB747A37` | Gri fonda eklemli taş gövde, kaburga ve eklemleri seçilen iskelet, kırık kemer, ahşap araba, çatlak kaya ve eğrelti. Siluet, birleşim, malzeme ayrımı ve yüzey işçiliği. |
+| Ek `dark/d2.png` | 1672×941 | `8CEFC0D255444259AABCB616ECEA6C357EE2929B29901DA69E62727B7B2D9A56` | Islak teker izlerinde gök ışığı, pencere altında sıcak yansıma, uzakta solan yıkıntılar. Yağmur, nem, çamur, sis ve yapıların araziye oturması. |
+| Ek `dark/d3.png` | 1536×1024 | `740D1CDE1C51A7E0C7F49EEF1FE8D8C636990FD6E333BA9A78BDE40DEEF28AD3` | Altı yüzey örneğinde likenli taş derzi, ahşap lifleri, paslı perçinler, gömülü döşeme, yapraklı orman tabanı ve yosunlu dere taşları. Ayrıntı ölçeği ve pürüzlülük farkı. |
+| Ek `dark/d4.png` | 1672×941 | `6EC74634B3C4E7BDE86DB3020D539590B7A376FE8F8090EC0CB9D92AA9C01D47` | Önde açıkta kökler ve eğreltiler, yol boyunca farklı boylarda çalılar, arkada sise karışan gövdeler. Orman katları, doğal yamaç ve görüş derinliği. |
+| Ek `dark/d5.png` | 1672×941 | `20FDF7425C821194796F2862A7C623DAFABFA1925CDC373A7E591A16BB4D6418` | Alacakaranlıkta fener taş yola ve kemerin bir yüzüne vuruyor. Dere tarafı soğuk kalıyor. Yerel ışığın menzili, harabe silueti ve gölgede derz okunurluğu. |
+| Ek `dark/d6.png` | 1672×941 | `AD23FCD2AB938FD4FC242C9719B15FD003D0C315D61609BB1D338AAC547D6C6C` | Alçak güneşte çatı kenarları, sıva ve ahşap ayrışıyor. Kuyu çevresindeki insanlarla yapıların oranı seçiliyor. Köy bütünlüğü, NPC duruşu ve gölge yönü. |
+| Ek `dark/d7.png` | 1672×941 | `8574F100614AD020D17FA1C6752264F0350849F09289BB0656C3319F21664233` | Kademeli düşüşte beyaz köpük, derinde koyu yeşil su, sığda görünür taşlar ve köklü kıyı. Akıntı yönü, şelale, dere yatağı ve kıyı geçişi. |
+
+### Salt okunur ölçüm bulguları
+
+[ref-stats](../../tools/art/ref-stats) referanslara tam kare uygular. [img.gd](../../tools/art/img.gd) stats hesabı Godot çalıştırılmadan RGB8 piksel verisi üzerinde Pillow ve NumPy ile tekrarlandı. Sol üstten başlayarak x ve y adımı 4 px, bölge (0,0)–(1,1), sağ ve alt sınır hariç. d3 için 98 304, diğer her kare için 98 648 örnek. sRGB kanalları 0–1, Y = 0,2126R + 0,7152G + 0,0722B. Sıralı dizide sıfır tabanlı ⌊n·p⌋, RGB aritmetik ortalaması, HSV doygunluğu ortalaması. Sıcak örnek Y > 0,4 ve R > 1,5B ve S > 0,35. Uzak y/H < 0,30, yakın y/H > 0,70. Kontrast, ilgili bandın Y popülasyon standart sapması σ. Yuvarlama ve toplama hassasiyeti motorla son basamakta ayrışabilir. Tabloda ondalık ayırıcı nokta.
+
+| Dosya | P10 / P50 / P90 | Ortalama R / G / B | S | Sıcak % | Uzak ort. | σ uzak | σ yakın |
+|---|---|---|---|---|---|---|---|
+| kamp | 0.117 / 0.219 / 0.348 | 0.240 / 0.228 / 0.216 | 0.186 | 1.190 | 0.218 | 0.100 | 0.088 |
+| K3 | 0.182 / 0.316 / 0.474 | 0.352 / 0.321 / 0.272 | 0.235 | 4.106 | 0.303 | 0.110 | 0.111 |
+| d1 | 0.176 / 0.441 / 0.464 | 0.391 / 0.374 / 0.359 | 0.116 | 0.652 | 0.410 | 0.109 | 0.118 |
+| d2 | 0.157 / 0.273 / 0.409 | 0.286 / 0.281 / 0.273 | 0.160 | 0.709 | 0.299 | 0.100 | 0.100 |
+| d3 | 0.124 / 0.249 / 0.423 | 0.296 / 0.260 / 0.214 | 0.299 | 1.844 | 0.280 | 0.114 | 0.128 |
+| d4 | 0.196 / 0.320 / 0.472 | 0.362 / 0.324 / 0.278 | 0.248 | 3.268 | 0.355 | 0.113 | 0.095 |
+| d5 | 0.132 / 0.239 / 0.374 | 0.254 / 0.247 / 0.238 | 0.182 | 2.245 | 0.244 | 0.088 | 0.099 |
+| d6 | 0.194 / 0.326 / 0.487 | 0.382 / 0.328 / 0.269 | 0.288 | 10.890 | 0.320 | 0.125 | 0.108 |
+| d7 | 0.181 / 0.309 / 0.464 | 0.335 / 0.319 / 0.270 | 0.216 | 3.613 | 0.298 | 0.123 | 0.105 |
+
+**Yorum.** Kampın P50'si 0,219 iken ateş çevresinde dar bir sıcak alan var. K3'te daha yüksek sıcak piksel oranına toprak da katkı yapabilir. Bu eşik ışık kaynağı saymaz. Bantlar kamera derinliğinin yaklaşık göstergesidir. d1'in gri fonu ve d3'ün altı bağımsız yüzeyi nedeniyle bu iki satırın parlaklığı ve bant farkları sahne hedefi olamaz. Tek bir gündüz eşiği de tüm seti temsil etmez. Eski oyun ölçümlerinde HUD dışı varsayılan alan (0,20, 0,06)–(0,75, 0,62), zemin deneyinde (0, 0)–(1, 0,95) olabilir. Kadraj ve saat eşleşmeden doğrudan puanlama güvenilmez. Siluet, temas, yüzey ölçeği ve hareket ayrıca gözle incelenir.
+
+## Tarihsel kayıt · 14 Aralık 2026
+
+Aşağıdaki eski dark dosya adları, makine yolları, tarifler, ölçümler ve hedefler özgün kayıttır. Güncel dosya kimlikleri ve ölçümler üsttedir. Aynı d numarası içerik eşitliği kanıtlamaz.
+
 Görseller repo dışında: `C:\Users\Caglarium\golem-ref\dark\` (7 dosya). Kural (ART_DIRECTION "Referans kullanım kuralı"): **öğe değil, nitelik**.
 Bina/köprü/değirmen tasarımları, karakter kıyafeti, golem göğüs motifi, sahne yerleşimi alınmaz. Burada yalnız malzeme, ışık, renk ve atmosfer tarifi ile sayılar var.
 Kimlikler: d1 varlık sayfası, d2 yağmurlu akşam sahnesi, d3 malzeme karoları, d4 bulutlu orman yolu, d5 alacakaranlık + fener,

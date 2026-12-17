@@ -1,5 +1,54 @@
 # Yol haritası (istekler)
 
+## Session 03B · güncellenmiş sıra · ONAY BEKLEYEN ÖNERİ
+
+Session 03 sırasına önerilen değişiklik erken sabit ışık kontrolü ve toplu çevre üretiminden önce karakter pilotudur. Aşağıdaki bağımlılıklar tarihsel aşama numaralarını değiştirmez.
+
+- Referans ve envanter teknik temeli hazır. [Üretim mimarisi](art/MODEL_PRODUCTION_PIPELINE.md) ve [pilot tasarımı](stages/visual-pilot-plan.md) incelemede. 32.3b-2 görsel kararı ayrıca bekliyor.
+- İzin sonrası kalite değiştirme hatası ve güvenilir performans ölçümü, ardından 32.5 öncesi bağımsız büyük dünya incelemesi. Sonucuna göre gerekli yükleyici ve materyal iyileştirmeleri, üretim ortamı doğrulaması ve tekrarlanabilir ışık tabanı.
+- Pilot A tekil çevre modelleri → Pilot B 32.5 kararlarıyla yerel çevre bütünlüğü → Pilot C bir golem, bir etkin iskelet ve kamp → Pilot D birleşik Android doğrulaması → kullanıcı görsel kararı.
+- Ancak ayrı kabul ve izinlerden sonra kategori bazlı yenileme, harita genelinde üretim ve kompozisyon, son optimizasyon ve uyum. Session 03 kapsamındaki tüm aileler ve uzun vadeli hedefler korunur. Bu kayıt uygulama başlatmaz.
+
+## Grafik çalışmalarının güncel durumu · Session 03 · 17 Aralık 2026
+
+**Gerçekleşen çalışma.** [STATE çalışan aşama](STATE.md) ve [PROGRESS son kaydı](PROGRESS.md) birlikte esas alınır. Aşama 32 arazi ve bitki örtüsüdür. 32.0 hazırlık, 32.1 arazi ve performans, 32.2 ve 32.2.1 zemin seçimi, 32.3a deneme, 32.3b-1 örtü revizyonu, [32.3b-2 gerçek harita](art/stage-32/cover-production/README.md) A–J teknik olarak bitti. **32.3b-2 kullanıcı değerlendirmesi bekliyor.** Düşük L0, Orta/Yüksek R1, LB deneme ve R2 saklı. 32.4 ve 32.5 başlamadı. Session 03 bir belge incelemesidir.
+
+**Kullanıcı kararı.** [Güncel kalite kaynakları](art/REFS_DARK.md) kamp ve K3 öncelikli dokuz görseldir. Eski ref1 ile kıyas ve ref4 tarifleri geçmişe aittir. [Sanat yönü](ART_DIRECTION.md), [teknik öneriler](VISUAL_STANDARD.md) ve [mevcut envanter](art/ASSET_AUDIT.md) ayrı okunur. [Kalıcı kararlar](stages/project-decisions-2026-12-14.md) korunur.
+
+### Tarihsel numara farkları · teknik bulgu
+
+| Kayıt | Tarihteki eşleme | Bugünkü anlamı |
+|---|---|---|
+| PROGRESS 29, ASSET_AUDIT ilk tablo ve VISUAL_STANDARD 29 | Denetim grupları yapı 30, props ve golem 31, ağaç 32, karakter 33. Standart o dönemin ölçütleri | Grup ve eski bütçe tamamlanma kaydı sayılmaz |
+| PROGRESS 30, ASSET_AUDIT 30 sonrası, STATE son paragraf | Karakter 31, yapı 32, props ve golem 33, ağaç 34, STATE ses 35 ve golem ilerlemesi 40 | STATE başındaki çalışan aşama daha güncel. 31 ve 31.1 kütüphane, biyom ve atmosfer çalışmaları içerdi |
+| Aşağıdaki tarihsel tablo ve 31.1 kapsam listesi | Karakter ve animasyon 32, yapı 33, props ve golem 34, chunk 35, ağaç 36, su 37, VFX 38, kompozisyon 39, uyum 40 | Gerçek 32 ile çakışır. Karakterler hâlâ açık. Ses 41 ve sonrası da STATE ile farklı |
+| Diğer eski istek numaraları | R16/R27 harita altyapısı 28, R26 ittifak 29, R17/R27 ilk bölge 30, R28 içerik 31. Aşama tablosundaki karşılıklar sırasıyla 42, 43, 44, 45 | R20 için 33+ cila ile 46+ grafik kaydı da farklı. İstek kimlikleri korunur, bunlar bir başlangıç talimatı vermez |
+| Ağaç ve kaya | Ağaç için denetimde 32/34, C2'de 35, kapsamda 36. Kaya 28 pilot, 29 yüzey, 30.5+31 kütüphane, 32 erozyon ve G7, tabloda 39 yoğunluk | Taç, çalı, iri kaya, küçük taş ve sadece materyali değişen parçaların ayrı kabulü eksik |
+| Golem ve ekipman | 28 PBR pilot, 31/33/34 son görünüm, R29 istek satırında 32, STATE sonunda 40, aşama tablosunda 46 ilerleme | Altı slotun görünüm bağlantısı için net takvim yok. İlerleme, model teslimi ve 24 tanım ayrı kapsamlar |
+| ART_DIRECTION ve eski görsel notlar | 23.x, 27, 30.5+31, 31.1 sanat kararları ve eski referanslar | Bunlar yeni iş numarası vermez. Yeni set kalite amacıyla onaylı |
+| [32.3a önerileri](stages/stage-32.3a-proposals.md) | 32.4b rehber ve yol haritası, 32.4c bağımsız mimari inceleme önerisi | İsimler onaylanmadı. Bu taslak 32.4b kapanışı sayılmaz. 32.5 öncesi bağımsız inceleme yapılmadı |
+
+### ONAY BEKLEYEN ÖNERİ · numarasız uygulama sırası
+
+Her satır öncekinin değerlendirilmesine bağlıdır. Aşağıdaki sıra tarihsel aşama tablosunu değiştirmez. Yeni numara ve uygulama yetkisi verilmedi.
+
+| Sıra bağı | Korunacak iş ve çıkış koşulu |
+|---|---|
+| Önce karar | ARCHITECT belge denetimi ve kullanıcı standardı değerlendirmesi. 32.3b-2 için ayrıca görsel karar, gerekirse sınırlı düzeltme |
+| Performans tabanı | [32.4 notları](stages/stage-32.4-notes.md) kapsamında önce kalite geçişi ve gerçek kademe kanıtı. Arazi, gölge, çözünürlük, görüş, R2 ve otomatik seçim ayrı ölçüm ve kararlar |
+| 32.5 öncesi zorunlu bağımsız inceleme | Büyük dünya için bölgesel veri, streaming, yükleme ve boşaltma, kalıcı kimlik, kayıt göçü, koordinat hassasiyeti, deterministik üretim, uzak sim ve aktivasyon, yol bulma, şehir yoğunluğu, biyomlar, materyal belleği ve chunk/LOD. Çıktı yeniden ele alınacak sistemlerin listesi, uygulama ayrı |
+| Yerel kalite denemesi | [32.5 notları](stages/stage-32.5-notes.md) ve mimari sonuçlarıyla mevcut köprü–dere kesitinde topografya, zemin ve küçük örtü. N-4 kontrolü, sınırlı kaya, köprü, ağaç ve çalı pilotu. Üretim A korunur |
+| Doğal çevre | Pilot kabulünden sonra arazi ve patika geçişleri, küçük örtü, özgün ağaç, çalı ve büyük bitkiler, kayalar, su, şelale ve dere yatakları. Chunk yükleme ve LOD her ailede ölçülür |
+| Yerleşim ve savaş alanı | Köy ve yapılar, köprüler, harabeler, kamp ve çevre objeleri, yüzey izleri. İşlev, tekrar, yerleşim durumu ve collider denetimi |
+| Figürler ve hareket | Golem ve altı uzuv için bağlantı/önizleme kararı, etkin iskeletler, NPC'ler, animasyonlar ve savaş zamanlaması. Gelecek düşmanlar ayrıca kararlaştırılır |
+| Bütünlük | Aydınlatma, gölgeler, atmosfer, gökyüzü, hava, VFX, savaş efektleri, kompozisyon ve genel görsel uyum. Pilot boyunca sabit ışık kontrolü, sonunda tüm saat ve cihaz kademeleriyle chunk/LOD ve hareket doğrulaması. Kamera B/C ayrı çalışma |
+
+[Özgün vizyon](design/ORIGINAL_VISION.md) ve [sefer hedefi](design/CAMPAIGN.md) korunur. Yaklaşık 20–30 saatlik ana oyun, Orin'den Bone Lord'a uzanan sefer, sonrasında aynı dünyada gelişim, krallıklar, ittifaklar, yerleşim gelişimi, uzuvlar ve golem ilerlemesi kapsamda kalır. Ses, çoklu harita, dikey kesit, içerik hattı, yeni bölgeler, hikâye, denge ve çeviri kayıtları saklıdır. Hedefler mevcut oyunda tamamlanmış içerik olarak okunmaz.
+
+## Özgün istekler ve tarihsel aşama kayıtları
+
+Aşağıdaki istekler, karar metinleri ve aşama tablosu olduğu gibi korunmuştur. Çakışan takvim ve referanslar için üstteki durum özeti geçerlidir.
+
 Kullanıcı istekleri, kimlikleriyle olduğu gibi. Durum: **yapıldı** / **kısmen** / **planlı**. Aşama numaraları kullanıcının iş paketleri (Aşama 9 = 5h görev ipucu, Aşama 10 = pause menüsü + harita + codex); GDD'deki eski "Geliştirme aşamaları" listesi tarihçedir. Tasarım ayrıntısı: `docs/GDD.md`.
 
 | Kimlik | İstek | Durum |

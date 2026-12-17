@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Hermetic path, failure and stamp checks. No real Blender tasks.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+sandbox=$(mktemp -d)
+fixture="$sandbox/Kıyı taşı Örnek"
+mkdir -p "$fixture"/{tools/art/blender,godot/assets/materials/rock,godot/assets/gen/pbr,bin}
+cp tools/art/{make-pbr,pbr-import.mjs} "$fixture/tools/art/"
+cd "$fixture"
+touch godot/project.godot godot/assets/materials/rock/{albedo,orm}.webp tools/art/blender/{pbrkit,bank}.py
+printf '%s\n' original > godot/assets/gen/pbr/safe.png.import
+reject() {
+  if "$@" >/dev/null 2>&1; then echo "unexpected success: $*"; exit 1; fi
+}
+node tools/art/pbr-import.mjs --check
+reject node tools/art/pbr-import.mjs --bad
+reject bash tools/art/make-pbr ../bad
+reject env PATH="$fixture/bin" "$(command -v bash)" -c 'command -v blender'
+mv godot/project.godot godot/missing
+reject node tools/art/pbr-import.mjs --bank --check
+mv godot/missing godot/project.godot
+mv godot/assets/materials/rock/orm.webp godot/missing
+reject node tools/art/pbr-import.mjs --bank --check
+node tools/art/pbr-import.mjs --check
+mv godot/missing godot/assets/materials/rock/orm.webp
+cat > bin/blender <<'END'
+#!/usr/bin/env bash
+case "$*" in
+  *--version*) echo STUB; exit 0;;
+  *--python-expr*) exit "${PROBE:-0}";;
+esac
+echo call >> calls
+if [ "${FAIL:-}" = marker ]; then echo 'pbr_ bank done'; exit 9; fi
+if [ "${FAIL:-}" = missing ]; then echo 'pbr_ incomplete'; exit 0; fi
+for file in godot/debug/bank_a1/{bank_a.glb,bank_b.glb,lod1.glb,lod2.glb,bank_albedo.png,bank_normal.png,bank_orm.png}; do
+  echo stub > "$file"
+done
+echo 'pbr_ bank done'
+END
+chmod +x bin/blender
+export PATH="$fixture/bin:$PATH"
+run=(bash tools/art/make-pbr bank)
+reject env PROBE=2 "${run[@]}"
+test ! -e calls
+reject env FAIL=marker "${run[@]}"
+reject env FAIL=missing "${run[@]}"
+test ! -s logs/bank-stamps/bank
+"${run[@]}"
+"${run[@]}" | grep 'bank cached'
+test "$(wc -l <calls)" -eq 3
+echo corrupt >> godot/debug/bank_a1/bank_a.glb
+"${run[@]}"
+echo changed >> tools/art/blender/bank.py
+"${run[@]}"
+test "$(wc -l <calls)" -eq 5
+grep -q '^process/size_limit=1024' godot/debug/bank_a1/bank_normal.png.import
+test "$(cat godot/assets/gen/pbr/safe.png.import)" = original
+pilot=godot/debug/bank_a1
+touch "$pilot"/{c3,half}_{albedo,normal,orm}.png
+before=$(sha256sum "$pilot"/bank_*.png.import)
+node tools/art/pbr-import.mjs --revision
+test "$before" = "$(sha256sum "$pilot"/bank_*.png.import)"
+grep -q '^process/size_limit=512' "$pilot/half_normal.png.import"
+grep -q '^process/size_limit=1024' "$pilot/c3_normal.png.import"
+grep -q '^compress/normal_map=1' "$pilot/c3_normal.png.import"
+echo "bank regression OK"

@@ -1,25 +1,70 @@
 #!/usr/bin/env bash
-# PBR pipeline (Aşama 28): Blender headless + numpy, seeded and reproducible -> godot/assets/gen/pbr/.
-#   tools/art/make-pbr [textures|ground|ruins|cart|rocks|golem|all] [--force]
-# Cache: a step reruns only when its inputs changed (sha1 of pbrkit.py + the step script, stamp in
-# godot/assets/gen/pbr/.stamps/<step>); --force reruns anyway. Then run: "$GODOT" --headless --path godot --import
+# Single steps or all legacy steps. The isolated bank pilot is opt-in only.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-command -v blender >/dev/null || { echo "make-pbr: blender yok (bash tools/setup-env.sh)"; exit 1; }
-want="${1:-all}"; force=0
-for a in "$@"; do [ "$a" = --force ] && force=1; done
-[ "$want" = --force ] && want=all
+want="${1:-all}"
+force=0
+if [ "$want" = --force ]; then force=1; want=all; fi
+if [ "$#" -gt 1 ]; then
+  [ "$#" = 2 ] && [ "$2" = --force ] || exit 2
+  force=1
+fi
+case "$want" in all|textures|ground|ruins|cart|rocks|golem|bank) ;; *) echo "Invalid PBR step" >&2; exit 2;; esac
+for tool in blender node sha256sum tee grep; do
+  command -v "$tool" >/dev/null || { echo "Missing $tool" >&2; exit 1; }
+done
 B=tools/art/blender
 ST=godot/assets/gen/pbr/.stamps
-mkdir -p "$ST" logs
-for s in textures ground ruins cart rocks golem; do
-  [ "$want" = all ] || [ "$want" = "$s" ] || continue
-  key="$(cat "$B/pbrkit.py" "$B/$s.py" | sha1sum | cut -c1-40)"
-  if [ "$force" = 0 ] && [ -f "$ST/$s" ] && [ "$(cat "$ST/$s")" = "$key" ]; then echo "make-pbr: $s önbellekte"; continue; fi
-  t0=$(date +%s)
-  if blender -b --factory-startup --python "$B/$s.py" 2>&1 | tee logs/make-pbr-$s.log | grep -E "^pbr_|Traceback|Error:" ; then :; fi
-  grep -q "^pbr_ $s done" logs/make-pbr-$s.log || { echo "make-pbr: $s BAŞARISIZ (logs/make-pbr-$s.log)"; exit 1; }
-  echo "$key" > "$ST/$s"
-  echo "make-pbr: $s $(( $(date +%s) - t0 )) s"
+pilot=godot/debug/bank_a1
+steps=(textures ground ruins cart rocks golem)
+opts=()
+if [ "$want" = bank ]; then
+  steps=(bank)
+  opts=(--bank)
+  ST=logs/bank-stamps
+fi
+node tools/art/pbr-import.mjs "${opts[@]}" --check
+for p in logs "$ST"; do
+  [ ! -L "$p" ] || exit 2
+  mkdir -p "$p"
 done
-node tools/art/pbr-import.mjs
+blender -b --factory-startup --python-exit-code 1 --python-expr 'import bpy,bmesh,numpy,mathutils; print("PBR ready",numpy.__version__) if bpy.app.build_options.cycles else exit(1)'
+version=$(blender --version)
+outputs() {
+  sha256sum "$pilot"/{bank_a,bank_b,lod1,lod2}.glb "$pilot"/bank_{albedo,normal,orm}.png
+}
+for s in "${steps[@]}"; do
+  [ "$want" = all ] || [ "$want" = "$s" ] || continue
+  log="logs/make-pbr-$s.log"
+  [ ! -L "$log" ] && [ ! -L "$ST/$s" ] || exit 2
+  inputs=("$B/pbrkit.py" "$B/$s.py" tools/art/make-pbr tools/art/pbr-import.mjs)
+  if [ "$s" = bank ]; then inputs+=(godot/assets/materials/rock/{albedo,orm}.webp); fi
+  key=$(sha256sum "${inputs[@]}")
+  key=$(printf '%s\n' "$version" "$key" | sha256sum)
+  if [ "$force" = 0 ] && [ -f "$ST/$s" ]; then
+    if [ "$s" = bank ]; then
+      if hashes=$(outputs 2>/dev/null) && [ "$(cat "$ST/$s")" = "$(printf '%s\n' "$key" "$hashes")" ]; then
+        echo "make-pbr: bank cached"
+        continue
+      fi
+    elif [ "$(cat "$ST/$s")" = "$key" ]; then
+      echo "make-pbr: $s cached"
+      continue
+    fi
+  fi
+  # Invalidate before writing. Neither a marker alone nor a zero exit alone is sufficient.
+  : > "$ST/$s"
+  if ! blender -b --factory-startup --python-exit-code 1 --python "$B/$s.py" 2>&1 | tee "$log" | grep -E '^A1 |^pbr_|Traceback|Error:|File ".*bank.py'; then
+    echo "make-pbr: $s failed" >&2
+    exit 1
+  fi
+  grep -q "^pbr_ $s done" "$log" || exit 1
+  if [ "$s" = bank ]; then
+    hashes=$(outputs)
+    node tools/art/pbr-import.mjs --bank
+    printf '%s\n' "$key" "$hashes" > "$ST/$s"
+    exit 0
+  fi
+  echo "$key" > "$ST/$s"
+done
+node tools/art/pbr-import.mjs "${opts[@]}"
