@@ -51,8 +51,8 @@
    "source": "polyhaven",
    "asset": "withered_grass",
    "size_m": 2.0,
-   "luma_mean": 0.155,
-   "luma_p98": 0.227,
+   "luma_mean": 0.115,
+   "luma_p98": 0.169,
    "rough_mean": 0.808
   },
   "grass": {
@@ -243,6 +243,69 @@
    "luma_mean": 0.2,
    "luma_p98": 0.296,
    "rough_mean": 0.839
+  },
+  "z1_forest_mud": {
+   "group": "ground32",
+   "source": "polyhaven",
+   "asset": "mud_forest",
+   "size_m": 2.35,
+   "luma_mean": 0.109,
+   "luma_p98": 0.264,
+   "rough_mean": 0.918
+  },
+  "z2_flagstone": {
+   "group": "ground32",
+   "source": "polyhaven",
+   "asset": "monastery_stone_floor",
+   "size_m": 1.8,
+   "luma_mean": 0.165,
+   "luma_p98": 0.239,
+   "rough_mean": 0.834
+  },
+  "z3_sparse_grass": {
+   "group": "ground32",
+   "source": "ambientcg",
+   "asset": "Ground037",
+   "size_m": 2.1,
+   "luma_mean": 0.13,
+   "luma_p98": 0.195,
+   "rough_mean": 0.477
+  },
+  "z4_mud_gravel": {
+   "group": "ground32",
+   "source": "polyhaven",
+   "asset": "brown_mud_rocks_01",
+   "size_m": 1.3,
+   "luma_mean": 0.119,
+   "luma_p98": 0.267,
+   "rough_mean": 0.59
+  },
+  "z5_wet_mud": {
+   "group": "ground32",
+   "source": "polyhaven",
+   "asset": "brown_mud_03",
+   "size_m": 1.3,
+   "luma_mean": 0.09,
+   "luma_p98": 0.149,
+   "rough_mean": 0.531
+  },
+  "z4e_river_pebbles": {
+   "group": "ground32",
+   "source": "polyhaven",
+   "asset": "ganges_river_pebbles",
+   "size_m": 2.16,
+   "luma_mean": 0.12,
+   "luma_p98": 0.208,
+   "rough_mean": 0.808
+  },
+  "z6_moss_floor": {
+   "group": "ground32",
+   "source": "ambientcg",
+   "asset": "Ground001",
+   "size_m": 2.0,
+   "luma_mean": 0.122,
+   "luma_p98": 0.169,
+   "rough_mean": 0.71
   }
  }
 }

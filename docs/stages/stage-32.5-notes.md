@@ -1,4 +1,8 @@
-# Aşama 32.5 notları (32.2 / 32.2.1 kararları; şimdi uygulanmaz)
+# Aşama 32.5 · Görev 02 · 17 Aralık 2026
+
+Gerçek haritada mat alanı ekolojik rolü, source alanı seçilmiş CC0 kaynağı gösterir. Yedi ground32 dokusu mevcut 11 katmana, aşağıdaki fiziksel ölçeklerle girdi. Kuru fundalık kül ve yanık tabanı, nemli kökler ve kaya dipleri yosun, kıyılar Z4-E kullanır. 26–60 m dağılım ve patika kenarları bake_splat.gd içinde hesaplanır. Yükseklik ve geçilebilirlik aynı kalır.
+
+Yenileme için tools/assets/process.py ile temperate kaynaklarını işle, ardından mevcut erozyon alanlarıyla bake_splat.gd çalıştır. Sadece yüzey güncellemesinde height.bin değişmez. Düşük iki örnek kullanır. Orta ve Yüksek yüzey gürültüsünü taşlarda tekrar kullanır. Aşağıdaki seçim aşaması notları tarihseldir.
 
 - Doğal geçiş maskeleri: yükseklik/erozyon/nem verisinden, gürültülü ve düzensiz kenarlar; dar ve geniş geçiş bantları karışık.
 - Geniş ölçekli renk çeşitliliği (macro variation): 20-60 m ölçekte hafif ton ve nem farkı; karo tekrarını kırar, leke olarak okunmaz.

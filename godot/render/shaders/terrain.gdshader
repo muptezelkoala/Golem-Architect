@@ -65,7 +65,7 @@ uniform vec3 layer_gain[12];         // Aşama 32.1 tone pull per layer (Terrain
 uniform bool low_path = false;       // Aşama 32.1 Low quality: baked colour + one detail read
 uniform sampler2D low_color : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D low_detail : filter_linear_mipmap, repeat_enable;
-uniform float low_tile = 3.5;
+uniform float low_tile = 2.1;
 uniform vec3 rock_mean : source_color = vec3(0.3, 0.29, 0.27);
 global uniform vec2 cloud_offset;
 global uniform float cloud_shadow;
@@ -187,6 +187,7 @@ void fragment() {
 	float e1 = nz1.b;
 	float e2 = nz1.a;
 	float wt[12];
+	float wetl;
 	vec4 fld = vec4(0.4, 0.0, 0.0, 0.0);
 	vec4 srf = vec4(0.5, 0.5, 0.5, 0.0);
 	vec3 N = v_wn;
@@ -198,6 +199,7 @@ void fragment() {
 		vec4 s0 = texture(splat0, su);
 		vec4 s1 = texture(splat1, su);
 		vec4 s2 = texture(splat2, su);
+		wetl = dot(s0, wet_mask0) + dot(s1, wet_mask1) + dot(s2, wet_mask2);
 		wt[0] = s0.x; wt[1] = s0.y; wt[2] = s0.z; wt[3] = s0.w;
 		wt[4] = s1.x; wt[5] = s1.y; wt[6] = s1.z; wt[7] = s1.w;
 		wt[8] = s2.x; wt[9] = s2.y; wt[10] = s2.z; wt[11] = s2.w;
@@ -212,6 +214,7 @@ void fragment() {
 		// only a faint breakup at the 0.5 m texel scale (no region noise: the splat carries the ecology)
 		en = vec4(fn.x, fn.y, 1.0 - fn.y, 1.0 - fn.x) * 0.3 + 0.85;
 	} else {
+		wetl = dot(v_w0, wet_mask0) + dot(v_w1, wet_mask1) + dot(v_w2, wet_mask2);
 		wt[0] = v_w0.x; wt[1] = v_w0.y; wt[2] = v_w0.z; wt[3] = v_w0.w;
 		wt[4] = v_w1.x; wt[5] = v_w1.y; wt[6] = v_w1.z; wt[7] = v_w1.w;
 		wt[8] = v_w2.x; wt[9] = v_w2.y; wt[10] = v_w2.z; wt[11] = v_w2.w;
@@ -274,26 +277,22 @@ void fragment() {
 	}
 	vec3 col = c.rgb;
 	float rough = c.a;
-	// Aşama 31.1 paving variation: slow tone field not aligned to the tile (stones lighter / darker, warmer / colder)
-	// + dirt filling the joints in patches, so the 2.6 m paving tile does not read as a repeated pattern.
+	// Reuse the two edge samples for close grain, ash and dirt between stones.
+	// The broad moisture field already contains the 26–60 m regional variation.
+	col *= 1.0 + (fn.x - 0.5) * 0.18;
+	if (use_splat) {
+		float ash = wt[5] * smoothstep(0.24, 0.73, e2 + (fn.y - 0.5) * 0.38);
+		col = mix(col, vec3(dot(col, vec3(0.29, 0.59, 0.12))) * vec3(1.15, 1.12, 1.08), ash);
+	}
 	float rwt = (i1 == road_layer ? wa : 0.0) + (i2 == road_layer ? wb : 0.0) + 0.0;
 	rwt = clamp(rwt / max(wsum, 0.0001), 0.0, 1.0) * road_var;
 	if (rwt > 0.01) {
-		vec4 pq = texture(noise_tex, wp * 0.21 + 3.1);
-		vec4 pr = texture(noise_tex, wp * 0.57 + 7.7);
-		vec3 tone = vec3(0.80 + 0.34 * pq.b) * mix(vec3(1.04, 1.0, 0.95), vec3(0.95, 0.99, 1.04), pq.a);
+		vec3 tone = vec3(0.80 + 0.34 * e1) * mix(vec3(1.04, 1.0, 0.95), vec3(0.95, 0.99, 1.04), e2);
 		col *= mix(vec3(1.0), tone, rwt);
 		float hgt = nl ? nn.a : 0.5;
-		float dirt = smoothstep(0.5, 0.78, pr.b) * (1.0 - smoothstep(0.35, 0.65, hgt)) * rwt;
+		float dirt = smoothstep(0.5, 0.78, fn.x) * (1.0 - smoothstep(0.35, 0.65, hgt)) * rwt;
 		col = mix(col, col * vec3(0.72, 0.68, 0.6), dirt * 0.75);
 		rough = mix(rough, 0.95, dirt * 0.5);
-	}
-	float wetl = dot(v_w0, wet_mask0) + dot(v_w1, wet_mask1) + dot(v_w2, wet_mask2);
-	if (use_splat) {
-		wetl = 0.0;
-		for (int i = 0; i < 12; i++) {
-			wetl += wt[i] * (i < 4 ? wet_mask0[i & 3] : (i < 8 ? wet_mask1[i & 3] : wet_mask2[i & 3]));
-		}
 	}
 	// Road ruts: darker, smoother when damp.
 	float rut = smoothstep(0.26, 0.38, v_road) * (1.0 - smoothstep(0.5, 0.64, v_road)) * (1.0 - smoothstep(0.9, 1.2, v_road));
@@ -306,7 +305,7 @@ void fragment() {
 	col *= mix(vec3(1.0), dt > 0.0 ? vec3(0.93, 1.0, 0.97) : vec3(1.06, 1.0, 0.9), abs(dt) * moist_tone * 0.7);
 	float chn = use_splat ? smoothstep(0.3, 0.85, fld.g) : 0.0;
 	float cav = use_splat ? clamp((srf.b - 0.5) * 4.0, 0.0, 1.0) : 0.0;
-	float wetf = clamp(wetl * 0.9 + chn * flow_wet + rut * 0.4, 0.0, 1.0);
+	float wetf = clamp(wetl * 0.9 + chn * flow_wet + rut * (0.16 + moist * 0.48), 0.0, 1.0);
 	if (use_splat) {
 		float silt = fld.b * silt_tone;
 		float sl = dot(col, vec3(0.2126, 0.7152, 0.0722));
@@ -321,7 +320,7 @@ void fragment() {
 	// damp ground; with reflections they become smooth water.
 	pud *= mix(0.55, 1.0, reflections);
 	col *= 1.0 - pud * mix(0.22, 0.4, reflections);
-	rough = mix(rough, mix(0.35, 0.08, reflections), pud);
+	rough = mix(rough, mix(0.35, 0.21, reflections), pud);
 	col *= brightness;
 	// World-space normal (ground tangent frame: T = +X, B = +Z, OpenGL +v = +Z).
 	vec3 nw = N;
@@ -339,7 +338,7 @@ void fragment() {
 	// Steep faces: world-aligned triplanar rock (cliffs, ridges, steep banks). Strata are horizontal in the rock
 	// texture rows, sampled with v = world Y on the vertical planes.
 	float slope = 1.0 - clamp(N.y, 0.0, 1.0);
-	float rk = smoothstep(0.28, 0.5, slope + (e1 - 0.5) * 0.12);
+	float rk = smoothstep(0.28, 0.5, slope + (e1 - 0.5) * 0.12 + srf.a * 0.065);
 	// Aşama 30: river / pond banks stay wet soil (no dark rock band at the waterline).
 	rk *= 1.0 - smoothstep(0.25, 0.6, wetl) * 0.85;
 	if (rk > 0.01) {

@@ -36,6 +36,13 @@ Changes for every texture: downscaled to 1024 px (ground layers of debug-only bi
 | bone | object | [Poly Haven: dry_ground_01](https://polyhaven.com/a/dry_ground_01) | Rob Tuytel | CC0 | bone (fine cracked dry clay scan graded to old bone) |
 | bank_a1 C3 | rock | [Poly Haven: Lichen Rock](https://polyhaven.com/a/lichen_rock) | Rico Cilliers | CC0 | Isolated pilot, 2 m scan, colour grade, triplanar projection, damp and moss masks, baked ORM and normals. Hashes in tools/art/blender/bank_source.json |
 | rock | rock | [Poly Haven: rock_wall_08](https://polyhaven.com/a/rock_wall_08) | Amal Kumar | CC0 | dark layered rock face |
+| z1_forest_mud | ground32 | [Poly Haven: mud_forest](https://polyhaven.com/a/mud_forest) | eye-candy.xyz | CC0 | Z1-A forest soil + leaves: dark damp soil, scattered rotten leaves |
+| z2_flagstone | ground32 | [Poly Haven: monastery_stone_floor](https://polyhaven.com/a/monastery_stone_floor) | Amal Kumar | CC0 | Z2-C stone path: irregular dark flagstones (physical scale only, never a 7 m tile) |
+| z3_sparse_grass | ground32 | [ambientCG: Ground037](https://ambientcg.com/view?id=Ground037) | ambientCG (Lennart Demes) | CC0 | Z3-E sparse grass: green / dry patchy mix (same scan as moss) |
+| z4_mud_gravel | ground32 | [Poly Haven: brown_mud_rocks_01](https://polyhaven.com/a/brown_mud_rocks_01) | Rob Tuytel | CC0 | Z4-A gravel and stone: mixed gravel in damp soil |
+| z5_wet_mud | ground32 | [Poly Haven: brown_mud_03](https://polyhaven.com/a/brown_mud_03) | Rob Tuytel | CC0 | Z5-A mud: wet cracked mud (32.5: darker, wet mask, faint reflection) |
+| z4e_river_pebbles | ground32 | [Poly Haven: ganges_river_pebbles](https://polyhaven.com/a/ganges_river_pebbles) | Amal Kumar | CC0 | Z4-E kept as a secondary special material: stream bed and water edge |
+| z6_moss_floor | ground32 | [ambientCG: Ground001](https://ambientcg.com/view?id=Ground001) | ambientCG (Lennart Demes) | CC0 | Z6-E mossy forest floor: dark olive damp soil with thin moss |
 
 ## Code
 

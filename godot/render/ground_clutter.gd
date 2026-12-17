@@ -112,7 +112,7 @@ static func build(k: Vector2i, chunk: float, n: int, verts: PackedVector3Array, 
 			var hsh: Vector2 = Vector2(p.x, p.z)
 			# Aşama 32 road surface near the camera: real stone meshes (flattened natural rocks, half buried) on the
 			# paving / packed road, grass tufts between them
-			var p_cob: float = (bake.pilot_at(x0 + lx, z0 + lz) if bake != null else 0.0) * (0.55 * w_pave + 0.07 * w_earth + 0.12 * w_grav) * clampf(1.0 - smoothstep(0.8, 1.15, rd), 0.0, 1.0)
+			var p_cob: float = (0.55 * w_pave + 0.07 * w_earth + 0.12 * w_grav) * clampf(1.0 - smoothstep(0.8, 1.15, rd), 0.0, 1.0)
 			if r < p_cob:
 				var cr: float = rng.randf_range(0.1, 0.22) * (1.25 if w_pave > 0.4 else 1.0)
 				_natural_rock(rng, 0, p + Vector3(0.0, -cr * 0.32, 0.0), nrm, Vector3(cr, cr * rng.randf_range(0.35, 0.55), cr * rng.randf_range(0.7, 1.0)), Color(1, 1, 1), hsh, sv, sn, sc, s2)
@@ -399,7 +399,7 @@ static func build_rocks(k: Vector2i, chunk: float, n: int, verts: PackedVector3A
 			var slope: float = 1.0 - nrm.y
 			var cliff: float = road[vi].y
 			var rd: float = road[vi].x
-			if rd < 1.6 or rng.randf() >= bake.pilot_at(x, z):
+			if rd < 1.6:
 				continue
 			var p_rock: float = (fl.a * 0.25 + su.a * 0.8 + smoothstep(0.04, 0.2, slope) * 0.25 + smoothstep(0.05, 0.3, cliff) * (1.0 - smoothstep(0.5, 0.9, cliff)) * 0.45) * amount
 			if rng.randf() >= p_rock:

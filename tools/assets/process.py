@@ -151,7 +151,7 @@ def main():
     packed = {}
     need = set()
     for b in BIOMES["biomes"].values():
-        need.update(l["mat"] for l in b["layers"])
+        need.update(l.get("source", l["mat"]) for l in b["layers"])
     for m in SRC["materials"]:
         name = m["name"]
         if argv and name not in argv and not any(a.startswith("biome") for a in argv):
@@ -175,7 +175,7 @@ def main():
     # biome arrays
     for bname, b in BIOMES["biomes"].items():
         ts = int(b.get("texSize", 1024))
-        if any(l["mat"] not in packed for l in b["layers"]):
+        if any(l.get("source", l["mat"]) not in packed for l in b["layers"]):
             log("skip biome", bname, "(materials not processed in this run)")
             continue
         # Aşama 31.1 (APK size): the normal/AO/height array may be smaller than the albedo (nrmSize, integer factor):
@@ -190,7 +190,7 @@ def main():
             return x.reshape(sh).mean(axis=(1, 3))
         al, nr = [], []
         for l in b["layers"]:
-            a, r, nrm, ao, hgt = packed[l["mat"]]
+            a, r, nrm, ao, hgt = packed[l.get("source", l["mat"])]
             al.append(np.concatenate([ds(a, ts), ds(r, ts)[..., None]], -1))
             n2 = ds(nrm, ns)
             nr.append(np.stack([n2[..., 0], n2[..., 1], ds(ao, ns), ds(hgt, ns)], -1))

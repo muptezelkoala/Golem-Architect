@@ -1,5 +1,6 @@
 # Durum
 ## visual-pilots · 2026-12-17
+Görev 02 · 32.5 gerçek harita zemini tamamlandı. Yedi ground32 kaynağı, bölgesel kül, nem, yosun, kıyı, patika ve kaya geçişleri, Düşük yol kontrastı. height.bin aynı. GUT 28/28, PC Orta köprü ve orman, Düşük köy. Android GPU maliyeti ölçülmedi.
 A1–A4 6e62cfb ile gönderildi. Kalıcı politika ve sanat yönü güncellendi. A3 revize çam ve A4 C çalı aileleri (üçer varyant, Düşük LOD2, diğerleri LOD1) gerçek haritada. Kuru gövdeler, çalılar ve yer örtüsü ortak yanık dağılımını kullanıyor.
 Harita ve örtü GUT 14/14, PC Orta üç kare. Son çıplak gövde parlaklık ayarı görüntülenmedi. Büyük aşama sonunda Android maliyetini doğrula.
 ## Önceki aşama

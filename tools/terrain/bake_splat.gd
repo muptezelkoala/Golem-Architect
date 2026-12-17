@@ -31,6 +31,10 @@ func _init() -> void:
 	var t: Terrain = gen.terrain
 	var gl: GroundLayers = GroundLayers.new(gen)
 	var nl: int = gl.layer_count()
+	var moss := gl.index_of("moss")
+	var heath := gl.index_of("dry_heath")
+	var road := PackedFloat32Array()
+	road.resize(nn)
 	var planes: Array[PackedByteArray] = []
 	for p: int in 5:
 		var a: PackedByteArray = PackedByteArray()
@@ -61,15 +65,36 @@ func _init() -> void:
 			var scree: float = fl[3 * nn + k]
 			var conc: float = fl[4 * nn + k]
 			var moist: float = fl[5 * nn + k]
-			# pilot only (until approved): outside, the pre-32 field rules (no erosion data)
-			var pw: float = TerrainBake.pilot_weight(gen.world_def, x, z)
-			f[GroundLayers.F_CONC] = lerpf(f[GroundLayers.F_CONC], clampf(conc * 6.0, -1.0, 1.0), pw)
-			f[GroundLayers.F_DAMP] = lerpf(f[GroundLayers.F_DAMP], clampf(moist + f[GroundLayers.F_FOREST] * 0.12, 0.0, 1.0), pw)
-			f[GroundLayers.F_FLOW] = flow * pw
-			f[GroundLayers.F_SED] = sed * pw
-			f[GroundLayers.F_ERO] = ero * pw
-			f[GroundLayers.F_SCREE] = scree * pw
+			# Render-only fields across the world. Use relief from the unchanged height grid.
+			var edge := f[GroundLayers.F_EDGE] - 0.5
+			var fine := ValueNoise.noise2(x * 0.44, z * 0.44, 149) - 0.5
+			var regional := 0.55 * f[GroundLayers.F_ZONE2] + 0.45 * ValueNoise.noise2(x / 26.0, z / 26.0, 151)
+			var rim := edge * 0.44 + fine * 0.22
+			var rd := t.out_road_d + rim
+			road[k] = (1.0 - smoothstep(0.55, 1.12, rd)) * smoothstep(0.0, 0.42, t.out_path)
+			f[GroundLayers.F_ROAD] = maxf(road[k], t.out_path * 0.58)
+			f[GroundLayers.F_ROAD_EDGE] = smoothstep(0.57, 0.94, rd) * (1.0 - smoothstep(1.04, 1.62 + edge * 0.55, rd))
+			f[GroundLayers.F_CONC] = clampf(conc * 6.0, -1.0, 1.0)
+			moist = clampf(moist * 0.68 + f[GroundLayers.F_DAMP] * 0.32 + (regional - 0.5) * 0.38 + rim * 0.35 + f[GroundLayers.F_FOREST] * 0.11, 0.0, 1.0)
+			f[GroundLayers.F_DAMP] = moist
+			f[GroundLayers.F_FLOW] = flow
+			f[GroundLayers.F_SED] = sed
+			f[GroundLayers.F_ERO] = ero
+			f[GroundLayers.F_SCREE] = scree
 			var w: PackedFloat32Array = gl.weights_from_fields(f)
+			# Redistribute existing weights. Keep the travelled centre free of moss and ash.
+			var verge := 1.0 - road[k]
+			var roots := maxf(gl.contact_at(x, z), cliff * 0.62)
+			var growth := roots * smoothstep(0.28, 0.72, moist) * verge * 0.72
+			var burn := smoothstep(0.38, 0.76, 1.0 - regional + rim) * (1.0 - smoothstep(0.32, 0.62, moist)) * verge * 0.68
+			w[moss] *= verge
+			var total := 0.0
+			for li: int in nl:
+				total += w[li]
+			for li: int in nl:
+				w[li] *= (1.0 - growth) * (1.0 - burn) / maxf(total, 0.0001)
+			w[heath] += burn * (1.0 - growth)
+			w[moss] += growth
 			# quantize: sum exactly 255 (largest remainder)
 			var q: PackedInt32Array = PackedInt32Array()
 			q.resize(12)
@@ -100,7 +125,7 @@ func _init() -> void:
 			planes[4][k * 4 + 3] = clampi(roundi(clampf(scree / 0.3, 0.0, 1.0) * 255.0), 0, 255)
 		if j % 100 == 0:
 			print("SPLAT row %d/%d %.0f s" % [j, n, (Time.get_ticks_msec() - t0) / 1000.0])
-	_bake_low(gl, n, planes)
+	_bake_low(gl, n, planes, road)
 	var out: FileAccess = FileAccess.open_compressed("res://data/terrain/splat.bin", FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
 	out.store_32(n)
 	out.store_float(cell)
@@ -126,7 +151,7 @@ func _mean_lin(img: Image) -> Color:
 	return acc / 4096.0
 
 
-func _bake_low(gl: GroundLayers, n: int, planes: Array[PackedByteArray]) -> void:
+func _bake_low(gl: GroundLayers, n: int, planes: Array[PackedByteArray], road: PackedFloat32Array) -> void:
 	var all: Dictionary = DataStore.load_json("biomes")
 	var bid: String = str(all.get("default", "temperate"))
 	var b: Dictionary = (all["biomes"] as Dictionary)[bid]
@@ -209,6 +234,9 @@ func _bake_low(gl: GroundLayers, n: int, planes: Array[PackedByteArray]) -> void
 		c *= 1.0 - pud * 0.22
 		# layer AO + relief cavity (Medium: ao_albedo 0.4 of the layer AO ~0.8 and the cavity)
 		c *= lerpf(1.0, 0.82 * (1.0 - cav * 0.25), 0.4)
+		# Bake worn road contrast and stone detail into the existing two Low samples.
+		c *= 1.0 + 0.38 * road[k]
+		st = maxf(st, road[k] * 0.76)
 		var s: Color = Color(clampf(c.r, 0.0, 1.0), clampf(c.g, 0.0, 1.0), clampf(c.b, 0.0, 1.0)).linear_to_srgb()
 		col[k * 4] = clampi(roundi(s.r * 255.0), 0, 255)
 		col[k * 4 + 1] = clampi(roundi(s.g * 255.0), 0, 255)

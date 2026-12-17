@@ -9,7 +9,8 @@
       "layers": [
         {
           "mat": "forest_soil",
-          "tile": 4.8
+          "tile": 2.35,
+          "source": "z1_forest_mud"
         },
         {
           "mat": "packed_earth",
@@ -17,13 +18,15 @@
         },
         {
           "mat": "mud",
-          "tile": 3.5,
-          "wet": 1.0
+          "tile": 1.3,
+          "wet": 0.55,
+          "source": "z5_wet_mud"
         },
         {
           "mat": "moss",
-          "tile": 3.8,
-          "wet": 0.3
+          "tile": 2.0,
+          "wet": 0.3,
+          "source": "z6_moss_floor"
         },
         {
           "mat": "leaf_litter",
@@ -35,15 +38,19 @@
         },
         {
           "mat": "grass",
-          "tile": 3.2
+          "tile": 2.1,
+          "source": "z3_sparse_grass"
         },
         {
           "mat": "gravel",
-          "tile": 3.5
+          "tile": 1.3,
+          "source": "z4_mud_gravel"
         },
         {
           "mat": "paving",
-          "tile": 4.2
+          "tile": 1.8,
+          "source": "z2_flagstone",
+          "wet": 0.22
         },
         {
           "mat": "scree",
@@ -51,13 +58,14 @@
         },
         {
           "mat": "pebbles",
-          "tile": 3.8,
-          "wet": 0.4
+          "tile": 2.16,
+          "wet": 0.4,
+          "source": "z4e_river_pebbles"
         }
       ],
       "regionSharp": 1.6,
       "layerSharp": 1.15,
-      "tonePull": 0.45,
+      "tonePull": 0.14,
       "regions": {
         "road": {
           "base": 0.0,
@@ -72,18 +80,18 @@
           "layers": {
             "packed_earth": 1.0,
             "gravel": [
-              0.1,
+              0.18,
               [
                 "roadEdge",
-                0.3,
-                0.8,
-                0.9
+                0.23,
+                0.86,
+                1.28
               ],
               [
-                "built",
-                0.2,
-                0.7,
-                0.6
+                "edge",
+                0.48,
+                0.86,
+                0.56
               ]
             ],
             "mud": [
@@ -111,9 +119,15 @@
               0.0,
               [
                 "village",
-                0.2,
-                0.7,
-                2.2
+                0.16,
+                0.68,
+                2.7
+              ],
+              [
+                "built",
+                0.45,
+                0.9,
+                0.65
               ]
             ],
             "dry_heath": [
@@ -266,16 +280,16 @@
               ]
             ],
             "pebbles": [
-              0.25,
+              0.38,
               [
                 "wet",
-                0.55,
+                0.5,
                 0.9,
-                0.7
+                1.1
               ],
               [
                 "slope",
-                0.08,
+                0.05,
                 0.25,
                 0.8
               ]
@@ -342,18 +356,18 @@
               ]
             ],
             "moss": [
-              0.0,
+              0.08,
               [
                 "damp",
-                0.5,
-                0.8,
-                1.2
+                0.42,
+                0.76,
+                1.42
               ],
               [
                 "conc",
-                0.2,
-                0.7,
-                0.5
+                0.12,
+                0.68,
+                0.48
               ]
             ],
             "grass": [
@@ -517,7 +531,15 @@
             ]
           ],
           "layers": {
-            "grass": 1.0,
+            "grass": [
+              0.48,
+              [
+                "zone2",
+                0.28,
+                0.74,
+                0.55
+              ]
+            ],
             "moss": [
               0.0,
               [
@@ -597,7 +619,15 @@
             ]
           ],
           "layers": {
-            "dry_heath": 1.0,
+            "dry_heath": [
+              0.68,
+              [
+                "edge",
+                0.28,
+                0.73,
+                0.62
+              ]
+            ],
             "forest_soil": [
               0.1,
               [

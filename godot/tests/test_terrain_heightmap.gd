@@ -79,3 +79,28 @@ func test_splat_bake() -> void:
 			s += v
 		assert_almost_eq(s, 1.0, 0.02, "weights sum at %s" % p)
 		assert_gt(b.normal(p.x, p.y).y, 0.3)
+
+
+func test_low_road_and_moss_distribution() -> void:
+	var bake := TerrainBake.load_for(DataStore.load_json("world"))
+	var low: Image = (TerrainBake.low_data()["color"] as Texture2D).get_image()
+	assert_eq(low.get_width(), bake.n)
+	var moss := GroundLayers.new(null).index_of("moss")
+	var centres := 0
+	var visible := 0
+	var shaded := 0
+	for j: int in range(0, bake.n, 6):
+		for i: int in range(0, bake.n, 6):
+			var x := bake.org + i * bake.cell
+			var z := bake.org + j * bake.cell
+			_t.sample(x, z)
+			var growth := bake.weights(x, z, 11)[moss]
+			if _t.out_road_d < 0.3 and _t.out_path > 0.95:
+				centres += 1
+				if low.get_pixel(i, j).a > 0.65 and growth < 0.04:
+					visible += 1
+			elif growth > 0.25:
+				shaded += 1
+	assert_gt(centres, 10)
+	assert_gt(visible * 10, centres * 9)
+	assert_gt(shaded, 10)

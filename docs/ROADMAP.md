@@ -11,7 +11,7 @@ Session 03 sırasına önerilen değişiklik erken sabit ışık kontrolü ve to
 
 ## Grafik çalışmalarının güncel durumu · Session 03 · 17 Aralık 2026
 
-**Gerçekleşen çalışma.** [STATE çalışan aşama](STATE.md) ve [PROGRESS son kaydı](PROGRESS.md) birlikte esas alınır. Aşama 32 arazi ve bitki örtüsüdür. 32.0 hazırlık, 32.1 arazi ve performans, 32.2 ve 32.2.1 zemin seçimi, 32.3a deneme, 32.3b-1 örtü revizyonu, [32.3b-2 gerçek harita](art/stage-32/cover-production/README.md) A–J teknik olarak bitti. **32.3b-2 kullanıcı değerlendirmesi bekliyor.** Düşük L0, Orta/Yüksek R1, LB deneme ve R2 saklı. 32.4 ve 32.5 başlamadı. Session 03 bir belge incelemesidir.
+**Gerçekleşen çalışma.** [STATE çalışan aşama](STATE.md) ve [PROGRESS son kaydı](PROGRESS.md) birlikte esas alınır. Aşama 32 arazi ve bitki örtüsüdür. 32.0 hazırlık, 32.1 arazi ve performans, 32.2 ve 32.2.1 zemin seçimi, 32.3a deneme, 32.3b-1 örtü revizyonu, [32.3b-2 gerçek harita](art/stage-32/cover-production/README.md) A–J teknik olarak bitti. **32.3b-2 kullanıcı değerlendirmesi bekliyor.** Düşük L0, Orta/Yüksek R1, LB deneme ve R2 saklı. 32.4 ayrı duruyor. Görev 02 ile [32.5 zemin ve biyom entegrasyonu](stages/stage-32.5-notes.md) gerçek haritaya uygulandı. Session 03 bir belge incelemesidir.
 
 **Kullanıcı kararı.** [Güncel kalite kaynakları](art/REFS_DARK.md) kamp ve K3 öncelikli dokuz görseldir. Eski ref1 ile kıyas ve ref4 tarifleri geçmişe aittir. [Sanat yönü](ART_DIRECTION.md), [teknik öneriler](VISUAL_STANDARD.md) ve [mevcut envanter](art/ASSET_AUDIT.md) ayrı okunur. [Kalıcı kararlar](stages/project-decisions-2026-12-14.md) korunur.
 
