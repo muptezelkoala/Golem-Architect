@@ -206,9 +206,20 @@ func setup(p_quality: int) -> void:
 		# 3D scale is relative to the window (= screen on Android; canvas_items stretch: the 1920x1200 base is only the
 		# logical 2D size, UI draws at full window resolution). Never above the screen (Aşama 32.0).
 		vp.scaling_3d_scale = minf(1.0, float(q["scale"]))
+		var fixed: bool = "noautoscale" in diag
 		for sc: String in ["scale85", "scale75", "scale67"]:
 			if sc in diag:
 				vp.scaling_3d_scale = float(sc.substr(5)) / 100.0
+				fixed = true
+		# Görev 07: dynamic 3D resolution between scaleMin and the quality scale (GPU budget)
+		var smin: float = float(q.get("scaleMin", 0.0))
+		if not fixed and smin > 0.0 and smin < vp.scaling_3d_scale:
+			var auto: AutoScale = AutoScale.new()
+			auto.name = "AutoScale"
+			auto.scale_max = vp.scaling_3d_scale
+			auto.scale_min = smin
+			auto.budget = float(q.get("gpuBudget", 14.0))
+			add_child(auto)
 		if OS.is_debug_build():
 			_print_view.call_deferred(vp)
 	apply()
@@ -378,7 +389,8 @@ func _apply_environment() -> void:
 	sun.rotation_degrees = Vector3(-float(s["elevation"]), float(s["azimuth"]), 0.0)
 	sun.shadow_enabled = bool(s["shadow"]) and quality > 0 and not "noshadow" in diag
 	sun.shadow_opacity = float(s["shadowOpacity"])
-	sun.directional_shadow_max_distance = float(s["shadowDistance"])
+	# Görev 07: per quality shadow distance (view.json shadowDistance) caps the theme value
+	sun.directional_shadow_max_distance = minf(float(s["shadowDistance"]), float(quality_settings().get("shadowDistance", 1000.0)))
 
 
 ## Render settings for the current quality (data/art/view.json quality).

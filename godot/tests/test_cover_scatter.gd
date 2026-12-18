@@ -176,8 +176,9 @@ func test_production_assets_and_mapping() -> void:
 	for qn: String in ["medium", "high"]:
 		var q: Dictionary = cfg["quality"][str(view["quality"][qn]["cover"])]
 		assert_true(bool(q["tuft_fade"]), qn)
-	assert_eq(cfg["quality"]["medium"]["fade"], [12.0, 20.0])
-	assert_eq(cfg["quality"]["high"]["fade"], [15.0, 24.0])
+	# Görev 07 budget: Medium 10-17 m, High 13-21 m (were 12-20 / 15-24)
+	assert_eq(cfg["quality"]["medium"]["fade"], [10.0, 17.0])
+	assert_eq(cfg["quality"]["high"]["fade"], [13.0, 21.0])
 	var zones: Dictionary = cfg["world"]["zones"]
 	var biomes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/biomes.json"))["biomes"]
 	for bn: String in biomes:

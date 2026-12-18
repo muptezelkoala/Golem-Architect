@@ -311,6 +311,10 @@ func _ready() -> void:
 		if dai >= 0 and dai + 1 < args.size():
 			var xz: PackedStringArray = args[dai + 1].split(",")
 			wk.set("diag_at", Vector2(float(xz[0]), float(xz[1])))
+		# Görev 07: --diag-list a,b,c = A/B steps to run (default walkthrough DIAG)
+		var dli: int = args.find("--diag-list")
+		if dli >= 0 and dli + 1 < args.size():
+			wk.set("diag_list", args[dli + 1].split(","))
 		add_child(wk)
 	elif bench:
 		var b: Node = (load("res://bench/bench.gd") as GDScript).new()

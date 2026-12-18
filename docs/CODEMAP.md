@@ -20,7 +20,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 201 | manual_slots, slots, slot_path, has_any, play_sec, reset_progress +10 | Save autoload (Aşama 24): 1 automatic slot ("auto": entering the village border, at most once per saves.json… |
+|  | 201 | manual_slots, slots, slot_path, has_any, play_sec, reset_progress +10 | Save autoload (Aşama 24): 1 automatic slot ("auto": entering the village border, at most once per saves.json… |
 
 ## godot\autoload\settings.g/
 
@@ -44,13 +44,37 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 495 | route | Walkthrough bench (Aşama 23.8; real gameplay, not the synthetic fight ring): from the NEW-GAME start (normal… |
+|  | 613 | route, decor_family | Walkthrough bench (Aşama 23.8; real gameplay, not the synthetic fight ring): from the NEW-GAME start (normal… |
+
+## godot\debug\bank_a1\revision.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 200 | angles, surface, pose, strip, nature, save +1 | Revision. |
+
+## godot\debug\bank_a1\study.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 162 | save, settle, benchmark | Isolated A1 inspection. |
+
+## godot\debug\bridge_a2\kit.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 158 | read_parts, timber, assemble, materials | Isolated A2 kit. |
+
+## godot\debug\bridge_a2\study.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 262 | pose, set_hour, check_road, validate, add_rocks, settle +2 | – |
 
 ## godot\debug\ground_trial.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 547 | – | Aşama 32.2 / 32.2.1 ground texture trial area (debug builds only): `--ground-trial CONFIG.json` (tools/art/gr… |
+|  | 1224 | – | Aşama 32.2 / 32.2.1 ground texture trial area (debug builds only): `--ground-trial CONFIG.json` (tools/art/gr… |
 
 ## godot\debug\map_audit.g/
 
@@ -80,7 +104,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 44 | – | PC screenshot + FPS (Windows dev, debug builds only): `--capture OUT.png [SEC]` on the command line (tools/ar… |
+|  | 65 | – | PC screenshot + FPS (Windows dev, debug builds only): `--capture OUT.png [SEC]` on the command line (tools/ar… |
 
 ## godot\debug\play_bot.g/
 
@@ -92,13 +116,19 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 147 | road_point | Screenshot setup (Aşama 23.5 art test; debug builds, `--shot bridge/village/camp` in user://bench_request):… |
+|  | 147 | road_point | Screenshot setup (Aşama 23.5 art test; debug builds, `--shot bridge/village/camp` in user://bench_request): p… |
+
+## godot\debug\shrub_a4\study.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 936 | note, tex_bytes, leaf_mat, load_materials, load_mesh, load_shrubs +37 | A4 shrub pilot (Session 03H). |
 
 ## godot\debug\smoke_probe.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 272 | buttons, sig | Device smoke probe (debug builds, `--smoke` in user://bench_request): every 0.5 s prints one `GOLEM_SMOKE {j… |
+|  | 272 | buttons, sig | Device smoke probe (debug builds, `--smoke` in user://bench_request): every 0.5 s prints one `GOLEM_SMOKE {js… |
 
 ## godot\debug\thread_stress.g/
 
@@ -106,23 +136,47 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 |---|---|---|---|
 |  | 177 | – | Sim thread stress test (Aşama 23.7, tools/sim-thread-stress): the same seed and the same bot inputs, run once… |
 
+## godot\debug\tree_a3\rev\study.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 859 | note, needle_mat, load_materials, load_mesh, load_trees, old_reference +36 | A3 pine revision (Session 03G). |
+
+## godot\debug\tree_a3\study.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 631 | load_materials, load_trees, old_reference, tree, old_tree, lod_group +20 | A3 pine pilot (Session 03F). |
+
 ## godot\main.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 606 | launch_args | Main scene: builds the world (Sim), the views, HUD and touch controls. |
+|  | 616 | launch_args | Main scene: builds the world (Sim), the views, HUD and touch controls. |
 
 ## godot\render\art_assets.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 177 | ArtAssets, family_of, path, is_pbr, model_mesh, merged +8 | Decor kind -> generated model (Aşama 23.6; render only, colliders and layout unchanged). |
+|  | 267 | ArtAssets, family_of, path, is_pbr, model_mesh, merged +11 | Decor kind -> generated model (Aşama 23.6; render only, colliders and layout unchanged). |
 
 ## godot\render\art_director.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 379 | ArtDirector, ensure_materials, pbr_mat, register, setup, lighting +7 | Art theme (Aşama 23.5, render only): owns the shared materials (terrain, models, water, golem, enemies), the… |
+|  | 404 | ArtDirector, ensure_materials, pbr_mat, register, setup, lighting +7 | Art theme (Aşama 23.5, render only): owns the shared materials (terrain, models, water, golem, enemies), the… |
+
+## godot\render\auto_scale.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 59 | AutoScale | Görev 07 dynamic 3D resolution (render only): the measured GPU time of the viewport, averaged over WINDOW s,… |
+
+## godot\render\bridge_kit.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 158 | read_parts, timber, assemble, materials | A2 oak kit for the generated road network. |
 
 ## godot\render\bubbles.g/
 
@@ -142,11 +196,23 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 |---|---|---|---|
 |  | 195 | CombatFxView, setup, on_events, sync | Simple combat effects + ground loot (lootMode ground only) (render only; reads sim events and SimWorld state,… |
 
+## godot\render\cover_scatter.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 453 | CoverScatter, load_config, validate, atlas_cells, check_cells, make_macro +2 | Aşama 32.3a data-driven ground cover placement (godot/data/art/cover.json), render only, pure and thread-safe… |
+
+## godot\render\cover_world.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 211 | CoverWorld, chunk_in_area, field, build | Aşama 32.3b-2: the production map's ground cover (render only). |
+
 ## godot\render\day_night.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 284 | DayNight, start_hour, setup, sample, light_angles, apply_now +1 | Day-night cycle (Aşama 23.8; render only, no gameplay effect): time of day drives the one DirectionalLight (s… |
+|  | 288 | DayNight, start_hour, setup, sample, light_angles, apply_now +1 | Day-night cycle (Aşama 23.8; render only, no gameplay effect): time of day drives the one DirectionalLight (s… |
 
 ## godot\render\decor_meshes.g/
 
@@ -176,7 +242,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 516 | GroundClutter, build, prepare, build_rocks | Ground cover near the camera (Aşama 29, docs/VISUAL_STANDARD.md: ground clutter ≤ 60 triangles a piece), rend… |
+|  | 539 | GroundClutter, build, prepare, build_rocks | Ground cover near the camera (Aşama 29, docs/VISUAL_STANDARD.md: ground clutter ≤ 60 triangles a piece), rend… |
 
 ## godot\render\ground_layers.g/
 
@@ -188,7 +254,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 65 | IsoCamera, follow | Game camera locked onto a target. |
+|  | 71 | IsoCamera, follow | Game camera locked onto a target. |
 
 ## godot\render\mesh_kit.g/
 
@@ -212,7 +278,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 323 | SceneLights, setup, refresh, on_events, sync | Fire light (Aşama 23.7; Aşama 27: camp fires, burning village fires, braziers, torches (camps, village gates,… |
+|  | 313 | SceneLights, setup, refresh, on_events, sync | Fire light (Aşama 23.7; Aşama 27: camp fires, burning village fires, braziers, torches (camps, village gates,… |
 
 ## godot\render\skeleton_kit.g/
 
@@ -230,7 +296,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 170 | TerrainBake, pilot_weight, pilot_at, load_for, low_data, gains12 +4 | Aşama 32 baked ground data (tools/terrain/bake_splat.gd → data/terrain/splat.bin, zstd), render only. |
+|  | 171 | TerrainBake, load_for, low_data, gains12, apply, rgba +2 | Aşama 32 baked ground data (tools/terrain/bake_splat.gd → data/terrain/splat.bin, zstd), render only. |
 
 ## godot\render\travel_marker.g/
 
@@ -272,7 +338,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 869 | WorldView, setup, set_village_stages, rebuild_art, update_focus, inst_transform +5 | Renders the static world from WorldGen (read only): streamed terrain chunks (built on a worker thread, upload… |
+|  | 970 | WorldView, setup, set_village_stages, rebuild_art, update_focus, inst_transform +5 | Renders the static world from WorldGen (read only): streamed terrain chunks (built on a worker thread, upload… |
 
 ## godot\sim\colliders.g/
 
@@ -314,7 +380,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 36 | FixedStep, advance, reset | Fixed 30 Hz simulation clock (port of src/game/GameLoop.ts): accumulator, max steps per frame (no spiral of… |
+|  | 36 | FixedStep, advance, reset | Fixed 30 Hz simulation clock (port of src/game/GameLoop.ts): accumulator, max steps per frame (no spiral of d… |
 
 ## godot\sim\golem_stats.g/
 
@@ -362,7 +428,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 173 | ProgressSys, grant_kill_xp, add_xp, node_type, gather_ticks, regrow_ticks +7 | XP / levels (src/sim/systems/xp.ts), gathering nodes (src/sim/nodes.ts: gather + regrow, yields from w.node_… |
+|  | 173 | ProgressSys, grant_kill_xp, add_xp, node_type, gather_ticks, regrow_ticks +7 | XP / levels (src/sim/systems/xp.ts), gathering nodes (src/sim/nodes.ts: gather + regrow, yields from w.node_r… |
 
 ## godot\sim\props_place.g/
 
@@ -392,7 +458,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 167 | SimData, from_loader, balanced_enemies, sec_ticks, xp_to_next, xp_for_kill +5 | Read-only game tables for the sim (src/sim/data.ts): enemies with levels.json enemyBalance, skills, status,… |
+|  | 167 | SimData, from_loader, balanced_enemies, sec_ticks, xp_to_next, xp_for_kill +5 | Read-only game tables for the sim (src/sim/data.ts): enemies with levels.json enemyBalance, skills, status, l… |
 
 ## godot\sim\sim_entity.g/
 
@@ -446,13 +512,13 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 519 | VillageSys, idx, at_least, def_of, raid_id, raid_camp_def +30 | Village state machine (port of src/sim/village.ts, R2/R3; values in villages.json / npcs.json):   invaded --… |
+|  | 519 | VillageSys, idx, at_least, def_of, raid_id, raid_camp_def +30 | Village state machine (port of src/sim/village.ts, R2/R3; values in villages.json / npcs.json):   invaded --(… |
 
 ## godot\sim\world_gen.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 143 | WorldGen, build, nearest_dry64 | The starting map built from data (port of tools/world/bake.ts for "meadow" + the sim's static setup): terrai… |
+|  | 143 | WorldGen, build, nearest_dry64 | The starting map built from data (port of tools/world/bake.ts for "meadow" + the sim's static setup): terrain… |
 
 ## godot\tests\golden_io.g/
 
@@ -482,7 +548,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 85 | test_a_retake_bot, test_ideal_bot_matches_ts_golden, test_port_rules_report | Aşama 26 parity: the TS ideal bot (tools/bot/bot.ts) ported to Godot (debug/play_bot.gd) plays the starting… |
+|  | 85 | test_a_retake_bot, test_ideal_bot_matches_ts_golden, test_port_rules_report | Aşama 26 parity: the TS ideal bot (tools/bot/bot.ts) ported to Godot (debug/play_bot.gd) plays the starting c… |
 
 ## godot\tests\test_combat_feel.g/
 
@@ -502,6 +568,12 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 |---|---|---|---|
 |  | 422 | test_damage_formula_matches_ts, test_kill_gives_xp_and_level_curve, test_ai_notice_chase_attack_leash_return, test_ai_think_rate_flag, test_skill_unlocks_cooldowns_and_ranks, test_slam_airborne_then_down_then_up +9 | Aşama 23 rules: damage formula, AI states + leash, skills / statuses / cooldowns / unlocks, XP curve, loot an… |
 
+## godot\tests\test_cover_scatter.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 213 | test_config_valid, test_config_errors_reported, test_field_check, test_deterministic_and_seamless, test_profiles_order, test_cell_uv_production_unchanged +4 | Aşama 32.3a: data-driven ground cover (render/cover_scatter.gd + data/art/cover.json) and the metadata atlas… |
+
 ## godot\tests\test_day_night.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
@@ -512,13 +584,13 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 243 | test_economy_matches_ts_golden, test_trade_rules_and_restock, test_sell_respects_gold_cap, test_rank_up_costs_gold_and_level, test_q1_chain_and_repair_start, test_reward_that_does_not_fit_waits_in_pending_queue +5 | Aşama 25 items 3-4: economy against the TS golden (docs/golden/economy.json), trade / rank / craft rules, qu… |
+|  | 243 | test_economy_matches_ts_golden, test_trade_rules_and_restock, test_sell_respects_gold_cap, test_rank_up_costs_gold_and_level, test_q1_chain_and_repair_start, test_reward_that_does_not_fit_waits_in_pending_queue +5 | Aşama 25 items 3-4: economy against the TS golden (docs/golden/economy.json), trade / rank / craft rules, que… |
 
 ## godot\tests\test_enemy_view.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 95 | test_corpse_cap_and_counts, test_animated_views_same_contract, test_vat_bake_rest_frames, test_looks_mixed_per_type | EnemyView (render interface): reads the sim only; at most render.json corpse.maxDrawn corpses drawn, newest… |
+|  | 95 | test_corpse_cap_and_counts, test_animated_views_same_contract, test_vat_bake_rest_frames, test_looks_mixed_per_type | EnemyView (render interface): reads the sim only; at most render.json corpse.maxDrawn corpses drawn, newest f… |
 
 ## godot\tests\test_fixed_step.g/
 
@@ -548,7 +620,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 47 | before_all, test_single_theme_and_ground_set, test_every_decor_kind_mapped, test_no_variant_files | One world look (Aşama 23.8): every decor kind and gathering node maps to a generated model of an allowed fami… |
+|  | 74 | before_all, test_single_theme_and_ground_set, test_every_decor_kind_mapped, test_no_variant_files, test_world_vegetation_surfaces | One world look (Aşama 23.8): every decor kind and gathering node maps to a generated model of an allowed fami… |
 
 ## godot\tests\test_npc_windows.g/
 
@@ -566,7 +638,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 62 | before_all, test_family_texture_sets, test_models_load_with_uvs_and_family_materials, test_golem_parts_and_material | Aşama 28 PBR pipeline (tools/art/make-pbr): every family has its albedo / normal / ORM set, normal maps are… |
+|  | 133 | before_all, test_family_texture_sets, test_models_load_with_uvs_and_family_materials, test_golem_parts_and_material, test_bridge_kit_matches_world_spans, test_environment_placement_coverage +1 | Aşama 28 PBR pipeline (tools/art/make-pbr): every family has its albedo / normal / ORM set, normal maps are i… |
 
 ## godot\tests\test_rng.g/
 
@@ -578,19 +650,19 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 124 | before_each, after_each, test_slots, test_save_load_delete_roundtrip, test_continue_is_newest, test_schema1_file_loads +2 | Aşama 24 save slots: 1 automatic + 5 manual; save / load / delete, slot summary, Continue = newest slot, aut… |
+|  | 124 | before_each, after_each, test_slots, test_save_load_delete_roundtrip, test_continue_is_newest, test_schema1_file_loads +2 | Aşama 24 save slots: 1 automatic + 5 manual; save / load / delete, slot summary, Continue = newest slot, auto… |
 
 ## godot\tests\test_terrain_heightmap.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 82 | before_all, test_loaded_and_bilinear, test_walkable_slope, test_walkable_mask_is_layout, test_splat_bake | Aşama 32 baked terrain (tools/terrain): the sim height comes from data/terrain/height.bin. |
+|  | 107 | before_all, test_loaded_and_bilinear, test_walkable_slope, test_walkable_mask_is_layout, test_splat_bake, test_low_road_and_moss_distribution | Aşama 32 baked terrain (tools/terrain): the sim height comes from data/terrain/height.bin. |
 
 ## godot\tests\test_touch_controls.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 108 | before_each, after_each, test_fills_viewport_and_rects_on_screen, test_multitouch_stick_and_dodge, test_joystick_attack_and_skill_together, test_hud_caption_inset_only_in_window_mode | Touch controls (Stage 22.1 bug: under a CanvasLayer the anchors never resolved, size stayed 0, so the joysti… |
+|  | 108 | before_each, after_each, test_fills_viewport_and_rects_on_screen, test_multitouch_stick_and_dodge, test_joystick_attack_and_skill_together, test_hud_caption_inset_only_in_window_mode | Touch controls (Stage 22.1 bug: under a CanvasLayer the anchors never resolved, size stayed 0, so the joystic… |
 
 ## godot\tests\test_ui_layout.g/
 
@@ -638,7 +710,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 86 | GolemPreview | Golem on its own small 3D stage (Aşama 24: Bag preview, main menu background): own World3D, one key light +… |
+|  | 86 | GolemPreview | Golem on its own small 3D stage (Aşama 24: Bag preview, main menu background): own World3D, one key light + a… |
 
 ## godot\ui\hints.g/
 
@@ -650,13 +722,13 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 19 | HoldRepeat, attack_ready, dodge_ready, skill_ready | Hold to use (Aşama 23.8): when a held button may fire again (pure reads of the player entity; the sim still… |
+|  | 19 | HoldRepeat, attack_ready, dodge_ready, skill_ready | Hold to use (Aşama 23.8): when a held button may fire again (pure reads of the player entity; the sim still v… |
 
 ## godot\ui\hud.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 148 | Hud, set_state, top_inset, is_windowed, hp_rect, xp_rect +1 | Top-left HUD: level badge, HP bar with the XP bar directly under it (same size, orange fill, white text), pe… |
+|  | 148 | Hud, set_state, top_inset, is_windowed, hp_rect, xp_rect +1 | Top-left HUD: level badge, HP bar with the XP bar directly under it (same size, orange fill, white text), pen… |
 
 ## godot\ui\loot_toast.g/
 
@@ -680,7 +752,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 31 | StickMath, to_world | Stick (screen space, y up) -> world MoveDir for the isometric camera (port of TouchInput.update): same on-sc… |
+|  | 31 | StickMath, to_world | Stick (screen space, y up) -> world MoveDir for the isometric camera (port of TouchInput.update): same on-scr… |
 
 ## godot\ui\touch_controls.g/
 
@@ -728,7 +800,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 73 | CraftWindow, build | Forge (Aşama 25): every recipe (recipes.json) as a list row, name left and cost right, rarity colour; the re… |
+|  | 73 | CraftWindow, build | Forge (Aşama 25): every recipe (recipes.json) as a list row, name left and cost right, rarity colour; the rec… |
 
 ## godot\ui\win_dialog.g/
 
@@ -740,7 +812,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 69 | IntroWindow, build | Opening story (TS R11 intro, Aşama 26 parity): data/intro.json pages shown in order on the first new game (S… |
+|  | 69 | IntroWindow, build | Opening story (TS R11 intro, Aşama 26 parity): data/intro.json pages shown in order on the first new game (Se… |
 
 ## godot\ui\win_lists.g/
 
@@ -776,7 +848,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 81 | SavesWindow, build, describe | Save / Load (Aşama 24): the automatic slot + 5 manual slots with a summary (level, play time, date, village… |
+|  | 81 | SavesWindow, build, describe | Save / Load (Aşama 24): the automatic slot + 5 manual slots with a summary (level, play time, date, village s… |
 
 ## godot\ui\win_settings.g/
 
@@ -802,11 +874,53 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 |---|---|---|
 |  | 340 | Shared generator library for tools/art/*.gd (Aşama 23.6). No randomness: every shape and texture comes from t… |
 
+## tools\art\blender\__pycache__\bank.cpython-313.py/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 153 | – |
+
+## tools\art\blender\__pycache__\environment.cpython-313.py/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 234 | – |
+
+## tools\art\blender\__pycache__\pbrkit.cpython-313.py/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 277 | �C�%�'�"� |
+
 ## tools\art\blender\__pycache__\pbrkit.cpython-314.py/
 
 | dosya | satır | açıklama |
 |---|---|---|
 |  | 275 | �C�%�'�"� |
+
+## tools\art\blender\bank.p/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 274 | – |
+
+## tools\art\blender\bank_revision.p/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 279 | – |
+
+## tools\art\blender\bank_source.jso/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 28 | – |
+
+## tools\art\blender\bridge.p/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 167 | – |
 
 ## tools\art\blender\cart.p/
 
@@ -814,23 +928,41 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 |---|---|---|
 |  | 148 | – |
 
+## tools\art\blender\environment.p/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 404 | – |
+
 ## tools\art\blender\golem.p/
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 275 | Blocks per part: (centre, size, top=(sx,sz), front=(sx,sy), rot=(x,y,z) degrees, tone index). |
+|  | 275 | Blocks per part: (centre, size, top=(sx,sz), front=(sx,sy), rot=(x,y,z) degrees, tone index). |
 
 ## tools\art\blender\ground.p/
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 554 | ---------------------------------------------------------------- layers |
+|  | 554 | ---------------------------------------------------------------- layers |
 
 ## tools\art\blender\pbrkit.p/
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 590 | ---------------------------------------------------------------- textures (numpy, tileable) |
+|  | 590 | ---------------------------------------------------------------- textures (numpy, tileable) |
+
+## tools\art\blender\pine.p/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 1139 | ------------------------------------------------------------------ needle atlas (2 x 2 cells, drawn in numpy) |
+
+## tools\art\blender\pine_rev.p/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 1262 | ------------------------------------------------------------------ needle atlas (2 x 2 cells, drawn in numpy) |
 
 ## tools\art\blender\rocks.p/
 
@@ -844,11 +976,131 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 |---|---|---|
 |  | 283 | – |
 
+## tools\art\blender\shrub.p/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 1239 | ------------------------------------------------------------------ leaf atlas (2 x 2 cells, drawn in numpy) |
+
 ## tools\art\blender\textures.p/
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 266 | props_trim strips in Blender UV space (v from the bottom); tools/art/blender/*.py map parts into them. |
+|  | 266 | props_trim strips in Blender UV space (v from the bottom); tools/art/blender/*.py map parts into them. |
+
+## tools\art\blender\village.p/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 292 | Eave, roof rise, limewash, weathered split shingles, chimney side. |
+
+## tools\art\cover\cover_r0.jso/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 580 | – |
+
+## tools\art\cover\cover_r1.jso/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 634 | – |
+
+## tools\art\cover\cover_r1_mix2.jso/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 634 | – |
+
+## tools\art\cover\cover_r2.jso/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 634 | – |
+
+## tools\art\cover\make-atla/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 11 | Aşama 32.3b-1: build a cover atlas from tools/art/cover/spec_NAME.json into the cover cache (Blender, CPU Cyc… |
+
+## tools\art\cover\make_configs.p/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 186 | 32.3a production schema (R0), kept here since 32.3b-2 replaced godot/data/art/cover.json with the production… |
+
+## tools\art\cover\od-diff.g/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 24 | Aşama 32.3b-1: overdraw frames vs the no-cover V0 frame (same camera): share of the screen where cover quads… |
+
+## tools\art\cover\perf-ma/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 16 | Aşama 32.3b-2: PC performance of the production map cover (real map spots, game camera, vsync off), REPS roun… |
+
+## tools\art\cover\perf-media/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 21 | – |
+
+## tools\art\cover\perf-p/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 26 | Aşama 32.3b-1: PC GPU/CPU comparison of the cover revisions on N-4 (tools/art/cover-n4 runs, vsync off), REPS… |
+
+## tools\art\cover\spec_prod.jso/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 247 | – |
+
+## tools\art\cover\spec_r1.jso/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 244 | – |
+
+## tools\art\cover\walk-devic/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 20 | Aşama 32.3b-2: Realme 8 route FPS (tools/walkthrough, day) for the installed APK. REPS rounds; each round run… |
+
+## tools\art\cover-devic/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 107 | Aşama 32.3a: N-4 natural area + data-driven ground cover on a phone (debug APK; debug/ground_trial.gd, same s… |
+
+## tools\art\cover-impor/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 17 | Aşama 32.3b-1: put a candidate cover atlas (cover cache) into godot/debug/cover_import/ with the production a… |
+
+## tools\art\cover-lineu/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 33 | Aşama 32.3a candidate rows (debug/ground_trial.gd lineup): one frame per group at game distance (camera B) an… |
+
+## tools\art\cover-n/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 16 | Aşama 32.3a: N-4 natural area with data-driven ground cover (godot/data/art/cover.json via render/cover_scatt… |
+
+## tools\art\cover-vis.g/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 105 | Aşama 32.3a cover visibility analysis (headless, CPU only; atlas from tools/terrain/cover_cards.py, cache out… |
 
 ## tools\art\device-sho/
 
@@ -860,25 +1112,25 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 81 | Aşama 32.2 / 32.2.1: ground texture frames in the debug trial area (debug/ground_trial.gd), real GPU (PC, deb… |
+|  | 99 | Aşama 32.2 / 32.2.1: ground texture frames in the debug trial area (debug/ground_trial.gd), real GPU (PC, deb… |
 
 ## tools\art\img.g/
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 106 | Image helper (Aşama 30.5+31): PNG -> JPG (scaled), side-by-side strips. |
+|  | 106 | Image helper (Aşama 30.5+31): PNG -> JPG (scaled), side-by-side strips. |
 
 ## tools\art\make-al/
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 14 | Regenerate every generated asset (Aşama 23.6/23.7): textures, vfx atlas, world models, golem, enemy looks |
+|  | 14 | Regenerate every generated asset (Aşama 23.6/23.7): textures, vfx atlas, world models, golem, enemy looks |
 
 ## tools\art\make-pb/
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 26 | PBR pipeline (Aşama 28): Blender headless + numpy, seeded and reproducible -> godot/assets/gen/pbr/. |
+|  | 72 | Single steps or all legacy steps. The isolated bank pilot is opt-in only. |
 
 ## tools\art\make_icons.g/
 
@@ -890,7 +1142,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 888 | World model families (Aşama 23.6), seeded and reproducible. Aşama 23.8: ONE model per name (one dark language… |
+|  | 888 | World model families (Aşama 23.6), seeded and reproducible. Aşama 23.8: ONE model per name (one dark language; |
 
 ## tools\art\make_props.g/
 
@@ -902,19 +1154,19 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 976 | Modular procedural skeleton warriors (Aşama 23.5 base, 23.6 variants, Aşama 23.7 modular), reproducible (no |
+|  | 976 | Modular procedural skeleton warriors (Aşama 23.5 base, 23.6 variants, Aşama 23.7 modular), reproducible (no |
 
 ## tools\art\make_textures.g/
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 135 | Procedural textures (Aşama 23.6; one ground set since Aşama 23.8), seeded and tileable, 512 px: |
+|  | 135 | Procedural textures (Aşama 23.6; one ground set since Aşama 23.8), seeded and tileable, 512 px: |
 
 ## tools\art\make_ui.g/
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 338 | UI skin (Aşama 27), drawn procedurally, seeded and reproducible (no ready-made art): |
+|  | 338 | UI skin (Aşama 27), drawn procedurally, seeded and reproducible (no ready-made art): |
 
 ## tools\art\make_vfx.g/
 
@@ -932,7 +1184,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 38 | Import settings for the PBR pipeline textures (Aşama 28; run by tools/art/make-pbr): |
+|  | 66 | Import settings for the PBR pipeline textures (Aşama 28; run by tools/art/make-pbr): |
 
 ## tools\art\pc-sho/
 
@@ -952,6 +1204,12 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 |---|---|---|
 |  | 32 | Fixed before/after camera set (Aşama 30.5+31): bridge, camp, village, wild, waterside; game distance + close-… |
 
+## tools\art\test-bank-pipelin/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 67 | Hermetic path, failure and stamp checks. No real Blender tasks. |
+
 ## tools\assets\__pycache__\process.cpython-313.py/
 
 | dosya | satır | açıklama |
@@ -963,6 +1221,12 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 | dosya | satır | açıklama |
 |---|---|---|
 |  | 509 | – |
+
+## tools\assets\candidates-32.3a.jso/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 367 | – |
 
 ## tools\assets\candidates.p/
 
@@ -998,13 +1262,19 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 109 | name, group, source, asset id, note (why / how it is used) |
+|  | 163 | name, group, source, asset id, note (why / how it is used) |
+
+## tools\assets\sources-cand-32.3a.jso/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 1058 | – |
 
 ## tools\assets\sources.jso/
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 908 | – |
+|  | 1462 | – |
 
 ## tools\blender\export_glb_example.p/
 
@@ -1034,7 +1304,13 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 13 | World look consistency audit (Aşama 23.8): ground layer and model per region of the starting map |
+|  | 13 | World look consistency audit (Aşama 23.8): ground layer and model per region of the starting map |
+
+## tools\pc-godo/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 19 | Common launcher of every windowed Godot run of the PC test tools (pc-shot, ground-trial -> cover-n4 / n4-comp… |
 
 ## tools\setup-env-windows.s/
 
@@ -1066,17 +1342,23 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 |---|---|---|
 |  | 147 | – |
 
-## tools\terrain\.cache\erode_fma.ex/
-
-| dosya | satır | açıklama |
-|---|---|---|
-|  | 147 | – |
-
 ## tools\terrain\.cache\fields.bi/
 
 | dosya | satır | açıklama |
 |---|---|---|
 |  | 9266 | <yO>6%�>:��>l��>��>���>ܸ>s=�>*��>%?�L?�?�c?VP�>d8�>��>X˶>�ۣ>���>Ug>a�?>wC4>��:>�O>��G>�7>�y%>�%!… |
+
+## tools\terrain\.cache\height.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 4496 | ľ�nȾ��̾��ѾV~־P�۾t�����\�o����L���� ����Ӡ�Ci	��&�-��r�����i��������o�a� �(�"��$�\h%��&���'�… |
+
+## tools\terrain\.cache\measure.g/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 10 | – |
 
 ## tools\terrain\bak/
 
@@ -1084,17 +1366,29 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 |---|---|---|
 |  | 21 | Aşama 32 terrain bake: analytic layout -> relief + erosion (C) -> godot/data/terrain/height.bin (+ splat bake… |
 
+## tools\terrain\bake_lb.g/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 158 | Aşama 32.3b-2 LB (baked cover) for the Low quality: the Medium cover placement (CoverWorld + data/art/cover.j… |
+
 ## tools\terrain\bake_splat.g/
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 266 | Aşama 32 terrain bake, step 3 (headless): ground layer splat + erosion fields + height normals on the 0.5 m g… |
+|  | 294 | Aşama 32 terrain bake, step 3 (headless): ground layer splat + erosion fields + height normals on the 0.5 m g… |
 
 ## tools\terrain\cover_cards.p/
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 176 | name, object name hint, view ("front" / "side" / "top"), kind |
+|  | 203 | name, object name hint, view ("front" / "side" / "top"), kind |
+
+## tools\terrain\cover_cards_list.p/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 357 | – |
 
 ## tools\terrain\dump_base.g/
 
@@ -1106,16 +1400,16 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 327 | include <math.h> |
+|  | 327 | include <math.h> |
 
 ## tools\terrain\splat_view.g/
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 37 | Debug: top-down PNG of the baked splat (dominant layer colour, shaded by the relief normal) over a rect. |
+|  | 37 | Debug: top-down PNG of the baked splat (dominant layer colour, shaded by the relief normal) over a rect. |
 
 ## tools\walkthroug/
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 57 | Walkthrough bench (Aşama 23.8; every visual stage, docs/STAGE_TEMPLATE.md): real gameplay route from the new-… |
+|  | 58 | Walkthrough bench (Aşama 23.8; every visual stage, docs/STAGE_TEMPLATE.md): real gameplay route from the new-… |

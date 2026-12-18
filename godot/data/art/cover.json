@@ -48,10 +48,10 @@
    "backlight": 0.0
   },
   "medium": {
-   "density": 1.0,
+   "density": 0.75,
    "fade": [
-    12.0,
-    20.0
+    10.0,
+    17.0
    ],
    "radius": 0.0,
    "wind": true,
@@ -60,10 +60,10 @@
    "tuft_fade": true
   },
   "high": {
-   "density": 1.2,
+   "density": 1.0,
    "fade": [
-    15.0,
-    24.0
+    13.0,
+    21.0
    ],
    "radius": 0.0,
    "wind": true,

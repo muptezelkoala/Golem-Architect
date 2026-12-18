@@ -62,9 +62,14 @@ static func _plant_material(family: String) -> ShaderMaterial:
 	return cached
 
 
+## Görev 07: 2 = far plant LOD for the next mesh() call (WorldView distance LOD), -1 = quality default.
+static var lod_override: int = -1
+
+
 static func path(model: String) -> String:
 	if _plant(model):
-		return VEGETATION + model + ("_lod2.glb" if ArtDirector.quality == 0 else "_lod1.glb")
+		var lod: int = lod_override if lod_override > 0 else (2 if ArtDirector.quality == 0 else 1)
+		return VEGETATION + model + "_lod%d.glb" % lod
 	if is_pbr(model):
 		return PBR + model + ".glb"
 	return GEN + model + ".scn"
@@ -184,6 +189,26 @@ static func node_kind(kind: String) -> String:
 
 static func is_asset(render_kind: String) -> bool:
 	return render_kind.begins_with("asset:")
+
+
+## Görev 07: plant render kind (distance LOD candidate).
+static func is_plant(render_kind: String) -> bool:
+	return is_asset(render_kind) and _plant(render_kind.substr(6).get_slice("|", 0))
+
+
+## Görev 07 shadow budget: only big decor casts (trees, houses, towers, cliffs / boulders / banks / slabs, ruin walls /
+## gates, tents, palisades); bushes, grass, heath, props, lights, crates, small stones and procedural decor do not.
+static func big_caster(render_kind: String) -> bool:
+	if not is_asset(render_kind):
+		return render_kind == "house_ruin" or render_kind == "stall"
+	var model: String = render_kind.substr(6).get_slice("|", 0)
+	# market stalls are small buildings (they would float without a shadow); carts share the stall kind
+	if family_of(model) in ["house", "gothic"] or model.begins_with("tree_") or (model.begins_with("stall_") and render_kind.substr(6).get_slice("|", 1) == "stall"):
+		return true
+	for p: String in ["cliff_", "rock_boulder", "rock_bank", "rock_slab", "ruin_wall", "ruin_gate", "tent", "palisade"]:
+		if model.begins_with(p):
+			return true
+	return false
 
 
 static func mesh(render_kind: String) -> Mesh:

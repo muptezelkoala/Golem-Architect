@@ -24,6 +24,10 @@ var _gen: WorldGen
 var _ground: Dictionary = {}
 var _material: Material
 var _village_groups: Array[Dictionary] = []
+## Görev 07 plant distance LOD: [near MMI (quality LOD), far MMI (LOD2), block centre Vector2]; update_focus shows one
+## of the two by the distance from the golem to the block (vegLodDist, view.json).
+var _lod_pairs: Array = []
+var _lod_at: Vector2 = Vector2.INF
 var village_stages: int = -2
 var _ground_mat: Material
 ## Aşama 31.1 ground mist sheets (quality table "mist" > 0).
@@ -75,7 +79,7 @@ func setup(gen: WorldGen, theme: Dictionary, p_quality: int) -> void:
 	quality = p_quality
 	_ground = theme["ground"]
 	load_radius = 1 if quality == 0 else 2
-	decor_range = [60.0, 80.0, 100.0][quality]
+	decor_range = float(ArtDirector.quality_settings().get("decorRange", [60.0, 80.0, 100.0][quality]))  # Görev 07: per quality (view.json)
 	# Aşama 23.5: materials, light and environment come from the art theme (ArtDirector, created by main.gd).
 	ArtDirector.ensure_materials()
 	_material = ArtDirector.model_mat
@@ -115,6 +119,7 @@ func _build_art() -> void:
 	_art_root.name = "art"
 	add_child(_art_root)
 	_node_inst.clear()
+	_lod_pairs.clear()
 	_build_bridges()
 	_build_decor(_gen.layout.instances, "decor")
 	_build_village()
@@ -171,12 +176,29 @@ func _exit_tree() -> void:
 		_thread.wait_to_finish()
 
 
+## Görev 07: near plant blocks (closest block edge within vegLodDist of the golem) draw the quality LOD, the rest
+## LOD2; re-evaluated after the golem moves 2 m.
+func _update_lod(p: Vector2) -> void:
+	if _lod_pairs.is_empty() or (_lod_at != Vector2.INF and p.distance_squared_to(_lod_at) < 4.0):
+		return
+	_lod_at = p
+	var r: float = float(ArtDirector.quality_settings().get("vegLodDist", 0.0))
+	for pair: Array in _lod_pairs:
+		var c: Vector2 = pair[2]
+		var dx: float = maxf(absf(p.x - c.x) - BLOCK * 0.5, 0.0)
+		var dz: float = maxf(absf(p.y - c.y) - BLOCK * 0.5, 0.0)
+		var near: bool = dx * dx + dz * dz < r * r
+		(pair[0] as MultiMeshInstance3D).visible = near
+		(pair[1] as MultiMeshInstance3D).visible = not near
+
+
 ## Keep the chunks around (x, z) built; call every frame.
 func update_focus(x: float, z: float, build_now: bool = false) -> void:
 	var cx: int = floori(x / CHUNK)
 	var cz: int = floori(z / CHUNK)
 	_gen.terrain.sample(x, z)
 	RenderingServer.global_shader_parameter_set("focus_pos", Vector3(x, _gen.terrain.out_h, z))
+	_update_lod(Vector2(x, z))
 	var want: Dictionary = {}
 	for dz: int in range(-load_radius, load_radius + 1):
 		for dx: int in range(-load_radius, load_radius + 1):
@@ -823,19 +845,48 @@ func _build_decor(list: Array[Layout.Inst], tag: String) -> Array[Node]:
 			var it: Layout.Inst = arr[i]
 			mm.set_instance_transform(i, inst_transform(it))
 			mm.set_instance_color(i, Color(it.bright, it.bright, it.bright) if asset else inst_color(it))
-		var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
-		mmi.name = "%s_%s" % [tag, key.replace(",", "_").replace(":", "_").replace("|", "_")]
-		mmi.multimesh = mm
-		mmi.material_override = ArtAssets.material(kind)
-		var shadow: bool = ArtDirector.shadows_on(quality) and (asset or kind == "house_ruin" or kind == "stall" or kind == "fence")
-		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mmi.visibility_range_end = decor_range
-		mmi.visibility_range_end_margin = 6.0
-		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
-		_art_root.add_child(mmi)
-		made.append(mmi)
-		stats_draw_blocks += 1
+		var nm: String = "%s_%s" % [tag, key.replace(",", "_").replace(":", "_").replace("|", "_")]
+		# Görev 07: plants switch to LOD2 beyond vegLodDist (Medium / High; Low is LOD2 throughout)
+		var lod_d: float = float(ArtDirector.quality_settings().get("vegLodDist", 0.0))
+		if lod_d > 0.0 and lod_d < decor_range and ArtAssets.is_plant(kind) and not "nolod" in ArtDirector.diag:
+			var far: MultiMesh = MultiMesh.new()
+			far.transform_format = MultiMesh.TRANSFORM_3D
+			far.use_colors = true
+			ArtAssets.lod_override = 2
+			far.mesh = ArtAssets.mesh(kind)
+			ArtAssets.lod_override = -1
+			far.instance_count = mm.instance_count
+			for i: int in arr.size():
+				far.set_instance_transform(i, mm.get_instance_transform(i))
+				far.set_instance_color(i, mm.get_instance_color(i))
+			var far_mmi: MultiMeshInstance3D = _decor_node(nm + "_lod2", far, kind)
+			var near_mmi: MultiMeshInstance3D = _decor_node(nm, mm, kind)
+			made.append(far_mmi)
+			made.append(near_mmi)
+			near_mmi.visible = false
+			_lod_pairs.append([near_mmi, far_mmi, Vector2((float(key.get_slice(",", 0)) + 0.5) * BLOCK, (float(key.get_slice(",", 1)) + 0.5) * BLOCK)])
+			_lod_at = Vector2.INF
+		else:
+			made.append(_decor_node(nm, mm, kind))
 	return made
+
+
+## One decor MultiMeshInstance3D, visible to decor_range (camera distance); Görev 07: only big decor casts a shadow
+## (ArtAssets.big_caster).
+func _decor_node(node_name: String, mm: MultiMesh, kind: String) -> MultiMeshInstance3D:
+	var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	mmi.name = node_name
+	mmi.multimesh = mm
+	mmi.material_override = ArtAssets.material(kind)
+	mmi.set_meta("kind", kind)
+	var shadow: bool = ArtDirector.shadows_on(quality) and (ArtAssets.big_caster(kind) or "allshadow" in ArtDirector.diag)
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.visibility_range_end = decor_range
+	mmi.visibility_range_end_margin = 6.0
+	mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+	_art_root.add_child(mmi)
+	stats_draw_blocks += 1
+	return mmi
 
 
 static func inst_transform(it: Layout.Inst) -> Transform3D:
@@ -888,6 +939,7 @@ func _build_nodes() -> void:
 		mmi.name = "nodes_" + kind.replace(":", "_").replace("|", "_")
 		mmi.multimesh = mm
 		mmi.material_override = ArtAssets.material(kind)
+		mmi.set_meta("kind", kind)
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ArtDirector.shadows_on(quality) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mmi.visibility_range_end = decor_range
 		_art_root.add_child(mmi)

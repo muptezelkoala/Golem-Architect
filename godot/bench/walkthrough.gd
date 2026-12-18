@@ -18,6 +18,9 @@ const FIGHT_MAX: float = 26.0
 const MAX_T: float = 210.0
 const DIAG_S: float = 4.0
 const DIAG: PackedStringArray = ["base", "noshadow", "nodecor", "noglow", "novfx", "nofog", "nocover", "nomist", "terrainflat", "t_surf", "t_two", "t_ral", "t_lowpath"]
+## Görev 07: A/B steps (main.gd --diag-list); f_<family> hides that decor family (trees, bush, rocks, props, house,
+## camp, lights, gothic, proc), s_small = no shadow from small decor (only trees / houses / big rocks cast).
+var diag_list: PackedStringArray = DIAG
 
 var main: Node3D
 ## Aşama 32.1: --diag-at X,Z = no route: park the golem at (X, Z), settle DIAG_SETTLE s, run only the A/B diagnosis
@@ -54,7 +57,7 @@ var _rows: Array[PackedFloat32Array] = []
 var _diag_i: int = -1
 var _diag_t: float = 0.0
 var _diag: Dictionary = {}
-var _diag_acc: Array = [0.0, 0.0, 0.0, 0]
+var _diag_acc: Array = [0.0, 0.0, 0.0, 0, 0.0]
 var _result: Dictionary = {}
 ## ms since engine start when the player gets control (after the loading screen / pre-warm).
 var _load_ms: int = -1
@@ -154,7 +157,7 @@ func _process(delta: float) -> void:
 			_result = {"legs": {}, "heaviest_leg": "", "diag_only": [diag_at.x, diag_at.y], "quality": ArtDirector.quality}
 			_diag_i = 0
 			_diag_t = 0.0
-			_apply_diag(DIAG[0], true)
+			_apply_diag(diag_list[0], true)
 		return
 	_t += delta
 	var p: SimEntity = Sim.player()
@@ -434,7 +437,7 @@ func _start_diag() -> void:
 	Sim.set_move_dir(0.0, 0.0)
 	_diag_i = 0
 	_diag_t = 0.0
-	_apply_diag(DIAG[0], true)
+	_apply_diag(diag_list[0], true)
 
 
 func _diag_step(delta: float) -> void:
@@ -446,18 +449,19 @@ func _diag_step(delta: float) -> void:
 		_diag_acc[1] += RenderingServer.viewport_get_measured_render_time_gpu(vp)
 		_diag_acc[2] += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
 		_diag_acc[3] += 1
+		_diag_acc[4] += Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
 	if _diag_t < DIAG_S:
 		return
 	var n: float = maxf(1.0, float(_diag_acc[3]))
-	_diag[DIAG[_diag_i]] = {"fps": snappedf(1000.0 * n / maxf(1.0, _diag_acc[0]), 0.1), "gpu_ms": snappedf(_diag_acc[1] / n, 0.01), "draws": int(_diag_acc[2] / n)}
-	_apply_diag(DIAG[_diag_i], false)
-	_diag_acc = [0.0, 0.0, 0.0, 0]
+	_diag[diag_list[_diag_i]] = {"fps": snappedf(1000.0 * n / maxf(1.0, _diag_acc[0]), 0.1), "gpu_ms": snappedf(_diag_acc[1] / n, 0.01), "draws": int(_diag_acc[2] / n), "prims": int(_diag_acc[4] / n)}
+	_apply_diag(diag_list[_diag_i], false)
+	_diag_acc = [0.0, 0.0, 0.0, 0, 0.0]
 	_diag_t = 0.0
 	_diag_i += 1
-	if _diag_i >= DIAG.size():
+	if _diag_i >= diag_list.size():
 		_finish()
 		return
-	_apply_diag(DIAG[_diag_i], true)
+	_apply_diag(diag_list[_diag_i], true)
 
 
 func _apply_diag(what: String, on: bool) -> void:
@@ -497,12 +501,94 @@ func _apply_diag(what: String, on: bool) -> void:
 			ArtDirector.terrain_mat.set_shader_parameter("low_path", (not lq) if on else lq)
 		"terrainflat":
 			ArtDirector.terrain_mat.set_shader_parameter("detail", -1 if on else int(ArtDirector.quality_settings()["terrainDetail"]))
+		_:
+			# Görev 07: decor family off (f_<family>) / small decor without shadow (s_small); the base step also
+			# records the decor in view per family (decor_stats)
+			if what == "base" and on:
+				_result["decor_stats"] = _decor_stats()
+			for mmi: MultiMeshInstance3D in _decor_mmis():
+				var fam: String = decor_family(str(mmi.get_meta("kind")))
+				if what == "f_" + fam:
+					if on:
+						mmi.set_meta("was_visible", mmi.visible)
+						mmi.visible = false
+					else:
+						mmi.visible = bool(mmi.get_meta("was_visible", true))
+				elif what == "s_small" and not ArtAssets.big_caster(str(mmi.get_meta("kind"))):
+					if on:
+						mmi.set_meta("was_shadow", mmi.cast_shadow)
+						mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					else:
+						mmi.cast_shadow = mmi.get_meta("was_shadow", mmi.cast_shadow)
+
+
+## Görev 07: decor family of a render kind (ArtAssets families; bush = bushes, grass, heath; proc = procedural).
+static func decor_family(kind: String) -> String:
+	if not kind.begins_with("asset:"):
+		return "proc"
+	var model: String = kind.substr(6).get_slice("|", 0)
+	if model.begins_with("bush_") or model.begins_with("grass_") or model.begins_with("heath_"):
+		return "bush"
+	var fam: String = ArtAssets.family_of(model)
+	return fam if fam != "" else "other"
+
+
+func _decor_mmis() -> Array[MultiMeshInstance3D]:
+	var out: Array[MultiMeshInstance3D] = []
+	var root: Node = (main.get("world_view") as Node).get("_art_root")
+	if root == null:
+		return out
+	for c: Node in root.get_children():
+		if c is MultiMeshInstance3D and c.has_meta("kind"):
+			out.append(c as MultiMeshInstance3D)
+	return out
+
+
+## Per family, blocks in view (visible, inside the visibility range, a corner in the camera frustum): draws, shadow
+## casting draws, instances, triangles (instances x mesh triangles).
+func _decor_stats() -> Dictionary:
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	var out: Dictionary = {}
+	var tri_cache: Dictionary = {}
+	for mmi: MultiMeshInstance3D in _decor_mmis():
+		if not mmi.is_visible_in_tree() or mmi.multimesh == null or mmi.multimesh.mesh == null:
+			continue
+		var a: AABB = mmi.global_transform * mmi.get_aabb()
+		var near: float = cam.global_position.distance_to(a.get_center()) - a.size.length() * 0.5
+		if near > mmi.visibility_range_end:
+			continue
+		var seen: bool = cam.is_position_in_frustum(a.get_center())
+		for i: int in 8:
+			seen = seen or cam.is_position_in_frustum(a.get_endpoint(i))
+		if not seen:
+			continue
+		var mesh: Mesh = mmi.multimesh.mesh
+		if not tri_cache.has(mesh):
+			var t: int = 0
+			if mesh is ArrayMesh:
+				for s: int in (mesh as ArrayMesh).get_surface_count():
+					var il: int = (mesh as ArrayMesh).surface_get_array_index_len(s)
+					t += (il if il > 0 else (mesh as ArrayMesh).surface_get_array_len(s)) / 3
+			tri_cache[mesh] = t
+		var fam: String = decor_family(str(mmi.get_meta("kind")))
+		if not out.has(fam):
+			out[fam] = {"draws": 0, "shadow_draws": 0, "inst": 0, "tris": 0}
+		var d: Dictionary = out[fam]
+		var surf: int = mesh.get_surface_count()
+		d["draws"] = int(d["draws"]) + surf
+		if mmi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			d["shadow_draws"] = int(d["shadow_draws"]) + surf
+		d["inst"] = int(d["inst"]) + mmi.multimesh.instance_count
+		d["tris"] = int(d["tris"]) + int(tri_cache[mesh]) * mmi.multimesh.instance_count
+	return out
 
 
 func _finish() -> void:
 	_done = true
 	_result["diag_at"] = _result["legs"].get(_result["heaviest_leg"], {}).get("at", _result.get("diag_only", []))
 	_result["diag"] = _diag
+	# Görev 07: dynamic 3D resolution (AutoScale): scale at the end, lowest used, number of changes
+	_result["scale3d"] = {"end": snappedf(get_viewport().scaling_3d_scale, 0.01), "min": snappedf(AutoScale.min_used, 0.01), "changes": AutoScale.changes}
 	var json: String = JSON.stringify(_result)
 	var f: FileAccess = FileAccess.open("user://walkthrough.json", FileAccess.WRITE)
 	if f != null:
