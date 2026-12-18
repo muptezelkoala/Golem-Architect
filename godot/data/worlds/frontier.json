@@ -1,0 +1,712 @@
+{
+ "_doc": "Görev 17 frontier dünyası (2048 x 2048 m, 16 x 16 hücre; kuzey = -z, doğu = +x). Merkez: Orin'in köyü = 300 m meadow alanı (koordinatları aynı; arazisi bake'te damgalanır, 32 m geçiş). Güneybatı: yıkılmış ev köyü yuvası (regions.json settlements home; içerik Görev 32). Kuzeydoğu: generalin buluşma noktası (regions.json dungeons general_meeting; zindan Görev 36). Ana nehir ashrun (kuzey yolu köprüsü), ana yol ev köyü → Orin (south) → buluşma (north), iki sırt (kuzeybatı, doğu), 6 kamp (3 meadow + 3 yuva). Arazi tools/terrain/region-bake ile (terrainGen), paketler data/worlds/frontier/.",
+ "id": "frontier",
+ "theme": "meadow",
+ "halfSize": 1024,
+ "walkHalf": 1014,
+ "spawn": {
+  "x": 0,
+  "z": 0
+ },
+ "respawn": {
+  "x": 10,
+  "z": -9
+ },
+ "village": {
+  "name": "Başlangıç Köyü",
+  "x": 17,
+  "z": -17,
+  "r": 15,
+  "exitMargin": 3
+ },
+ "death": {
+  "_doc": "Ölüm sekansı (saniye, ölümden itibaren). Yeniden doğma anı = fadeOutAt + fadeOut + hold; toplam = o + fadeIn.",
+  "collapse": 0.7,
+  "shatterAt": 0.9,
+  "fadeOutAt": 1.5,
+  "fadeOut": 0.8,
+  "hold": 1.7,
+  "fadeIn": 1,
+  "text": "Köyde yeniden toplanıyorsun"
+ },
+ "chunkSize": 16,
+ "loadRadius": 2,
+ "regionSize": 128,
+ "regionResident": 1,
+ "regionUnloadSlack": 1,
+ "layoutHalf": 150,
+ "regionGen": {
+  "mode": "procedural",
+  "exclude": [
+   [
+    -168,
+    -168,
+    168,
+    168
+   ]
+  ]
+ },
+ "camps": [
+  {
+   "id": "west",
+   "name": "Batı Kampı",
+   "x": -21,
+   "z": 16,
+   "spread": 3,
+   "members": [
+    {
+     "enemy": "minion",
+     "count": 4
+    },
+    {
+     "enemy": "rogue",
+     "count": 2
+    },
+    {
+     "enemy": "warrior",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "east",
+   "name": "Doğu Kampı",
+   "x": 23,
+   "z": 21,
+   "spread": 3,
+   "members": [
+    {
+     "enemy": "warrior",
+     "count": 3
+    },
+    {
+     "enemy": "minion",
+     "count": 3
+    }
+   ],
+   "respawn": 90
+  },
+  {
+   "id": "southwest",
+   "name": "Güneybatı Kampı",
+   "x": -25,
+   "z": -10,
+   "spread": 3,
+   "members": [
+    {
+     "enemy": "mage",
+     "count": 2
+    },
+    {
+     "enemy": "minion",
+     "count": 3
+    },
+    {
+     "enemy": "warrior",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "ridge",
+   "x": -480,
+   "z": -520,
+   "spread": 3,
+   "members": [
+    {
+     "enemy": "minion",
+     "count": 4
+    },
+    {
+     "enemy": "rogue",
+     "count": 2
+    },
+    {
+     "enemy": "warrior",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "ford",
+   "x": 560,
+   "z": -320,
+   "spread": 3,
+   "members": [
+    {
+     "enemy": "warrior",
+     "count": 3
+    },
+    {
+     "enemy": "minion",
+     "count": 3
+    }
+   ]
+  },
+  {
+   "id": "waystone",
+   "x": -300,
+   "z": 520,
+   "spread": 3,
+   "members": [
+    {
+     "enemy": "mage",
+     "count": 2
+    },
+    {
+     "enemy": "minion",
+     "count": 3
+    },
+    {
+     "enemy": "warrior",
+     "count": 1
+    }
+   ]
+  }
+ ],
+ "terrainGen": {
+  "margin": 48,
+  "band": 32,
+  "seed": 29,
+  "flowNorm": [
+   4.24,
+   6.86
+  ],
+  "coverageFrom": "res://data/terrain/splat.bin",
+  "stamps": [
+   {
+    "rect": [
+     -150,
+     -150,
+     150,
+     150
+    ],
+    "fade": 32,
+    "heightTiles": "res://data/terrain/height_tiles.bin",
+    "splatTiles": "res://data/terrain/splat_tiles.bin",
+    "lowTiles": "res://data/terrain/low_tiles.bin",
+    "lowLbTiles": "res://data/terrain/low_lb_tiles.bin"
+   }
+  ]
+ },
+ "terrain": {
+  "seed": 7,
+  "hills": [
+   {
+    "amp": 1.45,
+    "wavelength": 64
+   },
+   {
+    "amp": 0.5,
+    "wavelength": 26
+   }
+  ],
+  "flats": [
+   {
+    "x": 17,
+    "z": -17,
+    "r": 15
+   },
+   {
+    "x": 0,
+    "z": 0,
+    "r": 7
+   }
+  ],
+  "ponds": [
+   {
+    "x": -6,
+    "z": -27,
+    "radius": 6.5,
+    "seed": 3,
+    "level": -0.2
+   }
+  ],
+  "roads": [
+   {
+    "id": "south",
+    "width": 3.4,
+    "points": [
+     [
+      14,
+      -11
+     ],
+     [
+      8,
+      -6
+     ],
+     [
+      0,
+      0
+     ],
+     [
+      -10,
+      12
+     ],
+     [
+      -8,
+      32
+     ],
+     [
+      2,
+      52
+     ],
+     [
+      -4,
+      74
+     ],
+     [
+      -14,
+      96
+     ],
+     [
+      -6,
+      118
+     ],
+     [
+      -9,
+      136
+     ],
+     [
+      -40,
+      220
+     ],
+     [
+      -200,
+      380
+     ],
+     [
+      -420,
+      520
+     ],
+     [
+      -600,
+      610
+     ]
+    ]
+   },
+   {
+    "id": "east",
+    "width": 3.4,
+    "points": [
+     [
+      22,
+      -17.3
+     ],
+     [
+      28,
+      -17.3
+     ],
+     [
+      40,
+      -20
+     ],
+     [
+      56,
+      -11
+     ],
+     [
+      74,
+      -18
+     ],
+     [
+      92,
+      -8
+     ],
+     [
+      112,
+      -22
+     ],
+     [
+      125,
+      -14
+     ],
+     [
+      136,
+      -17
+     ],
+     [
+      240,
+      -30
+     ]
+    ]
+   },
+   {
+    "id": "north",
+    "width": 3.4,
+    "points": [
+     [
+      17,
+      -17
+     ],
+     [
+      12,
+      -28
+     ],
+     [
+      17,
+      -44
+     ],
+     [
+      22,
+      -58
+     ],
+     [
+      14,
+      -74
+     ],
+     [
+      22,
+      -96
+     ],
+     [
+      14,
+      -118
+     ],
+     [
+      17,
+      -136
+     ],
+     [
+      60,
+      -260
+     ],
+     [
+      220,
+      -420
+     ],
+     [
+      420,
+      -560
+     ],
+     [
+      650,
+      -720
+     ],
+     [
+      880,
+      -880
+     ]
+    ]
+   },
+   {
+    "id": "west",
+    "width": 3.4,
+    "points": [
+     [
+      0,
+      0
+     ],
+     [
+      -14,
+      -3
+     ],
+     [
+      -30,
+      6
+     ],
+     [
+      -52,
+      -4
+     ],
+     [
+      -74,
+      8
+     ],
+     [
+      -96,
+      -2
+     ],
+     [
+      -118,
+      10
+     ],
+     [
+      -136,
+      4
+     ],
+     [
+      -300,
+      30
+     ]
+    ]
+   }
+  ],
+  "rivers": [
+   {
+    "id": "brook",
+    "width": 4,
+    "levelStart": 0.7,
+    "levelEnd": -0.2,
+    "points": [
+     [
+      78,
+      -72
+     ],
+     [
+      66,
+      -80
+     ],
+     [
+      54,
+      -76
+     ],
+     [
+      44,
+      -70
+     ],
+     [
+      32,
+      -62
+     ],
+     [
+      16,
+      -58
+     ],
+     [
+      2,
+      -52
+     ],
+     [
+      -4,
+      -42
+     ],
+     [
+      -6,
+      -30
+     ]
+    ],
+    "falls": [
+     {
+      "at": [
+       76,
+       -73.5
+      ],
+      "drop": 3,
+      "radius": 3
+     }
+    ]
+   },
+   {
+    "id": "ashrun",
+    "width": 9,
+    "levelStart": 0.5,
+    "levelEnd": -0.4,
+    "points": [
+     [
+      380,
+      -1020
+     ],
+     [
+      450,
+      -700
+     ],
+     [
+      470,
+      -560
+     ],
+     [
+      430,
+      -380
+     ],
+     [
+      330,
+      -200
+     ],
+     [
+      300,
+      0
+     ],
+     [
+      340,
+      250
+     ],
+     [
+      420,
+      500
+     ],
+     [
+      380,
+      800
+     ],
+     [
+      420,
+      1020
+     ]
+    ]
+   }
+  ],
+  "bridges": [
+   {
+    "road": "north",
+    "river": "brook"
+   },
+   {
+    "road": "north",
+    "river": "ashrun"
+   }
+  ],
+  "cliffs": [
+   {
+    "id": "highland",
+    "points": [
+     [
+      84,
+      -130
+     ],
+     [
+      84,
+      -100
+     ],
+     [
+      88,
+      -78
+     ],
+     [
+      104,
+      -60
+     ],
+     [
+      132,
+      -50
+     ],
+     [
+      150,
+      -46
+     ]
+    ],
+    "halfWidth": 11,
+    "edge": 3,
+    "height": 6,
+    "wobble": 3,
+    "seed": 11
+   },
+   {
+    "id": "ridge_bridge",
+    "points": [
+     [
+      -13,
+      -66
+     ],
+     [
+      -9,
+      -78
+     ],
+     [
+      -15,
+      -92
+     ]
+    ],
+    "halfWidth": 3,
+    "edge": 2.5,
+    "height": 4.5,
+    "wobble": 2,
+    "seed": 12
+   },
+   {
+    "id": "ridge_west",
+    "points": [
+     [
+      -32,
+      28
+     ],
+     [
+      -28,
+      34
+     ]
+    ],
+    "halfWidth": 2.5,
+    "edge": 2,
+    "height": 4.5,
+    "wobble": 1.5,
+    "seed": 13
+   },
+   {
+    "id": "ridge_east",
+    "points": [
+     [
+      20,
+      40
+     ],
+     [
+      30,
+      42
+     ]
+    ],
+    "halfWidth": 2.5,
+    "edge": 2,
+    "height": 4.5,
+    "wobble": 1.5,
+    "seed": 14
+   },
+   {
+    "id": "ridge_sw",
+    "points": [
+     [
+      -40,
+      -9
+     ],
+     [
+      -41,
+      -17
+     ]
+    ],
+    "halfWidth": 2,
+    "edge": 2,
+    "height": 4.5,
+    "wobble": 1.5,
+    "seed": 15
+   },
+   {
+    "points": [
+     [
+      -700,
+      -300
+     ],
+     [
+      -560,
+      -420
+     ],
+     [
+      -420,
+      -640
+     ]
+    ],
+    "halfWidth": 10,
+    "edge": 4,
+    "height": 9,
+    "wobble": 3,
+    "seed": 21
+   },
+   {
+    "points": [
+     [
+      620,
+      150
+     ],
+     [
+      760,
+      320
+     ],
+     [
+      820,
+      560
+     ]
+    ],
+    "halfWidth": 8,
+    "edge": 4,
+    "height": 8,
+    "wobble": 3,
+    "seed": 22
+   }
+  ],
+  "_doc": "Aşama 27: cliffs = yükseltilmiş yürünmez kaya kütleleri (düz omurga parçaları; halfWidth + edge dik kenar, wobble gürültülü kıyı, height m; dere içinden geçince kanyon); rivers[].falls = şelale (at: dere üzerindeki nokta, drop: memba tarafında su seviyesi farkı, radius: yürünmez şelale bölgesi). Köy, kamplar ve yollar düzlükte; sırtlar kampların arkasında (yol ve rota dışında).",
+  "bitmapHalf": 1024,
+  "heightTiles": "res://data/worlds/frontier/height_tiles.bin",
+  "splatTiles": "res://data/worlds/frontier/splat_tiles.bin",
+  "lowTiles": "res://data/worlds/frontier/low_tiles.bin",
+  "lowLbTiles": "res://data/worlds/frontier/low_lb_tiles.bin",
+  "cliffTiles": "res://data/worlds/frontier/cliff_tiles.bin",
+  "lowMeta": "res://data/worlds/frontier/low_meta.bin"
+ }
+}
