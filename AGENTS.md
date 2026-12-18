@@ -26,3 +26,5 @@ Bu politika eski çalışma yöntemlerinin önüne geçer. Teknik ayrıntılar C
   - Yeni metinler yalnız İngilizce (`godot/data/loc/strings.csv`).
 - Ortam: Windows'ta `bash tools/setup-env.sh` (Git Bash), sonra `source ~/.local/golem-env.sh`. Ayrıntı `CLAUDE.md` "Windows geliştirme".
 - Sim, Android export, CI ve kritik regresyon kontrollerini koru. Gizli bilgi ve referans görüntüleri repoya girmez.
+- Android test ve ölçümleri yalnız Galaxy Tab S10 FE'de. Realme 8 yalnız kullanıcı açıkça isterse (Görev 20, 38, performans aşaması, yayın öncesi).
+- frontier / region-bake arazi paketleri kullanıcı onayı olmadan yeniden üretilmez ve commit'lenmez (her bake git geçmişine ~243 MB ekler).

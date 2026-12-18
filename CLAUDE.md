@@ -83,3 +83,5 @@ TypeScript sürümü Aşama 26'da kapandı: `legacy-ts/` altında donduruldu (et
 - Cihaz ekran görüntüsü yalnız oyun ön plandayken alınır (`device-shot` odak kontrolü); tablet kullanımdaysa görüntü işini ertele.
 - Başka uygulamaların verisine, hesaplara, ödemelere, sistem ayarlarına dokunma.
 - Silme işlemi yalnızca repo içinde.
+- Android test ve ölçümleri yalnız Galaxy Tab S10 FE'de. Realme 8 yalnız kullanıcı açıkça isterse (Görev 20, 38, performans aşaması, yayın öncesi).
+- frontier / region-bake arazi paketleri kullanıcı onayı olmadan yeniden üretilmez ve commit'lenmez (her bake git geçmişine ~243 MB ekler).

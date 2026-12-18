@@ -92,3 +92,4 @@ Godot 30: sekme çubuğu boyu ve etiketler, Ayarlar'da tek sayı ve %80–üst s
 ## Tasarım kaydı · 18 Aralık 2026
 
 [Sefer](design/CAMPAIGN.md), [dünya tarihi](design/WORLD_HISTORY.md) ve [RPG sistemleri](design/RPG_SYSTEMS.md) güncellendi. Tasarım hedefi. Oyun kodu, teknik görev sırası ve ölçümler değişmedi.
+- Kural (2026-12-18): Android test ve ölçümleri yalnız Galaxy Tab S10 FE'de. Realme 8 yalnız kullanıcı açıkça isterse (Görev 20, 38, performans aşaması, yayın öncesi). frontier / region-bake arazi paketleri kullanıcı onayı olmadan yeniden üretilmez ve commit'lenmez (her bake git geçmişine ~243 MB ekler).

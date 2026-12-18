@@ -59,7 +59,7 @@
   },
   "git": {
     "commit_prefix": "agent: ",
-    "push": false,
+    "push": true,
     "require_clean_tree": true
   }
 }
