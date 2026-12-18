@@ -25,4 +25,22 @@ func _init() -> void:
 	err = TilePack.write(str(t["splatTiles"]), TilePack.KIND_RGBA8, np, sn, sc, so, region, planes)
 	print("TILE splat n=%d planes=%d -> %s %s" % [sn, np, t["splatTiles"], err if err != "" else "ok"])
 	ok = ok and err == ""
+	# Görev 14: the Low colour maps (low.bin, low_lb.bin: same grid as the splat) -> one-plane tiles for the GPU window
+	for pair: Array in [["res://data/terrain/low.bin", "lowTiles"], ["res://data/terrain/low_lb.bin", "lowLbTiles"]]:
+		if not t.has(pair[1]) or not FileAccess.file_exists(pair[0]):
+			continue
+		var lf: FileAccess = FileAccess.open_compressed(str(pair[0]), FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+		var nl: int = lf.get_32()
+		for _i: int in nl * 6 + 3:
+			lf.get_float()
+		var ln: int = lf.get_32()
+		var col: PackedByteArray = lf.get_buffer(ln * ln * 4)
+		lf.close()
+		if ln != sn:
+			print("TILE %s n=%d != splat n=%d" % [pair[0], ln, sn])
+			ok = false
+			continue
+		err = TilePack.write(str(t[pair[1]]), TilePack.KIND_RGBA8, 1, ln, sc, so, region, [col])
+		print("TILE low n=%d -> %s %s" % [ln, t[pair[1]], err if err != "" else "ok"])
+		ok = ok and err == ""
 	quit(0 if ok else 1)

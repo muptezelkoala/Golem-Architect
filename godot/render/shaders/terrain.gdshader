@@ -58,6 +58,15 @@ uniform sampler2D splat2 : filter_linear_mipmap, repeat_disable;
 uniform sampler2D tfield : filter_linear_mipmap, repeat_disable;
 uniform sampler2D tsurf : filter_linear_mipmap, repeat_disable;
 uniform vec3 splat_map = vec3(-152.25, -152.25, 0.0032841);
+// Görev 14 big worlds: the splat planes + Low colour of the K x K region cells around the player in one array
+// (render/splat_window.gd): layer = slot * 6 + plane (0-2 weights, 3 fields, 4 surface, 5 Low colour as sRGB bytes),
+// slot = cell mod K. win_map = (world x/z of cell 0's first sample, 1 / region, tile samples S, K), win_c0 = window
+// min cell. Bilinear inside a tile reads exactly the whole grid (shared edge row); gradients come from the continuous
+// world position, so mip selection does not jump at cell borders.
+uniform bool splat_win = false;
+uniform sampler2DArray splat_win_tex : filter_linear_mipmap, repeat_disable;
+uniform vec4 win_map = vec4(0.0, 0.0078125, 256.0, 3.0);
+uniform vec2 win_c0 = vec2(0.0);
 uniform int dbg = 0; // perf A/B (walkthrough diag): 1 no field / surface fetch, 2 at most 2 layers, 4 no road-aligned UV, 8 no specular (diag nospec)
 uniform bool full_dominant = false; // Aşama 32: full (two-grid) normal / AO / height for the dominant layer at detail 0
 uniform float moist_tone = 0.5;     // damp ground darker and cooler, dry lighter and warmer
@@ -162,10 +171,29 @@ void layer_sample(float idx, vec2 uv, vec2 dx, vec2 dy, bool nm, bool aligned, b
 
 // Görev 06 macro ground (far Medium / High): the Low path's baked colour and detail read, lit by the baked 0.5 m relief
 // normal (tsurf) instead of the mesh normal. Brightness applied; cloud / contact / saturation follow in fragment().
-void macro_ground(vec2 wp, vec3 wpos, vec3 wn, float road, out vec3 col, out vec3 nw, out float rough, out float spec, out float ao) {
+vec4 win_read(float plane, vec2 wp, vec2 dx, vec2 dy) {
+	vec2 f = (wp - win_map.x) * win_map.y;
+	vec2 c = clamp(floor(f), win_c0, win_c0 + win_map.w - 1.0);
+	vec2 l = clamp(f - c, 0.0, 1.0);
+	float s = win_map.z;
+	vec2 uv = (l * s + 0.5) / (s + 1.0);
+	vec2 sl = c - win_map.w * floor(c / win_map.w);
+	float g = win_map.y * s / (s + 1.0);
+	return textureGrad(splat_win_tex, vec3(uv, (sl.x + sl.y * win_map.w) * 6.0 + plane), dx * g, dy * g);
+}
+
+// Low colour from the window: stored as the sRGB bytes of low.bin (low_color decodes them as source_color)
+vec4 win_low(vec2 wp, vec2 dx, vec2 dy) {
+	vec4 c = win_read(5.0, wp, dx, dy);
+	vec3 lo = c.rgb / 12.92;
+	vec3 hi = pow((c.rgb + 0.055) / 1.055, vec3(2.4));
+	return vec4(mix(hi, lo, step(c.rgb, vec3(0.04045))), c.a);
+}
+
+void macro_ground(vec2 wp, vec3 wpos, vec3 wn, float road, vec2 dwx, vec2 dwy, out vec3 col, out vec3 nw, out float rough, out float spec, out float ao) {
 	vec2 su = (wp - splat_map.xy) * splat_map.z;
-	vec4 lc = texture(low_color, su);
-	vec4 sf = texture(tsurf, su);
+	vec4 lc = splat_win ? win_low(wp, dwx, dwy) : texture(low_color, su);
+	vec4 sf = splat_win ? win_read(4.0, wp, dwx, dwy) : texture(tsurf, su);
 	vec2 nxz = sf.xy * 2.0 - 1.0;
 	nw = normalize(vec3(nxz.x, sqrt(max(0.0, 1.0 - dot(nxz, nxz))), nxz.y));
 	nw = normalize(mix(nw, wn, smoothstep(0.15, 0.4, nw.y - wn.y)));
@@ -191,7 +219,7 @@ void fragment() {
 		// darkening), 2) one detail luminance read (soft ground or stones by the baked stony share; steep faces
 		// projected on the vertical plane). Mesh normal (1 m), no normal map, no noise / cloud reads.
 		vec2 su = (wp - splat_map.xy) * splat_map.z;
-		vec4 lc = texture(low_color, su);
+		vec4 lc = splat_win ? win_low(wp, dFdx(wp), dFdy(wp)) : texture(low_color, su);
 		vec3 N = v_wn;
 		float rk = smoothstep(0.28, 0.5, 1.0 - clamp(N.y, 0.0, 1.0));
 		vec2 duv = rk > 0.5 ? (abs(N.x) > abs(N.z) ? v_wpos.zy : v_wpos.xy) : wp;
@@ -248,16 +276,16 @@ void fragment() {
 	if (use_splat) {
 		// Aşama 32: baked 0.5 m splat + erosion fields + relief normal
 		vec2 su = (wp - splat_map.xy) * splat_map.z;
-		vec4 s0 = texture(splat0, su);
-		vec4 s1 = texture(splat1, su);
-		vec4 s2 = texture(splat2, su);
+		vec4 s0 = splat_win ? win_read(0.0, wp, dwx, dwy) : texture(splat0, su);
+		vec4 s1 = splat_win ? win_read(1.0, wp, dwx, dwy) : texture(splat1, su);
+		vec4 s2 = splat_win ? win_read(2.0, wp, dwx, dwy) : texture(splat2, su);
 		wetl = dot(s0, wet_mask0) + dot(s1, wet_mask1) + dot(s2, wet_mask2);
 		wt[0] = s0.x; wt[1] = s0.y; wt[2] = s0.z; wt[3] = s0.w;
 		wt[4] = s1.x; wt[5] = s1.y; wt[6] = s1.z; wt[7] = s1.w;
 		wt[8] = s2.x; wt[9] = s2.y; wt[10] = s2.z; wt[11] = s2.w;
 		if ((dbg & 1) == 0) {
-			fld = texture(tfield, su);
-			srf = texture(tsurf, su);
+			fld = splat_win ? win_read(3.0, wp, dwx, dwy) : texture(tfield, su);
+			srf = splat_win ? win_read(4.0, wp, dwx, dwy) : texture(tsurf, su);
 		}
 		vec2 nxz = (dbg & 1) == 0 ? srf.xy * 2.0 - 1.0 : v_wn.xz;
 		N = normalize(vec3(nxz.x, sqrt(max(0.0, 1.0 - dot(nxz, nxz))), nxz.y));
@@ -436,7 +464,7 @@ void fragment() {
 	}
 	if (ff > 0.001) {
 		vec3 mc; vec3 mn; float mr; float ms; float ma;
-		macro_ground(wp, v_wpos, v_wn, v_road, mc, mn, mr, ms, ma);
+		macro_ground(wp, v_wpos, v_wn, v_road, dwx, dwy, mc, mn, mr, ms, ma);
 		col = mix(col, mc, ff);
 		nw = normalize(mix(nw, mn, ff));
 		rough = mix(rough, mr, ff);

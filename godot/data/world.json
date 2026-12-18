@@ -38,6 +38,8 @@
     "splat": "res://data/terrain/splat.bin",
     "heightTiles": "res://data/terrain/height_tiles.bin",
     "splatTiles": "res://data/terrain/splat_tiles.bin",
+    "lowTiles": "res://data/terrain/low_tiles.bin",
+    "lowLbTiles": "res://data/terrain/low_lb_tiles.bin",
     "_tiles_doc": "Görev 13: the runtime reads the region tiles (tools/terrain/tile.gd cuts heightmap/splat; those stay the bake source)",
     "pilot": {"x0": -77, "z0": -109, "x1": 73, "z1": 41, "fade": 20, "_doc": "Aşama 32 pilot: new relief + erosion only inside (bridge + camps), faded to the pre-32 height over fade m"},
     "seed": 7,

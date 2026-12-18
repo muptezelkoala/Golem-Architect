@@ -91,6 +91,7 @@ func setup(gen: WorldGen, theme: Dictionary, p_quality: int) -> void:
 	_mist_on = float(ArtDirector.quality_settings().get("mist", 0.0)) > 0.0 and not "nomist" in ArtDirector.diag
 	GroundClutter._extra = bool(ArtDirector.quality_settings().get("clutterExtra", false))
 	_layers = GroundLayers.new(gen)
+	TerrainBake.force_window = "splatwin" in ArtDirector.diag
 	_bake = TerrainBake.load_for(gen.world_def) if not "nosplat" in ArtDirector.diag else null
 	# Aşama 32.3b-2 LB: Low colour map choice (view.json quality.*.lowMap; diag lb forces data/terrain/low_lb.bin, nolb low.bin)
 	TerrainBake.low_map = str(ArtDirector.quality_settings().get("lowMap", ""))
@@ -99,7 +100,11 @@ func setup(gen: WorldGen, theme: Dictionary, p_quality: int) -> void:
 	if "nolb" in ArtDirector.diag:
 		TerrainBake.low_map = ""
 	if _bake != null:
-		_bake.apply(_ground_mat as ShaderMaterial, bool(ArtDirector.quality_settings().get("terrainLow", false)) and not "nolow" in ArtDirector.diag)
+		var low_q: bool = bool(ArtDirector.quality_settings().get("terrainLow", false)) and not "nolow" in ArtDirector.diag
+		# Görev 14: big worlds stream the ground textures (sliding window around the focus, update_focus)
+		if _bake.windowed():
+			_bake.make_window(low_q and TerrainBake.low_map != "")
+		_bake.apply(_ground_mat as ShaderMaterial, low_q)
 	GroundClutter.bake = _bake
 	GroundClutter.prepare()
 	_rock_amount = float(ArtDirector.quality_settings().get("rocks", 1.0))
@@ -208,6 +213,8 @@ func update_focus(x: float, z: float, build_now: bool = false) -> void:
 	_gen.terrain.sample(x, z)
 	RenderingServer.global_shader_parameter_set("focus_pos", Vector3(x, _gen.terrain.out_h, z))
 	_update_lod(Vector2(x, z))
+	if _bake != null and _bake.window != null and _bake.window.update(x, z, -1 if build_now or _bake.window.uploads == 0 else 1):
+		_bake.window.apply(_ground_mat as ShaderMaterial)
 	# Ring membership and requested mesh resolution change only at chunk boundaries.
 	var ring := Vector3i(cx, cz, load_radius)
 	var moved: bool = ring != _last_ring or build_now

@@ -25,6 +25,15 @@ var planes: Array[PackedByteArray] = []
 var textures: Array[ImageTexture] = []
 ## Görev 13: region tiles (CPU lookups) when the world has them; planes is then empty.
 var pack: TilePack
+## Görev 14: big worlds (and diag splatwin): Low colour tile packs (world.json terrain lowTiles / lowLbTiles) for
+## the sliding GPU window (make_window); textures stay empty then.
+var low_tiles: String = ""
+var low_lb_tiles: String = ""
+var window: SplatWindow
+## Görev 14: force the GPU window on a small world too (diag splatwin: render check against the whole textures).
+static var force_window: bool = false
+## Görev 14: false = low_data() skips the whole Low colour map (the window streams it).
+static var low_color_whole: bool = true
 
 
 static func load_for(world_def: Dictionary) -> TerrainBake:
@@ -35,6 +44,8 @@ static func load_for(world_def: Dictionary) -> TerrainBake:
 			return _cache[tiles]
 		var tb: TerrainBake = _from_tiles(tiles)
 		if tb != null:
+			tb.low_tiles = str(tdef.get("lowTiles", ""))
+			tb.low_lb_tiles = str(tdef.get("lowLbTiles", ""))
 			_cache[tiles] = tb
 			return tb
 	var path: String = str(tdef.get("splat", ""))
@@ -60,9 +71,9 @@ static func load_for(world_def: Dictionary) -> TerrainBake:
 	return b
 
 
-## Görev 13: CPU lookups read region tiles (TilePack store: only the tiles in use stay loaded). The GPU textures still
-## cover the whole grid: built from the tiles when the grid is small (<= GPU_WHOLE_CELLS region cells a side), else
-## none (use_splat off; a resident splat window for big worlds is the next step).
+## Görev 13: CPU lookups read region tiles (TilePack store: only the tiles in use stay loaded). Whole-grid GPU
+## textures only when the grid is small (<= GPU_WHOLE_CELLS region cells a side: the 300 m map, unchanged); bigger
+## grids use the Görev 14 sliding window (make_window, SplatWindow).
 const GPU_WHOLE_CELLS: int = 4
 
 
@@ -75,7 +86,7 @@ static func _from_tiles(path: String) -> TerrainBake:
 	b.n = pk.n
 	b.cell = pk.cell
 	b.org = pk.org
-	if pk.c1 - pk.c0 + 1 <= GPU_WHOLE_CELLS:
+	if pk.c1 - pk.c0 + 1 <= GPU_WHOLE_CELLS and not force_window:
 		var imgs: Array[Image] = whole_images(pk)
 		if imgs.is_empty():
 			return null
@@ -110,6 +121,20 @@ func _make_textures(src: Array) -> void:
 		textures.append(ImageTexture.create_from_image(img))
 
 
+## Görev 14: whether the GPU ground goes through the sliding window (big grid or diag splatwin).
+func windowed() -> bool:
+	return pack != null and textures.is_empty()
+
+
+## Görev 14: the sliding GPU window (Low colour from low_lb tiles when `lb`); null when the world has no Low tiles.
+func make_window(lb: bool) -> SplatWindow:
+	if not windowed():
+		return null
+	var lp: String = low_lb_tiles if lb and low_lb_tiles != "" else low_tiles
+	window = SplatWindow.create(pack, TilePack.open(lp) if lp != "" else null)
+	return window
+
+
 func plane_count() -> int:
 	return pack.planes if pack != null else planes.size()
 
@@ -130,13 +155,18 @@ static func low_data() -> Dictionary:
 		gains.append(Vector3(f.get_float(), f.get_float(), f.get_float()))
 	var rock: Color = Color(f.get_float(), f.get_float(), f.get_float())
 	var n: int = f.get_32()
-	var ci: Image = Image.create_from_data(n, n, false, Image.FORMAT_RGBA8, f.get_buffer(n * n * 4))
-	ci.generate_mipmaps()
+	var ctex: ImageTexture = null
+	if low_color_whole:
+		var ci: Image = Image.create_from_data(n, n, false, Image.FORMAT_RGBA8, f.get_buffer(n * n * 4))
+		ci.generate_mipmaps()
+		ctex = ImageTexture.create_from_image(ci)
+	else:
+		f.seek(f.get_position() + n * n * 4)
 	var m: int = f.get_32()
 	var di: Image = Image.create_from_data(m, m, false, Image.FORMAT_RGBA8, f.get_buffer(m * m * 4))
 	di.generate_mipmaps()
 	f.close()
-	_low = {"gains": gains, "rock": rock.linear_to_srgb(), "color": ImageTexture.create_from_image(ci), "detail": ImageTexture.create_from_image(di)}
+	_low = {"gains": gains, "rock": rock.linear_to_srgb(), "color": ctex, "detail": ImageTexture.create_from_image(di)}
 	return _low
 
 
@@ -174,14 +204,20 @@ static func gains12() -> PackedVector3Array:
 ## Terrain material parameters (use_splat on); low = Low-quality path (quality terrainLow) when low.bin exists.
 func apply(m: ShaderMaterial, low_q: bool = false) -> void:
 	var low: Dictionary = low_data()
-	if not low.is_empty():
+	if not low.is_empty() and window == null:
 		var lc: Texture2D = low["color"]
 		if low_map != "" and low_q:
 			lc = _lb_color(low_map)
 		m.set_shader_parameter("low_color", lc if lc != null else low["color"])
+	if not low.is_empty():
 		m.set_shader_parameter("low_detail", low["detail"])
 		m.set_shader_parameter("rock_mean", low["rock"])
 	m.set_shader_parameter("low_path", not low.is_empty() and low_q)
+	m.set_shader_parameter("splat_win", window != null)
+	if window != null:
+		m.set_shader_parameter("use_splat", true)
+		window.apply(m)
+		return
 	m.set_shader_parameter("use_splat", textures.size() >= PLANES)
 	if textures.size() < PLANES:
 		return
