@@ -1,5 +1,6 @@
 # Durum
 ## visual-pilots · 2026-12-17
+Görev 07 · Dekor/gölge bütçesi + dinamik 3B ölçek: tablet Orta 50,5 → 59,8 FPS (%1 42,7), Yüksek 42 → 50,9; Realme Orta 9 → 14,4, Düşük ~30 (%1 16-19, dövüş/parçacık sınırlı). `docs/perf/task07-decor-shadow.md`.
 Görev 06 · Arazi shader'ı: Orta/Yüksek uzak zemin pişmiş makroya geçiyor (canlı kamera mesafesi, yollar tam), Orta 2. katman tek ızgara. Realme Orta 7,8 → 9,0 FPS (GPU 136 → 110), tablet Orta 48,7 → 50,5 (%1 31,8), Yüksek ≈ aynı. Hedefler tutmadı: arazi dışı pay (dekor, gölge) baskın. GUT 151/151, goldenlar 0. `docs/perf/task06-terrain-shader.md`.
 Görev 05 · Realme 8 (tablet bağlı değil) izole `perftest` paketiyle aynı rota: Düşük 29,2 FPS (%1 15,3, GPU 28,6), Orta 7,9 (GPU 129), Yüksek 7,6 (GPU 141). 12-14 ile FPS aynı, ilkel +49 %. Darboğaz Orta/Yüksek arazi gölgelendiricisi, sonra dekor. Kiriş ve ahşap cihazda düzgün; işgal karesi köprüde açıldı. Sızıntı: 32 düşman sahnesinin Skeleton3D/AnimationPlayer kaynakları çıkışta kalıyor, düzeltilmedi. `docs/perf/realme8-2026-12-18-task05.md`.
 Görev 04 · Köyde 22 Blender PBR modeli (6 evin iki hâli, 10 pazar ve çevre modeli). GUT 52/52, dünya 32.303 eşleşme. PC gündüz, akşam, işgal. Son kiriş düzeltmesi PBR testinden geçti, yeni kare alınmadı. Android ölçülmedi. Karakter görevinde işgal sırasında çıkışta kalan Skeleton3D ve AnimationPlayer kaynaklarını incele.

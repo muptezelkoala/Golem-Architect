@@ -33,7 +33,7 @@
   "walkSpeed": 1.6,
   "shadows": true,
   "quality": {
-    "low": {"terrainLow": true, "decorRange": 60, "scaleMin": 0.4, "gpuBudget": 14.0, "fullDominant": false, "rocks": 0.6, "meshNear": 1.0, "meshFar": 1.0, 
+    "low": {"terrainLow": true, "decorRange": 60, "scaleMin": 0.45, "gpuBudget": 14.0, "fullDominant": false, "rocks": 0.6, "meshNear": 1.0, "meshFar": 1.0, 
       "msaa": 0,
       "scale": 0.55,
       "terrainDetail": 0,
