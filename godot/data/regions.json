@@ -1,5 +1,5 @@
 {
-  "_doc": "Görev 12: büyük dünya temeli. world.json dünyanın boyutunu (halfSize, walkHalf) ve akış ızgarasını (chunkSize, regionSize, regionResident, regionUnloadSlack) verir; bu dosya kalıcı kimlikleri tutar. Kimlikler kayıtlarda ve görevlerde kullanılır: değiştirilmez, silinmez (yalnız eklenir). regions: siyasi/coğrafi bölgeler, world: hangi dünyada, rect [x0, z0, x1, z1] m (sim koordinatı), parent: üst bölge ('' = kök; ileride krallık > bölge > yöre). settlements: yerleşimler, kind village | town | city | capital, region: içindeki bölge, village: villages.json kaydı (yerleşimin oyun verisi orada kalır). dungeons: ayrı zindanlar; her biri kendi world tanımıyla (ayrı koordinat uzayı, ayrı WorldGen) yüklenir, entrance: üst dünyadaki giriş. İçerik (isimler, yeni bölgeler) tasarım onayıyla eklenir.",
+  "_doc": "Görev 12: büyük dünya temeli. world.json dünyanın boyutunu (halfSize, walkHalf) ve akış ızgarasını (chunkSize, regionSize, regionResident, regionUnloadSlack) verir; bu dosya kalıcı kimlikleri tutar. Kimlikler kayıtlarda ve görevlerde kullanılır: değiştirilmez, silinmez (yalnız eklenir). regions: siyasi/coğrafi bölgeler, world: hangi dünyada, rect [x0, z0, x1, z1] m (sim koordinatı), parent: üst bölge ('' = kök; ileride krallık > bölge > yöre). settlements: yerleşimler, kind village | town | city | capital, region: içindeki bölge, village: villages.json kaydı (yerleşimin oyun verisi orada kalır). dungeons: ayrı zindanlar; her biri kendi world tanımıyla (ayrı koordinat uzayı, ayrı WorldGen) yüklenir, entrance: üst dünyadaki giriş. İçerik (isimler, yeni bölgeler) tasarım onayıyla eklenir. Görev 18a: settlements = yerleşim kayıtları (sim/settlement_reg.gd). kind village: durumu villages.json durum makinesinden (invaded → cleared → repairing → repaired), npcs: npcs.json içinde o köye bağlı NPC kimlikleri (test eşleşmeyi denetler). kind ruin: sabit state (destroyed), npcs boş, village yok, olay üretmez. world yoksa her dünyada (Orin köyü). İki yerleşim aynı village kaydını paylaşmaz. markers: yerleşim olmayan harita işaretleri; kind meeting = buluşma noktası, dungeon: dungeons kimliği (konum onun entrance alanı).",
   "regions": [
     {
       "id": "meadow",
@@ -16,7 +16,12 @@
       "id": "meadow",
       "world": "frontier",
       "parent": "frontier",
-      "rect": [-150, -150, 150, 150]
+      "rect": [
+        -150,
+        -150,
+        150,
+        150
+      ]
     },
     {
       "id": "frontier",
@@ -35,7 +40,14 @@
       "id": "start",
       "kind": "village",
       "region": "meadow",
-      "village": "start"
+      "village": "start",
+      "npcs": [
+        "elder",
+        "smith",
+        "gatherer",
+        "trader",
+        "master"
+      ]
     },
     {
       "id": "home",
@@ -44,7 +56,9 @@
       "region": "frontier",
       "x": -620,
       "z": 620,
-      "labelKey": "map.home"
+      "labelKey": "map.home",
+      "state": "destroyed",
+      "npcs": []
     }
   ],
   "dungeons": [
@@ -56,6 +70,15 @@
         "x": 880,
         "z": -880
       },
+      "labelKey": "map.meeting"
+    }
+  ],
+  "markers": [
+    {
+      "id": "meeting",
+      "world": "frontier",
+      "kind": "meeting",
+      "dungeon": "general_meeting",
       "labelKey": "map.meeting"
     }
   ]

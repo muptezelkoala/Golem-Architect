@@ -21,6 +21,8 @@ var unload_slack: int = 1
 var regions: Array[Dictionary] = []
 var settlements: Array[Dictionary] = []
 var dungeons: Array[Dictionary] = []
+## Görev 18a: map markers that are not settlements (kind meeting: at a dungeon's entrance).
+var markers: Array[Dictionary] = []
 var _ids: Dictionary = {}
 
 
@@ -47,7 +49,10 @@ static func from_data(world_def: Dictionary, regions_def: Dictionary) -> WorldSp
 	for d: Dictionary in regions_def.get("dungeons", []):
 		if str(d.get("world", s.id)) == s.id:
 			s.dungeons.append(d.duplicate())
-	for list: Array[Dictionary] in [s.regions, s.settlements, s.dungeons]:
+	for m: Dictionary in regions_def.get("markers", []):
+		if str(m.get("world", s.id)) == s.id:
+			s.markers.append(m.duplicate())
+	for list: Array[Dictionary] in [s.regions, s.settlements, s.dungeons, s.markers]:
 		for e: Dictionary in list:
 			s._ids[str(e["id"])] = e
 	return s
@@ -63,7 +68,7 @@ func validate() -> PackedStringArray:
 	if half_size / region_size >= float(KEY_BIAS):
 		out.append("world too large for cell keys")
 	var seen: Dictionary = {}
-	for list: Array[Dictionary] in [regions, settlements, dungeons]:
+	for list: Array[Dictionary] in [regions, settlements, dungeons, markers]:
 		for e: Dictionary in list:
 			var eid: String = str(e.get("id", ""))
 			if eid == "" or seen.has(eid):
@@ -79,6 +84,10 @@ func validate() -> PackedStringArray:
 	for t: Dictionary in settlements:
 		if not _ids.has(str(t.get("region", ""))):
 			out.append("settlement in unknown region: " + str(t["id"]))
+	for m: Dictionary in markers:
+		var dg: Dictionary = _ids.get(str(m.get("dungeon", "")), {})
+		if dg.is_empty() or not dungeons.has(dg):
+			out.append("marker on unknown dungeon: " + str(m["id"]))
 	return out
 
 

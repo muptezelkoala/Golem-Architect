@@ -4,7 +4,7 @@ extends RefCounted
 ## region cell of the object's home). Only what differs from the regenerable world is written:
 ##   nodes: {node id: regrow ticks left}  (gathered nodes; stable ids: n<k> whole-world placement, g<i>_<j> RegionGen)
 ##   camps: {camp id: [[alive 0/1, respawn timer ticks, hp (-1 = full)], ...]}  (a camp with every member alive and
-##          unhurt is not written; village raider camps are in world.villages)
+##          unhurt is not written; village raider camps are in world.settlements)
 ## Times are relative (ticks left), so a slot loads into a fresh world tick. Villages (state, seconds, raiders),
 ## NPC flags, quests and trade keep their own fields (stable settlement / NPC ids, schema 2-4 layout).
 

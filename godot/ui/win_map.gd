@@ -50,7 +50,7 @@ func build() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	clip_contents = true
 	map_tiles()
-	_markers = MapMarkers.collect(Sim.world.space, Sim.data.villages, Sim.gen.world_def.get("village", {}), Sim.data.quests, Sim.player())
+	_markers = MapMarkers.collect(Sim.world.space, Sim.data.villages, Sim.gen.world_def.get("village", {}), Sim.data.quests, Sim.player(), SettlementReg.village_states(Sim.world))
 	var p: SimEntity = Sim.player()
 	center = Vector2(p.x, p.z)
 	resized.connect(_refit)
@@ -277,7 +277,8 @@ func _draw() -> void:
 	_text(Vector2(size.x * 0.5, size.y - 10.0 * k), tr("map.hint"), fs, UiTheme.TEXT_DIM)
 
 
-## Görev 16 markers (MapMarkers): a village as before (ring of its radius + name); other kinds by ui.json mapMarkers
+## Görev 16 markers (MapMarkers): a village as before (ring of its radius + name; Görev 18a: ring colour by its state,
+## ui.json mapMarkers.village.states); other kinds by ui.json mapMarkers
 ## {kind: {color, size}}: border = rect outline, others = a dot with their label (or the kind's name).
 func _draw_markers(k: float, fs: int, fb: int) -> void:
 	var styles: Dictionary = _cfg.get("mapMarkers", {})
@@ -289,7 +290,8 @@ func _draw_markers(k: float, fs: int, fb: int) -> void:
 		var label: String = tr(str(m["label"])) if str(m["label"]) != "" else tr("map." + kind)
 		if kind == "village":
 			var r: float = float(m["r"])
-			draw_arc(mp, r * zoom, 0.0, TAU, 48, Color("#c8b48a"), 2.0 * k, true)
+			var ring: Color = Color(str((st.get("states", {}) as Dictionary).get(str(m.get("state", "")), st.get("color", "#c8b48a"))))
+			draw_arc(mp, r * zoom, 0.0, TAU, 48, ring, 2.0 * k, true)
 			_text(mp + Vector2(0, -r * zoom - 8.0 * k), label, fb, Color("#e8dcc0"))
 		elif kind == "border":
 			var rc: PackedFloat64Array = m["rect"]

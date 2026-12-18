@@ -20,7 +20,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 212 | manual_slots, slots, slot_path, has_any, play_sec, reset_progress +10 | Save autoload (Aşama 24): 1 automatic slot ("auto": entering the village border, at most once per saves.json… |
+|  | 215 | manual_slots, slots, slot_path, has_any, play_sec, reset_progress +10 | Save autoload (Aşama 24): 1 automatic slot ("auto": entering the village border, at most once per saves.json… |
 
 ## godot\autoload\settings.g/
 
@@ -170,7 +170,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 309 | ArtAssets, family_of, path, is_pbr, model_mesh, merged +12 | Decor kind -> generated model (Aşama 23.6; render only, colliders and layout unchanged). |
+|  | 346 | ArtAssets, family_of, path, is_pbr, model_mesh, merged +13 | Decor kind -> generated model (Aşama 23.6; render only, colliders and layout unchanged). |
 
 ## godot\render\art_director.g/
 
@@ -368,13 +368,13 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 335 | WorldProps, setup, stream, set_village_state, cliff_rocks | Aşama 27 props view (render only, reads WorldGen.props): one MultiMesh per (model, village-state) group, the… |
+|  | 336 | WorldProps, setup, stream, set_village_state, cliff_rocks | Aşama 27 props view (render only, reads WorldGen.props): one MultiMesh per (model, village-state) group, the… |
 
 ## godot\render\world_view.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 1376 | WorldView, setup, set_village_stages, rebuild_art, update_focus, inst_transform +5 | Renders the static world from WorldGen (read only): streamed terrain chunks (built on a worker thread, upload… |
+|  | 1392 | WorldView, setup, set_village_stages, rebuild_art, update_focus, inst_transform +5 | Renders the static world from WorldGen (read only): streamed terrain chunks (built on a worker thread, upload… |
 
 ## godot\sim\colliders.g/
 
@@ -514,6 +514,12 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 |---|---|---|---|
 |  | 64 | SaveModel, golem_to_dict, apply_golem | Golem progress as plain JSON data (Aşama 23.7: the part of the Aşama 25 save that exists today): level, XP, H… |
 
+## godot\sim\settlement_reg.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 137 | SettlementReg, village_states, records, of_village, validate, save +2 | Görev 18a settlement records (regions.json settlements, per world through WorldSpace). |
+
 ## godot\sim\sim_data.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
@@ -596,7 +602,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 166 | WorldSpace, from_data, validate, has_id, entry, in_world +12 | Görev 12: the world's coordinate space and persistent ids, read from world.json (size, streaming grid) and re… |
+|  | 175 | WorldSpace, from_data, validate, has_id, entry, in_world +12 | Görev 12: the world's coordinate space and persistent ids, read from world.json (size, streaming grid) and re… |
 
 ## godot\tests\golden_io.g/
 
@@ -764,13 +770,13 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 280 | test_cells_are_deterministic_and_order_independent, test_no_doubles_or_gaps_at_cell_borders, test_grid_results_do_not_depend_on_load_order, test_streaming_walk_return_memory_and_collision_continuity, test_same_cell_same_result_whatever_the_path, test_region_load_ticks_stay_under_budget | Görev 14 regional worldgen (sim/region_gen.gd) and streaming (SimWorld region diff -> StaticGrid add/remove,… |
+|  | 284 | test_cells_are_deterministic_and_order_independent, test_no_doubles_or_gaps_at_cell_borders, test_grid_results_do_not_depend_on_load_order, test_streaming_walk_return_memory_and_collision_continuity, test_same_cell_same_result_whatever_the_path, test_region_load_ticks_stay_under_budget | Görev 14 regional worldgen (sim/region_gen.gd) and streaming (SimWorld region diff -> StaticGrid add/remove,… |
 
 ## godot\tests\test_render_stream_budget.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 316 | before_all, test_pump_budget_order_and_async, test_region_art_budgeted_equals_unbudgeted, test_region_exit_enter_race_no_double_no_gap, test_splat_window_streamed_equals_unbudgeted_with_reversal | Görev 17 (devam) frame-budgeted render streaming (render/stream_queue.gd): a pump lasts at most the budget pl… |
+|  | 336 | before_all, test_pump_budget_order_and_async, test_region_art_budgeted_equals_unbudgeted, test_item_after_warm_at_most_4ms, test_region_exit_enter_race_no_double_no_gap, test_splat_window_streamed_equals_unbudgeted_with_reversal | Görev 17 (devam) frame-budgeted render streaming (render/stream_queue.gd): a pump lasts at most the budget pl… |
 
 ## godot\tests\test_rng.g/
 
@@ -783,6 +789,12 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
 |  | 126 | before_each, after_each, test_slots, test_save_load_delete_roundtrip, test_continue_is_newest, test_schema1_file_loads +2 | Aşama 24 save slots: 1 automatic + 5 manual; save / load / delete, slot summary, Continue = newest slot, auto… |
+
+## godot\tests\test_settlements.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 152 | before_each, after_each, test_records_are_valid_in_both_worlds, test_frontier_records, test_rule_violations_are_found, test_home_makes_no_village_and_no_events +4 | Görev 18a settlement records (sim/settlement_reg.gd, regions.json settlements + markers): every settlement it… |
 
 ## godot\tests\test_splat_window.g/
 
@@ -902,7 +914,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 55 | MapMarkers, collect | Görev 16 map marker layer (data only, drawn by WinMap with data/port/ui.json mapMarkers styles):   settlement… |
+|  | 67 | MapMarkers, collect | Görev 16 map marker layer (data only, drawn by WinMap with data/port/ui.json mapMarkers styles):   settlement… |
 
 ## godot\ui\map_tiles.g/
 
@@ -992,7 +1004,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 380 | MapWindow, build, map_tiles, view_rect, to_map, to_world +3 | Map (Aşama 24, TS-approved): drawn from world data (terrain heights, river / pond, roads; render-side image m… |
+|  | 382 | MapWindow, build, map_tiles, view_rect, to_map, to_world +3 | Map (Aşama 24, TS-approved): drawn from world data (terrain heights, river / pond, roads; render-side image m… |
 
 ## godot\ui\win_master.g/
 

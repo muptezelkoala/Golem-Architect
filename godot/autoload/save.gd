@@ -6,14 +6,16 @@ extends Node
 ## Aşama 25 (quests, village, trade: empty objects now; readers keep what they do not know). Schema 4 (Görev 12) adds
 ## world.id (a slot loads only into its own world; older slots = "meadow") and world.region. Schema 5 (Görev 15) adds
 ## world.regions (sim/region_save.gd: gathered nodes + regrow time, camp members per region cell; changes only;
-## older slots: none, i.e. the regenerated defaults). Schema-1 files
+## older slots: none, i.e. the regenerated defaults). Schema 6 (Görev 18a) keeps the settlement records' states in
+## world.settlements (sim/settlement_reg.gd, keyed by settlement id) instead of world.villages / world.villageState;
+## older slots move their village states onto the settlement of that village (Orin's village). Schema-1 files
 ## (Aşama 23.7–23.9: golem + timeOfDay only) still load. Written only after the sim step has finished (Sim.settle():
 ## no worker tick in flight). Loading = scene reload with pending_slot: the world is rebuilt, the slot applied on top
 ## before the views are built, and the loading pre-warm runs again.
 ## The TS save format is v12 (src/save/save.ts); kept as "v" for the later TS import (rule 8 in CLAUDE.md).
 
 const VERSION: int = 12
-const SCHEMA: int = 5
+const SCHEMA: int = 6
 const DIR: String = "user://saves/"
 const AUTO: String = "auto"
 
@@ -81,12 +83,12 @@ func to_dict(slot: String) -> Dictionary:
 		"tick": Sim.world.tick,
 		"timeOfDay": DayNight.hour,
 		"world": {"id": Sim.world.space.id if Sim.world.space != null else "meadow", "region": Sim.world.space.region_at(p.x, p.z) if Sim.world.space != null else "",
-			"x": p.x, "z": p.z, "villageState": Sim.world.village_state, "villageRepaired": Sim.village_repaired, "villages": VillageSys.save_villages(Sim.world),
+			"x": p.x, "z": p.z, "villageRepaired": Sim.village_repaired, "settlements": SettlementReg.save(Sim.world),
 			"discovered": Array(discovered), "codex": codex.duplicate(true), "bubbles": bubbles.duplicate(),
 			"regions": RegionSave.save(Sim.world)},
 		"golem": SaveModel.golem_to_dict(p),
 		# Aşama 25: quests live in the golem block (log + NPC / dialog flags + escort flags); the villages are in
-		# world.villages (state, seconds in it, killed raiders); the traders' stock here.
+		# world.settlements (state, seconds in it, killed raiders); the traders' stock here.
 		"quests": {},
 		"village": {},
 		"trade": VillageSys.save_trade(Sim.world),
@@ -172,10 +174,11 @@ func apply(slot: String) -> Error:
 		p.z = float(w["z"])
 		p.prev_x = p.x
 		p.prev_z = p.z
-	if w.has("villages"):
-		VillageSys.apply_saved(Sim.world, w["villages"])
+	if w.has("settlements") or w.has("villages"):
+		# Schema 6 settlement records; schema 3-5 village states moved onto their records.
+		SettlementReg.apply(Sim.world, SettlementReg.migrate(w, Sim.world.space))
 	elif w.has("villageState"):
-		# Schema 1 / 2: one state flag.
+		# Schema 1 / 2: one state flag, the single village (Orin's, settlement "start").
 		VillageSys.force_state(Sim.world, "start", str(w["villageState"]))
 	VillageSys.apply_trade(Sim.world, d.get("trade", {}))
 	RegionSave.apply(Sim.world, w.get("regions", {}))
