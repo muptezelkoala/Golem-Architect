@@ -75,3 +75,30 @@
 3. Yerel parça araması sim tick'inde (160 m'de bir ~10-50 ms sıçrama); gerekirse sim içinde kare bütçeli A*.
 4. Kamp/köy/props listeleri kurulumda bütün olarak üretiliyor (simülasyon ve yükleme bölgesel); yerde kalan ganimet bölgesiz.
 5. Haritada uzak hedef rotası kaba (portal noktaları); yürürken ayrıntı yerel parçada.
+
+# Görev 17 · Büyük dünya arazi üretimi ve navigasyon darboğazları (2026-12-18, main)
+
+## Yapılan
+- Uçurum bitleri: `Terrain.write_cliff_pack` → `TilePack` KIND_U8 (`world.json terrain.cliffTiles`, 300 m: `cliff_tiles.bin` 1,8 KB, `tile.gd` üretir; test: paket = hesaplanan bitler). Çalışma zamanında `cliff_f` yok.
+- Yerel A* dilimleri: `Pathfind.job()/step(budget)` aynı aramayı iş birimiyle (önbelleğe alınmamış yürünebilirlik testi, görüş örneği) dilimler; `find()` = tek dilim (300 m aynı, GUT/golden aynı). `TravelSys`: segment işi, yürürken sonraki segment önceden (40 birim/tick), beklerken 150; iptal / yeniden plan / doğruluk testleri aynı.
+- Bölgesel arazi: `godot/bake/terrain_kit.gd` (APK dışı) dump ve splat/Low örnek kuralları + çapraz geçiş ağırlığı; `erode.c --window` (damlalar global kafesten, dünya sabiti akış normu); `tools/terrain/region_bake.gd` + `region-bake` (blok, `--rev`, `--check`), `region_verify.gd` (oyun okuyucularıyla doğrulama). Pencere = hücre + 48 m; kiremit değeri = pencerelerin 32 m bant içinde birim bölüşümlü karışımı (pencereler birbirinden bağımsız → sıra etkisiz; komşu yoksa yeniden normalize, komşu üretilince o kiremitler yeniden birleştirilir). Low meta dünya kimliğine göre (`terrain.lowMeta` / `low`; regional `low_meta.bin`, kapsama referans dünyadan sabit).
+- 300 m dünya: `dump_base`, `erode`, `bake_splat` refaktör sonrası `base.bin`, `height.bin`, `fields.bin`, `splat.bin`, `low.bin` bayt bayt aynı (yeniden çalıştırıldı).
+
+## Ölçümler (PC i9-13900K, tek iş parçacığı; sentetik `tools/terrain/regional_test.json`, 3x3 blok hücre 12..14 = x/z 1536..1920 m)
+- 2 km uçurumlu rota (soğuk önbellek): hesaplanan bitler 5,6 s → pişmiş bitler 1,4 s (aynı rota). Uçurum paketinin tüm 4 km için çevrimdışı üretimi 5,9 s, 23 KB.
+- 1 km yürüyüş, en kötü tick (bölge yükleme tick'leri hariç): tek arama 605 ms → dilimli 24 ms, p99 5,9 ms; bölge yükleme tick'leri (RegionGen içerik üretimi) 195 ms'ye kadar.
+- Hücre başına: dump 15,5 s + erode 6,3 s + birleştirme/splat/Low 10,8 s = 32,6 s; erode belleği ~20 MB/pencere, araç tepe belleği 186 MB (9 hücre bellekte).
+- Paketler 9 hücre için 9017 KB (height 2091, splat 5210, Low 774, LB 774, uçurum <1, low_meta 167) → hücre başına ~1,0 MB; pencere önbelleği ~5,5 MB/hücre (dağıtılmaz). Tam blok 297 s, tek hücre yeniden üretimi (pencere + 9 kiremit) 128 s.
+- Doğrulama: paylaşılan kenar uyuşmazlığı 0; açık zeminde sınır boyunca 0,1 m'de yükseklik adımı ort. 0,0017 / p95 0,0048 / en çok 0,015 m (hücre ortasında 0,0033 / 0,0119 / 0,034); GPU pencere = CPU okuması (0 fark); su 497 / uçurum 521 örnek (2 m) sınır ve köşelerden geçiyor; uzak koordinat (1919, 1919) okunuyor.
+
+## Tahminler (ölçüm değil; yukarıdaki hücre başı değerlerden)
+- 4x4 km = 32x32 = 1024 hücre: tek iş parçacığı ~9,3 saat; pencereler bağımsız → 16 süreçle ~35-45 dk (+ birleştirme geçişi).
+- Disk: paketler ~1,0 GB (LB ayrı raster olmadan; Low kopyası çıkarılırsa ~0,9 GB); pencere önbelleği ~5,6 GB (yalnız üretim makinesinde).
+- Android: ~1 GB arazi verisi APK'ya sığmaz (Play temel indirme sınırının çok üstü) → Play Asset Delivery paketleri ve cihazda ~1 GB depolama gerekir. Azaltma (ölçülmedi): yükseklik 16 bit nicemleme (~%50 height), splat alanlarını 1 m'ye indirme, Low'u splat'tan çalışma zamanında türetme → tahmini 0,4-0,5 GB.
+
+## Kalan engeller (güncel)
+1. Paket boyutu (~1 MB/hücre, 4 km ~1 GB): nicemleme / çözünürlük / dağıtım (Play Asset Delivery, bölge bölge indirme) kararı gerekli.
+2. Bölge yükleme tick'leri (RegionGen dekor + çarpıştırıcı üretimi) 4 km'de ~100-200 ms: içerik üretimi kare bütçeli / iş parçacığında olmalı.
+3. LB (örtü raster'ı) bölgesel değil: bölgesel dünyada LB = Low kopyası. `CoverWorld` bölgesel üretime geçmeli.
+4. Üretim süresi (tek iş parçacığı 9 saat): `region-bake` paralel süreç dağıtımı ve dump'ın C'ye taşınması (dump hücre süresinin yarısı).
+5. Nihai coğrafya, biyom dağılımı, yerleşimler (tasarım onayı); kamp/köy/props listelerinin yerleşim başına üretimi; yerde kalan ganimet bölgesiz.
