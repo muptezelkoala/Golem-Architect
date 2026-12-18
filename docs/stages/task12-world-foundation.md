@@ -62,3 +62,16 @@
 3. Kamplar, köyler ve props hâlâ dünya kurulumunda tüm liste olarak üretilir (yalnız simülasyon ve yükleme bölgesel); çoklu köy için `villages.json` → `regions.json settlements` eşlemesi ve yerleşim başına üretim gerekli. Layout dünya özellikleri (gölet, nehir, kapı) global.
 4. Yerde kalan ganimet (`pickups`) ve bekleyen kuyruk bölgeye bağlı değil (global, kaydedilmiyor). Düşmanlar uyuyan bölgeye kovalamaz (kamp aktifken üyeler canlı).
 5. Kiremitli harita penceresi, bölgeler arası yol ağı (uzun A*).
+
+# Görev 16 · Büyük dünya haritası ve navigasyon (2026-12-18, main)
+- `sim/nav_graph.gd` (HPA*): bölge hücresi başına özet (4 m düğüm, kenar orta noktası da kuru: ≥ 2 m nehir/uçurum/duvar kenarları keser, köprü güvertesi kalır), sınır portalları (8 düğümlük açıklıklar, kimlik batı/güney hücre + yön + sıra: iki taraftan aynı), hücre içi maliyet BFS ile tembel; portal A* (HEUR 1,5, kimlikle eşitlik bozma). Su/uçurum/düşüş yakın değilse o hücrede test atlanır. Sabit çarpıştırıcılar (`RegionGen.statics`) engel; küçük dekor yerel aramaya kalır. LRU 1500 özet.
+- `TravelSys`: büyük dünyada (yürüme > 512 m) 192 m'den uzak hedef → kaba rota (harita verirse `route`, yoksa sim'in NavGraph'ı) → 160 m'lik `Pathfind` parçaları; parça sonu portal ise 2 m yeter, 240 tick ilerleme yoksa yeniden plan (en çok 2), sonra "blocked". Küçük dünya eski tek arama.
+- Harita: `ui/map_tiles.gd` (128 px kiremit, seviye L = 128·2^L m, yakınlaştırmaya göre seviye, kaba seviye arka plan, satır satır üretim 6 ms/kare, LRU 96), `ui/map_markers.gd` (regions.json settlements kind, dungeons entrance, regions border, aktif görev hedefi), uzak hedef rotası WorkerThreadPool'da (haritanın kendi Terrain + NavGraph'ı). Yakınlaştırma üst sınırı 6 px/m.
+- Doğrulama (sentetik 4 km, nehir + köprü + uçurum duvarı): 1 km / 2 km / köşeden köşeye rota, uçurum ucundan dolaşma, köprüden geçiş, bölge sınırları, ulaşılamayan hedef (uçurum içi → yanında biter), joystick iptali + yeniden rota, harita verdiği rota = sim'in kendi araması (aynı tick ve konum), önbellek sırasından bağımsız rota; harita 106 kiremit üretip 96 tuttu (6 MB; tüm dünya 1 m/px 62 MB). GUT 196/196, goldenlar 0, stress eşit.
+
+## Kalan engeller (güncel)
+1. Uçurum bit kiremidi ilk okumada `cliff_f` ile hesaplanıyor: uzun uçurum boyunca rota/yürüyüşte kiremit başına ~0,3 s (2 km rota 5 s). Uçurum bitleri de pişirilip kiremit paketine girmeli (`tile.gd`).
+2. Kiremit üretimi tam ızgaradan (`tile.gd`); 4 km üretimde bölge bölge erozyon/splat. `low.bin` tek global dosya.
+3. Yerel parça araması sim tick'inde (160 m'de bir ~10-50 ms sıçrama); gerekirse sim içinde kare bütçeli A*.
+4. Kamp/köy/props listeleri kurulumda bütün olarak üretiliyor (simülasyon ve yükleme bölgesel); yerde kalan ganimet bölgesiz.
+5. Haritada uzak hedef rotası kaba (portal noktaları); yürürken ayrıntı yerel parçada.
