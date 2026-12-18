@@ -214,3 +214,46 @@ func test_unreachable_goal_cancel_and_replan() -> void:
 	var p3: SimEntity = w3.get_entity(w3.region_focus)
 	var p4: SimEntity = w4.get_entity(w4.region_focus)
 	assert_eq(Vector2(p3.x, p3.z), Vector2(p4.x, p4.z), "deterministic walk")
+
+
+## Görev 17: segment searches in slices. The worst sim tick of a 1 km walk (coarse route handed over by the map, as in
+## the game) with one whole search per tick (the Görev 16 behaviour) vs. sliced jobs; region-load ticks (content
+## generation) are reported apart. The walk arrives either way.
+func test_sliced_segments_cut_tick_spikes() -> void:
+	var out: Array = []
+	for sliced: bool in [false, true]:
+		TravelSys.tick_budget = 150 if sliced else 0x3FFFFFFF
+		TravelSys.ahead_budget = 40 if sliced else 0x3FFFFFFF
+		var w: SimWorld = _world(Vector2(-200, 300))
+		var p: SimEntity = w.get_entity(w.region_focus)
+		var mr: Dictionary = _nav().route(Vector2(-200, 300), Vector2(750, 650))
+		var flat: Array = []
+		for q: Vector2 in mr["points"]:
+			flat.append(q.x)
+			flat.append(q.y)
+		w.step([{"type": "Travel", "entity": p.id, "x": 750.0, "z": 650.0, "route": flat}] as Array[Dictionary])
+		var times: Array[int] = []
+		var region_ticks: Dictionary = {}
+		var done: bool = false
+		for t: int in 14000:
+			var t0: int = Time.get_ticks_usec()
+			w.step([] as Array[Dictionary])
+			times.append(Time.get_ticks_usec() - t0)
+			if not (w.region_diff.get("load", PackedInt64Array()) as PackedInt64Array).is_empty():
+				region_ticks[times.size() - 1] = true
+			for e: Dictionary in w.events:
+				if str(e["type"]) == "travel" and str(e["what"]) != "start":
+					done = str(e["what"]) == "done"
+			if not TravelSys.active(p):
+				break
+		assert_true(done, "arrived (sliced %s)" % sliced)
+		var nav_max: int = 0
+		for i: int in times.size():
+			if not region_ticks.has(i):
+				nav_max = maxi(nav_max, times[i])
+		times.sort()
+		out.append([nav_max, times[int(times.size() * 0.99)], times[-1], times.size()])
+	TravelSys.tick_budget = 150
+	TravelSys.ahead_budget = 40
+	gut.p("T17 TICK 1 km walk, worst tick (no region load) / p99 / worst incl. region loads: one search per tick %.1f / %.2f / %.1f ms (%d ticks) | sliced %.1f / %.2f / %.1f ms (%d ticks)" % [out[0][0] / 1000.0, out[0][1] / 1000.0, out[0][2] / 1000.0, out[0][3], out[1][0] / 1000.0, out[1][1] / 1000.0, out[1][2] / 1000.0, out[1][3]])
+	assert_lt(int(out[1][0]), int(out[0][0]), "worst tick lower with slices")

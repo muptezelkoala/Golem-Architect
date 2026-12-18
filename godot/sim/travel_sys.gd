@@ -21,6 +21,11 @@ const MAX_REPLANS: int = 2
 ## waypoint (circling a collider) replan the segment.
 const ARRIVE_PORTAL: float = 2.0
 const WP_TICKS: int = 240
+## Görev 17: work units (fresh walkability tests + sight samples: ~25 µs each on PC in the open, ~150 µs by water)
+## a segment job may use per sim tick: tick_budget while the golem waits for its segment, ahead_budget while it
+## walks and the next segment is planned meanwhile (a walked segment gives it ~1000 ticks). Tests vary them.
+static var tick_budget: int = 150
+static var ahead_budget: int = 40
 
 
 static func active(e: SimEntity) -> bool:
@@ -93,29 +98,38 @@ static func _start_long(w: SimWorld, e: SimEntity, gx: float, gz: float, route_g
 		return
 	e.route = r
 	e.route_i = 0
+	e.path = PackedFloat64Array()
 	e.path_goal_x = r[r.size() - 2]
 	e.path_goal_z = r[r.size() - 1]
 	e.dir_x = 0.0
 	e.dir_z = 0.0
 	e.move_active = false
-	if not _segment(w, e):
-		e.route = PackedFloat64Array()
-		w.events.append({"type": "travel", "id": e.id, "what": "stop", "reason": "none"})
-		return
+	_plan(w, e, Vector2(e.x, e.z), 0, false)
 	w.events.append({"type": "travel", "id": e.id, "what": "start", "x": e.path_goal_x, "z": e.path_goal_z, "reached": reached, "long": true})
 
 
-## Plan the next local segment: to the farthest coarse point within SEGMENT (at least the next one). False when the
-## local search finds nothing at all.
-static func _segment(w: SimWorld, e: SimEntity) -> bool:
+## Görev 17: the segment from `from` (golem position, or the end of the segment being walked when `ahead`) to the
+## farthest coarse point within SEGMENT of it (at least route point k), as a sliced Pathfind job (tick_budget units
+## per tick in system()): no search spike in one tick. The next segment is planned while the current one is walked.
+static func _plan(w: SimWorld, e: SimEntity, from: Vector2, k: int, ahead: bool) -> void:
 	var m: int = e.route.size() / 2
-	if e.route_i >= m:
-		return false
-	var k: int = e.route_i
-	while k + 1 < m and SimMath.hypot(e.route[(k + 1) * 2] - e.x, e.route[(k + 1) * 2 + 1] - e.z) <= SEGMENT:
+	if k >= m:
+		e.nav_job = null
+		return
+	while k + 1 < m and SimMath.hypot(e.route[(k + 1) * 2] - from.x, e.route[(k + 1) * 2 + 1] - from.y) <= SEGMENT:
 		k += 1
-	var res: Dictionary = Pathfind.find(w, Vector2(e.x, e.z), Vector2(e.route[k * 2], e.route[k * 2 + 1]))
-	var pts: PackedVector2Array = res["points"]
+	var job: Pathfind = Pathfind.job(w, from, Vector2(e.route[k * 2], e.route[k * 2 + 1]))
+	job.step(tick_budget)
+	e.nav_job = job
+	e.nav_k = k
+	e.nav_ahead = ahead
+
+
+## Take a finished job's path as the segment being walked (and plan the next one from its end). False: no path.
+static func _take(w: SimWorld, e: SimEntity) -> bool:
+	var job: Pathfind = e.nav_job
+	var pts: PackedVector2Array = job.result["points"]
+	e.nav_job = null
 	if pts.is_empty():
 		return false
 	e.path = PackedFloat64Array()
@@ -128,8 +142,19 @@ static func _segment(w: SimWorld, e: SimEntity) -> bool:
 	e.path_wp_best = INF
 	e.path_px = e.x
 	e.path_pz = e.z
-	e.route_i = k + 1
+	e.route_i = e.nav_k + 1
+	if e.route_i < e.route.size() / 2:
+		_plan(w, e, Vector2(e.route[e.nav_k * 2], e.route[e.nav_k * 2 + 1]), e.route_i, true)
 	return true
+
+
+## Replan from where the golem stands (it waits while the job runs).
+static func _replan(w: SimWorld, e: SimEntity) -> void:
+	e.path = PackedFloat64Array()
+	e.dir_x = 0.0
+	e.dir_z = 0.0
+	e.route_i = maxi(0, e.route_i - 1)
+	_plan(w, e, Vector2(e.x, e.z), e.route_i, false)
 
 
 static func cancel(w: SimWorld, e: SimEntity, reason: String) -> void:
@@ -137,6 +162,7 @@ static func cancel(w: SimWorld, e: SimEntity, reason: String) -> void:
 		return
 	e.route = PackedFloat64Array()
 	e.route_i = 0
+	e.nav_job = null
 	e.path = PackedFloat64Array()
 	e.path_i = 0
 	e.dir_x = 0.0
@@ -168,6 +194,20 @@ static func system(w: SimWorld) -> void:
 			continue
 		if enemy_alert(w, e):
 			cancel(w, e, "enemy")
+			continue
+		# Görev 17: long routes: the segment job works its slice; with no segment to walk, take it when done (wait)
+		if e.nav_job != null and not (e.nav_job as Pathfind).done:
+			(e.nav_job as Pathfind).step(tick_budget if e.path.is_empty() else ahead_budget)
+		if e.route.size() > 0 and e.path.is_empty():
+			e.dir_x = 0.0
+			e.dir_z = 0.0
+			if e.nav_job == null:
+				_replan(w, e)
+				continue
+			if not (e.nav_job as Pathfind).done:
+				continue
+			if not _take(w, e):
+				cancel(w, e, "blocked")
 			continue
 		var n: int = e.path.size() / 2
 		while e.path_i < n:
@@ -201,9 +241,20 @@ static func system(w: SimWorld) -> void:
 					e.route_i -= 1
 				else:
 					e.path_replans = 0
-				if e.route_i < m and e.path_replans <= MAX_REPLANS:
-					if _segment(w, e):
-						continue
+				if short and e.path_replans <= MAX_REPLANS:
+					e.route_i += 1
+					_replan(w, e)
+					continue
+				if e.route_i < m and not short:
+					# the next segment: the job planned from this one's end (waits here until it is done)
+					e.path = PackedFloat64Array()
+					e.dir_x = 0.0
+					e.dir_z = 0.0
+					if e.nav_job == null or not e.nav_ahead:
+						_plan(w, e, Vector2(e.x, e.z), e.route_i, false)
+					if (e.nav_job as Pathfind).done and not _take(w, e):
+						cancel(w, e, "blocked")
+					continue
 				if e.route_i < m or short:
 					cancel(w, e, "blocked")
 					continue
@@ -219,8 +270,8 @@ static func system(w: SimWorld) -> void:
 			e.path_wp_t = 0
 			e.path_wp_best = INF
 			e.path_replans += 1
-			e.route_i = maxi(0, e.route_i - 1)
-			if e.path_replans <= MAX_REPLANS and _segment(w, e):
+			if e.path_replans <= MAX_REPLANS:
+				_replan(w, e)
 				continue
 			cancel(w, e, "blocked")
 			continue
@@ -235,7 +286,6 @@ static func system(w: SimWorld) -> void:
 				if e.route.size() > 0 and e.path_replans < MAX_REPLANS:
 					# Görev 16: replan the segment from here once (a collider the local grid did not see)
 					e.path_replans += 1
-					e.route_i = maxi(0, e.route_i - 1)
-					if _segment(w, e):
-						continue
+					_replan(w, e)
+					continue
 				cancel(w, e, "blocked")

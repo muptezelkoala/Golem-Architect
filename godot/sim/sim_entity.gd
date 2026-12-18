@@ -119,6 +119,11 @@ var path_replans: int = 0
 ## after WP_TICKS without progress)
 var path_wp_t: int = 0
 var path_wp_best: float = INF
+## Görev 17: the segment search in progress (Pathfind job, sliced per tick), its target route index, and whether it
+## starts at the end of the segment being walked (planned ahead) or at the golem.
+var nav_job: RefCounted = null
+var nav_k: int = 0
+var nav_ahead: bool = false
 var path_goal_z: float = 0.0
 var path_stuck: int = 0
 var path_px: float = 0.0

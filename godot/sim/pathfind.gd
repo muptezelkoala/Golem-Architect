@@ -32,43 +32,205 @@ var _heap_i: PackedInt32Array = PackedInt32Array()
 
 ## Result: {points: PackedVector2Array (world x, z, start excluded), reached: bool, goal: Vector2 (where it ends)}.
 static func find(w: SimWorld, from: Vector2, to: Vector2) -> Dictionary:
+	var pf: Pathfind = job(w, from, to)
+	pf.step(0x7FFFFFFF)
+	return pf.result
+
+
+## Görev 17: the same search as a job worked off in slices (step(budget) per sim tick). A work unit is one terrain /
+## collider probe set: a cell walkability test not cached yet, or one sight sample of the smoothing (the costly
+## part; A* bookkeeping is cheap). The slices do exactly the work find() does, in the same order: same result
+## whatever the budget (deterministic), only spread over ticks.
+static func job(w: SimWorld, from: Vector2, to: Vector2) -> Pathfind:
 	var pf: Pathfind = Pathfind.new()
-	return pf._run(w, from, to)
+	pf._begin(w, from, to)
+	return pf
 
 
-func _run(w: SimWorld, from: Vector2, to: Vector2) -> Dictionary:
+var result: Dictionary = {}
+var done: bool = false
+var units: int = 0
+var _from: Vector2
+var _to: Vector2
+var _s: int = -1
+var _g: int = -1
+var _exact: bool = false
+var _phase: int = 0
+var _cost: PackedFloat32Array
+var _parent: PackedInt32Array
+var _closed: PackedByteArray
+var _best: int = 0
+var _best_h: float = 0.0
+var _expanded: int = 0
+var _found: bool = false
+var _cells: PackedInt32Array
+var _pts: PackedVector2Array
+var _out: PackedVector2Array
+var _cur: Vector2
+var _si: int = 0
+var _sj: int = 0
+var _spick: int = 0
+var _work: int = 0
+
+
+func _finish(res: Dictionary) -> void:
+	result = res
+	done = true
+
+
+func _begin(w: SimWorld, from: Vector2, to: Vector2) -> void:
 	_w = w
+	_from = from
+	_to = to
 	_half = w.walk_half - 1.0
 	_window(from, to)
 	_ok.resize(_n * _n)
 	_ok.fill(0) # 0 unknown, 1 walkable, 2 blocked
 	var s: int = _cell_of(from)
 	var g: int = _cell_of(to)
-	var start_ok: bool = true
 	if not _walkable(s):
 		# Standing on an unwalkable cell (house edge, shore): start from the nearest walkable one.
 		s = _nearest_walkable(s, SPIRAL)
-		start_ok = s >= 0
 	if s < 0:
-		return {"points": PackedVector2Array(), "reached": false, "goal": from}
-	var exact: bool = _walkable(g)
-	if not exact:
+		_finish({"points": PackedVector2Array(), "reached": false, "goal": from})
+		return
+	_exact = _walkable(g)
+	if not _exact:
 		g = _nearest_walkable(g, SPIRAL)
 		if g < 0:
-			return {"points": PackedVector2Array(), "reached": false, "goal": from}
-	var cells: PackedInt32Array = _astar(s, g)
-	var reached: bool = cells.size() > 0 and cells[cells.size() - 1] == g and exact
-	if cells.is_empty():
-		return {"points": PackedVector2Array(), "reached": false, "goal": from}
-	var pts: PackedVector2Array = PackedVector2Array()
-	for c: int in cells:
-		pts.append(_center(c))
-	# The real goal point replaces the last cell centre when it is itself walkable and in sight.
-	if exact and cells[cells.size() - 1] == g:
-		pts[pts.size() - 1] = to
-	var smooth: PackedVector2Array = _smooth(from, pts)
-	var end: Vector2 = smooth[smooth.size() - 1] if smooth.size() > 0 else from
-	return {"points": smooth, "reached": reached, "goal": end}
+			_finish({"points": PackedVector2Array(), "reached": false, "goal": from})
+			return
+	_s = s
+	_g = g
+	_astar_begin(s, g)
+
+
+## Work off about `budget` units (an expansion or sight test in progress finishes); true when complete.
+func step(budget: int) -> bool:
+	var w0: int = _work
+	while not done and _work - w0 < budget:
+		if _phase == 0:
+			_astar_step(w0 + budget)
+			if _phase == 0:
+				continue
+			_cells = _astar_path()
+			if _cells.is_empty():
+				_finish({"points": PackedVector2Array(), "reached": false, "goal": _from})
+				break
+			_pts = PackedVector2Array()
+			for c: int in _cells:
+				_pts.append(_center(c))
+			# The real goal point replaces the last cell centre when it is itself walkable and in sight.
+			if _exact and _cells[_cells.size() - 1] == _g:
+				_pts[_pts.size() - 1] = _to
+			_out = PackedVector2Array()
+			_cur = _from
+			_si = 0
+			_smooth_row()
+		else:
+			_smooth_step(w0 + budget)
+	units += _work - w0
+	return done
+
+
+func _astar_begin(s: int, g: int) -> void:
+	_cost = PackedFloat32Array()
+	_cost.resize(_n * _n)
+	_cost.fill(INF)
+	_parent = PackedInt32Array()
+	_parent.resize(_n * _n)
+	_parent.fill(-1)
+	_closed = PackedByteArray()
+	_closed.resize(_n * _n)
+	_heap_f.clear()
+	_heap_i.clear()
+	_cost[s] = 0.0
+	_push(_heur(s, g), s)
+	_best = s
+	_best_h = _heur(s, g)
+	_expanded = 0
+	_found = false
+	_phase = 0
+
+
+## Expansions (the loop of the old _astar) until the work counter reaches `until`; _phase 1 when finished.
+func _astar_step(until: int) -> void:
+	var g: int = _g
+	while _work < until:
+		if not (_heap_f.size() > 0 and _expanded < MAX_EXPAND):
+			_phase = 1
+			return
+		var c: int = _pop()
+		if _closed[c] == 1:
+			continue
+		_closed[c] = 1
+		_expanded += 1
+		if c == g:
+			_found = true
+			_phase = 1
+			return
+		var h: float = _heur(c, g)
+		if h < _best_h:
+			_best_h = h
+			_best = c
+		var cx: int = c % _n
+		var cz: int = c / _n
+		for dz: int in range(-1, 2):
+			for dx: int in range(-1, 2):
+				if dx == 0 and dz == 0:
+					continue
+				var x: int = cx + dx
+				var z: int = cz + dz
+				if x < 0 or z < 0 or x >= _n or z >= _n:
+					continue
+				var nb: int = z * _n + x
+				if _closed[nb] == 1 or not _walkable(nb):
+					continue
+				if dx != 0 and dz != 0 and (not _walkable(cz * _n + x) or not _walkable(z * _n + cx)):
+					continue
+				var nc: float = _cost[c] + (1.41421356 if dx != 0 and dz != 0 else 1.0)
+				if nc < _cost[nb]:
+					_cost[nb] = nc
+					_parent[nb] = c
+					_push(nc + _heur(nb, g), nb)
+
+
+func _astar_path() -> PackedInt32Array:
+	var end: int = _g if _found else _best
+	var out: PackedInt32Array = PackedInt32Array()
+	var k: int = end
+	while k >= 0:
+		out.append(k)
+		k = _parent[k]
+	out.reverse()
+	return out
+
+
+## Smoothing state: point _si, trying candidates _sj = far .. _si + 1 (the old _smooth loop, resumable per sight test).
+func _smooth_row() -> void:
+	if _si >= _pts.size():
+		var end: Vector2 = _out[_out.size() - 1] if _out.size() > 0 else _from
+		var reached: bool = _cells.size() > 0 and _cells[_cells.size() - 1] == _g and _exact
+		_finish({"points": _out, "reached": reached, "goal": end})
+		return
+	_sj = mini(_pts.size() - 1, _si + 40)
+	_spick = _si
+
+
+func _smooth_step(until: int) -> void:
+	while _work < until and not done:
+		if _sj > _si:
+			var ok: bool = _los(_cur, _pts[_sj])
+			if ok:
+				_spick = _sj
+				_sj = _si  # stop trying
+			else:
+				_sj -= 1
+			continue
+		_out.append(_pts[_spick])
+		_cur = _pts[_spick]
+		_si = _spick + 1
+		_smooth_row()
 
 
 ## Grid window: the whole walk area when it is small, else a square around from/to (margin, capped, kept inside the
@@ -106,6 +268,7 @@ func _dry_at(x: float, z: float) -> bool:
 func _walkable(c: int) -> bool:
 	if _ok[c] != 0:
 		return _ok[c] == 1
+	_work += 1
 	var p: Vector2 = _center(c)
 	var good: bool = _dry_at(p.x, p.y) and _dry_at(p.x + 0.5, p.y) and _dry_at(p.x - 0.5, p.y) and _dry_at(p.x, p.y + 0.5) and _dry_at(p.x, p.y - 0.5)
 	if good and _w.statics != null and _w.statics.hits(p.x, p.y, CLEAR):
@@ -191,94 +354,15 @@ func _pop() -> int:
 	return top
 
 
-## Cells from s to g (or to the closest explored cell when g cannot be reached).
-func _astar(s: int, g: int) -> PackedInt32Array:
-	var cost: PackedFloat32Array = PackedFloat32Array()
-	cost.resize(_n * _n)
-	cost.fill(INF)
-	var parent: PackedInt32Array = PackedInt32Array()
-	parent.resize(_n * _n)
-	parent.fill(-1)
-	var closed: PackedByteArray = PackedByteArray()
-	closed.resize(_n * _n)
-	_heap_f.clear()
-	_heap_i.clear()
-	cost[s] = 0.0
-	_push(_heur(s, g), s)
-	var best: int = s
-	var best_h: float = _heur(s, g)
-	var expanded: int = 0
-	var found: bool = false
-	while _heap_f.size() > 0 and expanded < MAX_EXPAND:
-		var c: int = _pop()
-		if closed[c] == 1:
-			continue
-		closed[c] = 1
-		expanded += 1
-		if c == g:
-			found = true
-			break
-		var h: float = _heur(c, g)
-		if h < best_h:
-			best_h = h
-			best = c
-		var cx: int = c % _n
-		var cz: int = c / _n
-		for dz: int in range(-1, 2):
-			for dx: int in range(-1, 2):
-				if dx == 0 and dz == 0:
-					continue
-				var x: int = cx + dx
-				var z: int = cz + dz
-				if x < 0 or z < 0 or x >= _n or z >= _n:
-					continue
-				var nb: int = z * _n + x
-				if closed[nb] == 1 or not _walkable(nb):
-					continue
-				if dx != 0 and dz != 0 and (not _walkable(cz * _n + x) or not _walkable(z * _n + cx)):
-					continue
-				var nc: float = cost[c] + (1.41421356 if dx != 0 and dz != 0 else 1.0)
-				if nc < cost[nb]:
-					cost[nb] = nc
-					parent[nb] = c
-					_push(nc + _heur(nb, g), nb)
-	var end: int = g if found else best
-	var out: PackedInt32Array = PackedInt32Array()
-	var k: int = end
-	while k >= 0:
-		out.append(k)
-		k = parent[k]
-	out.reverse()
-	return out
-
-
 ## Straight line (centre-to-centre samples every 0.35 u) is dry and clear of colliders.
 func _los(a: Vector2, b: Vector2) -> bool:
 	var d: float = a.distance_to(b)
 	var steps: int = maxi(1, int(ceil(d / 0.35)))
 	for i: int in range(1, steps + 1):
+		_work += 1
 		var p: Vector2 = a.lerp(b, float(i) / float(steps))
 		if not _dry_at(p.x, p.y) or not _dry_at(p.x + 0.4, p.y) or not _dry_at(p.x - 0.4, p.y) or not _dry_at(p.x, p.y + 0.4) or not _dry_at(p.x, p.y - 0.4):
 			return false
 		if _w.statics != null and _w.statics.hits(p.x, p.y, LOS_CLEAR):
 			return false
 	return true
-
-
-## Greedy string pulling: from each kept point jump to the farthest of the next LOOK points that is in sight.
-func _smooth(from: Vector2, pts: PackedVector2Array) -> PackedVector2Array:
-	var out: PackedVector2Array = PackedVector2Array()
-	var cur: Vector2 = from
-	var i: int = 0
-	const LOOK: int = 40
-	while i < pts.size():
-		var far: int = mini(pts.size() - 1, i + LOOK)
-		var pick: int = i
-		for j: int in range(far, i, -1):
-			if _los(cur, pts[j]):
-				pick = j
-				break
-		out.append(pts[pick])
-		cur = pts[pick]
-		i = pick + 1
-	return out
