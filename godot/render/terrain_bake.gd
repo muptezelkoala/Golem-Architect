@@ -13,6 +13,10 @@ static var _cache: Dictionary = {}
 ## A stony share; splat grid), int32 m, m x m RGBA8 detail (R soft / G stony luminance ratio x 0.5).
 const LOW_PATH: String = "res://data/terrain/low.bin"
 static var _low: Dictionary = {}
+## Görev 17: the Low meta of the current world (world.json terrain "lowMeta" / "low"; a regional world keeps only the
+## meta there, its colour is in the Low tiles). Set by load_for; default the 300 m map's file.
+static var low_path: String = LOW_PATH
+static var _low_of: String = ""
 ## Aşama 32.3b-2 LB: another Low colour map of the same layout (data/terrain/low_lb.bin, tools/terrain/bake_lb.gd: the
 ## Medium cover rasterised into it). "" = low.bin; set by WorldView (view.json quality.low.lowMap, diag lb / nolb).
 static var low_map: String = ""
@@ -38,6 +42,10 @@ static var low_color_whole: bool = true
 
 static func load_for(world_def: Dictionary) -> TerrainBake:
 	var tdef: Dictionary = world_def.get("terrain", {})
+	var lp: String = str(tdef.get("lowMeta", tdef.get("low", LOW_PATH)))
+	if lp != low_path:
+		low_path = lp
+		_low = {}
 	var tiles: String = str(tdef.get("splatTiles", ""))
 	if tiles != "":
 		if _cache.has(tiles):
@@ -142,9 +150,10 @@ func plane_count() -> int:
 ## Aşama 32.1 low.bin (cached; empty when missing): {"gains": PackedVector3Array, "rock": Color, "color": ImageTexture,
 ## "detail": ImageTexture}.
 static func low_data() -> Dictionary:
-	if not _low.is_empty() or not FileAccess.file_exists(LOW_PATH):
+	if (not _low.is_empty() and _low_of == low_path) or not FileAccess.file_exists(low_path):
 		return _low
-	var f: FileAccess = FileAccess.open_compressed(LOW_PATH, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+	_low_of = low_path
+	var f: FileAccess = FileAccess.open_compressed(low_path, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
 	if f == null:
 		return _low
 	var nl: int = f.get_32()
@@ -156,7 +165,7 @@ static func low_data() -> Dictionary:
 	var rock: Color = Color(f.get_float(), f.get_float(), f.get_float())
 	var n: int = f.get_32()
 	var ctex: ImageTexture = null
-	if low_color_whole:
+	if low_color_whole and n > 0:
 		var ci: Image = Image.create_from_data(n, n, false, Image.FORMAT_RGBA8, f.get_buffer(n * n * 4))
 		ci.generate_mipmaps()
 		ctex = ImageTexture.create_from_image(ci)

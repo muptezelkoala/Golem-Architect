@@ -73,6 +73,13 @@ var _spick: int = 0
 var _work: int = 0
 
 
+## One whole search on this instance (find(); tests read the grid window after it).
+func _run(w: SimWorld, from: Vector2, to: Vector2) -> Dictionary:
+	_begin(w, from, to)
+	step(0x7FFFFFFF)
+	return result
+
+
 func _finish(res: Dictionary) -> void:
 	result = res
 	done = true

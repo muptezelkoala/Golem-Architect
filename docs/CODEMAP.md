@@ -34,6 +34,12 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 |---|---|---|---|
 |  | 271 | has_world, busy, readable, settle, start_new, command_now +11 | Sim autoload: owns the world (WorldGen + SimWorld) and the fixed 30 Hz clock. |
 
+## godot\bake\terrain_kit.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 319 | TerrainKit, weight_1d, weight, splat_sample, mean_lin, low_meta +3 | Görev 17 terrain bake kit (offline tools only; excluded from the APK): the per-sample ground splat and Low co… |
+
 ## godot\bench\bench.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
@@ -320,7 +326,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 284 | TerrainBake, load_for, whole_images, windowed, make_window, plane_count +6 | Aşama 32 baked ground data (tools/terrain/bake_splat.gd → data/terrain/splat.bin, zstd), render only. |
+|  | 293 | TerrainBake, load_for, whole_images, windowed, make_window, plane_count +6 | Aşama 32 baked ground data (tools/terrain/bake_splat.gd → data/terrain/splat.bin, zstd), render only. |
 
 ## godot\render\travel_marker.g/
 
@@ -452,7 +458,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 285 | Pathfind, find | Deterministic A* over the walkable world (Aşama 25, map "Go"). |
+|  | 376 | Pathfind, find, job, step | Deterministic A* over the walkable world (Aşama 25, map "Go"). |
 
 ## godot\sim\progress_sys.g/
 
@@ -512,7 +518,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 176 | SimEntity, is_airborne, is_down, is_blind, is_disabled | One simulated body (src/sim/entity.ts): golem, enemy or projectile. |
+|  | 181 | SimEntity, is_airborne, is_down, is_blind, is_disabled | One simulated body (src/sim/entity.ts): golem, enemy or projectile. |
 
 ## godot\sim\sim_math.g/
 
@@ -542,13 +548,13 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 791 | Terrain, ground_known, has_heightmap, cliff_f, is_cliff, is_solid +14 | Pure terrain model, port of src/world/terrain.ts (same numbers: polylines in float32 like the TS Float32Array… |
+|  | 828 | Terrain, ground_known, has_heightmap, cliff_f, write_cliff_pack, is_cliff +15 | Pure terrain model, port of src/world/terrain.ts (same numbers: polylines in float32 like the TS Float32Array… |
 
 ## godot\sim\tile_pack.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 238 | TilePack, open, forget_all, sample_bytes, side, cell_of +4 | Görev 13: a baked terrain grid (height.bin / splat.bin layout: n x n samples, cell m, origin org) cut into re… |
+|  | 242 | TilePack, open, forget_all, sample_bytes, side, cell_of +4 | Görev 13: a baked terrain grid (height.bin / splat.bin layout: n x n samples, cell m, origin org) cut into re… |
 
 ## godot\sim\tile_store.g/
 
@@ -560,7 +566,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 242 | TravelSys, active, big_world, nav_of, start, cancel +2 | Walk to a map point (Aşama 25): the Travel command asks Pathfind for a route (deterministic, in the sim) and… |
+|  | 292 | TravelSys, active, big_world, nav_of, start, cancel +2 | Walk to a map point (Aşama 25): the Travel command asks Pathfind for a route (deterministic, in the sim) and… |
 
 ## godot\sim\value_noise.g/
 
@@ -615,6 +621,12 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
 |  | 85 | test_a_retake_bot, test_ideal_bot_matches_ts_golden, test_port_rules_report | Aşama 26 parity: the TS ideal bot (tools/bot/bot.ts) ported to Godot (debug/play_bot.gd) plays the starting c… |
+
+## godot\tests\test_cliff_pack.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 28 | test_baked_cliff_bits_match_computed | Görev 17: the committed cliff bit tiles (data/terrain/cliff_tiles.bin, tools/terrain/tile.gd) are exactly the… |
 
 ## godot\tests\test_combat_feel.g/
 
@@ -704,7 +716,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 186 | test_routes_1km_2km_corner_and_detour, test_deterministic_whatever_the_cache, test_walk_1km_over_the_bridge_across_region_borders, test_unreachable_goal_cancel_and_replan | Görev 16 long-distance navigation (sim/nav_graph.gd + TravelSys segments) on a synthetic 4 x 4 km world with… |
+|  | 260 | test_cliff_route_with_baked_bits, test_routes_1km_2km_corner_and_detour, test_deterministic_whatever_the_cache, test_walk_1km_over_the_bridge_across_region_borders, test_unreachable_goal_cancel_and_replan, test_sliced_segments_cut_tick_spikes | Görev 16 long-distance navigation (sim/nav_graph.gd + TravelSys segments) on a synthetic 4 x 4 km world with… |
 
 ## godot\tests\test_npc_windows.g/
 
@@ -765,6 +777,12 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
 |  | 107 | before_all, test_loaded_and_bilinear, test_walkable_slope, test_walkable_mask_is_layout, test_splat_bake, test_low_road_and_moss_distribution | Aşama 32 baked terrain (tools/terrain): the sim height comes from data/terrain/height.bin. |
+
+## godot\tests\test_terrain_kit.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 55 | test_weights_sum_to_one_everywhere, test_blend_of_offset_windows_is_continuous | Görev 17 regional bake blending (godot/bake/terrain_kit.gd): the window weights are a partition of unity (sum… |
 
 ## godot\tests\test_terrain_tiles.g/
 
@@ -1484,7 +1502,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 147 | – |
+|  | 161 | – |
 
 ## tools\terrain\.cache\fields.bi/
 
@@ -1503,6 +1521,306 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 | dosya | satır | açıklama |
 |---|---|---|
 |  | 10 | – |
+
+## tools\terrain\.cache\regional\chk\a\cliff_tiles.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 3 | – |
+
+## tools\terrain\.cache\regional\chk\a\height_tiles.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 8305 | ���jKŬpY�@�����5a�Օ�µ=Z����j�`�v>����/�7�o�P�P����ӻ�F�Uܤ�" |
+
+## tools\terrain\.cache\regional\chk\a\low_lb_tiles.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 2479 | ���S��d�k�}� |
+
+## tools\terrain\.cache\regional\chk\a\low_meta.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 691 | Ͽ�su�J YþG���<=ߴӌ}d�C�_ڗ�����Z��kzP��#�]�#��� |
+
+## tools\terrain\.cache\regional\chk\a\low_tiles.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 2479 | ���S��d�k�}� |
+
+## tools\terrain\.cache\regional\chk\a\splat_tiles.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 18265 | ]�F]D��������c��q���c�h�h�JȮRȭ�ȥ�j͸���4;�RmB�,�&������n�J�'��F��R`����t�g:�5��/N���s�?	�g؇�3�����… |
+
+## tools\terrain\.cache\regional\chk\a\win\f_12_12.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 8738 | >��="�=-��=��=(�=                                                                                        … |
+
+## tools\terrain\.cache\regional\chk\a\win\f_12_13.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 8742 | ?@� ?��?F�?G��>��C>    Ι�>��?�E?4�?;,?4�?T?�?q�!?ʱ#?$�"?��?��?��>�4�>S	�>P/�>ի�>dH�>�g>��@>G&… |
+
+## tools\terrain\.cache\regional\chk\a\win\f_12_14.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 8788 | ?��?!_?6? |
+
+## tools\terrain\.cache\regional\chk\a\win\f_13_12.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 8700 | ?x?.�?[�?+I�>L�>��>* |
+
+## tools\terrain\.cache\regional\chk\a\win\f_13_13.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 8651 | E?�:?@	-?M�?d�?��?��?��?T-�>B�>��>�U�>v��>V8�>�J�>俈>P�>                                             … |
+
+## tools\terrain\.cache\regional\chk\a\win\f_13_14.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 8569 | �>J�>���>&s�>            �&�=C��>�t?��'?P�/?�:+?ɛ ?$?H�? ��>f��>��>x��>�5�>J̔>~��>��>���>�ʔ>V��>_�>�Л… |
+
+## tools\terrain\.cache\regional\chk\a\win\f_14_12.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 8669 | >>r>                                        <r�=wT�>�j?�:J?L�`?�q? |
+
+## tools\terrain\.cache\regional\chk\a\win\f_14_13.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 8626 | ?��7?��N?`�n?  �?  �?  �?  �?ԝb?'�?:��>=                                                                 … |
+
+## tools\terrain\.cache\regional\chk\a\win\f_14_14.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 8595 | t=��=�ʬ=1m�=� >��=��;                                                            �y�=Y�>�,�>@�y>�#b=     … |
+
+## tools\terrain\.cache\regional\chk\a\win\h_12_12.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 2670 | ���2�B�B�$S�}�c�e�s�ׁ����]u��ܚ�-��}��b������"�žξ��׾Ғྙ����Ο��<b�����*��t�Z��z���!��0&���*��… |
+
+## tools\terrain\.cache\regional\chk\a\win\h_12_13.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 2700 | Z����(\��4c |
+
+## tools\terrain\.cache\regional\chk\a\win\h_12_14.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 2938 | �=�����������sܽZ�Ľx���X���d����K� ��(�˼P�`��WF�(z<tH=��C=�Gz=�=���=���=��=x |
+
+## tools\terrain\.cache\regional\chk\a\win\h_13_12.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 2857 | b��ze��i�z}l�{�o���r��}u�J�x���{����.��2ӂ�������T���zP��J䊿\s�����A���bl���#��&政�����d��\���Ǜ�Ɲ�� ���… |
+
+## tools\terrain\.cache\regional\chk\a\win\h_13_13.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 2759 | ���'�d�,�A2���7��l<��@�EE�EK���Q��&V�&�Y��;]�H�`�@�c�Ҙf� `j�t�m�/q��5t�L_w��{z�v�}��W���������d��F؅��,�… |
+
+## tools\terrain\.cache\regional\chk\a\win\h_13_14.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 2554 | ᾐ֖�}�X	�`~X=���=n�>�$>q >�>�t>1o>�)>:��=@u�=T�=�f�= |
+
+## tools\terrain\.cache\regional\chk\a\win\h_14_12.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 2604 | ���ھ*�Ӿ�yྜ���;�m��� ��+��@_��(����R�����c���tʾ���(��/��� }ƾ�Ǿ�Ⱦ��Ǿ�@ɾ<�Ⱦ�ƾ	ľ�S�����˷��PR��0馾 G��8Ĭ��… |
+
+## tools\terrain\.cache\regional\chk\a\win\h_14_13.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 2752 | ��#,����u��]�6R�@�A�bFC�kb?�m_J���U�ߴ~����BW��$����pľ�Hо�׾��ھ^ |
+
+## tools\terrain\.cache\regional\chk\a\win\h_14_14.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 2594 | �Tj ��K�$��yS	����,��x� ��v�>��� �4�3��E�xwN��P���O��mO��aN�F�I�t9�`�&������b� |
+
+## tools\terrain\.cache\regional\chk\a\world.jso/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 118 | – |
+
+## tools\terrain\.cache\regional\chk\b\cliff_tiles.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 3 | – |
+
+## tools\terrain\.cache\regional\chk\b\height_tiles.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 8305 | ���jKŬpY�@�����5a�Օ�µ=Z����j�`�v>����/�7�o�P�P����ӻ�F�Uܤ�" |
+
+## tools\terrain\.cache\regional\chk\b\low_lb_tiles.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 2479 | ���S��d�k�}� |
+
+## tools\terrain\.cache\regional\chk\b\low_meta.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 691 | Ͽ�su�J YþG���<=ߴӌ}d�C�_ڗ�����Z��kzP��#�]�#��� |
+
+## tools\terrain\.cache\regional\chk\b\low_tiles.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 2479 | ���S��d�k�}� |
+
+## tools\terrain\.cache\regional\chk\b\splat_tiles.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 18265 | ]�F]D��������c��q���c�h�h�JȮRȭ�ȥ�j͸���4;�RmB�,�&������n�J�'��F��R`����t�g:�5��/N���s�?	�g؇�3�����… |
+
+## tools\terrain\.cache\regional\chk\b\win\f_12_12.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 8738 | >��="�=-��=��=(�=                                                                                        … |
+
+## tools\terrain\.cache\regional\chk\b\win\f_12_13.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 8742 | ?@� ?��?F�?G��>��C>    Ι�>��?�E?4�?;,?4�?T?�?q�!?ʱ#?$�"?��?��?��>�4�>S	�>P/�>ի�>dH�>�g>��@>G&… |
+
+## tools\terrain\.cache\regional\chk\b\win\f_12_14.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 8788 | ?��?!_?6? |
+
+## tools\terrain\.cache\regional\chk\b\win\f_13_12.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 8700 | ?x?.�?[�?+I�>L�>��>* |
+
+## tools\terrain\.cache\regional\chk\b\win\f_13_13.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 8651 | E?�:?@	-?M�?d�?��?��?��?T-�>B�>��>�U�>v��>V8�>�J�>俈>P�>                                             … |
+
+## tools\terrain\.cache\regional\chk\b\win\f_13_14.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 8569 | �>J�>���>&s�>            �&�=C��>�t?��'?P�/?�:+?ɛ ?$?H�? ��>f��>��>x��>�5�>J̔>~��>��>���>�ʔ>V��>_�>�Л… |
+
+## tools\terrain\.cache\regional\chk\b\win\f_14_12.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 8669 | >>r>                                        <r�=wT�>�j?�:J?L�`?�q? |
+
+## tools\terrain\.cache\regional\chk\b\win\f_14_13.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 8626 | ?��7?��N?`�n?  �?  �?  �?  �?ԝb?'�?:��>=                                                                 … |
+
+## tools\terrain\.cache\regional\chk\b\win\f_14_14.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 8595 | t=��=�ʬ=1m�=� >��=��;                                                            �y�=Y�>�,�>@�y>�#b=     … |
+
+## tools\terrain\.cache\regional\chk\b\win\h_12_12.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 2670 | ���2�B�B�$S�}�c�e�s�ׁ����]u��ܚ�-��}��b������"�žξ��׾Ғྙ����Ο��<b�����*��t�Z��z���!��0&���*��… |
+
+## tools\terrain\.cache\regional\chk\b\win\h_12_13.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 2700 | Z����(\��4c |
+
+## tools\terrain\.cache\regional\chk\b\win\h_12_14.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 2938 | �=�����������sܽZ�Ľx���X���d����K� ��(�˼P�`��WF�(z<tH=��C=�Gz=�=���=���=��=x |
+
+## tools\terrain\.cache\regional\chk\b\win\h_13_12.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 2857 | b��ze��i�z}l�{�o���r��}u�J�x���{����.��2ӂ�������T���zP��J䊿\s�����A���bl���#��&政�����d��\���Ǜ�Ɲ�� ���… |
+
+## tools\terrain\.cache\regional\chk\b\win\h_13_13.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 2759 | ���'�d�,�A2���7��l<��@�EE�EK���Q��&V�&�Y��;]�H�`�@�c�Ҙf� `j�t�m�/q��5t�L_w��{z�v�}��W���������d��F؅��,�… |
+
+## tools\terrain\.cache\regional\chk\b\win\h_13_14.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 2554 | ᾐ֖�}�X	�`~X=���=n�>�$>q >�>�t>1o>�)>:��=@u�=T�=�f�= |
+
+## tools\terrain\.cache\regional\chk\b\win\h_14_12.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 2604 | ���ھ*�Ӿ�yྜ���;�m��� ��+��@_��(����R�����c���tʾ���(��/��� }ƾ�Ǿ�Ⱦ��Ǿ�@ɾ<�Ⱦ�ƾ	ľ�S�����˷��PR��0馾 G��8Ĭ��… |
+
+## tools\terrain\.cache\regional\chk\b\win\h_14_13.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 2752 | ��#,����u��]�6R�@�A�bFC�kb?�m_J���U�ߴ~����BW��$����pľ�Hо�׾��ھ^ |
+
+## tools\terrain\.cache\regional\chk\b\win\h_14_14.bi/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 2594 | �Tj ��K�$��yS	����,��x� ��v�>��� �4�3��E�xwN��P���O��mO��aN�F�I�t9�`�&������b� |
+
+## tools\terrain\.cache\regional\chk\b\world.jso/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 118 | – |
 
 ## tools\terrain\.cache\rendercheck.g/
 
@@ -1532,7 +1850,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 294 | Aşama 32 terrain bake, step 3 (headless): ground layer splat + erosion fields + height normals on the 0.5 m g… |
+|  | 105 | Aşama 32 terrain bake, step 3 (headless): ground layer splat + erosion fields + height normals on the 0.5 m g… |
 
 ## tools\terrain\cover_cards.p/
 
@@ -1550,13 +1868,37 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 88 | Aşama 32 terrain bake, step 1 (headless): samples the analytic terrain (godot/sim/terrain.gd, the pre-32 heig… |
+|  | 63 | Aşama 32 terrain bake, step 1 (headless): samples the analytic terrain (godot/sim/terrain.gd, the pre-32 heig… |
 
 ## tools\terrain\erode./
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 327 | include <math.h> |
+|  | 347 | include <math.h> |
+
+## tools\terrain\region-bak/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 31 | Görev 17 regional terrain bake (tools/terrain/region_bake.gd): tools/terrain/region-bake CONFIG.json OUTDIR C… |
+
+## tools\terrain\region_bake.g/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 375 | Görev 17 regional terrain bake (headless): a big world's ground produced cell by cell, never on one world gri… |
+
+## tools\terrain\region_verify.g/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 99 | Görev 17: read a regional bake (OUTDIR/world.json from region_bake.gd) through the game's own readers — Terra… |
+
+## tools\terrain\regional_test.jso/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 124 | – |
 
 ## tools\terrain\splat_view.g/
 
@@ -1568,7 +1910,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 47 | Görev 13 terrain bake, last step (headless): cut data/terrain/height.bin and splat.bin into region tiles |
+|  | 56 | Görev 13 terrain bake, last step (headless): cut data/terrain/height.bin and splat.bin into region tiles |
 
 ## tools\walkthroug/
 

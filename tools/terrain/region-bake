@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Görev 17 regional terrain bake (tools/terrain/region_bake.gd): tools/terrain/region-bake CONFIG.json OUTDIR CX0 CZ0 CX1 CZ1 [--rev]
+#   --check: bake the block twice (forward / reverse window order, separate dirs), compare the packs, then rebake one
+#            cell (its window removed) and compare again (order independence + single-cell rebake).
+# Outputs stay outside the repo (default OUTDIR under tools/terrain/.cache/regional/, git-ignored).
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+[ -f "$HOME/.local/golem-env.sh" ] && source "$HOME/.local/golem-env.sh"
+C="$ROOT/tools/terrain/.cache"; mkdir -p "$C"
+CFL=""; case "$(uname -m)" in x86_64|amd64) CFL="-mfma -ffp-contract=fast" ;; esac
+gcc -O3 $CFL -o "$C/erode" "$ROOT/tools/terrain/erode.c" -lm
+EXE="$C/erode"; [ -f "$C/erode.exe" ] && EXE="$C/erode.exe"
+mp() { local p; p="$(realpath -m "$1")"; command -v cygpath >/dev/null && cygpath -m "$p" || echo "$p"; }
+run() { "$GODOT" --headless --path "$(mp "$ROOT/godot")" -s ../tools/terrain/region_bake.gd -- "$(mp "$1")" "$(mp "$2")" "${@:3}" --erode "$(mp "$EXE")" 2>&1 | grep -E "^REGION|ERROR|SCRIPT" || true; }
+packs() { (cd "$1" && sha256sum height_tiles.bin splat_tiles.bin low_tiles.bin low_lb_tiles.bin cliff_tiles.bin low_meta.bin | cut -c1-16 | tr '\n' ' '); }
+if [ "${7:-}" = "--check" ]; then
+  A="$2/a"; B="$2/b"; rm -rf "$A" "$B"; mkdir -p "$A" "$B"
+  t0=$(date +%s); run "$1" "$A" "$3" "$4" "$5" "$6"; t1=$(date +%s)
+  run "$1" "$B" "$3" "$4" "$5" "$6" --rev
+  pa=$(packs "$A"); pb=$(packs "$B")
+  echo "REGION order: forward $pa"; echo "REGION order: reverse $pb"
+  [ "$pa" = "$pb" ] && echo "REGION order independent: yes" || echo "REGION order independent: NO"
+  rm -f "$A/win/h_$3_$4.bin" "$A/win/f_$3_$4.bin"
+  t2=$(date +%s); run "$1" "$A" "$3" "$4" "$5" "$6"; t3=$(date +%s)
+  pc=$(packs "$A")
+  [ "$pa" = "$pc" ] && echo "REGION single-cell rebake ($3,$4): identical, $((t3 - t2)) s (full block $((t1 - t0)) s)" || echo "REGION single-cell rebake: DIFFERENT"
+  du -sk "$A" | awk '{print "REGION disk (packs + window cache) " $1 " KB"}'
+  exit 0
+fi
+run "$@"

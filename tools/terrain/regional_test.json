@@ -1,0 +1,124 @@
+{
+ "_doc": "Görev 17 regional bake test world (tools only, not game content): 4 x 4 km, layout features near the far corner block (cells 12..14) to check borders, corners, water and cliffs far from the origin. tools/terrain/region-bake.",
+ "id": "rtest4k",
+ "halfSize": 2000,
+ "walkHalf": 1990,
+ "regionSize": 128,
+ "chunkSize": 16,
+ "terrainGen": {
+  "margin": 48,
+  "band": 32,
+  "seed": 17,
+  "flowNorm": [
+   4.24,
+   6.86
+  ],
+  "coverageFrom": "res://data/terrain/splat.bin"
+ },
+ "terrain": {
+  "seed": 1,
+  "bitmapHalf": 2000,
+  "hills": [
+   {
+    "amp": 1.45,
+    "wavelength": 64
+   },
+   {
+    "amp": 0.5,
+    "wavelength": 26
+   }
+  ],
+  "flats": [],
+  "ponds": [
+   {
+    "x": 1800,
+    "z": 1600,
+    "radius": 9,
+    "seed": 3
+   }
+  ],
+  "roads": [
+   {
+    "id": "r1",
+    "width": 3.4,
+    "points": [
+     [
+      1560,
+      1580
+     ],
+     [
+      1650,
+      1640
+     ],
+     [
+      1700,
+      1720
+     ],
+     [
+      1760,
+      1900
+     ]
+    ]
+   }
+  ],
+  "rivers": [
+   {
+    "id": "b1",
+    "width": 5,
+    "levelStart": 0.4,
+    "levelEnd": -0.2,
+    "points": [
+     [
+      1540,
+      1700
+     ],
+     [
+      1640,
+      1690
+     ],
+     [
+      1720,
+      1715
+     ],
+     [
+      1800,
+      1760
+     ],
+     [
+      1910,
+      1790
+     ]
+    ]
+   }
+  ],
+  "bridges": [
+   {
+    "road": "r1",
+    "river": "b1"
+   }
+  ],
+  "cliffs": [
+   {
+    "points": [
+     [
+      1570,
+      1860
+     ],
+     [
+      1660,
+      1880
+     ],
+     [
+      1700,
+      1850
+     ]
+    ],
+    "halfWidth": 5,
+    "edge": 3,
+    "height": 7,
+    "seed": 4
+   }
+  ]
+ },
+ "camps": []
+}

@@ -70,7 +70,7 @@ func _read_header(res_path: String) -> bool:
 	org = f.get_float()
 	region = f.get_float()
 	s = f.get_32()
-	o = f.get_32()
+	o = _s32(f.get_32())  # Görev 17: negative for grids east / north of the origin (regional blocks)
 	c0 = _s32(f.get_32())
 	c1 = _s32(f.get_32())
 	var count: int = (c1 - c0 + 1) * (c1 - c0 + 1)
