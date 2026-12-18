@@ -145,6 +145,8 @@ const CLIFF_SOLID: float = 0.32
 var _cliff_half: float = 150.0
 var _cliff_n: int = 0
 var _cliff_any: bool = false
+## Görev 17: baked cliff bit tiles (null = computed on first read).
+var _cpack: TilePack
 var _cs: int = 256
 var _co: int = 0
 var _cstore: TileStore
@@ -368,11 +370,46 @@ func _bake_cliffs(half: float) -> void:
 		_co = 0
 		_cs = _cliff_n
 	var sig: int = hash([def.get("cliffs", []), def.get("rivers", []), half, _cs, _co])
+	var cp: String = str(def.get("cliffTiles", ""))
+	if cp != "":
+		var pk: TilePack = TilePack.open(cp)
+		if pk != null and pk.kind == TilePack.KIND_U8 and pk.s == _cs and pk.o == _co and absf(pk.cell - CLIFF_RES) < 1e-6:
+			_cpack = pk
+			sig = hash([sig, cp])
 	_cstore = TileStore.named("cliff:%d" % sig, Terrain._cliff_load)
 
 
 static func _cliff_load(key: int, ctx: Object) -> Variant:
-	return (ctx as Terrain)._cliff_tile(key)
+	var t: Terrain = ctx
+	if t._cpack != null:
+		# Görev 17: baked bits (tools/terrain/tile.gd -> world.json terrain cliffTiles): no cliff_f at run time
+		var raw: PackedByteArray = t._cpack.tile(key)
+		if raw.size() == (t._cs + 1) * (t._cs + 1):
+			var out: PackedByteArray = PackedByteArray()
+			out.resize(t._cs * t._cs)
+			for j: int in t._cs:
+				var row: int = j * (t._cs + 1)
+				for i: int in t._cs:
+					out[j * t._cs + i] = raw[row + i]
+			return out
+	return t._cliff_tile(key)
+
+
+## Görev 17: write the cliff bit tiles of this terrain (the same cells _cliff_tile computes) as a KIND_U8 TilePack
+## (tile side S + 1, the extra row / column 0). "" = ok.
+func write_cliff_pack(out_path: String) -> String:
+	if not _cliff_any or _cs == _cliff_n and _co == 0:
+		return "no cliff tiles (no cliffs or bitmap off the region lattice)"
+	var s1: int = _cs + 1
+	var fn: Callable = func(cx: int, cz: int) -> PackedByteArray:
+		var t: PackedByteArray = _cliff_tile(WorldSpace.cell_key(cx, cz))
+		var out: PackedByteArray = PackedByteArray()
+		out.resize(s1 * s1)
+		for j: int in _cs:
+			for i: int in _cs:
+				out[j * s1 + i] = t[j * _cs + i]
+		return out
+	return TilePack.write(out_path, TilePack.KIND_U8, 1, _cliff_n + 1, CLIFF_RES, -_cliff_half, region_size, null, fn)
 
 
 func _ccell(i: int) -> int:

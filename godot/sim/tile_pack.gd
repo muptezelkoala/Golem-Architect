@@ -12,6 +12,8 @@ extends RefCounted
 const MAGIC: String = "GTP1"
 const KIND_F32: int = 0
 const KIND_RGBA8: int = 1
+## Görev 17: one byte per sample (cliff bits: Terrain.write_cliff_pack; only the first S x S of a tile are used).
+const KIND_U8: int = 2
 const HEADER: int = 4 + 4 * 11
 
 var path: String = ""
@@ -86,6 +88,8 @@ static func _s32(v: int) -> int:
 
 ## Bytes of one tile sample (all planes).
 func sample_bytes() -> int:
+	if kind == KIND_U8:
+		return 1
 	return 4 if kind == KIND_F32 else 4 * planes
 
 

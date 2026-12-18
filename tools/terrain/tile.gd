@@ -43,4 +43,13 @@ func _init() -> void:
 		err = TilePack.write(str(t[pair[1]]), TilePack.KIND_RGBA8, 1, ln, sc, so, region, [col])
 		print("TILE low n=%d -> %s %s" % [ln, t[pair[1]], err if err != "" else "ok"])
 		ok = ok and err == ""
+	# Görev 17: cliff bits, baked once (no cliff_f at run time)
+	if t.has("cliffTiles"):
+		var cdef: Dictionary = (t as Dictionary).duplicate(true)
+		cdef.erase("cliffTiles")
+		var tc: Terrain = Terrain.new(cdef)
+		var t1: int = Time.get_ticks_msec()
+		err = tc.write_cliff_pack(str(t["cliffTiles"]))
+		print("TILE cliff -> %s %s (%d ms)" % [t["cliffTiles"], err if err != "" else "ok", Time.get_ticks_msec() - t1])
+		ok = ok and err == ""
 	quit(0 if ok else 1)

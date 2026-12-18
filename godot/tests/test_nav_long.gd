@@ -6,16 +6,28 @@ extends GutTest
 const TT := preload("res://tests/test_terrain_tiles.gd")
 const HALF: float = 2000.0
 const SYN: String = "user://t16_world_h.bin"
+const SYN_CLIFF: String = "user://t16_world_cliff.bin"
 
 static var _pack_done: bool = false
 
 
-func _terrain_def() -> Dictionary:
+func _terrain_def(baked_cliffs: bool = true) -> Dictionary:
 	if not _pack_done:
 		var tile: PackedByteArray = TT._syn_tile(0, 0)
 		var n: int = int(HALF * 2.0 / 0.5) + 1
 		assert_eq(TilePack.write(SYN, TilePack.KIND_F32, 1, n, 0.5, -HALF, 128.0, null, func(_cx: int, _cz: int) -> PackedByteArray: return tile), "")
+		# Görev 17: the cliff bits baked once (the offline step), as tools/terrain/tile.gd does for real worlds
+		var t0: int = Time.get_ticks_msec()
+		assert_eq(Terrain.new(_terrain_def_raw()).write_cliff_pack(SYN_CLIFF), "")
+		gut.p("T17 cliff pack bake (offline, whole 4 km): %d ms, %d KB" % [Time.get_ticks_msec() - t0, FileAccess.get_file_as_bytes(SYN_CLIFF).size() / 1024])
 		_pack_done = true
+	var d: Dictionary = _terrain_def_raw()
+	if baked_cliffs and _pack_done:
+		d["cliffTiles"] = SYN_CLIFF
+	return d
+
+
+func _terrain_def_raw() -> Dictionary:
 	return {"heightTiles": SYN, "bitmapHalf": HALF, "seed": 1,
 		"rivers": [{"id": "r", "width": 6, "levelStart": 0.0, "levelEnd": 0.0, "points": [[300, -1990], [300, 0], [300, 1990]]}],
 		"roads": [{"id": "rd", "width": 3.4, "points": [[200, 500], [300, 500], [400, 500]]}],
@@ -86,6 +98,25 @@ func _walk(w: SimWorld, goal: Vector2, max_ticks: int, cmd_extra: Dictionary = {
 				if str(e["what"]) in ["done", "stop"]:
 					return {"events": evs, "ticks": t, "river": river, "cells": cells.size()}
 	return {"events": evs, "ticks": t, "river": river, "cells": cells.size()}
+
+
+## Görev 17: the 2 km route along the cliff (Görev 16: ~5 s, cliff bits computed on first read) with and without
+## the baked cliff tiles, each from cold tile caches.
+func test_cliff_route_with_baked_bits() -> void:
+	_terrain_def()
+	var ms: Array = []
+	for baked: bool in [false, true]:
+		TileStore.reset_all()
+		TilePack.forget_all()
+		var nav: NavGraph = NavGraph.create(Terrain.new(_terrain_def(baked)), _space(), {}, HALF - 10.0)
+		var t0: int = Time.get_ticks_msec()
+		var r: Dictionary = nav.route(Vector2(-900, -900), Vector2(500, 500))
+		ms.append(Time.get_ticks_msec() - t0)
+		assert_true(bool(r["reached"]))
+		ms.append(r["points"])
+	assert_eq(ms[1], ms[3], "same route from baked and computed bits")
+	gut.p("T17 ROUTE 2 km by the cliff: computed bits %d ms -> baked bits %d ms" % [ms[0], ms[2]])
+	assert_lt(int(ms[2]), int(ms[0]))
 
 
 func test_routes_1km_2km_corner_and_detour() -> void:
