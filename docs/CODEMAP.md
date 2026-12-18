@@ -436,6 +436,12 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 |---|---|---|---|
 |  | 318 | Loot, slots_used, has_free_slot, can_take_material, add_material, add_limb +13 | Drops, ground stacks, gold and the inventory place rule (ports of src/sim/systems/loot.ts, src/sim/inventory.… |
 
+## godot\sim\nav_graph.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 468 | NavGraph, create, summary_count, get_summary, portal_cells, node_at +2 | Görev 16 hierarchical navigation for big worlds (HPA*-style). |
+
 ## godot\sim\nodes_place.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
@@ -506,7 +512,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 167 | SimEntity, is_airborne, is_down, is_blind, is_disabled | One simulated body (src/sim/entity.ts): golem, enemy or projectile. |
+|  | 176 | SimEntity, is_airborne, is_down, is_blind, is_disabled | One simulated body (src/sim/entity.ts): golem, enemy or projectile. |
 
 ## godot\sim\sim_math.g/
 
@@ -518,7 +524,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 1334 | SimWorld, set_data, seconds_to_ticks, setup, alloc_id, apply_golem_stats +33 | Authoritative game state (port of src/sim/World.ts). |
+|  | 1336 | SimWorld, set_data, seconds_to_ticks, setup, alloc_id, apply_golem_stats +33 | Authoritative game state (port of src/sim/World.ts). |
 
 ## godot\sim\static_grid.g/
 
@@ -554,7 +560,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 111 | TravelSys, active, start, cancel, enemy_alert, system | Walk to a map point (Aşama 25): the Travel command asks Pathfind for a route (deterministic, in the sim) and… |
+|  | 242 | TravelSys, active, big_world, nav_of, start, cancel +2 | Walk to a map point (Aşama 25): the Travel command asks Pathfind for a route (deterministic, in the sim) and… |
 
 ## godot\sim\value_noise.g/
 
@@ -578,7 +584,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 162 | WorldSpace, from_data, validate, has_id, entry, in_world +12 | Görev 12: the world's coordinate space and persistent ids, read from world.json (size, streaming grid) and re… |
+|  | 163 | WorldSpace, from_data, validate, has_id, entry, in_world +12 | Görev 12: the world's coordinate space and persistent ids, read from world.json (size, streaming grid) and re… |
 
 ## godot\tests\golden_io.g/
 
@@ -687,6 +693,18 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
 |  | 81 | before_all, test_single_theme_and_ground_set, test_every_decor_kind_mapped, test_no_variant_files, test_world_vegetation_surfaces | One world look (Aşama 23.8): every decor kind and gathering node maps to a generated model of an allowed fami… |
+
+## godot\tests\test_map_tiles.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 87 | test_levels_visible_tiles_and_memory, test_same_picture_from_any_instance_and_budget, test_markers_from_data | Görev 16 tiled map (ui/map_tiles.gd) and marker data (ui/map_markers.gd): level by zoom, only the visible til… |
+
+## godot\tests\test_nav_long.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 186 | test_routes_1km_2km_corner_and_detour, test_deterministic_whatever_the_cache, test_walk_1km_over_the_bridge_across_region_borders, test_unreachable_goal_cancel_and_replan | Görev 16 long-distance navigation (sim/nav_graph.gd + TravelSys segments) on a synthetic 4 x 4 km world with… |
 
 ## godot\tests\test_npc_windows.g/
 
@@ -844,6 +862,18 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 |---|---|---|---|
 |  | 77 | MainMenu | Main menu (Aşama 24): the golem on a dark stage in the background (drag to turn), Continue (newest slot), New… |
 
+## godot\ui\map_markers.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 51 | MapMarkers, collect | Görev 16 map marker layer (data only, drawn by WinMap with data/port/ui.json mapMarkers styles):   settlement… |
+
+## godot\ui\map_tiles.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 183 | MapTiles, create, tile_m, level_for, key, visible +5 | Görev 16 tiled world map: a quadtree of PX x PX terrain pictures (hill-shaded ground, water, roads: the colou… |
+
 ## godot\ui\notice.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
@@ -926,7 +956,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 291 | MapWindow, build, to_map, to_world, terrain_texture, camp_loot +2 | Map (Aşama 24, TS-approved): drawn from world data (terrain heights, river / pond, roads; render-side image m… |
+|  | 380 | MapWindow, build, map_tiles, view_rect, to_map, to_world +3 | Map (Aşama 24, TS-approved): drawn from world data (terrain heights, river / pond, roads; render-side image m… |
 
 ## godot\ui\win_master.g/
 
@@ -1064,7 +1094,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 1262 | ------------------------------------------------------------------ needle atlas (2 x 2 cells, drawn in numpy) |
+|  | 1262 | ------------------------------------------------------------------ needle atlas (2 x 2 cells, drawn in numpy) |
 
 ## tools\art\blender\rocks.p/
 

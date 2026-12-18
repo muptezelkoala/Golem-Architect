@@ -110,6 +110,15 @@ var quests: Dictionary = {"q": {}, "flags": [], "cd": {}}
 var path: PackedFloat64Array = PackedFloat64Array()
 var path_i: int = 0
 var path_goal_x: float = 0.0
+## Görev 16 long routes (NavGraph): coarse waypoints (flat x, z: portal crossings, then the goal) walked in local
+## A* segments (path); route_i = next coarse point not yet planned; path_replans: segment replans since progress.
+var route: PackedFloat64Array = PackedFloat64Array()
+var route_i: int = 0
+var path_replans: int = 0
+## ticks without getting 1 m closer to the current waypoint, and the best distance so far (long routes: replan
+## after WP_TICKS without progress)
+var path_wp_t: int = 0
+var path_wp_best: float = INF
 var path_goal_z: float = 0.0
 var path_stuck: int = 0
 var path_px: float = 0.0

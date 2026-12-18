@@ -1,5 +1,5 @@
 {
-  "_doc": "Arayüz (Aşama 24, Godot): tabs = alt sekme çubuğu sırası (ikon: assets/icons/<ad>.png, tools/art/make_icons.gd ile üretilir). discoverRadius: golem bir kampa bu kadar yaklaşınca harita adı/loot'u açılır. allianceVillage: müttefik köy (Aşama 28; null = yok, {x, z, name} mavi gösterilir). mapPx: harita arazi görüntüsü çözünürlüğü (piksel/kenar). statOrder: Çanta istatistik sütunu sırası.",
+  "_doc": "Arayüz (Aşama 24, Godot): tabs = alt sekme çubuğu sırası (ikon: assets/icons/<ad>.png, tools/art/make_icons.gd ile üretilir). discoverRadius: golem bir kampa bu kadar yaklaşınca harita adı/loot'u açılır. allianceVillage: müttefik köy (Aşama 28; null = yok, {x, z, name} mavi gösterilir). mapPx: (Görev 16 sonrası kullanılmıyor: harita kiremitli, ui/map_tiles.gd). statOrder: Çanta istatistik sütunu sırası.",
   "tabs": [
     [
       "map",
@@ -25,6 +25,7 @@
   "discoverRadius": 26,
   "allianceVillage": null,
   "mapPx": 192,
+  "mapMarkers": { "_doc": "Görev 16: harita işaret stilleri (ui/map_markers.gd türleri): color, size (nokta yarıçapı / sınır çizgisi px, arayüz ölçeğiyle). village eski görünümüyle çizilir.", "town": { "color": "#d8c28e", "size": 7 }, "city": { "color": "#e6cf96", "size": 8 }, "capital": { "color": "#f2d98c", "size": 9 }, "dungeon": { "color": "#9a7ad0", "size": 7 }, "quest": { "color": "#f2c94c", "size": 6 }, "border": { "color": "#b08a5a", "size": 2 } },
   "statOrder": [
     "maxHp",
     "armor",

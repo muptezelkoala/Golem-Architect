@@ -139,6 +139,8 @@ var node_state: Dictionary = {}
 var node_pos: Dictionary = {}
 ## Görev 15: region ("cx,cz") of node_state entries restored from a save before their cell loaded.
 var node_reg: Dictionary = {}
+## Görev 16: the sim thread's NavGraph (long routes without a route in the command), made on first use.
+var nav: NavGraph
 ## First village's state ("invaded" | "cleared" | "repairing" | "repaired"): the Aşama 25 state machine (VillageSys)
 ## keeps it in villages[0]; a world without villages (golden / combat tests) keeps this plain flag.
 var _village_flag: String = "invaded"
@@ -558,7 +560,7 @@ func _apply(c: Dictionary) -> void:
 		return
 	if e == null or e.dead_ticks > 0:
 		return
-	if not e.path.is_empty() and (type == "MoveTo" or type == "Attack" or type == "UseSkill" or type == "Dodge" or type == "Stop" or type == "Gather" or (type == "MoveDir" and (float(c["x"]) != 0.0 or float(c["z"]) != 0.0))):
+	if TravelSys.active(e) and (type == "MoveTo" or type == "Attack" or type == "UseSkill" or type == "Dodge" or type == "Stop" or type == "Gather" or (type == "MoveDir" and (float(c["x"]) != 0.0 or float(c["z"]) != 0.0))):
 		TravelSys.cancel(self, e, "input")
 	if e.gather_node >= 0 and (type == "MoveTo" or type == "Attack" or type == "UseSkill" or type == "Dodge" or (type == "MoveDir" and (float(c["x"]) != 0.0 or float(c["z"]) != 0.0))):
 		ProgressSys.cancel_gather(self, e)
@@ -572,7 +574,7 @@ func _apply(c: Dictionary) -> void:
 		"Gather":
 			ProgressSys.start_gather(self, e, int(c["node"]))
 		"Travel":
-			TravelSys.start(self, e, float(c["x"]), float(c["z"]), c.get("points", []))
+			TravelSys.start(self, e, float(c["x"]), float(c["z"]), c.get("points", []), c.get("route", []))
 		"Dialog":
 			# Only next to that NPC; the quest rules are checked in QuestSys.apply_action.
 			var npc: String = str(c["npc"])

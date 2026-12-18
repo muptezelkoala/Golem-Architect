@@ -38,7 +38,8 @@ static func from_data(world_def: Dictionary, regions_def: Dictionary) -> WorldSp
 			continue
 		var rc: Array = r["rect"]
 		s.regions.append({"id": str(r["id"]), "world": s.id, "parent": str(r.get("parent", "")),
-			"rect": PackedFloat64Array([float(rc[0]), float(rc[1]), float(rc[2]), float(rc[3])])})
+			"rect": PackedFloat64Array([float(rc[0]), float(rc[1]), float(rc[2]), float(rc[3])]),
+			"border": str(r.get("border", "")), "name": str(r.get("name", ""))})
 	for t: Dictionary in regions_def.get("settlements", []):
 		s.settlements.append(t.duplicate())
 	for d: Dictionary in regions_def.get("dungeons", []):

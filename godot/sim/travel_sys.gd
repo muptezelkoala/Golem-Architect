@@ -9,17 +9,46 @@ const WAYPOINT: float = 0.6
 const STUCK_CHECK: int = 20
 ## An enemy this close that is chasing or attacking stops the walk.
 const ALERT_RANGE: float = 32.0
+## Görev 16 big worlds (walk span > Pathfind.FULL_SPAN): goals farther than LONG go through NavGraph (coarse route of
+## portal crossings); the golem walks it in local Pathfind segments of at most SEGMENT m, planned when the previous
+## one ends (only the cells it passes are ever searched). A segment that ends short or gets stuck is replanned once
+## (MAX_REPLANS) before the walk stops as blocked. Small worlds keep the one-search path (same as before).
+const LONG: float = 192.0
+const SEGMENT: float = 160.0
+const MAX_REPLANS: int = 2
+## Long routes: a segment's end that is a portal crossing (not the goal) counts as reached this close (a tree or
+## rock by the crossing point must not hold the walk), and WP_TICKS without coming 1 m closer to the current
+## waypoint (circling a collider) replan the segment.
+const ARRIVE_PORTAL: float = 2.0
+const WP_TICKS: int = 240
 
 
 static func active(e: SimEntity) -> bool:
-	return e.path.size() > 0
+	return e.path.size() > 0 or e.route.size() > 0
+
+
+static func big_world(w: SimWorld) -> bool:
+	return (w.walk_half - 1.0) * 2.0 > Pathfind.FULL_SPAN
+
+
+## The sim's NavGraph (own instance: the sim thread's terrain; RegionGen fixed colliders when the world has them).
+static func nav_of(w: SimWorld) -> NavGraph:
+	if w.nav == null:
+		w.nav = NavGraph.create(w.terrain, w.space, w.regions.statics if w.regions != null else {}, w.walk_half)
+	return w.nav
 
 
 ## The command may carry the route the map already computed ("points": flat x, z numbers; the sim then does no
 ## search inside a tick); without it the sim searches itself (same code, same result).
-static func start(w: SimWorld, e: SimEntity, gx: float, gz: float, given: Array = []) -> void:
+static func start(w: SimWorld, e: SimEntity, gx: float, gz: float, given: Array = [], route_given: Array = []) -> void:
 	var pts: PackedVector2Array = PackedVector2Array()
 	var reached: bool = true
+	e.route = PackedFloat64Array()
+	e.route_i = 0
+	e.path_replans = 0
+	if big_world(w) and w.space != null and (route_given.size() >= 2 or Vector2(gx - e.x, gz - e.z).length() > LONG):
+		_start_long(w, e, gx, gz, route_given)
+		return
 	if given.size() >= 2 and given.size() % 2 == 0:
 		for i: int in given.size() / 2:
 			pts.append(Vector2(float(given[i * 2]), float(given[i * 2 + 1])))
@@ -46,9 +75,68 @@ static func start(w: SimWorld, e: SimEntity, gx: float, gz: float, given: Array 
 	w.events.append({"type": "travel", "id": e.id, "what": "start", "x": e.path_goal_x, "z": e.path_goal_z, "reached": reached})
 
 
-static func cancel(w: SimWorld, e: SimEntity, reason: String) -> void:
-	if e.path.is_empty():
+## Görev 16: a long walk: the coarse route (given by the map, else NavGraph here), then its first local segment.
+static func _start_long(w: SimWorld, e: SimEntity, gx: float, gz: float, route_given: Array) -> void:
+	var reached: bool = true
+	var r: PackedFloat64Array = PackedFloat64Array()
+	if route_given.size() >= 2 and route_given.size() % 2 == 0:
+		for v: Variant in route_given:
+			r.append(float(v))
+	else:
+		var res: Dictionary = nav_of(w).route(Vector2(e.x, e.z), Vector2(gx, gz))
+		reached = bool(res["reached"])
+		for p: Vector2 in res["points"]:
+			r.append(p.x)
+			r.append(p.y)
+	if r.is_empty():
+		w.events.append({"type": "travel", "id": e.id, "what": "stop", "reason": "none"})
 		return
+	e.route = r
+	e.route_i = 0
+	e.path_goal_x = r[r.size() - 2]
+	e.path_goal_z = r[r.size() - 1]
+	e.dir_x = 0.0
+	e.dir_z = 0.0
+	e.move_active = false
+	if not _segment(w, e):
+		e.route = PackedFloat64Array()
+		w.events.append({"type": "travel", "id": e.id, "what": "stop", "reason": "none"})
+		return
+	w.events.append({"type": "travel", "id": e.id, "what": "start", "x": e.path_goal_x, "z": e.path_goal_z, "reached": reached, "long": true})
+
+
+## Plan the next local segment: to the farthest coarse point within SEGMENT (at least the next one). False when the
+## local search finds nothing at all.
+static func _segment(w: SimWorld, e: SimEntity) -> bool:
+	var m: int = e.route.size() / 2
+	if e.route_i >= m:
+		return false
+	var k: int = e.route_i
+	while k + 1 < m and SimMath.hypot(e.route[(k + 1) * 2] - e.x, e.route[(k + 1) * 2 + 1] - e.z) <= SEGMENT:
+		k += 1
+	var res: Dictionary = Pathfind.find(w, Vector2(e.x, e.z), Vector2(e.route[k * 2], e.route[k * 2 + 1]))
+	var pts: PackedVector2Array = res["points"]
+	if pts.is_empty():
+		return false
+	e.path = PackedFloat64Array()
+	for p: Vector2 in pts:
+		e.path.append(p.x)
+		e.path.append(p.y)
+	e.path_i = 0
+	e.path_stuck = 0
+	e.path_wp_t = 0
+	e.path_wp_best = INF
+	e.path_px = e.x
+	e.path_pz = e.z
+	e.route_i = k + 1
+	return true
+
+
+static func cancel(w: SimWorld, e: SimEntity, reason: String) -> void:
+	if e.path.is_empty() and e.route.is_empty():
+		return
+	e.route = PackedFloat64Array()
+	e.route_i = 0
 	e.path = PackedFloat64Array()
 	e.path_i = 0
 	e.dir_x = 0.0
@@ -73,7 +161,7 @@ static func enemy_alert(w: SimWorld, e: SimEntity) -> bool:
 
 static func system(w: SimWorld) -> void:
 	for e: SimEntity in w.entities.values():
-		if e.kind != "player" or e.path.is_empty():
+		if e.kind != "player" or (e.path.is_empty() and e.route.is_empty()):
 			continue
 		if e.dead_ticks > 0:
 			cancel(w, e, "dead")
@@ -87,17 +175,54 @@ static func system(w: SimWorld) -> void:
 			var tz: float = e.path[e.path_i * 2 + 1]
 			var d: float = SimMath.hypot(tx - e.x, tz - e.z)
 			var last: bool = e.path_i == n - 1
-			if d <= (ARRIVE if last else WAYPOINT):
+			var arrive: float = ARRIVE
+			if last and e.route.size() > 0 and e.route_i < e.route.size() / 2:
+				arrive = ARRIVE_PORTAL
+			if d <= (arrive if last else WAYPOINT):
 				e.path_i += 1
+				e.path_wp_t = 0
+				e.path_wp_best = INF
 				continue
+			if d < e.path_wp_best - 1.0:
+				e.path_wp_best = d
+				e.path_wp_t = 0
 			e.dir_x = SimMath.quantize((tx - e.x) / d)
 			e.dir_z = SimMath.quantize((tz - e.z) / d)
 			break
 		if e.path_i >= n:
+			# Görev 16: more of a long route: next segment (a segment that ended short of its point is replanned)
+			if e.route.size() > 0:
+				var m: int = e.route.size() / 2
+				var lx: float = e.route[(e.route_i - 1) * 2]
+				var lz: float = e.route[(e.route_i - 1) * 2 + 1]
+				var short: bool = SimMath.hypot(lx - e.x, lz - e.z) > ARRIVE_PORTAL + 0.5
+				if short:
+					e.path_replans += 1
+					e.route_i -= 1
+				else:
+					e.path_replans = 0
+				if e.route_i < m and e.path_replans <= MAX_REPLANS:
+					if _segment(w, e):
+						continue
+				if e.route_i < m or short:
+					cancel(w, e, "blocked")
+					continue
+				e.route = PackedFloat64Array()
 			e.path = PackedFloat64Array()
 			e.dir_x = 0.0
 			e.dir_z = 0.0
 			w.events.append({"type": "travel", "id": e.id, "what": "done"})
+			continue
+		# Görev 16: a long-route waypoint that takes too long (circling a collider): replan from here
+		e.path_wp_t += 1
+		if e.route.size() > 0 and e.path_wp_t >= WP_TICKS:
+			e.path_wp_t = 0
+			e.path_wp_best = INF
+			e.path_replans += 1
+			e.route_i = maxi(0, e.route_i - 1)
+			if e.path_replans <= MAX_REPLANS and _segment(w, e):
+				continue
+			cancel(w, e, "blocked")
 			continue
 		# Stuck on something the grid did not know about: give up instead of walking into it forever.
 		e.path_stuck += 1
@@ -107,4 +232,10 @@ static func system(w: SimWorld) -> void:
 			e.path_pz = e.z
 			e.path_stuck = 0
 			if moved < w.move_speed_of(e) * float(STUCK_CHECK) * SimWorld.DT * 0.2:
+				if e.route.size() > 0 and e.path_replans < MAX_REPLANS:
+					# Görev 16: replan the segment from here once (a collider the local grid did not see)
+					e.path_replans += 1
+					e.route_i = maxi(0, e.route_i - 1)
+					if _segment(w, e):
+						continue
 				cancel(w, e, "blocked")

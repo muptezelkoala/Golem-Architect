@@ -6,9 +6,15 @@ extends Control
 ## The allied village field (data/port/ui.json allianceVillage, Aşama 28) is drawn in blue when set.
 ## Pinch to zoom, drag to move. Aşama 25: tap a point -> destination marker + route line (Pathfind, same code the sim
 ## uses) -> "Go" closes the map and the golem walks there (Travel command, ends on joystick / enemy / arrival).
+## Görev 16: the terrain is a tiled quadtree (MapTiles: only the visible tiles of the zoom's level, drawn within a
+## frame budget, LRU) instead of one world-sized image; markers (settlements by kind, dungeons, borders, quest
+## targets) come from data (MapMarkers, styles in ui.json mapMarkers). In big worlds a far destination is routed by
+## NavGraph on a worker thread (its own Terrain and graph) and handed to the sim with the Travel command ("route").
 
-static var _tex: ImageTexture
-static var _tex_key: String = ""
+static var _tiles: MapTiles
+static var _tiles_key: String = ""
+static var _nav: NavGraph
+static var _nav_key: String = ""
 
 var ui: GameUi
 var zoom: float = 1.0
@@ -25,6 +31,13 @@ var _route: PackedVector2Array = PackedVector2Array()
 var _reached: bool = true
 var _go: Button
 var _clear: Button
+## Görev 16: long route search in flight (WorkerThreadPool task id, -1 = none), its target, a tap waiting for it.
+var _task: int = -1
+var _task_res: Dictionary = {}
+var _task_to: Vector2 = Vector2.ZERO
+var _pending: Variant = null
+var _long: bool = false
+var _markers: Array[Dictionary] = []
 
 
 func _init(p_ui: GameUi) -> void:
@@ -36,7 +49,8 @@ func build() -> void:
 	_cfg = Data.json("port/ui")
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	clip_contents = true
-	terrain_texture(int(_cfg.get("mapPx", 192)))
+	map_tiles()
+	_markers = MapMarkers.collect(Sim.world.space, Sim.data.villages, Sim.gen.world_def.get("village", {}), Sim.data.quests, Sim.player())
 	var p: SimEntity = Sim.player()
 	center = Vector2(p.x, p.z)
 	resized.connect(_refit)
@@ -49,6 +63,62 @@ func build() -> void:
 	_clear.visible = false
 	add_child(_clear)
 	_refit()
+	set_process(true)
+
+
+## Görev 16: the map's terrain tiles (one per world, own Terrain instance: the sim thread has its own).
+static func map_tiles() -> MapTiles:
+	var key: String = "%s:%.1f" % [Sim.world.space.id if Sim.world.space != null else "", Sim.gen.half_size]
+	if _tiles == null or _tiles_key != key:
+		_tiles = MapTiles.create(Terrain.new(Sim.gen.terrain.def), Sim.gen.half_size)
+		_tiles_key = key
+	return _tiles
+
+
+static func _nav_graph() -> NavGraph:
+	var key: String = _tiles_key
+	if _nav == null or _nav_key != key:
+		_nav = NavGraph.create(Terrain.new(Sim.gen.terrain.def), Sim.world.space, Sim.gen.regions.statics if Sim.gen.regions != null else {}, Sim.world.walk_half)
+		_nav_key = key
+	return _nav
+
+
+## World rect seen on screen (axis-aligned bounds of the turned view).
+func view_rect() -> Rect2:
+	var r: Rect2 = Rect2(to_world(Vector2.ZERO), Vector2.ZERO)
+	for c: Vector2 in [Vector2(size.x, 0), Vector2(0, size.y), size]:
+		r = r.expand(to_world(c))
+	return r
+
+
+func _exit_tree() -> void:
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+
+
+func _process(_dt: float) -> void:
+	if not is_visible_in_tree():
+		return
+	var tl: MapTiles = map_tiles()
+	var r: Rect2 = view_rect()
+	var want: Array[Vector3i] = tl.visible(tl.levels - 1, r)
+	want.append_array(tl.visible(tl.level_for(zoom), r))
+	if tl.update(want, 6000):
+		queue_redraw()
+	if _task >= 0 and WorkerThreadPool.is_task_completed(_task):
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+		if _has_target and _task_to == _target:
+			_route = _task_res["points"]
+			_reached = bool(_task_res["reached"])
+			_long = true
+			_go.visible = not _route.is_empty()
+			queue_redraw()
+		if _pending != null:
+			var t: Vector2 = _pending
+			_pending = null
+			_route_to(t)
 
 
 func _refit() -> void:
@@ -76,6 +146,7 @@ func to_world(p: Vector2) -> Vector2:
 
 func _on_clear() -> void:
 	_has_target = false
+	_long = false
 	_route = PackedVector2Array()
 	_go.visible = false
 	_clear.visible = false
@@ -92,6 +163,9 @@ func _on_go() -> void:
 	var end: Vector2 = _route[_route.size() - 1]
 	var gu: GameUi = ui
 	gu.close()
+	if _long:
+		Sim.enqueue({"type": "Travel", "entity": Sim.player_id, "x": end.x, "z": end.y, "route": flat})
+		return
 	Sim.enqueue({"type": "Travel", "entity": Sim.player_id, "x": end.x, "z": end.y, "points": flat})
 
 
@@ -100,9 +174,29 @@ func _tap(at: Vector2) -> void:
 	var w: Vector2 = to_world(at)
 	var lim: float = Sim.world.walk_half - 1.0
 	w = Vector2(clampf(w.x, -lim, lim), clampf(w.y, -lim, lim))
-	var p: SimEntity = Sim.player()
-	var r: Dictionary = Pathfind.find(Sim.world, Vector2(p.x, p.z), w)
 	_target = w
+	_has_target = true
+	_clear.visible = true
+	_route_to(w)
+
+
+## Route to w: a short one here (Pathfind, as before); a far one in a big world on a worker thread (NavGraph).
+func _route_to(w: Vector2) -> void:
+	var p: SimEntity = Sim.player()
+	_long = false
+	if TravelSys.big_world(Sim.world) and Sim.world.space != null and Vector2(p.x, p.z).distance_to(w) > TravelSys.LONG:
+		if _task >= 0:
+			_pending = w
+			return
+		_route = PackedVector2Array()
+		_go.visible = false
+		_task_to = w
+		var nav: NavGraph = _nav_graph()
+		var from: Vector2 = Vector2(p.x, p.z)
+		_task = WorkerThreadPool.add_task(func() -> void: _task_res = nav.route(from, w))
+		queue_redraw()
+		return
+	var r: Dictionary = Pathfind.find(Sim.world, Vector2(p.x, p.z), w)
 	_route = r["points"]
 	_reached = bool(r["reached"])
 	_has_target = not _route.is_empty()
@@ -111,60 +205,25 @@ func _tap(at: Vector2) -> void:
 	queue_redraw()
 
 
-## Terrain picture (cached per world size): hill-shaded ground, water, roads.
-static func terrain_texture(px: int) -> ImageTexture:
-	var key: String = "%d:%.1f" % [px, Sim.gen.half_size]
-	if _tex != null and _tex_key == key:
-		return _tex
-	var t: Terrain = Sim.gen.terrain
-	var half: float = Sim.gen.half_size
-	var step: float = half * 2.0 / float(px)
-	var img: Image = Image.create(px, px, false, Image.FORMAT_RGB8)
-	var hs: PackedFloat32Array = PackedFloat32Array()
-	hs.resize(px * px)
-	for j: int in px:
-		for i: int in px:
-			hs[j * px + i] = t.height_at(-half + (float(i) + 0.5) * step, -half + (float(j) + 0.5) * step)
-	var lo: Color = Color("#262a22")
-	var hi: Color = Color("#4c4c40")
-	for j: int in px:
-		for i: int in px:
-			var x: float = -half + (float(i) + 0.5) * step
-			var z: float = -half + (float(j) + 0.5) * step
-			var h: float = hs[j * px + i]
-			var c: Color
-			if t.is_water(x, z, 0.02):
-				c = Color("#1d2c3a")
-			else:
-				var hx: float = hs[j * px + mini(i + 1, px - 1)] - hs[j * px + maxi(i - 1, 0)]
-				var hz: float = hs[mini(j + 1, px - 1) * px + i] - hs[maxi(j - 1, 0) * px + i]
-				var shade: float = clampf(0.5 - (hx + hz) * 0.6 / step, 0.15, 0.9)
-				c = lo.lerp(hi, clampf(h / 6.0 + 0.3, 0.0, 1.0)) * (0.7 + shade * 0.6)
-				var rd: float = t.road_d(x, z)
-				if rd < t.road_half_w() * 0.9:
-					c = Color("#6e624e")
-			img.set_pixel(i, j, c)
-	_tex = ImageTexture.create_from_image(img)
-	_tex_key = key
-	return _tex
-
-
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), UiTheme.BG)
-	var half: float = Sim.gen.half_size
-	# Terrain: rotated quad.
-	var o: Vector2 = to_map(-half, -half)
-	draw_set_transform(o, PI * 0.25, Vector2(zoom, zoom))
-	draw_texture_rect(_tex, Rect2(Vector2.ZERO, Vector2(half * 2.0, half * 2.0)), false)
+	# Terrain: the cached tiles, coarse to fine (a missing fine tile shows its coarser one), each a turned quad.
+	var tl: MapTiles = map_tiles()
+	var vr: Rect2 = view_rect()
+	for lv: int in range(tl.levels - 1, tl.level_for(zoom) - 1, -1):
+		var tm: float = MapTiles.tile_m(lv)
+		for tk: Vector3i in tl.visible(lv, vr):
+			var tex: ImageTexture = tl.texture(tk)
+			if tex == null:
+				continue
+			var og: Vector2 = tl.origin(tk)
+			draw_set_transform(to_map(og.x, og.y), PI * 0.25, Vector2(zoom, zoom))
+			draw_texture_rect(tex, Rect2(Vector2.ZERO, Vector2(tm, tm)), false)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var k: float = ui.k
 	var fs: int = UiTheme.font(UiTheme.LABEL, k)
 	var fb: int = UiTheme.font(UiTheme.BODY, k)
-	# Village.
-	var v: Dictionary = Sim.gen.world_def["village"]
-	var vp: Vector2 = to_map(float(v["x"]), float(v["z"]))
-	draw_arc(vp, float(v["r"]) * zoom, 0.0, TAU, 48, Color("#c8b48a"), 2.0 * k, true)
-	_text(vp + Vector2(0, -float(v["r"]) * zoom - 8.0 * k), tr("map.village"), fb, Color("#e8dcc0"))
+	_draw_markers(k, fs, fb)
 	var al: Variant = _cfg.get("allianceVillage", null)
 	if al is Dictionary:
 		var ap: Vector2 = to_map(float(al["x"]), float(al["z"]))
@@ -201,7 +260,7 @@ func _draw() -> void:
 	var r: float = 11.0 * k
 	draw_colored_polygon(PackedVector2Array([gp + f * r * 1.3, gp + sd * r * 0.75 - f * r * 0.7, gp - sd * r * 0.75 - f * r * 0.7]), Color("#8cc8ff"))
 	draw_polyline(PackedVector2Array([gp + f * r * 1.3, gp + sd * r * 0.75 - f * r * 0.7, gp - sd * r * 0.75 - f * r * 0.7, gp + f * r * 1.3]), Color("#0c1420"), 1.5 * k, true)
-	if _has_target:
+	if _has_target and not _route.is_empty():
 		var pts: PackedVector2Array = PackedVector2Array([gp])
 		for rp: Vector2 in _route:
 			pts.append(to_map(rp.x, rp.y))
@@ -213,7 +272,37 @@ func _draw() -> void:
 		draw_arc(tp, 11.0 * k, 0.0, TAU, 24, Color(0, 0, 0, 0.5), 1.0 * k, true)
 		if not _reached:
 			_text(Vector2(size.x * 0.5, size.y - ui.touch * 2.1), tr("map.unreachable"), fs, UiTheme.DANGER)
+	if _task >= 0:
+		_text(Vector2(size.x * 0.5, size.y - ui.touch * 2.1), tr("map.routing"), fs, UiTheme.TEXT_DIM)
 	_text(Vector2(size.x * 0.5, size.y - 10.0 * k), tr("map.hint"), fs, UiTheme.TEXT_DIM)
+
+
+## Görev 16 markers (MapMarkers): a village as before (ring of its radius + name); other kinds by ui.json mapMarkers
+## {kind: {color, size}}: border = rect outline, others = a dot with their label (or the kind's name).
+func _draw_markers(k: float, fs: int, fb: int) -> void:
+	var styles: Dictionary = _cfg.get("mapMarkers", {})
+	for m: Dictionary in _markers:
+		var kind: String = m["kind"]
+		var mp: Vector2 = to_map(float(m["x"]), float(m["z"]))
+		var st: Dictionary = styles.get(kind, {})
+		var col: Color = Color(str(st.get("color", "#c8b48a")))
+		var label: String = str(m["label"]) if str(m["label"]) != "" else tr("map." + kind)
+		if kind == "village":
+			var r: float = float(m["r"])
+			draw_arc(mp, r * zoom, 0.0, TAU, 48, Color("#c8b48a"), 2.0 * k, true)
+			_text(mp + Vector2(0, -r * zoom - 8.0 * k), label, fb, Color("#e8dcc0"))
+		elif kind == "border":
+			var rc: PackedFloat64Array = m["rect"]
+			var pts: PackedVector2Array = PackedVector2Array([to_map(rc[0], rc[1]), to_map(rc[2], rc[1]), to_map(rc[2], rc[3]), to_map(rc[0], rc[3]), to_map(rc[0], rc[1])])
+			draw_polyline(pts, col, float(st.get("size", 2.0)) * k, true)
+		else:
+			var sz: float = float(st.get("size", 7.0)) * k
+			if m["r"] > 0.0:
+				draw_arc(mp, float(m["r"]) * zoom, 0.0, TAU, 48, col, 2.0 * k, true)
+			draw_circle(mp, sz, col)
+			draw_arc(mp, sz, 0.0, TAU, 20, Color(0, 0, 0, 0.7), 1.5 * k, true)
+			if kind != "quest":
+				_text(mp + Vector2(0, -sz - 8.0 * k), label, fb, col.lightened(0.3))
 
 
 ## Material names a camp's members drop (loot.json), for the discovered label.
@@ -282,7 +371,7 @@ func pan(d: Vector2) -> void:
 
 ## Zoom by factor f keeping the point `at` fixed.
 func zoom_at(at: Vector2, f: float) -> void:
-	var nz: float = clampf(zoom * f, _fit_zoom, _fit_zoom * 8.0)
+	var nz: float = clampf(zoom * f, _fit_zoom, maxf(_fit_zoom * 8.0, 6.0))
 	var before: Vector2 = at - size * 0.5
 	var w: Vector2 = Vector2(before.x + before.y, -before.x + before.y) * 0.70710678
 	center += w * (1.0 / zoom - 1.0 / nz)
