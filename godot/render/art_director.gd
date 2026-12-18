@@ -6,6 +6,8 @@ extends Node3D
 ## theme's "freed" block; the day-night cycle (render/day_night.gd) drives sun / sky / fog / exposure on top.
 
 signal theme_changed(id: String)
+## Görev 09: graphics values changed in game (apply_live): views that read them per world re-read the live ones.
+signal live_changed
 
 const THEME: String = "world"
 const TERRAIN_SHADER: Shader = preload("res://render/shaders/terrain.gdshader")
@@ -40,7 +42,15 @@ static var corruption: float = 1.0
 ## nocover / nocover2 (cover off), lb / nolb (Low colour map: baked cover LB or plain L0). Debug only; the defaults come from quality.
 static var diag: PackedStringArray = PackedStringArray()
 
+## Legacy quality class (Graphics.tier_class: 0 Minimum / Low, 1 Medium, 2 High / Ultra) for the older branches.
 static var quality: int = 1
+## Görev 09: graphics tier (Graphics.TIERS index) and the resolved render settings of this world (Graphics.resolve);
+## quality_settings() returns them. `applied` = the player-facing values in effect (checked against Settings).
+static var tier: int = 2
+## The ArtDirector of the running world (Görev 09: Settings window live changes).
+static var current: ArtDirector
+static var gfx: Dictionary = {}
+static var applied: Dictionary = {}
 var env: Environment
 var sun: DirectionalLight3D
 
@@ -154,8 +164,14 @@ static func _apply_grade(m: ShaderMaterial, g: Dictionary, base0: Dictionary = {
 	m.set_shader_parameter("art_dust_amount", float(g.get("dustAmount", base["dustAmount"])))
 
 
-func setup(p_quality: int) -> void:
-	quality = p_quality
+## Görev 09: p_tier = graphics tier (Graphics.TIERS); e = its player-facing values (Settings.graphics() for the stored
+## tier, else the preset). quality = the legacy class of the tier.
+func setup(p_tier: int, e: Dictionary = {}) -> void:
+	current = self
+	tier = clampi(p_tier, 0, Graphics.TIERS.size() - 1)
+	quality = Graphics.tier_class(tier)
+	applied = e.duplicate() if not e.is_empty() else Graphics.preset(tier)
+	gfx = Graphics.resolve(applied, tier)
 	ensure_materials()
 	# Materials outlive a scene reload (quality change): refresh the quality-dependent PBR switches.
 	for fam: String in _pbr:
@@ -177,21 +193,18 @@ func setup(p_quality: int) -> void:
 	add_child(we)
 	sun = DirectionalLight3D.new()
 	var q: Dictionary = quality_settings()
-	var splits: int = 1 if "split1" in diag else int(q["shadowSplits"])
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if splits <= 1 else (DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if splits == 2 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS)
-	RenderingServer.directional_shadow_atlas_set_size(2048 if "shadow2k" in diag else int(q["shadowSize"]), true)
+	var rc2: Dictionary = RenderFx.render_cfg()
 	# Aşama 30.5+31: cascades fitted to the fixed game camera (near the golem sharp, far soft), split blend on High,
 	# bias tuned against acne / peter-panning (daynight.json render.shadow).
-	var sh: Dictionary = rc.get("shadow", {})
+	var sh: Dictionary = rc2.get("shadow", {})
 	sun.directional_shadow_split_1 = float(sh.get("split1", 0.1))
 	sun.directional_shadow_split_2 = float(sh.get("split2", 0.2))
 	sun.directional_shadow_split_3 = float(sh.get("split3", 0.5))
-	sun.directional_shadow_blend_splits = bool(q.get("shadowBlend", false))
 	sun.directional_shadow_fade_start = float(sh.get("fadeStart", 0.8))
 	sun.shadow_bias = float(sh.get("bias", 0.12))
 	sun.shadow_normal_bias = float(sh.get("normalBias", 2.0))
 	# Forward+ only: SSAO on High (Mobile has none; there the ground gets baked contact AO, PBR models baked AO).
-	var ss: Dictionary = rc.get("ssao", {})
+	var ss: Dictionary = rc2.get("ssao", {})
 	env.ssao_enabled = RenderFx.forward_plus() and bool(q.get("ssao", false)) and not "nossao" in diag
 	env.ssao_radius = float(ss.get("radius", 1.4))
 	env.ssao_intensity = float(ss.get("intensity", 1.6))
@@ -199,30 +212,78 @@ func setup(p_quality: int) -> void:
 	env.ssao_detail = float(ss.get("detail", 0.5))
 	env.ssao_light_affect = float(ss.get("lightAffect", 0.1))
 	add_child(sun)
-	var vp: Viewport = get_viewport()
-	if vp != null:
-		var ms: int = int(q["msaa"])
-		vp.msaa_3d = Viewport.MSAA_DISABLED if ms == 0 or "nomsaa" in diag else (Viewport.MSAA_2X if ms == 2 else Viewport.MSAA_4X)
-		# 3D scale is relative to the window (= screen on Android; canvas_items stretch: the 1920x1200 base is only the
-		# logical 2D size, UI draws at full window resolution). Never above the screen (Aşama 32.0).
-		vp.scaling_3d_scale = minf(1.0, float(q["scale"]))
-		var fixed: bool = "noautoscale" in diag
-		for sc: String in ["scale85", "scale75", "scale67"]:
-			if sc in diag:
-				vp.scaling_3d_scale = float(sc.substr(5)) / 100.0
-				fixed = true
-		# Görev 07: dynamic 3D resolution between scaleMin and the quality scale (GPU budget)
-		var smin: float = float(q.get("scaleMin", 0.0))
-		if not fixed and smin > 0.0 and smin < vp.scaling_3d_scale:
-			var auto: AutoScale = AutoScale.new()
-			auto.name = "AutoScale"
-			auto.scale_max = vp.scaling_3d_scale
-			auto.scale_min = smin
-			auto.budget = float(q.get("gpuBudget", 14.0))
-			add_child(auto)
-		if OS.is_debug_build():
-			_print_view.call_deferred(vp)
+	apply_render()
+	if OS.is_debug_build() and get_viewport() != null:
+		_print_view.call_deferred(get_viewport())
 	apply()
+
+
+## Görev 09: the live part of the graphics settings (also at setup): 3D scale + upscaler + dynamic resolution, frame
+## cap, anti-aliasing, texture mip bias + anisotropy, sun shadows, fog, terrain shader path. Debug diag flags win.
+func apply_render() -> void:
+	var q: Dictionary = quality_settings()
+	var splits: int = 1 if "split1" in diag else int(q["shadowSplits"])
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if splits <= 1 else (DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if splits == 2 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS)
+	RenderingServer.directional_shadow_atlas_set_size(2048 if "shadow2k" in diag else int(q["shadowSize"]), true)
+	sun.directional_shadow_blend_splits = bool(q.get("shadowBlend", false))
+	Engine.max_fps = int(q.get("fpsCap", 0)) if not "nofpscap" in diag else 0
+	var vp: Viewport = get_viewport()
+	if vp == null:
+		return
+	var ms: int = int(q["msaa"])
+	vp.msaa_3d = Viewport.MSAA_DISABLED if ms == 0 or "nomsaa" in diag else (Viewport.MSAA_2X if ms == 2 else Viewport.MSAA_4X)
+	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if bool(q.get("fxaa", false)) else Viewport.SCREEN_SPACE_AA_DISABLED
+	vp.texture_mipmap_bias = float(q.get("mipBias", 0.0))
+	var an: int = int(q.get("aniso", 0))
+	vp.anisotropic_filtering_level = Viewport.ANISOTROPY_DISABLED if an <= 1 else (Viewport.ANISOTROPY_2X if an == 2 else (Viewport.ANISOTROPY_4X if an == 4 else (Viewport.ANISOTROPY_8X if an == 8 else Viewport.ANISOTROPY_16X)))
+	# 3D scale is relative to the window (= screen on Android; canvas_items stretch: the 1920x1200 base is only the
+	# logical 2D size, UI draws at full window resolution). FSR 1 (Mobile supports it) only below 1.0.
+	var sc: float = float(q["scale"])
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if str(q.get("upscale", "bilinear")) == "fsr" and sc < 0.999 and not "nofsr" in diag else Viewport.SCALING_3D_MODE_BILINEAR
+	vp.scaling_3d_scale = sc
+	var fixed: bool = "noautoscale" in diag
+	for d: String in ["scale85", "scale75", "scale67"]:
+		if d in diag:
+			vp.scaling_3d_scale = float(d.substr(5)) / 100.0
+			fixed = true
+	# Görev 07: dynamic 3D resolution between scaleMin and the scale (GPU budget from the target FPS)
+	var auto: AutoScale = get_node_or_null("AutoScale") as AutoScale
+	var smin: float = float(q.get("scaleMin", 0.0))
+	if not fixed and smin > 0.0 and smin < vp.scaling_3d_scale:
+		if auto == null:
+			auto = AutoScale.new()
+			auto.name = "AutoScale"
+			add_child(auto)
+		auto.scale_max = vp.scaling_3d_scale
+		auto.scale_min = smin
+		auto.budget = float(q.get("gpuBudget", 14.0))
+	elif auto != null:
+		auto.free()
+	if env != null:
+		env.fog_enabled = bool(q.get("fog", quality > 0)) and not "nofog" in diag
+		env.glow_enabled = bool(q.get("glow", quality > 0)) and not "noglow" in diag
+		if env.sky != null:
+			env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY if int(q.get("reflection", 0)) >= 1 and not "norefl" in diag else Environment.REFLECTION_SOURCE_DISABLED
+	var soft: int = int(q.get("softShadow", quality))
+	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM if soft >= 2 else (RenderingServer.SHADOW_QUALITY_SOFT_LOW if soft == 1 else RenderingServer.SHADOW_QUALITY_HARD))
+	if sun != null and not theme.is_empty():
+		sun.shadow_enabled = bool(theme["sun"]["shadow"]) and bool(q.get("shadowsOn", quality > 0)) and not "noshadow" in diag
+		sun.directional_shadow_max_distance = minf(float(theme["sun"]["shadowDistance"]), float(q.get("shadowDistance", 1000.0)))
+	_terrain_quality()
+
+
+## Görev 09: graphics values in game. Live keys apply now; returns the keys that need a world rebuild (empty = done).
+## The applied values are checked against the requested ones (a mismatch is an error, never silent).
+func apply_live(e: Dictionary, p_tier: int) -> PackedStringArray:
+	var re: PackedStringArray = Graphics.needs_reload(applied, e, tier, p_tier)
+	if not re.is_empty():
+		return re
+	tier = p_tier
+	applied = e.duplicate()
+	gfx = Graphics.resolve(e, p_tier)
+	apply_render()
+	live_changed.emit()
+	return re
 
 
 ## Debug: render sizes for resolution checks (Aşama 32.0). "logical" is the stretch base (UI layout units), not a
@@ -233,6 +294,7 @@ func _print_view(vp: Viewport) -> void:
 	print("GOLEM_VIEW logical=%dx%d win=%dx%d screen=%dx%d scale3d=%.2f render3d=%dx%d" % [vp.get_visible_rect().size.x,
 		vp.get_visible_rect().size.y, w.x, w.y, DisplayServer.screen_get_size().x, DisplayServer.screen_get_size().y,
 		vp.scaling_3d_scale, roundi(w.x * vp.scaling_3d_scale), roundi(w.y * vp.scaling_3d_scale)])
+	print("GOLEM_GFX tier=%s custom=%s auto=%s gpu=\"%s\" refresh=%.0f caps=%s" % [Graphics.TIERS[tier], str(Settings.gfx_custom), Graphics.TIERS[Graphics.auto_tier()], RenderingServer.get_video_adapter_name(), DisplayServer.screen_get_refresh_rate(), str(Graphics.fps_caps())])
 
 
 ## Fire lights, glow, readability, ambient effects, particle tint (theme keys points / glow / readability / ambientFx /
@@ -325,22 +387,7 @@ func apply() -> void:
 	terrain_mat.set_shader_parameter("contact_ao", float(RenderFx.render_cfg().get("contactAO", 0.55)) if bool(quality_settings().get("contactAO", true)) else 0.0)
 	if t.has("moss"):
 		terrain_mat.set_shader_parameter("moss_tint", Color(str(t["moss"])))
-	var detail: int = int(quality_settings()["terrainDetail"])
-	for k: int in 3:
-		if ("detail%d" % k) in diag:
-			detail = k
-	if "terrainflat" in diag:
-		detail = -1
-	terrain_mat.set_shader_parameter("detail", detail)
-	terrain_mat.set_shader_parameter("dbg", 8 if "nospec" in diag else 0)  # Görev 08 H3 diagnosis: ground without specular
-	# Aşama 32: full normal / AO / height of the dominant layer at detail 0 (Medium / High; "nofulldom" diag off)
-	terrain_mat.set_shader_parameter("full_dominant", bool(quality_settings().get("fullDominant", false)) and not "nofulldom" in diag)
-	# Görev 06: baked macro ground beyond terrainMacro (x live camera distance, IsoCamera sets macro_dist; full layer blend only near), cheap 2nd
-	# layer (grid A only) where terrainCheap2; diag "nomacro" / "nocheap2" for A/B
-	var mr: Array = quality_settings().get("terrainMacro", [])
-	var mv: Vector2 = Vector2(float(mr[0]), float(mr[1])) if mr.size() == 2 and not "nomacro" in diag else Vector2.ZERO
-	terrain_mat.set_shader_parameter("macro_range", mv)
-	terrain_mat.set_shader_parameter("cheap_second", bool(quality_settings().get("terrainCheap2", false)) and not "nocheap2" in diag)
+	_terrain_quality()
 	for group: String in _groups:
 		for m: ShaderMaterial in _groups[group]:
 			_apply_grade(m, theme.get(group, theme["models"]))
@@ -379,7 +426,7 @@ func _apply_environment() -> void:
 	env.adjustment_contrast = float(gr["contrast"])
 	env.adjustment_saturation = float(gr["saturation"])
 	var fog: Dictionary = theme["fog"]
-	env.fog_enabled = quality > 0 and not "nofog" in diag
+	env.fog_enabled = bool(quality_settings().get("fog", quality > 0)) and not "nofog" in diag
 	env.fog_light_color = Color(str(fog["color"]))
 	env.fog_depth_begin = IsoCamera.distance + float(fog["near"])
 	env.fog_depth_end = IsoCamera.distance + float(fog["far"])
@@ -388,17 +435,46 @@ func _apply_environment() -> void:
 	sun.light_color = Color(str(s["color"]))
 	sun.light_energy = float(s["energy"])
 	sun.rotation_degrees = Vector3(-float(s["elevation"]), float(s["azimuth"]), 0.0)
-	sun.shadow_enabled = bool(s["shadow"]) and quality > 0 and not "noshadow" in diag
+	sun.shadow_enabled = bool(s["shadow"]) and bool(quality_settings().get("shadowsOn", quality > 0)) and not "noshadow" in diag
 	sun.shadow_opacity = float(s["shadowOpacity"])
-	# Görev 07: per quality shadow distance (view.json shadowDistance) caps the theme value
+	# Görev 07 / 09: the graphics shadow distance caps the theme value
 	sun.directional_shadow_max_distance = minf(float(s["shadowDistance"]), float(quality_settings().get("shadowDistance", 1000.0)))
 
 
 ## Render settings for the current quality (data/art/view.json quality).
 static func quality_settings() -> Dictionary:
-	return Data.json("art/view")["quality"][["low", "medium", "high"][clampi(quality, 0, 2)]]
+	# Görev 09: the resolved graphics settings of this world (before any setup: the preset of the tier)
+	if gfx.is_empty():
+		gfx = Graphics.resolve(Graphics.preset(tier), tier)
+	return gfx
 
 
-## Whether models should cast shadows (theme sun shadow + quality).
-static func shadows_on(p_quality: int) -> bool:
-	return p_quality > 0 and (theme.is_empty() or bool(theme["sun"]["shadow"]))
+## Whether models should cast shadows (theme sun shadow + graphics shadows; the argument is kept for old callers).
+static func shadows_on(_p_quality: int = -1) -> bool:
+	return bool(quality_settings().get("shadowsOn", false)) and (theme.is_empty() or bool(theme["sun"]["shadow"]))
+
+
+## Terrain shader path from the graphics settings (apply, apply_render): baked colour / 2 layers / full blend, normals,
+## sky reflections on wet ground. Diag flags win.
+func _terrain_quality() -> void:
+	if terrain_mat == null:
+		return
+	var detail: int = int(quality_settings()["terrainDetail"])
+	for k: int in 3:
+		if ("detail%d" % k) in diag:
+			detail = k
+	if "terrainflat" in diag:
+		detail = -1
+	terrain_mat.set_shader_parameter("detail", detail)
+	terrain_mat.set_shader_parameter("dbg", 8 if "nospec" in diag else 0)  # Görev 08 H3 diagnosis: ground without specular
+	# Aşama 32: full normal / AO / height of the dominant layer at detail 0 (Medium / High; "nofulldom" diag off)
+	terrain_mat.set_shader_parameter("full_dominant", bool(quality_settings().get("fullDominant", false)) and not "nofulldom" in diag)
+	# Görev 06: baked macro ground beyond terrainMacro (x live camera distance, IsoCamera sets macro_dist; full layer blend only near), cheap 2nd
+	# layer (grid A only) where terrainCheap2; diag "nomacro" / "nocheap2" for A/B
+	var mr: Array = quality_settings().get("terrainMacro", [])
+	var mv: Vector2 = Vector2(float(mr[0]), float(mr[1])) if mr.size() == 2 and not "nomacro" in diag else Vector2.ZERO
+	terrain_mat.set_shader_parameter("macro_range", mv)
+	terrain_mat.set_shader_parameter("cheap_second", bool(quality_settings().get("terrainCheap2", false)) and not "nocheap2" in diag)
+	terrain_mat.set_shader_parameter("reflections", 1.0 if int(quality_settings().get("reflection", 0)) >= 1 else 0.0)
+	if not TerrainBake.low_data().is_empty():
+		terrain_mat.set_shader_parameter("low_path", bool(quality_settings().get("terrainLow", false)) and not "nolow" in diag)

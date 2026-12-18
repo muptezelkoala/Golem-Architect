@@ -7,6 +7,9 @@ const RELOAD_SLOT: String = "_reload"
 
 var ui: GameUi
 var _about: bool = false
+## Görev 09: detailed graphics list open; last in-game apply problem (shown until the next change).
+var _details: bool = false
+var _gfx_warn: String = ""
 
 
 func _init(p_ui: GameUi) -> void:
@@ -34,7 +37,7 @@ func build() -> void:
 		eb.name = "EditUi"
 		eb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		col.add_child(eb)
-	col.add_child(_row(tr("settings.quality"), [[tr("q.low"), _quality.bind(0), Settings.quality == 0], [tr("q.medium"), _quality.bind(1), Settings.quality == 1], [tr("q.high"), _quality.bind(2), Settings.quality == 2]], "quality"))
+	_graphics(col)
 	col.add_child(_row(tr("settings.shake"), [[tr("settings.on"), _put.bind("shake", true), Settings.shake], [tr("settings.off"), _put.bind("shake", false), not Settings.shake]], "shake"))
 	col.add_child(_row(tr("settings.language"), [[tr("lang.en"), _put.bind("lang", "en"), Settings.lang == "en"], [tr("lang.tr"), _put.bind("lang", "tr"), Settings.lang == "tr"]], "lang"))
 	col.add_child(_row(tr("settings.fps"), [[tr("settings.on"), _put.bind("show_fps", true), Settings.show_fps], [tr("settings.off"), _put.bind("show_fps", false), not Settings.show_fps]], "fps"))
@@ -57,7 +60,7 @@ func build() -> void:
 	add_child(UiKit.scroll(col))
 
 
-func _row(label: String, opts: Array, id: String) -> Control:
+func _row(label: String, opts: Array, id: String, min_w: float = 150.0) -> Control:
 	var k: float = ui.k
 	var h: HBoxContainer = HBoxContainer.new()
 	h.name = "Row_" + id
@@ -66,7 +69,7 @@ func _row(label: String, opts: Array, id: String) -> Control:
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	h.add_child(l)
 	for o: Array in opts:
-		var b: Button = UiKit.button(str(o[0]), k, ui.touch, o[1], 150.0 * k)
+		var b: Button = UiKit.button(str(o[0]), k, ui.touch, o[1], min_w * k)
 		if bool(o[2]):
 			b.add_theme_stylebox_override("normal", UiTheme.frame("button_sel", k))
 		if not (o[1] as Callable).is_valid():
@@ -90,31 +93,141 @@ func _put(key: String, v: Variant) -> void:
 	Settings.apply()
 
 
-func _quality(q: int) -> void:
-	# Görev 08 (H1): in game the applied quality counts too (stored and applied can differ after a failed reload)
-	if q == Settings.quality and (ui.menu_mode or Sim.player() == null or q == ArtDirector.quality):
+## Görev 09 graphics: five presets + Custom, the detailed list (live keys apply at once; ↻ keys rebuild the world:
+## pending until "Apply (reload)"), the applied values checked against the stored ones.
+func _graphics(col: VBoxContainer) -> void:
+	var k: float = ui.k
+	var opts: Array = []
+	for i: int in Graphics.TIERS.size():
+		opts.append([tr("tier." + Graphics.TIERS[i]), _tier.bind(i), Settings.quality == i and not Settings.gfx_custom])
+	opts.append([tr("tier.custom"), Callable(), Settings.gfx_custom])
+	col.add_child(_row(tr("settings.quality"), opts, "quality", 112.0))
+	var in_game: bool = not ui.menu_mode and Sim.player() != null and ArtDirector.current != null
+	if in_game:
+		var pend: PackedStringArray = Graphics.needs_reload(ArtDirector.applied, Settings.graphics(), ArtDirector.tier, Settings.quality)
+		if not pend.is_empty():
+			var names: PackedStringArray = []
+			for key: String in pend:
+				names.append(tr("gfx." + key))
+			col.add_child(UiTheme.label(tr("settings.gfx_pending") % ", ".join(names), UiTheme.LABEL, k, UiTheme.TEXT_DIM))
+			var ap: Button = UiKit.button(tr("gfx.apply_reload"), k, ui.touch, _reload_now, 320.0 * k)
+			ap.name = "GfxApply"
+			ap.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			col.add_child(ap)
+		elif ArtDirector.applied != Settings.graphics():
+			_gfx_warn = tr("settings.gfx_mismatch")
+	if _gfx_warn != "":
+		col.add_child(UiTheme.label(_gfx_warn, UiTheme.LABEL, k, UiTheme.ACCENT))
+	var db: Button = UiKit.button(tr("settings.gfx_details") + (" ▲" if _details else " ▼"), k, ui.touch, func() -> void:
+		_details = not _details
+		build(), 320.0 * k)
+	db.name = "GfxDetails"
+	db.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	col.add_child(db)
+	if not _details:
 		return
-	if ui.menu_mode or Sim.player() == null:
-		Settings.quality = q
-		Settings.apply()
-		return
-	# Rebuild the world at the new quality where the golem stands.
-	var err: Error = switch_quality(get_tree(), q)
-	if err != OK:
-		add_child(UiTheme.label(tr("settings.quality_failed") % err, UiTheme.LABEL, 1.0, UiTheme.TEXT_DIM))
+	var e: Dictionary = Settings.graphics()
+	for d: Dictionary in Graphics.keys():
+		var key: String = str(d["key"])
+		var label: String = tr("gfx." + key) + ("" if bool(d.get("live", false)) else " ↻")
+		var cur: Variant = e[key]
+		var row: Array = []
+		match str(d["type"]):
+			"bool":
+				row = [[tr("settings.on"), _gfx.bind(key, true), bool(cur)], [tr("settings.off"), _gfx.bind(key, false), not bool(cur)]]
+			"slider":
+				var st: float = float(d["step"])
+				var lo: float = float(d["min"])
+				var hi: float = float(d["max"])
+				var v: float = float(cur)
+				row = [["−", _gfx.bind(key, snappedf(maxf(lo, v - st), st * 0.01)) if v > lo + 0.0001 else Callable(), false],
+					[_fmt(key, v), Callable(), true],
+					["+", _gfx.bind(key, snappedf(minf(hi, v + st), st * 0.01)) if v < hi - 0.0001 else Callable(), false]]
+			_:
+				var vals: Array = Graphics.fps_caps() if key == "fpsCap" else d["values"]
+				for val: Variant in vals:
+					row.append([_fmt(key, val), _gfx.bind(key, val), str(val) == str(cur) or (val is float and absf(float(val) - float(cur)) < 0.001)])
+		col.add_child(_row(label, row, "gfx_" + key, 96.0))
 
 
-## Görev 08 (H1): in-game quality change = stored setting + hidden slot + scene reload; main.gd starts the reloaded
-## world at Settings.quality (start_quality). A failed slot write is reported (push_error + the returned error, shown
-## in the window), never silent; the setting is kept and applies at the next start.
-static func switch_quality(tree: SceneTree, q: int) -> Error:
-	Settings.quality = q
+## Value label of a graphics setting.
+func _fmt(key: String, v: Variant) -> String:
+	if v is String:
+		return tr("gfx.v." + str(v))
+	match key:
+		"scale", "decorDensity", "particles":
+			return "%d%%" % roundi(float(v) * 100.0)
+		"viewDistance":
+			return "%d m" % roundi(float(v))
+		"aniso":
+			return tr("settings.off") if int(v) <= 1 else "%dx" % int(v)
+		"shadowLights":
+			return "%d" % int(v)
+	return "%d" % int(v) if absf(float(v) - roundf(float(v))) < 0.001 else str(v)
+
+
+## A preset: in game it rebuilds the world when it changes anything the live path cannot (scale, shadows ... apply
+## at once otherwise).
+func _tier(t: int) -> void:
+	if t == Settings.quality and not Settings.gfx_custom and (ui.menu_mode or Sim.player() == null or t == ArtDirector.tier):
+		return
+	var tree: SceneTree = get_tree()
+	Settings.set_tier(t)
+	_after_change(true, tree)
+
+
+func _gfx(key: String, v: Variant) -> void:
+	var tree: SceneTree = get_tree()
+	Settings.set_gfx(key, v)
+	_after_change(false, tree)
+
+
+## After a change: live keys apply now (checked against the stored values), then the settings are saved (Settings.apply
+## rebuilds the open window with the final state); the rest is pending (detail keys) or reloaded at once (a preset).
+func _after_change(reload_now: bool, tree: SceneTree) -> void:
+	_gfx_warn = ""
+	var re: PackedStringArray = []
+	if not ui.menu_mode and Sim.player() != null and ArtDirector.current != null:
+		re = ArtDirector.current.apply_live(Settings.graphics(), Settings.quality)
+		if re.is_empty() and (ArtDirector.applied != Settings.graphics() or ArtDirector.tier != Settings.quality):
+			_gfx_warn = tr("settings.gfx_mismatch")
+			push_error("graphics: applied values differ from the stored ones")
 	Settings.apply()
+	if not re.is_empty() and reload_now:
+		_reload_now(tree)
+		return
+	_rebuild()
+
+
+func _reload_now(tree: SceneTree = null) -> void:
+	var err: Error = reload_world(tree if tree != null else get_tree())
+	if err != OK:
+		_gfx_warn = tr("settings.quality_failed") % err
+		_rebuild()
+
+
+## Settings.apply() may have rebuilt this window already (changed signal): build only while in the tree.
+func _rebuild() -> void:
+	if is_inside_tree():
+		build()
+
+
+## Görev 08 (H1) / 09: rebuild the world at the stored graphics settings = hidden slot + scene reload; main.gd starts
+## the reloaded world at Settings.quality / Settings.graphics(). A failed slot write is reported (push_error + the
+## returned error, shown in the window), never silent; the settings are kept and apply at the next start.
+static func reload_world(tree: SceneTree) -> Error:
 	if Sim.player() == null:
 		return OK
 	var err: Error = Save.write(RELOAD_SLOT)
 	if err != OK:
-		push_error("quality change: reload slot write failed (%d)" % err)
+		push_error("graphics change: reload slot write failed (%d)" % err)
 		return err
 	GameUi.restart(tree, RELOAD_SLOT, false)
 	return OK
+
+
+## Old entry (tests, Görev 08): store tier q and rebuild.
+static func switch_quality(tree: SceneTree, q: int) -> Error:
+	Settings.set_tier(q)
+	Settings.apply()
+	return reload_world(tree)

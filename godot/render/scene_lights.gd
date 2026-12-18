@@ -238,7 +238,7 @@ func sync(dt: float, focus: Vector3) -> void:
 		_glow_mat.set_shader_parameter("fx_time", _t)
 	_mist_fires()
 	var pts: Dictionary = _cfg.get("points", {})
-	var cap: int = mini(int(pts.get("max", 0)), POOL)
+	var cap: int = mini(mini(int(pts.get("max", 0)), POOL), int(ArtDirector.quality_settings().get("localLights", POOL)))  # Görev 09: graphics cap (live)
 	light_count = 0
 	var fb: float = float(pts.get("fadeBegin", 28.0))
 	var fl: float = float(pts.get("fadeLength", 8.0))

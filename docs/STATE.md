@@ -1,5 +1,6 @@
 # Durum
 ## visual-pilots · 2026-12-17
+Görev 09 · 5 grafik kademesi (Minimum..Ultra) + Custom, ayrıntılı ayarlar (canlı / ↻ yeniden yükleme), otomatik kademe (Realme Low, tablet High), eski 0/1/2 eşlemesi, FPS göstergesi 2x. Tablet Medium 59,5 / High 51,3 / Ultra 14,9; Realme Minimum 35,9 / Low 33,5 (%1 16-22, hedef altı). `docs/perf/task09-graphics-tiers.md`.
 Görev 08 · H1 oyun içi kalite: bu dalda Realme/tablet/PC akışında uygulanıyor (yeniden yükleme = taze başlangıç: çizim/ilkel aynı); kök neden üretilemedi, Orta/Yüksek aynı 3B ölçekteydi (0,70). Kayıtlı/uygulanan ayrışması düzeltildi, başarısız yazım görünür, `tools/quality-flow` + GUT. H2 yol UV kavşak girdabı, H3 ıslak yol speküleri + düşman rim −%35, H4 kampta tek sancak, H6 shot ölümsüz. Kareler `docs/art/task-08/`.
 Görev 07 · Dekor/gölge bütçesi + dinamik 3B ölçek: tablet Orta 50,5 → 59,8 FPS (%1 42,7), Yüksek 42 → 50,9; Realme Orta 9 → 14,4, Düşük ~30 (%1 16-19, dövüş/parçacık sınırlı). `docs/perf/task07-decor-shadow.md`.
 Görev 06 · Arazi shader'ı: Orta/Yüksek uzak zemin pişmiş makroya geçiyor (canlı kamera mesafesi, yollar tam), Orta 2. katman tek ızgara. Realme Orta 7,8 → 9,0 FPS (GPU 136 → 110), tablet Orta 48,7 → 50,5 (%1 31,8), Yüksek ≈ aynı. Hedefler tutmadı: arazi dışı pay (dekor, gölge) baskın. GUT 151/151, goldenlar 0. `docs/perf/task06-terrain-shader.md`.

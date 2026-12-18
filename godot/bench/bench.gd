@@ -307,7 +307,7 @@ func _finish() -> void:
 	_result["time_of_day"] = snappedf(DayNight.hour, 0.01)
 	_result["think_ticks"] = int(Sim.world.data.k["ai"]["thinkTicks"])
 	_result["seconds_per_phase"] = seconds
-	_result["quality"] = ["low", "medium", "high"][int(main.get("quality"))]
+	_result["quality"] = Graphics.TIERS[int(main.get("quality"))]
 	_result["mem_static_mb"] = snappedf(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, 0.1)
 	_result["video_mem_mb"] = snappedf(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, 0.1)
 	_result["objects"] = int(Performance.get_monitor(Performance.OBJECT_COUNT))

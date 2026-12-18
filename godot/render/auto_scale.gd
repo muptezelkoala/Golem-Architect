@@ -6,7 +6,9 @@ extends Node
 ## reallocates the 3D buffers once). The UI always draws at full resolution.
 
 const WINDOW: float = 1.0
-const COOLDOWN: float = 3.0
+const COOLDOWN: float = 4.0
+## Görev 09: windows in a row under the low mark before a step up (each change reallocates the 3D buffers: no flapping)
+const UP_WINDOWS: int = 3
 const STEP: float = 0.05
 ## Changes so far and the lowest scale used (walkthrough result).
 static var changes: int = 0
@@ -19,6 +21,7 @@ var _acc: float = 0.0
 var _n: int = 0
 var _t: float = 0.0
 var _cool: float = COOLDOWN
+var _low_run: int = 0
 
 
 func _ready() -> void:
@@ -46,10 +49,12 @@ func _process(delta: float) -> void:
 		return
 	var s: float = vp.scaling_3d_scale
 	var ns: float = s
+	_low_run = _low_run + 1 if avg < budget * 0.65 else 0
 	if avg > budget * 1.08:
 		ns = clampf(snappedf(s * sqrt(budget / avg), STEP), scale_min, s - STEP)
-	elif avg < budget * 0.65:
+	elif _low_run >= UP_WINDOWS:
 		ns = minf(scale_max, s + STEP)
+		_low_run = 0
 	ns = clampf(ns, scale_min, scale_max)
 	if absf(ns - s) > 0.001:
 		vp.scaling_3d_scale = ns

@@ -145,10 +145,16 @@ func _draw() -> void:
 		draw_rect(br2.grow(1.5 * k), Color(0, 0, 0, 0.6))
 		draw_rect(br2, UiTheme.ACCENT)
 	if Settings.show_fps and _fps_text != "":
-		fs = UiTheme.font(UiTheme.LABEL, k)
-		var w: float = _font.get_string_size(_fps_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		draw_string_outline(_font, Vector2(p.position.x - w - 12.0 * k, p.get_center().y + fs * 0.35), _fps_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 3, Color(0, 0, 0, 0.6))
-		draw_string(_font, Vector2(p.position.x - w - 12.0 * k, p.get_center().y + fs * 0.35), _fps_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiTheme.TEXT)
+		# Görev 09: twice the label size (grows with the UI size k), on a dark plate left of the pause button, top-aligned
+		# with it (inside the safe area the pause button already respects; the HP / XP block is top-left)
+		fs = UiTheme.font(UiTheme.LABEL, k) * 2
+		var ts: Vector2 = _font.get_string_size(_fps_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+		var pad: Vector2 = Vector2(10.0, 4.0) * k
+		var plate: Rect2 = Rect2(Vector2(p.position.x - 14.0 * k - ts.x - pad.x * 2.0, p.position.y), ts + pad * 2.0)
+		draw_style_box(_fps_plate(k), plate)
+		var base: Vector2 = Vector2(plate.position.x + pad.x, plate.position.y + pad.y + fs * 0.8)
+		draw_string_outline(_font, base, _fps_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, int(4.0 * k), Color(0, 0, 0, 0.7))
+		draw_string(_font, base, _fps_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiTheme.TEXT)
 
 
 func _input(event: InputEvent) -> void:
@@ -502,3 +508,11 @@ static func restart(tree: SceneTree, slot: String, to_menu: bool) -> void:
 	Save.pending_slot = slot
 	Save.menu_done = not to_menu
 	tree.reload_current_scene.call_deferred()
+
+
+## Görev 09: FPS read-out plate (dark, rounded, scaled with the UI size).
+func _fps_plate(k: float) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = Color(0.05, 0.05, 0.06, 0.55)
+	sb.set_corner_radius_all(int(6.0 * k))
+	return sb

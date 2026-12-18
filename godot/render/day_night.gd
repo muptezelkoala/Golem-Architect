@@ -60,8 +60,8 @@ func setup(art: ArtDirector, lights: SceneLights, vfx: VfxView, cam: Camera3D, o
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY if refl >= 1 and not "norefl" in ArtDirector.diag else Environment.REFLECTION_SOURCE_DISABLED
 	env.adjustment_enabled = true
 	env.fog_sky_affect = 0.0
-	var q: int = ArtDirector.quality
-	env.glow_enabled = q > 0 and not "noglow" in ArtDirector.diag
+	var q: int = int(ArtDirector.quality_settings().get("softShadow", ArtDirector.quality))
+	env.glow_enabled = bool(ArtDirector.quality_settings().get("glow", q > 0)) and not "noglow" in ArtDirector.diag
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	# Glow only on truly bright sources (Aşama 23.9): HDR > 1.25 (sun / moon disc, fire, spell / spark particles);
 	# lit surfaces stay below it, so no milky bloom over the ground.
@@ -194,8 +194,10 @@ func apply_now(sky_too: bool) -> void:
 		ArtDirector.mist_mat.set_shader_parameter("density", float(mi[1]) * float(ArtDirector.quality_settings().get("mist", 0.0)))
 	env.glow_intensity = float(v["glow"])
 	# Aşama 30.5+31: colour grading LUT blended by hour (day / dusk / night), reflection probe strength by daylight.
-	if not "nolut" in ArtDirector.diag:
+	if not "nolut" in ArtDirector.diag and bool(ArtDirector.quality_settings().get("colorGrade", true)):
 		env.adjustment_color_correction = RenderFx.lut_for(v.get("lut", {}))
+	elif not "nolut" in ArtDirector.diag:
+		env.adjustment_color_correction = null  # Görev 09: colour grading off (graphics colorGrade)
 	RenderFx.set_probe_light(1.0 - float(v["stars"]))
 	var rim: float = maxf(float(v["rim"]), float(fl["rim"]))
 	for m: ShaderMaterial in ArtDirector._groups.get("enemy", []):

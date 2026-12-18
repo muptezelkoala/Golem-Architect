@@ -144,9 +144,10 @@ func sync(world: SimWorld, alpha: float, dt: float = 0.0, anim_dt: float = -1.0)
 			if float(_flash[id]) <= 0.0:
 				_flash.erase(id)
 	# Corpses: newest maxDrawn by death age (dead_ticks small = recent).
-	var max_c: int = int(_corpse["maxDrawn"])
+	var max_c: int = mini(int(_corpse["maxDrawn"]), int(ArtDirector.quality_settings().get("maxCorpses", 99)))  # Görev 09: graphics cap
 	var vis_ticks: float = float(_corpse["visibleSec"]) * float(SimWorld.TICK_RATE)
 	var sink_ticks: float = float(_corpse["sinkSec"]) * float(SimWorld.TICK_RATE)
+	var skip: Dictionary = crowd_skip(world, int(ArtDirector.quality_settings().get("maxEnemies", 9999)))
 	var corpses: Array[SimEntity] = []
 	var need: Dictionary = {}
 	var hurt: int = 0
@@ -160,6 +161,8 @@ func sync(world: SimWorld, alpha: float, dt: float = 0.0, anim_dt: float = -1.0)
 		if e.dead_ticks > 0:
 			if float(e.dead_ticks) <= vis_ticks:
 				corpses.append(e)
+			continue
+		if skip.has(e.id):
 			continue
 		need[_key(e)] = int(need.get(_key(e), 0)) + 1
 		if e.hp < e.max_hp:
@@ -187,7 +190,7 @@ func sync(world: SimWorld, alpha: float, dt: float = 0.0, anim_dt: float = -1.0)
 			_proj.multimesh.set_instance_color(np, Color("#d8c4ff"))
 			np += 1
 			continue
-		if e.kind != "enemy" or e.dead_ticks > 0:
+		if e.kind != "enemy" or e.dead_ticks > 0 or skip.has(e.id):
 			continue
 		_draw_enemy(e, alpha, counts, 0.0)
 		visible_count += 1
@@ -308,3 +311,24 @@ func _anim_sweep() -> void:
 		if not _anim_seen.has(id):
 			_anim.erase(id)
 	_anim_seen.clear()
+
+
+## Görev 09 crowd cap (graphics maxEnemies): ids of the living enemies beyond the cap, farthest from the golem first
+## (the nearest `cap` are drawn; the sim is untouched).
+static func crowd_skip(world: SimWorld, cap: int) -> Dictionary:
+	var living: Array[SimEntity] = []
+	var px: float = 0.0
+	var pz: float = 0.0
+	for e: SimEntity in world.entities.values():
+		if e.kind == "player":
+			px = e.x
+			pz = e.z
+		elif e.kind == "enemy" and e.dead_ticks == 0:
+			living.append(e)
+	var out: Dictionary = {}
+	if living.size() <= cap:
+		return out
+	living.sort_custom(func(a: SimEntity, b: SimEntity) -> bool: return (a.x - px) * (a.x - px) + (a.z - pz) * (a.z - pz) < (b.x - px) * (b.x - px) + (b.z - pz) * (b.z - pz))
+	for i: int in range(cap, living.size()):
+		out[living[i].id] = true
+	return out

@@ -26,7 +26,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 109 | load_file, override_ui_scale, save_file, apply, layout_key, layout_for +2 | Settings autoload (Aşama 24): UI size, quality, camera shake, language, FPS display. |
+|  | 160 | load_file, from_dict, to_dict, graphics, set_tier, set_gfx +7 | Settings autoload (Aşama 24): UI size, quality, camera shake, language, FPS display. |
 
 ## godot\autoload\sim.g/
 
@@ -116,7 +116,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 147 | road_point | Screenshot setup (Aşama 23.5 art test; debug builds, `--shot bridge/village/camp` in user://bench_request): p… |
+|  | 150 | road_point | Screenshot setup (Aşama 23.5 art test; debug builds, `--shot bridge/village/camp` in user://bench_request): p… |
 
 ## godot\debug\shrub_a4\study.g/
 
@@ -152,7 +152,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 616 | launch_args | Main scene: builds the world (Sim), the views, HUD and touch controls. |
+|  | 717 | launch_args, start_quality, start_graphics | Main scene: builds the world (Sim), the views, HUD and touch controls. |
 
 ## godot\render\art_assets.g/
 
@@ -164,7 +164,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 404 | ArtDirector, ensure_materials, pbr_mat, register, setup, lighting +7 | Art theme (Aşama 23.5, render only): owns the shared materials (terrain, models, water, golem, enemies), the… |
+|  | 481 | ArtDirector, ensure_materials, pbr_mat, register, setup, apply_render +9 | Art theme (Aşama 23.5, render only): owns the shared materials (terrain, models, water, golem, enemies), the… |
 
 ## godot\render\auto_scale.g/
 
@@ -212,7 +212,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 288 | DayNight, start_hour, setup, sample, light_angles, apply_now +1 | Day-night cycle (Aşama 23.8; render only, no gameplay effect): time of day drives the one DirectionalLight (s… |
+|  | 290 | DayNight, start_hour, setup, sample, light_angles, apply_now +1 | Day-night cycle (Aşama 23.8; render only, no gameplay effect): time of day drives the one DirectionalLight (s… |
 
 ## godot\render\decor_meshes.g/
 
@@ -224,7 +224,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 311 | EnemyView, create, default_kind, set_camera, prewarm_looks, on_events +1 | Enemy render interface (Aşama 23; swap point for Aşama 23.5 skeletal / VAT animation). |
+|  | 335 | EnemyView, create, default_kind, set_camera, prewarm_looks, on_events +2 | Enemy render interface (Aşama 23; swap point for Aşama 23.5 skeletal / VAT animation). |
 
 ## godot\render\fx_timer.g/
 
@@ -237,6 +237,12 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
 |  | 160 | GolemView, on_events, sync, pose | Golem: part model (stone body, head, arms, legs), one MeshInstance per part (swing animation). |
+
+## godot\render\graphics.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 150 | Graphics, cfg, keys, key_def, preset, effective +6 | Görev 09 graphics settings (render only): five presets (data/art/graphics.json tiers: minimum, low, medium, h… |
 
 ## godot\render\ground_clutter.g/
 
@@ -338,7 +344,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 970 | WorldView, setup, set_village_stages, rebuild_art, update_focus, inst_transform +5 | Renders the static world from WorldGen (read only): streamed terrain chunks (built on a worker thread, upload… |
+|  | 1014 | WorldView, setup, set_village_stages, rebuild_art, update_focus, inst_transform +5 | Renders the static world from WorldGen (read only): streamed terrain chunks (built on a worker thread, upload… |
 
 ## godot\sim\colliders.g/
 
@@ -598,6 +604,12 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 |---|---|---|---|
 |  | 46 | test_accumulates_to_ticks, test_alpha_range, test_hitch_is_capped, test_fx_timer_resets_when_paused, test_sim_world_tick_counts | Fixed 30 Hz clock: accumulator, max steps (no spiral of death), interpolation alpha; FxTimer pause reset. |
 
+## godot\tests\test_graphics_settings.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 89 | before_each, after_each, test_presets_complete_and_ordered, test_legacy_quality_maps_to_tiers, test_store_and_load_custom, test_live_and_reload_split +1 | Görev 09: graphics tiers + Custom (render/graphics.gd, data/art/graphics.json, Settings): stored / loaded val… |
+
 ## godot\tests\test_hold_repeat.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
@@ -620,7 +632,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 74 | before_all, test_single_theme_and_ground_set, test_every_decor_kind_mapped, test_no_variant_files, test_world_vegetation_surfaces | One world look (Aşama 23.8): every decor kind and gathering node maps to a generated model of an allowed fami… |
+|  | 81 | before_all, test_single_theme_and_ground_set, test_every_decor_kind_mapped, test_no_variant_files, test_world_vegetation_surfaces | One world look (Aşama 23.8): every decor kind and gathering node maps to a generated model of an allowed fami… |
 
 ## godot\tests\test_npc_windows.g/
 
@@ -639,6 +651,12 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
 |  | 133 | before_all, test_family_texture_sets, test_models_load_with_uvs_and_family_materials, test_golem_parts_and_material, test_bridge_kit_matches_world_spans, test_environment_placement_coverage +1 | Aşama 28 PBR pipeline (tools/art/make-pbr): every family has its albedo / normal / ORM set, normal maps are i… |
+
+## godot\tests\test_quality_start.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 36 | test_plain_start_uses_stored_tier, test_flow_and_bench_args, test_settings_window_reports_failure | Görev 08 / 09: the graphics tier a world starts at (main.gd start_quality). |
 
 ## godot\tests\test_rng.g/
 
@@ -704,7 +722,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 505 | GameUi, bar, pause_button, is_open, hit_test, open +10 | Windows (Aşama 24, TS-approved UI): bottom tab bar between the joystick and the skill buttons (Map, Bag, Ques… |
+|  | 519 | GameUi, bar, pause_button, is_open, hit_test, open +10 | Windows (Aşama 24, TS-approved UI): bottom tab bar between the joystick and the skill buttons (Map, Bag, Ques… |
 
 ## godot\ui\golem_preview.g/
 
@@ -854,7 +872,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 102 | SettingsWindow, build | Settings (Aşama 24): UI size 80–120 %, quality Low / Medium / High (a change in game reloads the world throug… |
+|  | 234 | SettingsWindow, build, reload_world, switch_quality | Settings (Aşama 24): UI size 80–120 %, quality Low / Medium / High (a change in game reloads the world throug… |
 
 ## godot\ui\win_skills.g/
 
@@ -1311,6 +1329,12 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 | dosya | satır | açıklama |
 |---|---|---|
 |  | 19 | Common launcher of every windowed Godot run of the PC test tools (pc-shot, ground-trial -> cover-n4 / n4-comp… |
+
+## tools\quality-flo/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 40 | In-game quality change test (Görev 08 H1): plain start (smoke saves), Settings window -> quality button tap -… |
 
 ## tools\setup-env-windows.s/
 

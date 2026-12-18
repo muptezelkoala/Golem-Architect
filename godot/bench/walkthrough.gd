@@ -154,7 +154,7 @@ func _process(delta: float) -> void:
 		pp.prev_z = pp.z
 		Sim.set_move_dir(0.0, 0.0)
 		if _t > DIAG_SETTLE:
-			_result = {"legs": {}, "heaviest_leg": "", "diag_only": [diag_at.x, diag_at.y], "quality": ArtDirector.quality}
+			_result = {"legs": {}, "heaviest_leg": "", "diag_only": [diag_at.x, diag_at.y], "quality": Graphics.TIERS[ArtDirector.tier]}
 			_diag_i = 0
 			_diag_t = 0.0
 			_apply_diag(diag_list[0], true)
@@ -403,7 +403,7 @@ func _summarize() -> void:
 		"loading_ms": _load_ms,
 		"spikes": _spikes,
 		"leg_start_s": Array(_leg_t0).map(func(x: float) -> float: return snappedf(x, 0.1)),
-		"quality": ["low", "medium", "high"][int(main.get("quality"))],
+		"quality": Graphics.TIERS[int(main.get("quality"))],
 		"device": OS.get_model_name(),
 		"godot": Engine.get_version_info()["string"],
 		"date": Time.get_datetime_string_from_system(),
@@ -485,7 +485,7 @@ func _apply_diag(what: String, on: bool) -> void:
 			var wv: Node = main.get("world_view")
 			var view: Dictionary = Data.json("art/view")
 			var cfg: Dictionary = view["clutter"]
-			var cf: Array = view["quality"][["low", "medium", "high"][ArtDirector.quality]].get("clutterFade", [cfg["fadeNear"], cfg["fadeFar"]])
+			var cf: Array = ArtDirector.quality_settings().get("clutterFade", [cfg["fadeNear"], cfg["fadeFar"]])
 			for m: ShaderMaterial in wv.get("_clutter_mats"):
 				m.set_shader_parameter("fade_near", -2.0 if on else float(cf[0]))
 				m.set_shader_parameter("fade_far", -1.0 if on else float(cf[1]))

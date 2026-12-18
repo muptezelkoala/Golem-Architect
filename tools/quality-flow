@@ -4,6 +4,8 @@
 # --quality-flow). Prints the GOLEM_QFLOW lines and the GOLEM_QFLOW_RESULT line; exit code 0 = ok.
 # Usage: tools/quality-flow [--device SERIAL] [--pkg PACKAGE] Q [keep]     (device: debug APK installed)
 #        tools/quality-flow --pc Q [keep]                                   (PC, headless)
+#   Q = graphics tier name (minimum low medium high ultra) or 0..4 (Görev 09); a live Custom 3D scale change is
+#   checked too (GOLEM_QFLOW_LIVE).
 #   keep = leave Q stored (the next run starts fresh at Q: fresh start vs. reload comparison of draws / primitives).
 set -uo pipefail
 [ -f "$HOME/.local/golem-env.sh" ] && source "$HOME/.local/golem-env.sh"
@@ -18,7 +20,7 @@ while [ $# -gt 0 ]; do
     *) break;;
   esac
 done
-Q="${1:?quality 0|1|2}"; EXTRA=""; [ "${2:-}" = keep ] && EXTRA="--quality-flow-keep"
+Q="${1:?tier minimum|low|medium|high|ultra or 0..4}"; EXTRA=""; [ "${2:-}" = keep ] && EXTRA="--quality-flow-keep"
 if [ $PC = 1 ]; then
   out=$(GODOT_SILENCE_ROOT_WARNING=1 timeout 300 "$GODOT" --headless --path "$ROOT/godot" -- --quality-flow "$Q" $EXTRA 2>&1 | grep -a "GOLEM_QFLOW")
 else

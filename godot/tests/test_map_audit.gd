@@ -49,8 +49,13 @@ func test_no_variant_files() -> void:
 func test_world_vegetation_surfaces() -> void:
 	assert_true(ArtAssets.override("tree_dead") is ShaderMaterial)
 	var previous := ArtDirector.quality
+	var prev_tier := ArtDirector.tier
+	var prev_gfx := ArtDirector.gfx
 	for quality: int in [0, 1]:
+		# Görev 09: Low (class 0) and Medium (class 1) tiers
 		ArtDirector.quality = quality
+		ArtDirector.tier = quality + 1
+		ArtDirector.gfx = Graphics.resolve(Graphics.preset(quality + 1), quality + 1)
 		for kind: String in ["tree", "bush"]:
 			var models: Array = ArtDirector.theme["decor"][kind][0]
 			var seen := {}
@@ -70,4 +75,6 @@ func test_world_vegetation_surfaces() -> void:
 						assert_true(mat.get_shader_parameter("atlas") is Texture2D or mat.get_shader_parameter("albedo_tex") is Texture2D)
 			assert_eq(seen.size(), 3)
 	ArtDirector.quality = previous
+	ArtDirector.tier = prev_tier
+	ArtDirector.gfx = prev_gfx
 	ArtAssets.clear_cache()

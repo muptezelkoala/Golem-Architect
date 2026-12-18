@@ -58,7 +58,7 @@ static func _plant_material(family: String) -> ShaderMaterial:
 		ArtDirector.register(mat, "pbr")
 		_plant_mats[family] = mat
 	var cached: ShaderMaterial = _plant_mats[family]
-	cached.set_shader_parameter("use_normal", ArtDirector.quality > 0)
+	cached.set_shader_parameter("use_normal", bool(ArtDirector.quality_settings().get("plantNormals", ArtDirector.quality > 0)))
 	return cached
 
 
@@ -68,7 +68,7 @@ static var lod_override: int = -1
 
 static func path(model: String) -> String:
 	if _plant(model):
-		var lod: int = lod_override if lod_override > 0 else (2 if ArtDirector.quality == 0 else 1)
+		var lod: int = lod_override if lod_override > 0 else (2 if bool(ArtDirector.quality_settings().get("plantLod2", ArtDirector.quality == 0)) else 1)
 		return VEGETATION + model + "_lod%d.glb" % lod
 	if is_pbr(model):
 		return PBR + model + ".glb"

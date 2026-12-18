@@ -14,8 +14,11 @@ const LAYOUT_PATH: String = "user://ui_layout.json"
 var ui_scale: float = 1.0
 ## Debug runs (--ui-scale): the size used now; the file keeps the player's own value (< 0 = no override).
 var _saved_ui_scale: float = -1.0
-## 0 Low, 1 Medium, 2 High (ArtDirector.setup).
-var quality: int = 1
+## Görev 09: graphics tier 0 Minimum, 1 Low, 2 Medium, 3 High, 4 Ultra (Graphics.TIERS); gfx_custom = Custom (the tier
+## plus gfx overrides). Old files (quality 0/1/2 Low/Medium/High) map to 1/2/3; no file = Graphics.auto_tier().
+var quality: int = 2
+var gfx_custom: bool = false
+var gfx: Dictionary = {}
 var shake: bool = true
 var lang: String = "en"
 var show_fps: bool = false
@@ -34,17 +37,64 @@ func _ready() -> void:
 func load_file() -> void:
 	_load_layouts()
 	if not FileAccess.file_exists(PATH):
+		quality = Graphics.auto_tier()
 		return
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
 	if not d is Dictionary:
+		quality = Graphics.auto_tier()
 		return
-	var s: Dictionary = d
+	from_dict(d)
+
+
+## Görev 09: settings from a file dictionary (old files: quality 0/1/2 -> tiers 1/2/3; graphics tier + Custom).
+func from_dict(s: Dictionary) -> void:
 	ui_scale = clampf(float(s.get("uiScale", ui_scale)), 0.8, 1.2)
-	quality = clampi(int(s.get("quality", quality)), 0, 2)
+	if s.has("tier"):
+		quality = clampi(int(s["tier"]), 0, Graphics.TIERS.size() - 1)
+	elif s.has("quality"):
+		quality = Graphics.from_legacy(int(s["quality"]))
+	else:
+		quality = Graphics.auto_tier()
+	gfx_custom = bool(s.get("gfxCustom", false))
+	gfx = {}
+	var g: Variant = s.get("gfx", {})
+	if g is Dictionary and gfx_custom:
+		var base: Dictionary = Graphics.preset(quality)
+		for k: String in g:
+			if base.has(k):
+				gfx[k] = g[k]
 	shake = bool(s.get("shake", shake))
 	lang = str(s.get("lang", lang))
 	show_fps = bool(s.get("showFps", show_fps))
 	intro_seen = bool(s.get("introSeen", intro_seen))
+
+
+func to_dict() -> Dictionary:
+	return {"uiScale": _saved_ui_scale if _saved_ui_scale > 0.0 else ui_scale, "tier": quality, "gfxCustom": gfx_custom,
+		"gfx": gfx if gfx_custom else {}, "shake": shake, "lang": lang, "showFps": show_fps, "introSeen": intro_seen}
+
+
+## Görev 09: the player-facing graphics values now stored (tier preset + Custom overrides).
+func graphics() -> Dictionary:
+	return Graphics.effective(quality, gfx if gfx_custom else {})
+
+
+## A preset: tier values, no overrides.
+func set_tier(t: int) -> void:
+	quality = clampi(t, 0, Graphics.TIERS.size() - 1)
+	gfx_custom = false
+	gfx = {}
+
+
+## One setting by hand: the tier stays the base, the setting becomes an override (Custom); back to the preset value
+## drops the override (Custom ends when none is left).
+func set_gfx(key: String, v: Variant) -> void:
+	var base: Dictionary = Graphics.preset(quality)
+	if base.get(key) == v:
+		gfx.erase(key)
+	else:
+		gfx[key] = v
+	gfx_custom = not gfx.is_empty()
 
 
 ## Debug: use UI size s for this run without writing it to the settings file.
@@ -57,8 +107,9 @@ func override_ui_scale(s: float) -> void:
 func save_file() -> void:
 	var f: FileAccess = FileAccess.open(PATH, FileAccess.WRITE)
 	if f == null:
+		push_error("settings: cannot write %s (%d)" % [PATH, FileAccess.get_open_error()])
 		return
-	f.store_string(JSON.stringify({"uiScale": _saved_ui_scale if _saved_ui_scale > 0.0 else ui_scale, "quality": quality, "shake": shake, "lang": lang, "showFps": show_fps, "introSeen": intro_seen}))
+	f.store_string(JSON.stringify(to_dict()))
 	f.close()
 
 

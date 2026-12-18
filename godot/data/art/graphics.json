@@ -1,0 +1,78 @@
+{
+  "_doc": "Görev 09 grafik ayarları (render/graphics.gd, yalnız görsel). tiers: 5 hazır kademe (minimum, low, medium, high, ultra) oyuncu ayarlarının değerleri; Custom = kademe + oyuncunun tek tek değiştirdiği ayarlar (Settings.gfx). keys: pencere sırası; type slider (min, max, step) / choice (values) / bool; live = oyun içinde hemen uygulanır, değilse dünya yeniden kurulur (gizli yuva + sahne yeniden yükleme, kayıt korunur; pencerede işaretli). Gölge kapalı <-> açık ve kademe sınıfı değişimi (minimum/low 0, medium 1, high/ultra 2: bitki LOD2 / normal, yükleme yarıçapı) da yükler. Çözümleme: scale = 3B ölçek (pencereye göre, 0,33-1,2), upscale bilinear / fsr (FSR 1, Mobile'da var), dynRes + targetFps = AutoScale (alt sınır scale x dynResMinFactor, GPU bütçesi 1000/targetFps x dynResBudgetFactor ms), fpsCap = Engine.max_fps (90/120 ekran destekliyorsa), texQuality = doku mip sapması (texQuality tablosu), aniso = anizotropik filtre, terrain baked (pişmiş renk, Düşük yolu) / two (2 katman, ikinci tek ızgara) / full (tam karışım), terrainNormals off / near (baskın katman normali, uzakta makro) / full (iki katman normali), shadows off/low/medium/high (shadows tablosu: kademe, boyut, mesafe), shadowLights = gölgeli yerel ışık, viewDistance = dekor görüş mesafesi (m), decorDensity = dekor seyreltme, grass = zemin örtüsü (grass tablosu: cover.json kalitesi, yoğunluk çarpanı, eski kart yoğunluğu, solma), lodBias = bitki LOD2 mesafesi (lodBias tablosu, -1 her yerde LOD2), localLights = yerel ateş ışığı üst sınırı, probes = yansıma probları, particles = havada parçacık oranı, glow, fog (sis + yer sisi), colorGrade (saat LUT'u), water simple / reflective (gök yansıması), maxEnemies / maxCorpses = aynı anda çizilen düşman (golemden yakın olan) / ceset, aa off / fxaa / msaa2. autoTier: ilk açılışta GPU adına göre kademe (Realme 8 Mali-G76 = low, Tab S10 FE Xclipse = high), yoksa default.",
+  "dynResMinFactor": 0.65,
+  "dynResBudgetFactor": 0.85,
+  "mist": 1.0,
+  "texQuality": {"low": 1.0, "medium": 0.5, "high": 0.0, "ultra": -0.25},
+  "terrainMacro": {"baked": [], "two": [0.95, 1.2], "full": [1.15, 1.45]},
+  "shadows": {
+    "off": {"on": false, "splits": 1, "size": 1024, "distance": 30, "soft": 0},
+    "low": {"on": true, "splits": 1, "size": 2048, "distance": 30, "soft": 0},
+    "medium": {"on": true, "splits": 2, "size": 2048, "distance": 40, "soft": 1},
+    "high": {"on": true, "splits": 2, "size": 2048, "distance": 50, "soft": 2},
+    "ultra": {"on": true, "splits": 4, "size": 4096, "distance": 60, "blend": true, "soft": 2}
+  },
+  "grass": {
+    "off": {"cover": "", "density": 0.0, "clutter": 0.0, "fade": [10, 17]},
+    "low": {"cover": "medium", "density": 0.6, "clutter": 0.2, "fade": [8, 13]},
+    "medium": {"cover": "medium", "density": 1.0, "clutter": 0.3, "fade": [10, 17]},
+    "high": {"cover": "high", "density": 1.0, "clutter": 0.4, "fade": [13, 21], "extra": true}
+  },
+  "lodBias": {"far": -1, "near": 12, "normal": 18, "high": 30},
+  "autoTier": {
+    "default": "medium",
+    "rules": [
+      {"gpu": ["mali-g31", "mali-g51", "mali-g52", "mali-g57", "mali-g68", "mali-g72", "mali-g76", "adreno (tm) 5", "adreno (tm) 6"], "tier": "low"},
+      {"gpu": ["xclipse", "immortalis", "mali-g710", "mali-g715", "mali-g720", "adreno (tm) 7", "nvidia", "geforce", "radeon"], "tier": "high"}
+    ]
+  },
+  "keys": [
+    {"key": "scale", "group": "resolution", "type": "slider", "min": 0.33, "max": 1.2, "step": 0.05, "live": true},
+    {"key": "upscale", "group": "resolution", "type": "choice", "values": ["bilinear", "fsr"], "live": true},
+    {"key": "dynRes", "group": "resolution", "type": "bool", "live": true},
+    {"key": "targetFps", "group": "resolution", "type": "choice", "values": [30, 40, 50, 60], "live": true},
+    {"key": "fpsCap", "group": "resolution", "type": "choice", "values": [30, 60, 90, 120], "live": true},
+    {"key": "aa", "group": "resolution", "type": "choice", "values": ["off", "fxaa", "msaa2"], "live": true},
+    {"key": "texQuality", "group": "textures", "type": "choice", "values": ["low", "medium", "high", "ultra"], "live": true},
+    {"key": "aniso", "group": "textures", "type": "choice", "values": [0, 2, 4, 8, 16], "live": true},
+    {"key": "terrain", "group": "textures", "type": "choice", "values": ["baked", "two", "full"], "live": true},
+    {"key": "terrainNormals", "group": "textures", "type": "choice", "values": ["off", "near", "full"], "live": true},
+    {"key": "shadows", "group": "shadows", "type": "choice", "values": ["off", "low", "medium", "high", "ultra"], "live": true},
+    {"key": "shadowLights", "group": "shadows", "type": "choice", "values": [0, 1, 2], "live": false},
+    {"key": "viewDistance", "group": "world", "type": "slider", "min": 40, "max": 120, "step": 5, "live": false},
+    {"key": "decorDensity", "group": "world", "type": "choice", "values": [0.5, 0.75, 1.0], "live": false},
+    {"key": "grass", "group": "world", "type": "choice", "values": ["off", "low", "medium", "high"], "live": false},
+    {"key": "lodBias", "group": "world", "type": "choice", "values": ["far", "near", "normal", "high"], "live": false},
+    {"key": "localLights", "group": "lights", "type": "choice", "values": [2, 4, 6, 8], "live": true},
+    {"key": "probes", "group": "lights", "type": "bool", "live": false},
+    {"key": "particles", "group": "effects", "type": "choice", "values": [0.15, 0.3, 0.5, 0.8, 1.0], "live": true},
+    {"key": "glow", "group": "effects", "type": "bool", "live": true},
+    {"key": "fog", "group": "effects", "type": "bool", "live": true},
+    {"key": "colorGrade", "group": "effects", "type": "bool", "live": true},
+    {"key": "water", "group": "effects", "type": "choice", "values": ["simple", "reflective"], "live": true},
+    {"key": "maxEnemies", "group": "crowd", "type": "choice", "values": [10, 16, 24, 32, 48], "live": true},
+    {"key": "maxCorpses", "group": "crowd", "type": "choice", "values": [2, 4, 8, 12], "live": true}
+  ],
+  "tiers": {
+    "minimum": {"scale": 0.4, "upscale": "bilinear", "dynRes": true, "targetFps": 50, "fpsCap": 60, "aa": "off", "texQuality": "low", "aniso": 0,
+      "terrain": "baked", "terrainNormals": "off", "shadows": "off", "shadowLights": 0, "viewDistance": 60, "decorDensity": 0.5, "grass": "off",
+      "lodBias": "far", "localLights": 2, "probes": false, "particles": 0.15, "glow": false, "fog": false, "colorGrade": false, "water": "simple",
+      "maxEnemies": 10, "maxCorpses": 2},
+    "low": {"scale": 0.55, "upscale": "bilinear", "dynRes": true, "targetFps": 40, "fpsCap": 60, "aa": "off", "texQuality": "medium", "aniso": 2,
+      "terrain": "baked", "terrainNormals": "off", "shadows": "off", "shadowLights": 0, "viewDistance": 60, "decorDensity": 0.75, "grass": "off",
+      "lodBias": "far", "localLights": 4, "probes": false, "particles": 0.3, "glow": false, "fog": true, "colorGrade": true, "water": "simple",
+      "maxEnemies": 16, "maxCorpses": 4},
+    "medium": {"scale": 0.7, "upscale": "bilinear", "dynRes": true, "targetFps": 60, "fpsCap": 60, "aa": "off", "texQuality": "high", "aniso": 4,
+      "terrain": "two", "terrainNormals": "near", "shadows": "medium", "shadowLights": 0, "viewDistance": 75, "decorDensity": 1.0, "grass": "medium",
+      "lodBias": "near", "localLights": 6, "probes": false, "particles": 0.5, "glow": true, "fog": true, "colorGrade": true, "water": "reflective",
+      "maxEnemies": 24, "maxCorpses": 8},
+    "high": {"scale": 0.75, "upscale": "bilinear", "dynRes": true, "targetFps": 60, "fpsCap": 60, "aa": "off", "texQuality": "high", "aniso": 4,
+      "terrain": "full", "terrainNormals": "near", "shadows": "high", "shadowLights": 0, "viewDistance": 90, "decorDensity": 1.0, "grass": "high",
+      "lodBias": "normal", "localLights": 8, "probes": false, "particles": 0.8, "glow": true, "fog": true, "colorGrade": true, "water": "reflective",
+      "maxEnemies": 32, "maxCorpses": 8},
+    "ultra": {"scale": 1.0, "upscale": "fsr", "dynRes": false, "targetFps": 60, "fpsCap": 60, "aa": "msaa2", "texQuality": "ultra", "aniso": 16,
+      "terrain": "full", "terrainNormals": "full", "shadows": "ultra", "shadowLights": 1, "viewDistance": 110, "decorDensity": 1.0, "grass": "high",
+      "lodBias": "high", "localLights": 8, "probes": true, "particles": 1.0, "glow": true, "fog": true, "colorGrade": true, "water": "reflective",
+      "maxEnemies": 48, "maxCorpses": 12}
+  }
+}

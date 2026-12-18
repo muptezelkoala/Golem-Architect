@@ -78,7 +78,7 @@ func setup(gen: WorldGen, theme: Dictionary, p_quality: int) -> void:
 	_gen = gen
 	quality = p_quality
 	_ground = theme["ground"]
-	load_radius = 1 if quality == 0 else 2
+	load_radius = int(ArtDirector.quality_settings().get("loadRadius", 1 if quality == 0 else 2))
 	decor_range = float(ArtDirector.quality_settings().get("decorRange", [60.0, 80.0, 100.0][quality]))  # Görev 07: per quality (view.json)
 	# Aşama 23.5: materials, light and environment come from the art theme (ArtDirector, created by main.gd).
 	ArtDirector.ensure_materials()
@@ -263,7 +263,7 @@ func _res_for(k: Vector2i, cx: int, cz: int) -> int:
 func _setup_clutter() -> void:
 	var view: Dictionary = Data.json("art/view")
 	var cfg: Dictionary = view["clutter"]
-	_clutter_density = float(view["quality"][["low", "medium", "high"][quality]].get("clutter", 0.0))
+	_clutter_density = float(ArtDirector.quality_settings().get("clutter", 0.0))
 	if "noclutter" in ArtDirector.diag:
 		_clutter_density = 0.0
 	_clutter_r = float(cfg["radius"])
@@ -274,11 +274,11 @@ func _setup_clutter() -> void:
 	var cd: ShaderMaterial = ShaderMaterial.new()
 	cd.shader = load("res://render/shaders/clutter_card.gdshader")
 	# the 32.3a cards (cover_atlas.png) only where the 32.3b-2 cover is off (GroundClutter then builds no cards)
-	if str(view["quality"][["low", "medium", "high"][quality]].get("cover", "")) == "" or "nocover2" in ArtDirector.diag:
+	if str(ArtDirector.quality_settings().get("cover", "")) == "" or "nocover2" in ArtDirector.diag:
 		cd.set_shader_parameter("atlas", load("res://assets/terrain/cover_atlas.png"))
 	for m: ShaderMaterial in [st, cd]:
 		# Aşama 32: per-quality cover fade (quality.*.clutterFade [near, far], default clutter.fadeNear / fadeFar)
-		var cf: Array = view["quality"][["low", "medium", "high"][quality]].get("clutterFade", [cfg["fadeNear"], cfg["fadeFar"]])
+		var cf: Array = ArtDirector.quality_settings().get("clutterFade", [cfg["fadeNear"], cfg["fadeFar"]])
 		m.set_shader_parameter("fade_near", float(cf[0]))
 		m.set_shader_parameter("fade_far", float(cf[1]))
 	_clutter_mats = [st, cd]
@@ -294,11 +294,18 @@ func _setup_cover(view: Dictionary) -> void:
 	_cover = null
 	_cover_mats = []
 	GroundClutter.cards_off = false
-	_cover_q = str(view["quality"][["low", "medium", "high"][quality]].get("cover", ""))
+	_cover_q = str(ArtDirector.quality_settings().get("cover", ""))
 	if _cover_q == "" or "nocover2" in ArtDirector.diag or _bake == null:
 		return
 	var vc: Dictionary = view.get("cover", {})
 	var cfg: Dictionary = CoverScatter.load_config(str(vc.get("config", "res://data/art/cover.json")))
+	if not cfg.is_empty() and (cfg["quality"] as Dictionary).has(_cover_q):
+		# Görev 09: graphics grass density + fade over the cover.json quality (a copy: the config is cached)
+		cfg = cfg.duplicate(true)
+		var cq: Dictionary = cfg["quality"][_cover_q]
+		cq["density"] = float(cq["density"]) * float(ArtDirector.quality_settings().get("coverDensity", 1.0))
+		var gf: Array = ArtDirector.quality_settings().get("clutterFade", cq["fade"])
+		cq["fade"] = [float(gf[0]), float(gf[1])]
 	if cfg.is_empty() or not (cfg["quality"] as Dictionary).has(_cover_q):
 		push_error("cover: no config / quality " + _cover_q)
 		return
@@ -823,9 +830,13 @@ func _build_decor(list: Array[Layout.Inst], tag: String) -> Array[Node]:
 	if "nodecor" in ArtDirector.diag:
 		return made
 	var groups: Dictionary = {}
+	var dens: float = float(ArtDirector.quality_settings().get("decorDensity", 1.0))
 	for it: Layout.Inst in list:
 		var rk: String = ArtAssets.instance_kind(it)
 		if rk == ArtAssets.HIDE:
+			continue
+		# Görev 09: graphics decor density thins the wild decor (not the village, not the big shadow casters), stable per place
+		if dens < 1.0 and tag == "decor" and not ArtAssets.big_caster(rk) and _keep_hash(it.x, it.z) >= dens:
 			continue
 		var key: String = "%d,%d,%s" % [floori(it.x / BLOCK), floori(it.z / BLOCK), rk]
 		if not groups.has(key):
@@ -994,3 +1005,9 @@ func animate_npcs(t: float) -> void:
 
 func chunk_count() -> int:
 	return _chunks.size()
+
+
+## Görev 09: stable 0..1 value per decor place (decor density thinning keeps the same items on every rebuild).
+static func _keep_hash(x: float, z: float) -> float:
+	var h: int = absi(int(floor(x * 13.7)) * 73856093 ^ int(floor(z * 11.3)) * 19349663)
+	return float(h % 1000) / 1000.0
