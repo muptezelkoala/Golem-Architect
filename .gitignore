@@ -24,3 +24,8 @@ __pycache__/
 
 # Aşama 32.3b-1 imported candidate atlases (tools/art/cover-import, debug only)
 godot/debug/cover_import/
+
+# Otomatik döngü (tools/agent_loop.py): geçici dosyalar
+.agent/tmp/
+.agent/TASK.md
+.agent/STOP
