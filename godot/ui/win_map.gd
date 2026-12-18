@@ -234,6 +234,8 @@ func _draw() -> void:
 	var seen: Array = Save.codex.get("nodes", [])
 	var nd: float = 4.0 * k
 	for n: Dictionary in Sim.world.nodes:
+		if n.is_empty():  # Görev 14: freed region slot
+			continue
 		if not seen.has(str(n["id"])):
 			continue
 		var np: Vector2 = to_map(float(n["x"]), float(n["z"]))

@@ -98,6 +98,13 @@ func _process(dt: float) -> void:
 			_t = 5.0
 			main.call("_on_interact")
 		return
+	# Görev 20a: --shot map = the world map window (settlement / tier / meeting markers) on the device.
+	if spot == "map":
+		_t += dt
+		if _t > 2.5 and _t < 4.0:
+			_t = 5.0
+			main.get("game_ui").call("open", "map")
+		return
 	if spot != "camp":
 		return
 	if fx != "":

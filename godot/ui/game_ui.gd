@@ -496,6 +496,8 @@ func discover(px: float, pz: float) -> void:
 	var nr: float = float(Sim.data.nodes.get("discoverRadius", 15.0))
 	var seen: Array = Save.codex["nodes"]
 	for n: Dictionary in Sim.world.nodes:
+		if n.is_empty():  # Görev 14: freed region slot
+			continue
 		var nid: String = str(n["id"])
 		if Vector2(float(n["x"]) - px, float(n["z"]) - pz).length() <= nr and not seen.has(nid):
 			seen.append(nid)
