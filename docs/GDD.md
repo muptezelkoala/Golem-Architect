@@ -1,12 +1,19 @@
 # Golem Architect – Oyun Tasarım Dokümanı
 
 ## Özet
+
+**18 Aralık 2026 · Güncel hedef.** [Dünya tarihi](design/WORLD_HISTORY.md) · [RPG sistemleri ve yaşayan dünya](design/RPG_SYSTEMS.md). Bu belgeler ve sefer belgesiyle çelişen eski aşama kayıtları tarihseldir. Oyun kodunun güncel durumu için [STATE](STATE.md) kullanılır.
+
 > [Güncel hikâye, Codex ve final kararları](design/CAMPAIGN.md) • Orin’in köyündeki ilk ipucundan Bone Lord’a kadar bilgi aşamalı açılır.
 > Kullanıcının orijinal hikâyesi ve mekanik fikirleri (aynen): `docs/design/ORIGINAL_VISION.md`. Orijinal fikir, kesin karar ve öneri ayrı tutulur.
 
 Golem Architect, izometrik bakış açılı, açık dünyada geçen, RPG öğeleri içeren bir hack and slash oyunu. Singleplayer başlayacak, ileride multiplayer eklenecek. Hedef platform: Android (Google Play).
 
 ## Platform ve teknik
+
+Güncel hedef Android, Godot 4.7.2 Mobile ve GDScript. Aşağıdaki platform notları eski TypeScript sürümüne aittir.
+
+### Tarihsel platform notları
 - Tüm geliştirme ve test Samsung Galaxy Tab S10 FE üzerinden yapılıyor. PC yok.
 - Teknoloji: TypeScript + Vite + Three.js, Capacitor ile Android paketi.
 - Android derlemesi GitHub Actions'ta: test için APK, yayın için imzalı AAB.
@@ -24,7 +31,9 @@ Golem Architect, izometrik bakış açılı, açık dünyada geçen, RPG öğele
 - Golem görünümü ve nadirlik efektleri (rünler, parlayan çatlaklar) korunur.
 - (Eski TS sürümü aydınlık pastel low-poly idi; artık geçerli değil.)
 
-## Kötü karakter: Bone Lord ve Bone Legion (adlar yer tutucu)
+## Aldren Veyr, Bone Lord ve Bone Legion
+
+Yaşlı rün ustası Aldren Veyr, golem deneyiyle ilk felakete yol açar. Daha sonra Bone Lord’a dönüşür. Bone Legion onun ordusudur.
 - Bone Lord krallıkları ele geçiriyor, köyleri yağmalıyor; işgal altındaki bölgeler karanlık ve sisli (corruption 1).
 - Altında komutanlar (bölge patronları) ve ordu: Bone Legion (iskelet asker türleri; rütbe göz parıltısı rengiyle okunur). Türler modüler üreteçle (Aşama 23.7: Soldier / Rogue / Brute / Acolyte × 3 görünüm, kampta karışık; gelecek: Risen, Bone Archer, Shieldbearer, Legion Captain, Bone Hound).
 
@@ -32,7 +41,7 @@ Golem Architect, izometrik bakış açılı, açık dünyada geçen, RPG öğele
 - Kamera izometrik açıda ve karaktere kilitli (golem her zaman ekranın tam ortasında). Görünür alan: yükseklik 13 birim, ama genişlik 21–25 birim aralığında tutulur: çok uzun ekranlarda (20:9) biraz yakınlaşır, 4:3 gibi kısa/kareye yakın ekranlarda uzaklaşır (üst-alt ve yan kesilmez).
 - Tamamen dokunmatik:
   - Solda sanal joystick: hareket.
-  - Sağda başparmak bölgesinde butonlar: saldırı, 4 skill ve dodge. Bekleme süreleri butonların üzerinde görünür.
+  - Sağda başparmak bölgesinde butonlar: saldırı, takılı uzuvların yetenekleri ve dodge. Bekleme süreleri butonların üzerinde görünür.
   - Düşmana dokununca: golem o düşmanı hedefler, yanına gider ve saldırır.
   - NPC'ye dokununca: golem NPC'ye gider ve konuşma başlar.
 - Mouse ve klavye desteği şimdilik yok.
@@ -93,7 +102,11 @@ Golem Architect, izometrik bakış açılı, açık dünyada geçen, RPG öğele
 - Seviye bonusu formülü `levels.json` `perLevel`: bonus = perLevel × (seviye − 1), herhangi bir stat için tanımlanabilir (şimdi can +12, hasar +1,2, zırh +0,25). Statlar tek yerde toplanır: temel + uzuvlar + seviye bonusu (`computeStats(loadout, level)`); doğuşta ve seviye atlayınca aynı hesap. Golem ekranında her stat satırında seviyeden gelen pay yeşil gösterilir.
 - 3c: eğri ve seviye başına artış `src/data/levels.json`'da; düşman XP'si ve seviyesi `enemies.json`'da. Seviye farkı ±2 içinde tam XP; çok düşük seviyeli düşman az XP verir (en az %10), yüksek seviyeli düşman bonus verir (en çok 1,5×). Düşman ölünce 30 u içindeki her canlı golem XP alır (çok oyunculuya hazır). Seviye atlayınca can dolar, hafif efekt ve "Seviye N" duyurusu çıkar. HUD: HP barı altında XP barı + seviye rozeti.
 
-## Skill sistemi
+## Uzuv ve yetenek sistemi
+
+Takılan uzuvlar savaş yeteneklerini belirler. Dört sabit aktif beceri kaldırılacak. İlk örnekler kemik fırlatma, iskeletleri yönlendirme ve Bone Lord’un başıyla altı savaşçı çağırmadır. [Koşullar ve açık kararlar](design/RPG_SYSTEMS.md).
+
+### Tarihsel skill sistemi ve uygulama notları
 - Skill'ler skill puanı harcanarak açılır.
 - Her skill kullanıldıkça kendi tecrübesini kazanır.
 - Skill'in tecrübe barı dolunca skill seviye atlamaya hazır olur. Seviye atlatmak için skill puanı harcanır.
@@ -128,7 +141,7 @@ Golem bir kurtarma seferindedir: yağmalanan köyleri kurtarır, kurtarılanlar 
 
 **Katmanlar**
 - Köy: yağmacıları temizle, onar; kurtarılan köy haritada mavi, ittifak listesinde (R26). Seviyeler köy → kasaba → şehir; kaynak üretir; hızlı yolculuk noktasıdır.
-- İttifak ağı: kurtarılan köyler birbirini destekler (üretim, ticaret, görev); köy kaybedilmez, savunma olayında yalnız üretimi durur.
+- İttifak ağı: kurtarılan köyler birbirini destekler (üretim, ticaret, görev); köy büyüyüp şehre dönüşebilir, savunmasız kaldığında yağmalanıp yok olabilir.
 - Bölge (R27): 4–6 köy, 1 haydut ini, 1 zindan, 1 patron, tehdit göstergesi (yağmacı baskısı).
 - Krallıkların kurtuluşu dünya ilerlemesidir. Bone Lord yenildiğinde ana hikâye biter. Aynı kayıtta mücadele, köy gelişimi, ittifaklar ve golem gelişimi sürer.
 

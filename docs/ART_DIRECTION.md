@@ -1,5 +1,7 @@
 # Sanat yönü: karanlık fantezi dünyası (Aşama 23.6'dan itibaren)
 
+[18 Aralık dünya tarihi](design/WORLD_HISTORY.md) · Canlı yeşil ormanlar felaket öncesi döneme aittir. Açılışta korucunun başından rün taşı sökülmüştür. Bone Lord’un başı final ödülüdür. Altı müttefik, düşman iskeletlerinden görünüş ve hareket içinde ayırt edilebilmelidir.
+
 Felaketten birkaç yıl sonra geçen post-apokaliptik karanlık fantezi. Kül, yanık kabuk, kuru dallar ve aşınmış harabeler baskın. Yer yer canlı bitkiler var, yemyeşil orman görünümünden kaçın. K3, d4 ve kampın materyal, ışık ve model kalitesini doğal geometri ve Android performans hedefiyle koru.
 
 ## Güncel sanat yönü ve yetki · Session 03 · 17 Aralık 2026

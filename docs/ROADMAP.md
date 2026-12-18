@@ -1,5 +1,19 @@
 # Yol haritası (istekler)
 
+## 18 Aralık 2026 · Oyun tasarımı ve bağımlılıklar
+
+[Sefer](design/CAMPAIGN.md) · [Dünya tarihi](design/WORLD_HISTORY.md) · [Sistemler](design/RPG_SYSTEMS.md)
+
+Güncel tasarım R26’daki kayıp yasağını ve eski dört aktif beceri düzenini değiştirir. Bu bölüm tasarım kapsamıdır. Teknik görevlerin numaraları korunur. Aşağıdaki uygulama sırası öneridir.
+
+| Çalışma | İlk doğrulanabilir sonuç |
+|---|---|
+| Dünya ve kalıcı durum | İki ayrı köy, siyasi bağlılıklar, ziyaret edilmeyen bölgelerde yerleşim durumu ve zindan girişleri kayıtla korunur. Büyük dünya ve bölgesel yükleme incelemesi burada ele alınır. |
+| Açılış ve Orin | Rün taşı alınan korucu uyanır. Yardım çağrısı, kurtarma, makine onarımı, toplama, ticaret ve ilk kemik yeteneği aynı kayıtta çalışır. |
+| İlk general | Komutanın mektubu haritayı açar. Oyuncu hazırlanabilir, dalgaları ve generali yenerek sağ kolu kazanabilir. |
+| Yaşayan dünya | NPC ve kitaplardan öğrenme, zanaat, taraf seçimi, yerleşim büyümesi ve kaybı gözlemlenir. |
+| Final ve devam | Bone Lord’un başı ve müttefikleri aynı kayıtta çalışır. Ara hikâye ve sonraki zindanların kapsamı açık kalır. |
+
 ## Session 03B · güncellenmiş sıra · ONAY BEKLEYEN ÖNERİ
 
 Session 03 sırasına önerilen değişiklik erken sabit ışık kontrolü ve toplu çevre üretiminden önce karakter pilotudur. Aşağıdaki bağımlılıklar tarihsel aşama numaralarını değiştirmez.
@@ -78,7 +92,7 @@ Kullanıcı istekleri, kimlikleriyle olduğu gibi. Durum: **yapıldı** / **kıs
 | R23 | Ana dil İngilizce; karakter, yer, bölge isimleri İngilizce/fantastik. Türkçe ikinci dil. Godot'ta görünen tüm metin anahtarla (`tr()`), CSV dil dosyası. | karar (Aşama 22–25'te uygulanır) |
 | R24 | Motor Godot; geliştirme ortamı tabletteki Termux proot Ubuntu/Debian içindeki Claude Code, kablosuz adb. | karar |
 | R25 | Uzun oynanış: kurtarma seferi yapısı (köy → ittifak ağı → bölge → krallık), hedef 20–30 sa ana hikâye + aynı kayıtta açık uçlu dünya. | karar (GDD "Kurtarma seferi") |
-| R26 | Kurtarılan köyler haritada mavi, ittifak listesinde; köy seviyeleri (köy / kasaba / şehir), kaynak üretimi, hızlı yolculuk noktası. Köy kaybedilmez; savunma olayında yalnız üretim durur. | planlı (Aşama 29) |
+| R26 | Kurtarılan köyler haritada mavi, ittifak listesinde; köy seviyeleri (köy / kasaba / şehir), kaynak üretimi, hızlı yolculuk noktası. Üretim durabilir. Savunmasız yerleşim yağmalanabilir ve yok olabilir. | planlı (Aşama 29) |
 | R27 | Bölge: 4–6 köy, 1 haydut ini, 1 zindan, 1 patron, tehdit göstergesi. | planlı (Aşama 28 altyapı, 30 ilk bölge) |
 | R28 | İçerik şablon + seed ile üretilir; önemli anlar elle yazılır. | planlı (Aşama 31) |
 | R29 | Golem ilerlemesi bölgeye bağlı malzeme kademeleri, setler, rünler. | planlı (Aşama 32) |
