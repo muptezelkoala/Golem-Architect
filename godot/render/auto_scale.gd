@@ -40,7 +40,9 @@ func _process(delta: float) -> void:
 	_acc += minf(g, budget * 4.0) # Bound isolated compilation / upload stalls.
 	_n += 1
 	_t += delta
-	if _t < WINDOW:
+	# A sustained >2x overload can consume most of the worst percentile
+	# in one window. React early only after enough frames and the normal cooldown.
+	if _t < WINDOW and not severe_load(_t, _n, _acc):
 		return
 	var avg: float = _acc / float(_n)
 	_acc = 0.0
@@ -57,6 +59,10 @@ func _process(delta: float) -> void:
 		_cool = COOLDOWN
 		_high_run = 0
 		_low_run = 0
+
+
+func severe_load(seconds: float, samples: int, total_ms: float) -> bool:
+	return _cool <= 0.0 and seconds >= 0.4 and samples >= 8 and total_ms >= 2.0 * budget * float(samples)
 
 
 func next_scale(s: float, avg: float) -> float:

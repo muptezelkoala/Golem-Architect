@@ -109,7 +109,16 @@ func set_ambient(l: Dictionary) -> void:
 
 ## Static light / fire sources from SceneLights: [{x, y, z, kind}] (campfire, villageFire).
 func set_sources(list: Array[Dictionary]) -> void:
-	_sources = list
+	_sources.clear()
+	for source: Dictionary in list:
+		var s: Dictionary = source.duplicate()
+		var effects: Array = cfg["sources"].get(s["kind"], [])
+		var keys := PackedStringArray()
+		for j: int in effects.size():
+			keys.append("%s:%d" % [s["id"], j])
+		s["effects"] = effects
+		s["keys"] = keys
+		_sources.append(s)
 
 
 func _h(a: int) -> float:
@@ -255,10 +264,10 @@ func sync(world: SimWorld, dt: float, focus: Vector3) -> void:
 		var dz: float = float(s["z"]) - focus.z
 		if dx * dx + dz * dz > near * near:
 			continue
-		var list: Array = cfg["sources"].get(s["kind"], [])
+		var list: Array = s["effects"]
 		for j: int in list.size():
 			var e: Dictionary = list[j]
-			var key2: String = "%s%d" % [s["id"], j]
+			var key2: String = s["keys"][j]
 			var acc2: float = (float(_acc[key2]) if _acc.has(key2) else _h(j)) + float(e["rate"]) * float(s.get("k", 1.0)) * dt
 			while acc2 >= 1.0:
 				acc2 -= 1.0

@@ -63,6 +63,7 @@ func from_dict(s: Dictionary) -> void:
 		for k: String in g:
 			if base.has(k):
 				gfx[k] = g[k]
+	gfx_custom = not gfx.is_empty()
 	shake = bool(s.get("shake", shake))
 	lang = str(s.get("lang", lang))
 	show_fps = bool(s.get("showFps", show_fps))

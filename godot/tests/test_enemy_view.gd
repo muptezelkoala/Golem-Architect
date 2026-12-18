@@ -109,3 +109,23 @@ func test_visible_crowd_exceeds_even_ultra() -> void:
 	view.sync(w, 1.0, 0.016)
 	assert_eq(view.visible_count, 60)
 	assert_eq(w.entities.size(), 62)
+
+
+func test_particle_pool_expiry_and_reuse() -> void:
+	var fx := VfxView.new()
+	add_child_autofree(fx)
+	fx.setup(null, 0)
+	fx.set_sources([{"kind": "campfire", "id": "a"}])
+	assert_gt(fx._sources[0]["keys"].size(), 0)
+	fx.enabled = false
+	var mm: MultiMesh = fx._add.multimesh
+	assert_eq(mm.visible_instance_count, 0)
+	for i: int in mm.instance_count + 1:
+		fx.emit(true, 0, 0, Vector3.ZERO, Vector3.ZERO, Color.WHITE, 0.25, 1.0, 1.0)
+	assert_eq(mm.visible_instance_count, mm.instance_count)
+	fx.sync(null, 0.5, Vector3.ZERO)
+	assert_eq(mm.visible_instance_count, 0)
+	fx.emit(true, 0, 0, Vector3.ZERO, Vector3.ZERO, Color.WHITE, 0.25, 1.0, 1.0)
+	assert_eq(fx.alive(), 1)
+	assert_gt(mm.visible_instance_count, 0)
+	assert_eq(fx._alpha.multimesh.visible_instance_count, 0)

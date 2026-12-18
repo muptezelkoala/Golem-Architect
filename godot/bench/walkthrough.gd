@@ -427,6 +427,8 @@ static func _count_over(a: PackedFloat32Array, lim: float) -> int:
 
 ## A/B diagnosis at the heaviest leg's worst spot (golem parked there, no fighting).
 func _start_diag() -> void:
+	# Record before isolated effects can influence dynamic resolution.
+	_result["route_scale3d"] = {"end": snappedf(get_viewport().scaling_3d_scale, 0.01), "min": snappedf(AutoScale.min_used, 0.01), "changes": AutoScale.changes}
 	var l: Dictionary = _result["legs"].get(_result["heaviest_leg"], {})
 	var p: SimEntity = Sim.player()
 	if l.has("at"):

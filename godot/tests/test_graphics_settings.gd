@@ -88,10 +88,22 @@ func test_auto_tier_valid() -> void:
 	assert_between(t, 0, Graphics.TIERS.size() - 1)
 
 
+func test_retired_fsr_override() -> void:
+	Settings.from_dict({"tier": 4, "gfxCustom": true, "gfx": {"upscale": "fsr"}})
+	assert_false(Settings.gfx_custom)
+	Settings.from_dict({"tier": 4, "gfxCustom": true, "gfx": {"upscale": "fsr", "scale": 0.8}})
+	assert_eq(Settings.gfx, {"scale": 0.8})
+
+
 func test_mobile_scaling_hysteresis() -> void:
 	assert_false(Graphics.effective(4, {"upscale": "fsr"}).has("upscale"))
 	var control: AutoScale = AutoScale.new()
 	control.budget = 10.0
+	assert_false(control.severe_load(0.5, 10, 300.0)) # cooldown
+	control._cool = 0.0
+	assert_false(control.severe_load(0.5, 2, 80.0))
+	assert_true(control.severe_load(0.5, 10, 300.0))
+	assert_false(control.severe_load(0.5, 10, 190.0))
 	assert_almost_eq(control.next_scale(0.7, 12.0), 0.7, 0.001)
 	assert_lt(control.next_scale(0.7, 12.0), 0.7)
 	assert_almost_eq(control.next_scale(0.5, 40.0), 0.5, 0.001)

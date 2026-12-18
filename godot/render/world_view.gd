@@ -49,6 +49,8 @@ var _art_root: Node3D
 var _npc_mm: Dictionary = {}
 var _npc_xf: Array[Transform3D] = []
 var _chunks: Dictionary = {}
+var _last_ring := Vector3i(-1, -1, -1)
+var _uploads: Array[Array] = []
 var _pending: Array[Vector2i] = []
 var _ready_q: Array[Array] = []
 var _mutex: Mutex = Mutex.new()
@@ -187,8 +189,13 @@ func _update_lod(p: Vector2) -> void:
 		var c: Vector2 = pair[2]
 		var dx: float = maxf(absf(p.x - c.x) - BLOCK * 0.5, 0.0)
 		var dz: float = maxf(absf(p.y - c.y) - BLOCK * 0.5, 0.0)
-		var near: bool = dx * dx + dz * dz < r * r
-		(pair[0] as MultiMeshInstance3D).visible = near
+		var close: MultiMeshInstance3D = pair[0]
+		# Keep the current LOD across small camera reversals at a block boundary.
+		var threshold: float = r + (2.0 if close.visible else 0.0)
+		var near: bool = dx * dx + dz * dz < threshold * threshold
+		if close.visible == near and (pair[1] as MultiMeshInstance3D).visible != near:
+			continue
+		close.visible = near
 		(pair[1] as MultiMeshInstance3D).visible = not near
 
 
@@ -199,45 +206,50 @@ func update_focus(x: float, z: float, build_now: bool = false) -> void:
 	_gen.terrain.sample(x, z)
 	RenderingServer.global_shader_parameter_set("focus_pos", Vector3(x, _gen.terrain.out_h, z))
 	_update_lod(Vector2(x, z))
-	var want: Dictionary = {}
-	for dz: int in range(-load_radius, load_radius + 1):
-		for dx: int in range(-load_radius, load_radius + 1):
-			var k: Vector2i = Vector2i(cx + dx, cz + dz)
-			if absf(float(k.x) * CHUNK) > _gen.half_size + 24.0 or absf(float(k.y) * CHUNK) > _gen.half_size + 24.0:
-				continue
-			want[k] = true
-			var res: int = _res_for(k, cx, cz)
-			if not _chunks.has(k):
-				_chunks[k] = null
-				_chunk_res[k] = res
-				if build_now:
-					_chunks[k] = _make_chunk_node(k, _chunk_arrays(k, _gen.terrain, res))
-				else:
+	# Ring membership and requested mesh resolution change only at chunk boundaries.
+	var ring := Vector3i(cx, cz, load_radius)
+	var moved: bool = ring != _last_ring or build_now
+	if moved:
+		_last_ring = ring
+		for dz: int in range(-load_radius, load_radius + 1):
+			for dx: int in range(-load_radius, load_radius + 1):
+				var k: Vector2i = Vector2i(cx + dx, cz + dz)
+				if absf(float(k.x) * CHUNK) > _gen.half_size + 24.0 or absf(float(k.y) * CHUNK) > _gen.half_size + 24.0:
+					continue
+				var res: int = _res_for(k, cx, cz)
+				if not _chunks.has(k):
+					_chunks[k] = null
+					_chunk_res[k] = res
+					if build_now:
+						_chunks[k] = _make_chunk_node(k, _chunk_arrays(k, _gen.terrain, res))
+					else:
+						_queue_chunk(k, res)
+				elif int(_chunk_res[k]) != res:
+					# LOD change: rebuild on the worker, the old mesh stays until the new one is uploaded
+					_chunk_res[k] = res
 					_queue_chunk(k, res)
-			elif int(_chunk_res[k]) != res:
-				# LOD change: rebuild on the worker, the old mesh stays until the new one is uploaded
-				_chunk_res[k] = res
-				_queue_chunk(k, res)
-	# Drop far chunks (one ring of slack); ground cover only within _clutter_r of the focus.
-	for k: Vector2i in _chunks.keys():
+		# One ring of slack before freeing terrain.
+		for k: Vector2i in _chunks.keys():
+			if absi(k.x - cx) > load_radius + 1 or absi(k.y - cz) > load_radius + 1:
+				var n: Node3D = _chunks[k]
+				if n != null:
+					n.queue_free()
+				_chunks.erase(k)
+				_chunk_res.erase(k)
+	var limit: float = _clutter_r + CHUNK * 0.71
+	for k: Vector2i in _chunks:
 		var cn: Node3D = _chunks[k]
 		var cl: Node3D = cn.get_node_or_null("Clutter") as Node3D if cn != null else null
 		if cl != null:
-			var d: float = Vector2((float(k.x) + 0.5) * CHUNK - x, (float(k.y) + 0.5) * CHUNK - z).length()
-			cl.visible = d < _clutter_r + CHUNK * 0.71
-		if absi(k.x - cx) > load_radius + 1 or absi(k.y - cz) > load_radius + 1:
-			var n: Node3D = _chunks[k]
-			if n != null:
-				n.queue_free()
-			_chunks.erase(k)
-			_chunk_res.erase(k)
+			var offset := Vector2((float(k.x) + 0.5) * CHUNK - x, (float(k.y) + 0.5) * CHUNK - z)
+			cl.visible = offset.length_squared() < limit * limit
 	# Upload finished chunks (budget).
+	_uploads.clear()
 	_mutex.lock()
-	var take: Array[Array] = []
-	while not _ready_q.is_empty() and take.size() < UPLOADS_PER_FRAME:
-		take.append(_ready_q.pop_front())
+	while not _ready_q.is_empty() and _uploads.size() < UPLOADS_PER_FRAME:
+		_uploads.append(_ready_q.pop_front())
 	_mutex.unlock()
-	for item: Array in take:
+	for item: Array in _uploads:
 		var k: Vector2i = item[0]
 		if _chunks.has(k) and int(_chunk_res.get(k, -1)) == int(item[2]):
 			var old: Node3D = _chunks[k]
@@ -867,9 +879,7 @@ func _build_decor(list: Array[Layout.Inst], tag: String) -> Array[Node]:
 			far.mesh = ArtAssets.mesh(kind)
 			ArtAssets.lod_override = -1
 			far.instance_count = mm.instance_count
-			for i: int in arr.size():
-				far.set_instance_transform(i, mm.get_instance_transform(i))
-				far.set_instance_color(i, mm.get_instance_color(i))
+			far.buffer = mm.buffer
 			var far_mmi: MultiMeshInstance3D = _decor_node(nm + "_lod2", far, kind)
 			var near_mmi: MultiMeshInstance3D = _decor_node(nm, mm, kind)
 			made.append(far_mmi)
