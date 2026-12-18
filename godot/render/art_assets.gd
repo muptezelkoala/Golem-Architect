@@ -288,6 +288,43 @@ static func _exists(p: String) -> bool:
 	return ok
 
 
+## Görev 17 artığı: loads (bütçesiz, world setup / loading screen) the meshes and materials of every decor, node and
+## village kind the theme can resolve to, so the first streamed MultiMesh group of a kind does no load()/merge in the
+## frame-budgeted queue. Same render-kind strings as kind_for / node_kind / instance_kind (mesh() caches by them).
+static func warm_meshes() -> void:
+	if not enabled or ArtDirector.theme.is_empty():
+		return
+	ArtDirector.ensure_materials()
+	var kinds: Array[String] = []
+	var decor: Dictionary = ArtDirector.theme.get("decor", {})
+	for kind: String in decor:
+		for m: Variant in decor[kind][0]:
+			kinds.append("asset:%s|%s|%s" % [str(m), kind, str(decor[kind][1])])
+	var nm: Dictionary = ArtDirector.theme.get("nodeModels", {})
+	for kind: String in nm:
+		kinds.append("asset:%s|%s|wide" % [str(nm[kind]), kind])
+	var vm: Dictionary = ArtDirector.theme.get("villageModels", {})
+	for k: String in vm:
+		kinds.append("asset:%s|%s|local" % [str(vm[k]), DecorMeshes.kind_of(k)])
+	for h: Variant in ArtDirector.theme.get("villageHouses", []):
+		kinds.append("asset:%s|house|local" % str(h))
+		kinds.append("asset:%s_ruin|house_ruin|local" % str(h))
+	kinds.append("asset:cart|stall|cart")
+	kinds.append("asset:fence|fence|rail")
+	var keep: int = lod_override
+	for rk: String in kinds:
+		var model: String = rk.substr(6).get_slice("|", 0)
+		if not _exists(path(model)) and not _plant(model):
+			continue
+		for lod: int in ([1, 2] if _plant(model) else [-1]):
+			lod_override = lod
+			if not _exists(path(model)):
+				continue
+			mesh(rk)
+			material(rk)
+	lod_override = keep
+
+
 ## Main thread: cache the model paths the theme's decor, node and village models resolve to (both plant LODs).
 static func warm_kinds() -> void:
 	var models: Array = []

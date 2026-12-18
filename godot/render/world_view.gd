@@ -142,6 +142,7 @@ func setup(gen: WorldGen, theme: Dictionary, p_quality: int) -> void:
 ## style changes (ArtDirector.theme_changed), since the theme picks the decor models (Aşama 23.6).
 func _build_art() -> void:
 	ArtAssets.warm_kinds()  # Görev 17 (devam): a theme change may bring new models (decor kinds resolve on workers)
+	ArtAssets.warm_meshes()  # Görev 17 artığı: meshes / materials loaded here (loading screen), not in the first queue items
 	_art_root = Node3D.new()
 	_art_root.name = "art"
 	add_child(_art_root)
@@ -1139,7 +1140,7 @@ func _stream_regions(x: float, z: float) -> void:
 		for n: Dictionary in _gen.regions.acquire(k, "render").nodes:
 			_rnode_inst.erase(n["id"])
 		_gen.regions.release(k, "render")
-		stream_q.push(_free_art.bind(gone))
+		_free_art_queued(gone)
 	for k: int in d["load"]:
 		_ver_seq += 1
 		var v: int = _ver_seq
@@ -1283,8 +1284,23 @@ func _nodes_step(g: Dictionary, c: RegionGen.Cell, k: int, v: int, sink: Array) 
 	sink.append(mmi)
 
 
+## Görev 17 artığı: a cell's art is freed FREE_CHUNK nodes per queue item (one item per cell took 10-16 ms).
+const FREE_CHUNK: int = 12
+
+
+func _free_art_queued(gone: Array) -> void:
+	if gone.size() <= FREE_CHUNK:
+		stream_q.push(_free_art.bind(gone))
+		return
+	for i: int in range(0, gone.size(), FREE_CHUNK):
+		stream_q.push(_free_art.bind(gone.slice(i, i + FREE_CHUNK)))
+
+
 func _free_art(gone: Array) -> void:
-	_lod_pairs = _lod_pairs.filter(func(p: Array) -> bool: return not gone.has(p[0]))
+	var dead: Dictionary = {}
+	for n: Variant in gone:
+		dead[n] = true
+	_lod_pairs = _lod_pairs.filter(func(p: Array) -> bool: return not dead.has(p[0]))
 	for n: Variant in gone:
 		if is_instance_valid(n):
 			(n as Node).queue_free()

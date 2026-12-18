@@ -79,7 +79,8 @@ func stream(x: float, z: float) -> void:
 		_region_nodes.erase(k)
 		_drop_groups(gone)
 		if stream_q != null:
-			stream_q.push(_free_nodes.bind(gone))
+			for i: int in range(0, maxi(gone.size(), 1), 12):  # Görev 17 artığı: 12 nodes per item
+				stream_q.push(_free_nodes.bind(gone.slice(i, i + 12)))
 		else:
 			_free_nodes(gone)
 	for k: int in d["load"]:

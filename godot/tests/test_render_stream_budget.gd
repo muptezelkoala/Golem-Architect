@@ -193,6 +193,26 @@ func test_region_art_budgeted_equals_unbudgeted() -> void:
 	gut.p("T17 STREAM %d cells, %d groups, %d steps / %d pumps, worst pump %d µs, worst item %d µs" % [sa.size(), groups, b.stream_q.steps, b.stream_q.pumps, b.stream_q.max_pump_usec, b.stream_q.max_item_usec])
 
 
+## Görev 17 artığı: with the decor / node / village meshes warmed at world setup (ArtAssets.warm_meshes, cold cache
+## before), no queue item loads a model: every single item stays <= 4 ms.
+func test_item_after_warm_at_most_4ms() -> void:
+	ArtAssets.clear_cache()
+	var t0: int = Time.get_ticks_usec()
+	ArtAssets.warm_meshes()
+	gut.p("T17 WARM meshes %.1f ms" % [(Time.get_ticks_usec() - t0) / 1000.0])
+	var b: WorldView = _view(4000)
+	var p: Vector2 = Vector2(-300.0, 40.0)
+	for i: int in 120:
+		p.x += 4.0
+		b._stream_regions(p.x, p.y)
+		b.stream_q.pump()
+		OS.delay_usec(200)
+	_pump_until_empty(b.stream_q)
+	assert_gt(b.stream_q.steps, 20, "items ran")
+	gut.p("T17 WARM worst item %d µs over %d items" % [b.stream_q.max_item_usec, b.stream_q.steps])
+	assert_lte(b.stream_q.max_item_usec, 4000, "single item after warm-up <= 4 ms")
+
+
 func test_region_exit_enter_race_no_double_no_gap() -> void:
 	var ref: WorldView = _view(4000)
 	var at: Vector2 = Vector2(100.0, 100.0)
