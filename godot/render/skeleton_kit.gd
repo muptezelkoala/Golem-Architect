@@ -10,6 +10,16 @@ const WEAPON_BONE: String = "handslot.r"
 static var _cache: Dictionary = {}
 
 
+## Görev 11: cached templates are Nodes outside the tree (not refcounted): free them when the world scene leaves
+## (quit or quality reload), else their Skeleton3D / AnimationPlayer / mesh RIDs leak at exit. Rebuilt on demand.
+static func release() -> void:
+	for k: String in _cache:
+		var n: Object = _cache[k]
+		if is_instance_valid(n):
+			n.free()
+	_cache.clear()
+
+
 static func config() -> Dictionary:
 	return Data.json("art/view")
 

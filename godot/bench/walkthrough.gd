@@ -51,6 +51,10 @@ var _side: float = 1.0
 var _skill: int = 0
 var _idle_t: float = 0.0
 var _prev: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+## Görev 11: pipeline compilations (mesh + surface + draw + specialization) so far: spike rows carry the per-frame
+## delta (a new pipeline / ubershader fallback shows as a GPU burst), the result the route total.
+var _pipe_prev: int = -1
+var _pipe_route: int = 0
 var _done: bool = false
 ## per frame: [t, ms, leg, x, z, gpu, draws, prims, shadow_draws, cpu_process, cpu_render, sim]
 var _rows: Array[PackedFloat32Array] = []
@@ -155,6 +159,7 @@ func _process(delta: float) -> void:
 		Sim.set_move_dir(0.0, 0.0)
 		if _t > DIAG_SETTLE:
 			_result = {"legs": {}, "heaviest_leg": "", "diag_only": [diag_at.x, diag_at.y], "quality": Graphics.TIERS[ArtDirector.tier]}
+			_freeze_autoscale()
 			_diag_i = 0
 			_diag_t = 0.0
 			_apply_diag(diag_list[0], true)
@@ -183,8 +188,12 @@ func _process(delta: float) -> void:
 	var prev_split: String = _last_split
 	_last_split = "before_wk %.1f main %.1f sim %.1f tick %.1f" % [float(us - int(_ts[1])) / 1000.0, float(main.get("frame_ms")), Sim.process_ms, Sim.tick_ms]
 	var now: PackedInt32Array = PackedInt32Array([(main.get("lights") as SceneLights).light_count, (main.get("vfx") as VfxView).alive(), (main.get("enemy_view") as EnemyView).visible_count, (main.get("world_view") as WorldView).chunk_count()])
+	var pipe: int = _pipelines()
+	var dpipe: int = 0 if _pipe_prev < 0 else pipe - _pipe_prev
+	_pipe_prev = pipe
+	_pipe_route += dpipe
 	if delta > 0.05 and _spikes.size() < 24:
-		_spikes.append({"ms": snappedf(delta * 1000.0, 0.1), "t": snappedf(_t, 0.01), "leg": _legs[mini(_leg, _legs.size() - 1)][0], "lights": "%d->%d" % [_prev[0], now[0]], "particles": "%d->%d" % [_prev[1], now[1]], "enemies": "%d->%d" % [_prev[2], now[2]], "chunks": "%d->%d" % [_prev[3], now[3]], "main_ms": snappedf(row[9], 0.1), "gpu_ms": snappedf(row[5], 0.1), "tick_ms": snappedf(row[11], 0.1), "x": snappedf(row[3], 0.1), "z": snappedf(row[4], 0.1), "events": ",".join(_ev_types), "split": split, "prev": prev_split, "sim_frame_ms": snappedf(Sim.process_ms, 0.1)})
+		_spikes.append({"ms": snappedf(delta * 1000.0, 0.1), "t": snappedf(_t, 0.01), "leg": _legs[mini(_leg, _legs.size() - 1)][0], "lights": "%d->%d" % [_prev[0], now[0]], "particles": "%d->%d" % [_prev[1], now[1]], "enemies": "%d->%d" % [_prev[2], now[2]], "chunks": "%d->%d" % [_prev[3], now[3]], "main_ms": snappedf(row[9], 0.1), "gpu_ms": snappedf(row[5], 0.1), "tick_ms": snappedf(row[11], 0.1), "x": snappedf(row[3], 0.1), "z": snappedf(row[4], 0.1), "events": ",".join(_ev_types), "split": split, "prev": prev_split, "sim_frame_ms": snappedf(Sim.process_ms, 0.1), "pipe": dpipe, "scale": snappedf(get_viewport().scaling_3d_scale, 0.01)})
 	_prev = now
 	_ev_types.clear()
 	var mi: int = int(_t / 60.0)
@@ -429,6 +438,8 @@ static func _count_over(a: PackedFloat32Array, lim: float) -> int:
 func _start_diag() -> void:
 	# Record before isolated effects can influence dynamic resolution.
 	_result["route_scale3d"] = {"end": snappedf(get_viewport().scaling_3d_scale, 0.01), "min": snappedf(AutoScale.min_used, 0.01), "changes": AutoScale.changes}
+	_result["route_pipelines"] = _pipe_route
+	_freeze_autoscale()
 	var l: Dictionary = _result["legs"].get(_result["heaviest_leg"], {})
 	var p: SimEntity = Sim.player()
 	if l.has("at"):
@@ -612,3 +623,15 @@ class Stamp:
 
 	func _process(_dt: float) -> void:
 		arr[slot] = Time.get_ticks_usec()
+
+
+static func _pipelines() -> int:
+	return int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_MESH) + Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE)
+		+ Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW) + Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SPECIALIZATION))
+
+
+## Görev 11: the A/B steps compare GPU ms at one 3D scale: dynamic resolution stops for the diagnosis.
+func _freeze_autoscale() -> void:
+	var auto: Node = ArtDirector.current.get_node_or_null("AutoScale") if ArtDirector.current != null else null
+	if auto != null:
+		auto.set_process(false)

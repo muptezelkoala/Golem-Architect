@@ -104,6 +104,12 @@ func test_mobile_scaling_hysteresis() -> void:
 	assert_false(control.severe_load(0.5, 2, 80.0))
 	assert_true(control.severe_load(0.5, 10, 300.0))
 	assert_false(control.severe_load(0.5, 10, 190.0))
+	# Görev 11 warm-up: one window over the budget steps down at once
+	assert_true(control.warming())
+	assert_lt(control.next_scale(0.7, 12.0), 0.7)
+	control._high_run = 0
+	control._age = AutoScale.WARMUP
+	assert_false(control.warming())
 	assert_almost_eq(control.next_scale(0.7, 12.0), 0.7, 0.001)
 	assert_lt(control.next_scale(0.7, 12.0), 0.7)
 	assert_almost_eq(control.next_scale(0.5, 40.0), 0.5, 0.001)

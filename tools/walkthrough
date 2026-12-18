@@ -48,8 +48,8 @@ for r in "${runs[@]}"; do
     "  gpu \(.gpu_ms) ms, cpu main \(.cpu_main_ms), render \(.cpu_render_ms), sim tick \(.sim_tick_ms); draws \(.draw_calls), shadow draws \(.shadow_draws), prims \(.primitives)",
     "  worst10: \([.worst10[] | "\(.ms)@\(.leg)/\(.t)s"] | join(" "))",
     "  legs: \([.legs | to_entries[] | "\(.key) \(.value.fps)fps gpu\(.value.gpu_ms) sh\(.value.shadow_draws)"] | join(" | "))",
-    "  spikes: \([.spikes[] | "\(.ms)ms@\(.leg)/\(.t)s L\(.lights) P\(.particles) E\(.enemies) C\(.chunks) main\(.main_ms) gpu\(.gpu_ms) tick\(.tick_ms) @\(.x),\(.z)"] | join(" "))",
-    "  leg start s: \(.leg_start_s)",
+    "  spikes: \([.spikes[] | "\(.ms)ms@\(.leg)/\(.t)s L\(.lights) P\(.particles) E\(.enemies) C\(.chunks) main\(.main_ms) gpu\(.gpu_ms) tick\(.tick_ms) pipe\(.pipe // "-") s\(.scale // "-") @\(.x),\(.z)"] | join(" "))",
+    "  leg start s: \(.leg_start_s); scale3d \(.route_scale3d // {}); pipelines \(.route_pipelines // "-")",
     "  laps \(.laps // 0), fps per min: \(.fps_per_min // [])",
     "  mem: \([(.mem // [])[] | "\(.at)@\(.t)s st\(.static_mb) v\(.vmem_mb) o\(.objects) n\(.nodes) c\(.chunks) cb\(.cover_builds)/\(.cover_avg_ms)/\(.cover_max_ms)ms"] | join(" ")); dodges \(.dodges // 0)",
     "  diag @\(.heaviest_leg) \(.diag_at): \([.diag | to_entries[] | "\(.key) \(.value.fps)fps gpu\(.value.gpu_ms) d\(.value.draws)"] | join(" | "))"'

@@ -584,6 +584,10 @@ func _auto_save() -> void:
 	_in_village = inside
 
 
+func _exit_tree() -> void:
+	SkeletonKit.release()
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
 		if plain and menu == null and Sim.has_world() and Sim.player() != null:

@@ -864,10 +864,32 @@ func _build_decor(list: Array[Layout.Inst], tag: String) -> Array[Node]:
 		mm.use_colors = true
 		mm.mesh = ArtAssets.mesh(kind)
 		mm.instance_count = arr.size()
+		# Görev 11: one packed buffer (3x4 transform rows + colour) for the group and its LOD2 twin; reading
+		# mm.buffer back was empty without the CPU cache (headless: size error, LOD2 group left blank).
+		var buf: PackedFloat32Array = PackedFloat32Array()
+		buf.resize(arr.size() * 16)
 		for i: int in arr.size():
 			var it: Layout.Inst = arr[i]
-			mm.set_instance_transform(i, inst_transform(it))
-			mm.set_instance_color(i, Color(it.bright, it.bright, it.bright) if asset else inst_color(it))
+			var t: Transform3D = inst_transform(it)
+			var c: Color = Color(it.bright, it.bright, it.bright) if asset else inst_color(it)
+			var j: int = i * 16
+			buf[j] = t.basis.x.x
+			buf[j + 1] = t.basis.y.x
+			buf[j + 2] = t.basis.z.x
+			buf[j + 3] = t.origin.x
+			buf[j + 4] = t.basis.x.y
+			buf[j + 5] = t.basis.y.y
+			buf[j + 6] = t.basis.z.y
+			buf[j + 7] = t.origin.y
+			buf[j + 8] = t.basis.x.z
+			buf[j + 9] = t.basis.y.z
+			buf[j + 10] = t.basis.z.z
+			buf[j + 11] = t.origin.z
+			buf[j + 12] = c.r
+			buf[j + 13] = c.g
+			buf[j + 14] = c.b
+			buf[j + 15] = c.a
+		mm.buffer = buf
 		var nm: String = "%s_%s" % [tag, key.replace(",", "_").replace(":", "_").replace("|", "_")]
 		# Görev 07: plants switch to LOD2 beyond vegLodDist (Medium / High; Low is LOD2 throughout)
 		var lod_d: float = float(ArtDirector.quality_settings().get("vegLodDist", 0.0))
@@ -879,7 +901,7 @@ func _build_decor(list: Array[Layout.Inst], tag: String) -> Array[Node]:
 			far.mesh = ArtAssets.mesh(kind)
 			ArtAssets.lod_override = -1
 			far.instance_count = mm.instance_count
-			far.buffer = mm.buffer
+			far.buffer = buf
 			var far_mmi: MultiMeshInstance3D = _decor_node(nm + "_lod2", far, kind)
 			var near_mmi: MultiMeshInstance3D = _decor_node(nm, mm, kind)
 			made.append(far_mmi)
