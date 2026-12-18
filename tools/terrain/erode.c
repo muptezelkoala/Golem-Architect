@@ -4,6 +4,11 @@
  * Output: godot/data/terrain/height.bin (sim + render height, float32) and the erosion fields for the splat bake.
  *   gcc -O3 -o erode erode.c -lm && ./erode base.bin height.bin fields.bin
  * Deterministic (fixed seed, xorshift32, no threads); the outputs are committed, so the game never runs this.
+ * Görev 17 window mode (regional bake, tools/terrain/region_bake.gd): erode base.bin height.bin fields.bin --window SEED
+ * FLOWMED FLOWMAX GOX GOZ (global grid index of the window's column / row 0): the input is one region window (cell + margin, global grid origin); droplets start from the global
+ * grid lattice (3 per global cell, offsets hashed from the global indices and SEED, row-major) instead of one RNG
+ * stream, and the flow is normalised with the world's fixed FLOWMED / FLOWMAX instead of this grid's percentiles:
+ * a window's result never depends on any other window.
  *
  * height.bin: int32 n, float32 cell, float32 origin, then n*n float32 heights (row = z, column = x).
  * fields.bin: same header + int32 channels (6), then 6 x n*n float32:
@@ -93,7 +98,11 @@ static void hgrad(const float *h, float x, float y, float *oh, float *gx, float 
 }
 
 int main(int argc, char **argv) {
-	if (argc < 4) { fprintf(stderr, "usage: erode base.bin height.bin fields.bin\n"); return 2; }
+	if (argc < 4) { fprintf(stderr, "usage: erode base.bin height.bin fields.bin [--window SEED FLOWMED FLOWMAX]\n"); return 2; }
+	int window = argc >= 10 && strcmp(argv[4], "--window") == 0;
+	uint32_t wseed = window ? (uint32_t)strtoul(argv[5], NULL, 10) : 0u;
+	float wmed = window ? strtof(argv[6], NULL) : 0.f, wmax = window ? strtof(argv[7], NULL) : 1.f;
+	int wgox = window ? atoi(argv[8]) : 0, wgoz = window ? atoi(argv[9]) : 0;
 	FILE *f = fopen(argv[1], "rb");
 	if (!f) { perror(argv[1]); return 1; }
 	int32_t n, nc; float cell, org;
@@ -125,7 +134,7 @@ int main(int argc, char **argv) {
 	/* ---- 2. multi-scale relief (metres), replaces the old 64 m / 26 m hills inside the pilot ---- */
 	for (int j = 0; j < N; j++) for (int i = 0; i < N; i++) {
 		size_t k = (size_t)j * N + i;
-		float x = ORG + i * CELL, z = ORG + j * CELL;
+		float x = window ? (wgox + i) * CELL : ORG + i * CELL, z = window ? (wgoz + j) * CELL : ORG + j * CELL;
 		float wx = x + vnoise(x / 40.f, z / 40.f, 11) * 12.f, wz = z + vnoise(x / 40.f + 7.3f, z / 40.f - 2.1f, 12) * 12.f;
 		float r = vnoise(wx / 72.f, wz / 72.f, 21) * 1.7f + vnoise(wx / 34.f, wz / 34.f, 22) * 0.95f
 			+ vnoise(wx / 15.f, wz / 15.f, 23) * 0.42f + vnoise(wx / 7.f, wz / 7.f, 24) * 0.17f
@@ -158,8 +167,17 @@ int main(int argc, char **argv) {
 		if (i < i0) i0 = i; if (i > i1) i1 = i; if (j < j0) j0 = j; if (j > j1) j1 = j;
 	}
 	long drops = (long)(i1 - i0 + 1) * (j1 - j0 + 1) * 3;
+	const int gox = window ? wgox : (int)lroundf(ORG / CELL), goz = window ? wgoz : gox; /* global index of column / row 0 */
 	for (long d = 0; d < drops; d++) {
-		float px = i0 + frand() * (i1 - i0), py = j0 + frand() * (j1 - j0);
+		float px, py;
+		if (window) {
+			long cellk = d / 3; int q = (int)(d % 3);
+			int ci0 = i0 + (int)(cellk % (i1 - i0 + 1)), cj0 = j0 + (int)(cellk / (i1 - i0 + 1));
+			px = ci0 + hash2(ci0 + gox, cj0 + goz, wseed * 3u + (uint32_t)q) / 4294967296.f;
+			py = cj0 + hash2(cj0 + goz, ci0 + gox, wseed * 7u + (uint32_t)q + 101u) / 4294967296.f;
+		} else {
+			px = i0 + frand() * (i1 - i0); py = j0 + frand() * (j1 - j0);
+		}
 		float dx = 0, dy = 0, speed = 1, water = 1, s = 0;
 		for (int life = 0; life < 90; life++) {
 			int ci = (int)px, cj = (int)py;
@@ -277,6 +295,7 @@ int main(int argc, char **argv) {
 	float *flb = malloc(4 * NN), *conc = malloc(4 * NN), *moist = malloc(4 * NN);
 	blur(flow, flb, 1, 1);
 	float fmed = 0, fmax = 1;
+	if (window) { fmed = wmed; fmax = wmax; } else
 	{ /* median and 99.5th percentile of the pilot log flow: channels = the top of the distribution */
 		int hist[1000] = {0}; long cnt = 0;
 		for (size_t k = 0; k < NN; k++) if (ch[C_PILOT][k] > 0.5f) { int b = (int)(logf(1 + flb[k]) * 50); hist[b < 999 ? b : 999]++; cnt++; }
@@ -320,6 +339,7 @@ int main(int argc, char **argv) {
 		sb[s < 0.02f ? 0 : s < 0.05f ? 1 : s < 0.1f ? 2 : s < 0.3f ? 3 : 4]++;
 		dsum += fabsf(H[k] - ch[C_HOLD][k]); dc++;
 	}
+	if (!window) printf("FLOWNORM med %.3f max %.3f\n", fmed, fmax);
 	printf("ERODE n=%d drops=%ld pilot walkable h %.2f..%.2f slope max %.2f bins <.02 %ld <.05 %ld <.1 %ld <.3 %ld >=.3 %ld mean|dh| %.2f\n",
 		N, drops, mn, mx, smax, sb[0], sb[1], sb[2], sb[3], sb[4], dsum / (dc ? dc : 1));
 	return 0;

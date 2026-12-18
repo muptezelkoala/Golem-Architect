@@ -7,6 +7,9 @@ extends SceneTree
 ## 3 road half width, 4 river edge distance (m, negative in water, 99 = none), 5 cliff factor, 6 settlement (0..1,
 ## village / centre flats + camps), 7 bridge zone (0..1), 8 pond (0..1, 1 = in the pond), 9 pilot weight (0..1),
 ## 10 solid (1 = water or cliff in the sim).
+## Görev 17 regional window: -- OUT --config WORLD.json --window GX0 GZ0 N: the terrain layout of that world definition
+## (its "terrain", "camps" optional), N x N samples from global grid index (GX0, GZ0) (origin GX0 * CELL, GZ0 * CELL;
+## the header origin is the x one: erode takes both from its --window arguments), pilot weight 1 everywhere.
 
 const CELL: float = 0.5
 const HALF: float = 152.0
@@ -15,10 +18,15 @@ const HALF: float = 152.0
 func _init() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var out_path: String = args[0] if args.size() > 0 else "/tmp/terrain_base.bin"
-	var world: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/world.json"))
-	var camps: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/camps.json"))
+	var ci: int = args.find("--config")
+	var wi: int = args.find("--window")
+	var regional: bool = ci >= 0 and wi >= 0
+	var world: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(args[ci + 1] if regional else "res://data/world.json"))
+	var camps: Variant = world.get("camps", []) if regional else JSON.parse_string(FileAccess.get_file_as_string("res://data/camps.json"))
 	var def: Dictionary = (world["terrain"] as Dictionary).duplicate(true)
 	def.erase("heightmap")
+	def.erase("heightTiles")
+	def.erase("cliffTiles")
 	var t: Terrain = Terrain.new(def)
 	var flat_def: Dictionary = def.duplicate(true)
 	flat_def["hills"] = []
@@ -31,54 +39,21 @@ func _init() -> void:
 	for c: Dictionary in clist:
 		settle.append([float(c["x"]), float(c["z"]), 11.0])
 	var n: int = int(HALF * 2.0 / CELL) + 1
+	var ox: float = -HALF
+	var oz: float = -HALF
+	if regional:
+		ox = float(int(args[wi + 1])) * CELL
+		oz = float(int(args[wi + 2])) * CELL
+		n = int(args[wi + 3])
+		pilot = {"x0": -1.0e9, "z0": -1.0e9, "x1": 1.0e9, "z1": 1.0e9, "fade": 1.0}
 	var ch: int = 11
-	var data: Array[PackedFloat32Array] = []
-	for c: int in ch:
-		var a: PackedFloat32Array = PackedFloat32Array()
-		a.resize(n * n)
-		data.append(a)
 	var t0: int = Time.get_ticks_msec()
-	for j: int in n:
-		var z: float = -HALF + float(j) * CELL
-		for i: int in n:
-			var x: float = -HALF + float(i) * CELL
-			var k: int = j * n + i
-			data[0][k] = t.height_at(x, z)
-			data[1][k] = tf.height_at(x, z)
-			var rd: float = t.road_d(x, z)
-			data[2][k] = minf(rd, 99.0)
-			data[3][k] = t.road_half_w()
-			var nv: Terrain.Nearest = t._river_idx.nearest(x, z, Terrain.Nearest.new()) if not t.rivers.is_empty() else null
-			data[4][k] = (nv.d - t.rivers[nv.poly].half_w) if nv != null and nv.poly >= 0 else 99.0
-			data[5][k] = t.cliff_f(x, z)
-			var s: float = 0.0
-			for st: Array in settle:
-				var d: float = Vector2(x - float(st[0]), z - float(st[1])).length() / float(st[2])
-				s = maxf(s, 1.0 - smoothstep(0.75, 1.35, d))
-			data[6][k] = s
-			var bz: float = 0.0
-			for b: Terrain.Bridge in t.bridges:
-				var rx: float = x - b.x
-				var rz: float = z - b.z
-				var u: float = absf(rx * b.dx + rz * b.dz)
-				var v: float = absf(-rx * b.dz + rz * b.dx)
-				bz = maxf(bz, (1.0 - smoothstep(b.half_len + 1.0, b.half_len + 5.0, u)) * (1.0 - smoothstep(b.half_wid + 1.0, b.half_wid + 4.0, v)))
-			data[7][k] = bz
-			var pd: float = 0.0
-			for p: Dictionary in def.get("ponds", []):
-				var dx: float = x - float(p["x"])
-				var dz: float = z - float(p["z"])
-				var r: float = Terrain.pond_radius(p, atan2(dz, dx))
-				pd = maxf(pd, 1.0 - smoothstep(1.0, 1.8, sqrt(dx * dx + dz * dz) / r))
-			data[8][k] = pd
-			var fd: float = float(pilot["fade"])
-			var pw: float = minf(minf(x - float(pilot["x0"]), float(pilot["x1"]) - x), minf(z - float(pilot["z0"]), float(pilot["z1"]) - z))
-			data[9][k] = smoothstep(0.0, fd, pw)
-			data[10][k] = 1.0 if t.is_solid(x, z) else 0.0
+	# Görev 17: the sampling loop lives in godot/bake/terrain_kit.gd (shared with the regional bake)
+	var data: Array[PackedFloat32Array] = TerrainKit.dump(t, tf, def, settle, pilot, ox, oz, n)
 	var f: FileAccess = FileAccess.open(out_path, FileAccess.WRITE)
 	f.store_32(n)
 	f.store_float(CELL)
-	f.store_float(-HALF)
+	f.store_float(ox)
 	f.store_32(ch)
 	for c: int in ch:
 		f.store_buffer(data[c].to_byte_array())
