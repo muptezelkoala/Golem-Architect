@@ -44,6 +44,9 @@ func _ready() -> void:
 		for c: SimWorld.CampState in Sim.world.camps:
 			if c.id == "west":
 				at = Sim.world.nearest_dry(c.x + 2.0, c.z + 6.0, p.radius)
+	# Görev 08 (H6): a shot never ends in a death + respawn at the bridge (invaded village: the golem stands among the
+	# raiders); same debug flag as --invulnerable (pc-shot)
+	Sim.world.debug_invulnerable = true
 	if at.size() == 2:
 		p.x = at[0]
 		p.z = at[1]

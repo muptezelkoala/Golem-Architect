@@ -91,11 +91,30 @@ func _put(key: String, v: Variant) -> void:
 
 
 func _quality(q: int) -> void:
-	if q == Settings.quality:
+	# Görev 08 (H1): in game the applied quality counts too (stored and applied can differ after a failed reload)
+	if q == Settings.quality and (ui.menu_mode or Sim.player() == null or q == ArtDirector.quality):
 		return
+	if ui.menu_mode or Sim.player() == null:
+		Settings.quality = q
+		Settings.apply()
+		return
+	# Rebuild the world at the new quality where the golem stands.
+	var err: Error = switch_quality(get_tree(), q)
+	if err != OK:
+		add_child(UiTheme.label(tr("settings.quality_failed") % err, UiTheme.LABEL, 1.0, UiTheme.TEXT_DIM))
+
+
+## Görev 08 (H1): in-game quality change = stored setting + hidden slot + scene reload; main.gd starts the reloaded
+## world at Settings.quality (start_quality). A failed slot write is reported (push_error + the returned error, shown
+## in the window), never silent; the setting is kept and applies at the next start.
+static func switch_quality(tree: SceneTree, q: int) -> Error:
 	Settings.quality = q
 	Settings.apply()
-	if not ui.menu_mode and Sim.player() != null:
-		# Rebuild the world at the new quality where the golem stands.
-		if Save.write(RELOAD_SLOT) == OK:
-			GameUi.restart(get_tree(), RELOAD_SLOT, false)
+	if Sim.player() == null:
+		return OK
+	var err: Error = Save.write(RELOAD_SLOT)
+	if err != OK:
+		push_error("quality change: reload slot write failed (%d)" % err)
+		return err
+	GameUi.restart(tree, RELOAD_SLOT, false)
+	return OK

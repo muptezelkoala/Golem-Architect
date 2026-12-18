@@ -101,6 +101,15 @@ func _ready() -> void:
 		if not "--menu" in args and not Save.menu_done:
 			for s: String in Save.slots():
 				Save.delete(s)
+	# Görev 08 (H1): --quality-flow Q (debug) = the in-game quality change test: plain start (smoke saves, no menu),
+	# switch to Q through SettingsWindow.switch_quality, check the reloaded world (GOLEM_QFLOW lines), restore, quit
+	var qfi: int = args.find("--quality-flow")
+	if qfi >= 0 and qfi + 1 < args.size() and OS.is_debug_build():
+		Save.dir = "user://smoke_saves/"
+		Save.menu_done = true
+		if not Engine.has_meta("qflow"):
+			Engine.set_meta("qflow", {"target": clampi(int(args[qfi + 1]), 0, 2), "orig": Settings.quality, "stage": 0, "keep": "--quality-flow-keep" in args})
+		_quality_flow.call_deferred()
 	if not Save.menu_done and (plain or "--menu" in args):
 		Sim.clear()
 		var ml: CanvasLayer = CanvasLayer.new()
@@ -114,17 +123,12 @@ func _ready() -> void:
 			add_child(mp)
 		return
 	Save.menu_done = true
-	if plain:
-		quality = Settings.quality
-	# Aşama 30.5+31: bench / walkthrough / shot runs may pick the preset (0 Low, 1 Medium, 2 High; default Medium).
-	var qi: int = args.find("--quality")
-	if qi >= 0 and qi + 1 < args.size():
-		quality = clampi(int(args[qi + 1]), 0, 2)
+	quality = start_quality(plain, Settings.quality, args, quality)
 	Sim.start_new(1, not bench)
 	if Save.pending_slot != "":
 		var err: Error = Save.apply(Save.pending_slot)
 		if err != OK:
-			push_warning("load %s failed: %d" % [Save.pending_slot, err])
+			push_error("load %s failed: %d" % [Save.pending_slot, err])
 		if Save.pending_slot == SettingsWindow.RELOAD_SLOT:
 			Save.delete(SettingsWindow.RELOAD_SLOT)
 		Save.pending_slot = ""
@@ -428,6 +432,75 @@ func _on_ticked(events: Array[Dictionary]) -> void:
 	numbers.on_events(events, Sim.world)
 	toast.on_events(events, Sim.player_id)
 	_notices(events)
+
+
+## Görev 08 (H1): quality the world starts at: the stored setting on a plain start (also after an in-game quality
+## change, which reloads the scene) and in the quality flow test; --quality Q (bench / walkthrough / shot) wins.
+static func start_quality(p_plain: bool, settings_q: int, args: PackedStringArray, fallback: int) -> int:
+	var q: int = settings_q if p_plain or "--quality-flow" in args else fallback
+	var qi: int = args.find("--quality")
+	if qi >= 0 and qi + 1 < args.size():
+		q = clampi(int(args[qi + 1]), 0, 2)
+	return clampi(q, 0, 2)
+
+
+## Görev 08 (H1) quality flow (debug): stage 0 records the world, switches quality like the Settings button; stage 1
+## (the reloaded scene) checks stored and applied quality, 3D scale, golem place and progress, restores, quits.
+func _quality_flow() -> void:
+	var st: Dictionary = Engine.get_meta("qflow")
+	await get_tree().create_timer(5.0).timeout
+	var p: SimEntity = Sim.player()
+	var info: Dictionary = {"stage": st["stage"], "saved": Settings.quality, "applied": quality, "art": ArtDirector.quality,
+		"scale3d": snappedf(get_viewport().scaling_3d_scale, 0.01), "decor_range": world_view.decor_range if world_view != null else -1.0,
+		"x": snappedf(p.x, 0.1) if p != null else 0.0, "z": snappedf(p.z, 0.1) if p != null else 0.0, "xp": p.xp if p != null else -1,
+		"draws": int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)), "prims": int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),
+		"shadow": ArtDirector.shadows_on(ArtDirector.quality), "cover": str(ArtDirector.quality_settings().get("cover", ""))}
+	print("GOLEM_QFLOW " + JSON.stringify(info))
+	if int(st["stage"]) == 0:
+		st["stage"] = 1
+		st["before"] = info
+		# the player's path: Settings window open, the quality button pressed (its pressed signal = a tap)
+		game_ui.open("settings")
+		await get_tree().process_frame
+		await get_tree().process_frame
+		if int(st["target"]) == ArtDirector.quality:
+			print("GOLEM_QFLOW_RESULT fail target q%d is the applied quality (pick another)" % int(st["target"]))
+			get_tree().quit(1)
+			return
+		var label: String = tr(["q.low", "q.medium", "q.high"][int(st["target"])])
+		var btn: Button = _find_button(game_ui, label)
+		if btn == null:
+			print("GOLEM_QFLOW_RESULT fail no '%s' button in Settings" % label)
+			get_tree().quit(1)
+			return
+		btn.pressed.emit()
+		await get_tree().create_timer(3.0).timeout
+		# still here = no reload happened
+		print("GOLEM_QFLOW_RESULT fail no reload after the '%s' tap (saved q%d)" % [label, Settings.quality])
+		get_tree().quit(1)
+		return
+	var b: Dictionary = st["before"]
+	var t: int = int(st["target"])
+	var ok: bool = int(info["saved"]) == t and int(info["applied"]) == t and int(info["art"]) == t \
+		and absf(float(info["x"]) - float(b["x"])) < 1.5 and absf(float(info["z"]) - float(b["z"])) < 1.5 and int(info["xp"]) == int(b["xp"]) \
+		and not FileAccess.file_exists(Save.slot_path(SettingsWindow.RELOAD_SLOT))
+	print("GOLEM_QFLOW_RESULT %s target %d before q%d after saved q%d applied q%d art q%d scale %.2f -> %.2f" % ["ok" if ok else "fail", t,
+		int(b["applied"]), int(info["saved"]), int(info["applied"]), int(info["art"]), float(b["scale3d"]), float(info["scale3d"])])
+	if not bool(st["keep"]):  # --quality-flow-keep leaves the new quality stored (next run starts fresh at it)
+		Settings.quality = int(st["orig"])
+	Settings.apply()
+	Engine.remove_meta("qflow")
+	get_tree().quit(0 if ok else 1)
+
+
+static func _find_button(n: Node, text: String) -> Button:
+	if n is Button and (n as Button).text == text and (n as Button).is_visible_in_tree():
+		return n as Button
+	for c: Node in n.get_children():
+		var b: Button = _find_button(c, text)
+		if b != null:
+			return b
+	return null
 
 
 func _process(delta: float) -> void:

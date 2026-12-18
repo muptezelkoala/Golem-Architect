@@ -332,6 +332,7 @@ func apply() -> void:
 	if "terrainflat" in diag:
 		detail = -1
 	terrain_mat.set_shader_parameter("detail", detail)
+	terrain_mat.set_shader_parameter("dbg", 8 if "nospec" in diag else 0)  # Görev 08 H3 diagnosis: ground without specular
 	# Aşama 32: full normal / AO / height of the dominant layer at detail 0 (Medium / High; "nofulldom" diag off)
 	terrain_mat.set_shader_parameter("full_dominant", bool(quality_settings().get("fullDominant", false)) and not "nofulldom" in diag)
 	# Görev 06: baked macro ground beyond terrainMacro (x live camera distance, IsoCamera sets macro_dist; full layer blend only near), cheap 2nd

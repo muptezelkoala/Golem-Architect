@@ -58,7 +58,7 @@ uniform sampler2D splat2 : filter_linear_mipmap, repeat_disable;
 uniform sampler2D tfield : filter_linear_mipmap, repeat_disable;
 uniform sampler2D tsurf : filter_linear_mipmap, repeat_disable;
 uniform vec3 splat_map = vec3(-152.25, -152.25, 0.0032841);
-uniform int dbg = 0; // perf A/B (walkthrough diag): 1 no field / surface fetch, 2 at most 2 layers, 4 no road-aligned UV
+uniform int dbg = 0; // perf A/B (walkthrough diag): 1 no field / surface fetch, 2 at most 2 layers, 4 no road-aligned UV, 8 no specular (diag nospec)
 uniform bool full_dominant = false; // Aşama 32: full (two-grid) normal / AO / height for the dominant layer at detail 0
 uniform float moist_tone = 0.5;     // damp ground darker and cooler, dry lighter and warmer
 uniform float flow_wet = 0.5;       // water channels: darker, smoother
@@ -214,6 +214,14 @@ void fragment() {
 	vec2 rlp = vec2(v_ruv.y, v_ruv.x);
 	vec2 rdx = dFdx(rlp);
 	vec2 rdy = dFdy(rlp);
+	// Görev 08 (H2): the road-aligned UV is per vertex of the nearest road; at junctions, plazas (village well) and road
+	// ends neighbouring vertices belong to different roads and the interpolated UV stretches / swirls. It is a metre
+	// grid like the world UV, so its screen-space area and length scale must match the world one; where they do not, the
+	// pixel falls back to world UV.
+	float wdet = abs(dwx.x * dwy.y - dwx.y * dwy.x);
+	float rjac = abs(rdx.x * rdy.y - rdx.y * rdy.x) / max(wdet, 1e-10);
+	float rlen = (length(rdx) + length(rdy)) / max(length(dwx) + length(dwy), 1e-6);
+	bool ruv_ok = rjac > 0.6 && rjac < 1.6 && rlen > 0.75 && rlen < 1.35;
 	float vd = length(v_wpos - CAMERA_POSITION_WORLD);
 	float ff = macro_range.y > 0.0 && use_splat ? smoothstep(macro_range.x * macro_dist, macro_range.y * macro_dist, vd) : 0.0;
 	// roads keep the full blend: low.bin bakes a Low-only worn road boost (x 1.38 out to road distance ~1.45 with a
@@ -282,7 +290,7 @@ void fragment() {
 	bool nm1 = nm || (full_dominant && detail == 0);
 	// Aşama 32: on the road (and its edge ridge) every layer is sampled in road-aligned metres (across, along);
 	// the switch sits in the outer edge band, broken by the fine field
-	bool ral = use_splat && v_road + (fn.x - 0.5) * 0.3 < 1.3 && (dbg & 4) == 0;
+	bool ral = use_splat && ruv_ok && v_road + (fn.x - 0.5) * 0.3 < 1.3 && (dbg & 4) == 0;
 	vec2 lp = ral ? rlp : wp;
 	vec2 ldx = ral ? rdx : dwx;
 	vec2 ldy = ral ? rdy : dwy;
@@ -414,7 +422,10 @@ void fragment() {
 	}
 	// Aşama 32.1: with the dominant normal on every tile, low sun on the paving read as a white sheet: wet
 	// ground keeps a thin sheen, not a mirror
-	spec = mix(mix(0.08, 0.22, wetf), 0.4, pud);
+	// Görev 08 (H3): damp ruts near water read as a white sheet in the sun (spec 0.4, roughness 0.55): a thin sheen on
+	// wet ground, a little more on puddles; the roughness floor below follows (0.68 dry / damp, 0.5 on a puddle)
+	spec = mix(mix(0.05, 0.12, wetf), 0.2, pud);
+	rough = max(rough, mix(0.68, 0.5, pud));
 	set_ao = nl || use_splat;
 	}
 	if (ff > 0.001) {
@@ -443,7 +454,7 @@ void fragment() {
 		AO = ao;
 		AO_LIGHT_AFFECT = 0.3;
 	}
-	ROUGHNESS = clamp(rough, 0.55, 1.0);
-	SPECULAR = spec;
+	ROUGHNESS = (dbg & 8) != 0 ? 1.0 : clamp(rough, 0.55, 1.0);
+	SPECULAR = (dbg & 8) != 0 ? 0.0 : spec;
 	}
 }

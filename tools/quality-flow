@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# In-game quality change test (Görev 08 H1): plain start (smoke saves), Settings window -> quality button tap -> scene
+# reload; checks stored and applied quality, 3D scale, golem place, progress, reload slot removed (main.gd
+# --quality-flow). Prints the GOLEM_QFLOW lines and the GOLEM_QFLOW_RESULT line; exit code 0 = ok.
+# Usage: tools/quality-flow [--device SERIAL] [--pkg PACKAGE] Q [keep]     (device: debug APK installed)
+#        tools/quality-flow --pc Q [keep]                                   (PC, headless)
+#   keep = leave Q stored (the next run starts fresh at Q: fresh start vs. reload comparison of draws / primitives).
+set -uo pipefail
+[ -f "$HOME/.local/golem-env.sh" ] && source "$HOME/.local/golem-env.sh"
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+PKG=com.golemarchitect.godot
+PC=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --device) export ANDROID_SERIAL="$2"; shift 2;;
+    --pkg) PKG="$2"; shift 2;;
+    --pc) PC=1; shift;;
+    *) break;;
+  esac
+done
+Q="${1:?quality 0|1|2}"; EXTRA=""; [ "${2:-}" = keep ] && EXTRA="--quality-flow-keep"
+if [ $PC = 1 ]; then
+  out=$(GODOT_SILENCE_ROOT_WARNING=1 timeout 300 "$GODOT" --headless --path "$ROOT/godot" -- --quality-flow "$Q" $EXTRA 2>&1 | grep -a "GOLEM_QFLOW")
+else
+  adb shell am force-stop "$PKG"
+  adb shell "run-as $PKG sh -c 'mkdir -p files && echo --quality-flow $Q $EXTRA > files/bench_request'" || { echo "FAIL run-as (debug APK?)"; exit 1; }
+  adb logcat -c
+  adb shell am start -n "$PKG/com.godot.game.GodotAppLauncher" > /dev/null
+  out=""
+  for _ in $(seq 1 150); do
+    out=$(adb logcat -d -s godot:I | grep -a -o "GOLEM_QFLOW.*")
+    echo "$out" | grep -q "GOLEM_QFLOW_RESULT" && break
+    sleep 2
+  done
+  adb shell am force-stop "$PKG"
+fi
+echo "$out"
+echo "$out" | grep -q "GOLEM_QFLOW_RESULT ok" || { echo "FAIL quality-flow $Q"; exit 1; }

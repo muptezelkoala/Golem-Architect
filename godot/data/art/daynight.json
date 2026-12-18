@@ -1,5 +1,5 @@
 {
-  "_doc": "Gece-gündüz döngüsü (Aşama 23.8; yalnız görsel, oynanış etkisi yok; render/day_night.gd). daySec: tam gün (gerçek sn; 24 dk = 1440: 10 dk gündüz 07–17, 2 dk alacakaranlık 17–19, 10 dk gece 19–05, 2 dk şafak 05–07; 1 oyun saati = 60 sn). startHour: yeni oyun (alacakaranlık başı). Saat kayda girer (Save.save_golem timeOfDay). sun / moon: tek DirectionalLight; gündüz güneş yayı (06–18), gece ay yayı; geçişte enerji söner (switchFade saat). keys: saat -> değer (doğrusal ara değer, 24 = 0): light (renk, enerji), ambient, fog (renk, near, far, density), sky (üst, ufuk, bulut rengi), exposure (ton eşleme pozlaması, ACES), glow (bloom yoğunluğu), fire (kamp/köy ateşi ışık çarpanı), shafts (alçak güneş huzme kartları oranı), motes (toz zerresi oranı), rim (golem/düşman kenar ışığı), stars, clouds (gökyüzü bulut örtüsü), cloudShadow (arazide kayan bulut gölgesi), shadow (gölge opaklığı), flare (güneşe bakarken lens kartı). Okunabilirlik: en karanlık saatte ortam + rim tabanı (readabilityFloor) altına inilmez. Aşama 23.9: flare 0 (ekranda bulanık leke gibi okunuyordu), huzme kartları kaldırıldı. Aşama 31.1: mist [renk, yoğunluk] = yer sisi örtüsü (fog_sheet.gdshader).",
+  "_doc": "Gece-gündüz döngüsü (Aşama 23.8; yalnız görsel, oynanış etkisi yok; render/day_night.gd). daySec: tam gün (gerçek sn; 24 dk = 1440: 10 dk gündüz 07–17, 2 dk alacakaranlık 17–19, 10 dk gece 19–05, 2 dk şafak 05–07; 1 oyun saati = 60 sn). startHour: yeni oyun (alacakaranlık başı). Saat kayda girer (Save.save_golem timeOfDay). sun / moon: tek DirectionalLight; gündüz güneş yayı (06–18), gece ay yayı; geçişte enerji söner (switchFade saat). keys: saat -> değer (doğrusal ara değer, 24 = 0): light (renk, enerji), ambient, fog (renk, near, far, density), sky (üst, ufuk, bulut rengi), exposure (ton eşleme pozlaması, ACES), glow (bloom yoğunluğu), fire (kamp/köy ateşi ışık çarpanı), shafts (alçak güneş huzme kartları oranı), motes (toz zerresi oranı), rim (golem/düşman kenar ışığı), stars, clouds (gökyüzü bulut örtüsü), cloudShadow (arazide kayan bulut gölgesi), shadow (gölge opaklığı), flare (güneşe bakarken lens kartı). Okunabilirlik: en karanlık saatte ortam + rim tabanı (readabilityFloor) altına inilmez. Aşama 23.9: flare 0 (ekranda bulanık leke gibi okunuyordu), huzme kartları kaldırıldı. Aşama 31.1: mist [renk, yoğunluk] = yer sisi örtüsü (fog_sheet.gdshader). Görev 08 (H3): rim ve rim tabanı ~%35 indirildi (ateş ışığıyla birleşince kemikler neon beyaz ve haleli okunuyordu).",
   "daySec": 1440,
   "startHour": 17,
   "sun": {
@@ -21,7 +21,7 @@
   "switchFade": 0.8,
   "readabilityFloor": {
     "ambient": 0.9,
-    "rim": 0.3
+    "rim": 0.18
   },
   "keys": [
     {
@@ -49,7 +49,7 @@
       "glow": 0.45,
       "fire": 1,
       "motes": 1,
-      "rim": 0.42,
+      "rim": 0.28,
       "stars": 1,
       "clouds": 0.35,
       "cloudShadow": 0,
@@ -95,7 +95,7 @@
       "glow": 0.45,
       "fire": 1,
       "motes": 1,
-      "rim": 0.42,
+      "rim": 0.28,
       "stars": 0.9,
       "clouds": 0.35,
       "cloudShadow": 0,
@@ -141,7 +141,7 @@
       "glow": 0.45,
       "fire": 0.8,
       "motes": 1.2,
-      "rim": 0.32,
+      "rim": 0.24,
       "stars": 0.1,
       "clouds": 0.45,
       "cloudShadow": 0.05,
@@ -325,7 +325,7 @@
       "glow": 0.45,
       "fire": 0.85,
       "motes": 1.2,
-      "rim": 0.3,
+      "rim": 0.22,
       "stars": 0.15,
       "clouds": 0.45,
       "cloudShadow": 0.05,
@@ -371,7 +371,7 @@
       "glow": 0.45,
       "fire": 1,
       "motes": 1,
-      "rim": 0.4,
+      "rim": 0.27,
       "stars": 0.7,
       "clouds": 0.4,
       "cloudShadow": 0,
@@ -417,7 +417,7 @@
       "glow": 0.45,
       "fire": 1,
       "motes": 1,
-      "rim": 0.42,
+      "rim": 0.28,
       "stars": 1,
       "clouds": 0.35,
       "cloudShadow": 0,
