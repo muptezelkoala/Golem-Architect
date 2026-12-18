@@ -10,6 +10,10 @@ extends SceneTree
 ## reference world, so a cell's colour never depends on which cells were baked) and OUTDIR/world.json. Prints
 ## REGION lines (timings, memory, sizes, seam checks). --rev bakes the windows in reverse order (order check).
 ## LB: the Low colour without the cover raster (the cover bake is not regional yet).
+## Görev 17 (frontier): --phase windows|tiles|packs|all and --part I N (cells with index % N == I) let N processes
+## share a phase (tools/terrain/region-bake-par); tiles go to OUTDIR/tile, --packdir DIR writes the packs there.
+## terrainGen.stamps: authored grids (another world's height / splat / Low / LB tiles, same 0.5 m lattice) laid over
+## a rect, the bake faded in over `fade` m inside its edge (frontier: the 300 m meadow at the centre).
 
 const CELL: float = 0.5
 
@@ -23,6 +27,13 @@ func _init() -> void:
 	var cx1: int = int(a[4])
 	var cz1: int = int(a[5])
 	var rev: bool = "--rev" in a
+	var phi: int = a.find("--phase")
+	var phase: String = a[phi + 1] if phi >= 0 else "all"
+	var qi: int = a.find("--part")
+	var part: int = int(a[qi + 1]) if qi >= 0 else 0
+	var parts: int = int(a[qi + 2]) if qi >= 0 else 1
+	var di: int = a.find("--packdir")
+	var packdir: String = a[di + 1] if di >= 0 else out
 	var ei: int = a.find("--erode")
 	var erode: String = a[ei + 1] if ei >= 0 else ProjectSettings.globalize_path("res://../tools/terrain/.cache/erode")
 	DirAccess.make_dir_recursive_absolute(out + "/win")
@@ -32,6 +43,8 @@ func _init() -> void:
 	var mn: int = int(round(float(tg["margin"]) / CELL))
 	var band: float = float(tg["band"])
 	var def: Dictionary = (cfg["terrain"] as Dictionary).duplicate(true)
+	for k: String in ["heightmap", "splat", "heightTiles", "splatTiles", "lowTiles", "lowLbTiles", "cliffTiles", "lowMeta", "low"]:
+		def.erase(k)
 	var t: Terrain = Terrain.new(def)
 	var flat_def: Dictionary = def.duplicate(true)
 	flat_def["hills"] = []
@@ -48,12 +61,19 @@ func _init() -> void:
 			cells.append(Vector2i(cx, cz))
 	if rev:
 		cells.reverse()
+	var all_cells: Array[Vector2i] = cells.duplicate()
+	var mine: Array[Vector2i] = []
+	for i: int in cells.size():
+		if i % parts == part:
+			mine.append(cells[i])
+	cells = mine
+	DirAccess.make_dir_recursive_absolute(out + "/tile")
 	# ---- 1. windows (each on its own: dump + erode) ----
 	var t_dump: int = 0
 	var t_erode: int = 0
 	var made: int = 0
 	var peak_win: int = 0
-	for c: Vector2i in cells:
+	for c: Vector2i in (cells if phase in ["windows", "all"] else [] as Array[Vector2i]):
 		var hp: String = "%s/win/h_%d_%d.bin" % [out, c.x, c.y]
 		var fp: String = "%s/win/f_%d_%d.bin" % [out, c.x, c.y]
 		if FileAccess.file_exists(hp) and FileAccess.file_exists(fp):
@@ -88,67 +108,56 @@ func _init() -> void:
 		peak_win = maxi(peak_win, n * n * 4 * 27)
 	print("REGION windows %d baked (%d cached): dump %.1f s, erode %.1f s per window; erode peak ~%d MB" % [made, cells.size() - made,
 		float(t_dump) / 1000.0 / maxf(1.0, float(made)), float(t_erode) / 1000.0 / maxf(1.0, float(made)), peak_win / 1048576])
-	# ---- 2. assembly per tile ----
-	var wins: Dictionary = {}
-	for c: Vector2i in cells:
-		wins[c] = _read_window(out, c, s, mn)
-	var gen: WorldGen = _layout_gen(cfg, t)
-	var gl: GroundLayers = GroundLayers.new(gen)
-	var meta: Dictionary = TerrainKit.low_meta(_coverage(str(tg["coverageFrom"]), gl.layer_count()))
+	var side: int = s + 1
+	# ---- 2. tiles (assembly + stamps + splat + Low) ----
+	if phase in ["tiles", "all"]:
+		var wins: Dictionary = {}
+		var gen: WorldGen = _layout_gen(cfg, t)
+		var gl: GroundLayers = GroundLayers.new(gen)
+		var meta: Dictionary = TerrainKit.low_meta(_coverage(str(tg["coverageFrom"]), gl.layer_count()))
+		var stamps: Array = tg.get("stamps", [])
+		var t2: int = Time.get_ticks_msec()
+		for c: Vector2i in cells:
+			for dz: int in range(-1, 2):
+				for dx: int in range(-1, 2):
+					var k: Vector2i = c + Vector2i(dx, dz)
+					if not wins.has(k) and all_cells.has(k) and FileAccess.file_exists("%s/win/h_%d_%d.bin" % [out, k.x, k.y]):
+						wins[k] = _read_window(out, k, s, mn)
+			var tile: Array = _tile(c, wins, s, mn, r, band, gl, t, meta)
+			for st: Dictionary in stamps:
+				_stamp(st, c, s, tile)
+			var f: FileAccess = FileAccess.open("%s/tile/%d_%d.bin" % [out, c.x, c.y], FileAccess.WRITE)
+			for q: int in 4:
+				var b: PackedByteArray = (tile[q] as PackedFloat32Array).to_byte_array() if q == 0 else tile[q]
+				f.store_32(b.size())
+				f.store_buffer(b)
+			f.close()
+		print("REGION tiles %d (part %d/%d): %.1f s per cell" % [cells.size(), part, parts, float(Time.get_ticks_msec() - t2) / 1000.0 / maxf(1.0, float(cells.size()))])
+		if phase == "tiles":
+			quit(0)
+			return
+		var meta_path: String = packdir + "/low_meta.bin"
+		TerrainKit.write_low(meta_path, meta, 0, PackedByteArray())
+	if phase == "windows":
+		quit(0)
+		return
+	# ---- 3. packs over the whole block (every tile file) ----
 	var heights: Dictionary = {}
 	var splats: Dictionary = {}
 	var lows: Dictionary = {}
-	var t2: int = Time.get_ticks_msec()
-	var side: int = s + 1
-	for c: Vector2i in cells:
-		var asm: Dictionary = _assemble(c, wins, s, mn, r, band)
-		var hm: PackedFloat32Array = asm["h"]
-		var w3: int = side + 2
-		var ht: PackedFloat32Array = PackedFloat32Array()
-		ht.resize(side * side)
-		var planes: Array[PackedByteArray] = []
-		for p: int in 5:
-			var pb: PackedByteArray = PackedByteArray()
-			pb.resize(side * side * 4)
-			planes.append(pb)
-		var road: PackedFloat32Array = PackedFloat32Array()
-		road.resize(side * side)
-		var fl6: PackedFloat32Array = PackedFloat32Array()
-		fl6.resize(6)
-		var fs: Array[PackedFloat32Array] = asm["f"]
-		for j: int in side:
-			for i: int in side:
-				var k: int = j * side + i
-				var km: int = (j + 1) * w3 + i + 1
-				ht[k] = hm[km]
-				for q: int in 6:
-					fl6[q] = fs[q][k]
-				var x: float = float(c.x * s + i) * CELL
-				var z: float = float(c.y * s + j) * CELL
-				var sp: Array = TerrainKit.splat_sample(gl, t, x, z, hm[km], hm[km - 1], hm[km + 1], hm[km - w3], hm[km + w3], CELL, fl6)
-				road[k] = sp[3]
-				var q12: PackedInt32Array = sp[0]
-				for li: int in 12:
-					planes[li / 4][k * 4 + (li % 4)] = q12[li]
-				var f3: PackedByteArray = sp[1]
-				var s4: PackedByteArray = sp[2]
-				for q4: int in 4:
-					planes[3][k * 4 + q4] = f3[q4]
-					planes[4][k * 4 + q4] = s4[q4]
-		var low: PackedByteArray = PackedByteArray()
-		low.resize(side * side * 4)
-		for k: int in side * side:
-			var lc: PackedByteArray = TerrainKit.low_colour(meta, planes, k, road[k])
-			for q: int in 4:
-				low[k * 4 + q] = lc[q]
-		heights[c] = ht
-		var sb: PackedByteArray = PackedByteArray()
-		for p: PackedByteArray in planes:
-			sb.append_array(p)
-		splats[c] = sb
-		lows[c] = low
-	var t_asm: float = float(Time.get_ticks_msec() - t2) / 1000.0 / float(cells.size())
-	# ---- 3. packs over the block ----
+	var lbs: Dictionary = {}
+	for c: Vector2i in all_cells:
+		var f2: FileAccess = FileAccess.open("%s/tile/%d_%d.bin" % [out, c.x, c.y], FileAccess.READ)
+		if f2 == null:
+			continue
+		heights[c] = f2.get_buffer(f2.get_32()).to_float32_array()
+		splats[c] = f2.get_buffer(f2.get_32())
+		lows[c] = f2.get_buffer(f2.get_32())
+		lbs[c] = f2.get_buffer(f2.get_32())
+		f2.close()
+	if not FileAccess.file_exists(packdir + "/low_meta.bin"):
+		var gl2: GroundLayers = GroundLayers.new(_layout_gen(cfg, t))
+		TerrainKit.write_low(packdir + "/low_meta.bin", TerrainKit.low_meta(_coverage(str(tg["coverageFrom"]), gl2.layer_count())), 0, PackedByteArray())
 	var org: float = float(mini(cx0, cz0)) * r
 	var span: int = maxi(cx1 - cx0, cz1 - cz0) + 1
 	var n_all: int = span * s + 1
@@ -158,11 +167,14 @@ func _init() -> void:
 		return splats.get(Vector2i(cx, cz), _zeros_b(side * side * 4 * 5))
 	var fn_l: Callable = func(cx: int, cz: int) -> PackedByteArray:
 		return lows.get(Vector2i(cx, cz), _zeros_b(side * side * 4))
+	var fn_lb: Callable = func(cx: int, cz: int) -> PackedByteArray:
+		return lbs.get(Vector2i(cx, cz), _zeros_b(side * side * 4))
 	var errs: Array[String] = []
-	errs.append(TilePack.write(out + "/height_tiles.bin", TilePack.KIND_F32, 1, n_all, CELL, org, r, null, fn_h))
-	errs.append(TilePack.write(out + "/splat_tiles.bin", TilePack.KIND_RGBA8, 5, n_all, CELL, org, r, null, fn_s))
-	errs.append(TilePack.write(out + "/low_tiles.bin", TilePack.KIND_RGBA8, 1, n_all, CELL, org, r, null, fn_l))
-	errs.append(TilePack.write(out + "/low_lb_tiles.bin", TilePack.KIND_RGBA8, 1, n_all, CELL, org, r, null, fn_l))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(packdir))
+	errs.append(TilePack.write(packdir + "/height_tiles.bin", TilePack.KIND_F32, 1, n_all, CELL, org, r, null, fn_h))
+	errs.append(TilePack.write(packdir + "/splat_tiles.bin", TilePack.KIND_RGBA8, 5, n_all, CELL, org, r, null, fn_s))
+	errs.append(TilePack.write(packdir + "/low_tiles.bin", TilePack.KIND_RGBA8, 1, n_all, CELL, org, r, null, fn_l))
+	errs.append(TilePack.write(packdir + "/low_lb_tiles.bin", TilePack.KIND_RGBA8, 1, n_all, CELL, org, r, null, fn_lb))
 	var tc: Terrain = Terrain.new(def)
 	var s1: int = tc._cs + 1
 	var fn_c: Callable = func(cx: int, cz: int) -> PackedByteArray:
@@ -173,26 +185,150 @@ func _init() -> void:
 			for i: int in tc._cs:
 				o2[j * s1 + i] = bits[j * tc._cs + i] if bits.size() > 0 else 0
 		return o2
-	errs.append(TilePack.write(out + "/cliff_tiles.bin", TilePack.KIND_U8, 1, n_all, CELL, org, r, null, fn_c))
-	TerrainKit.write_low(out + "/low_meta.bin", meta, 0, PackedByteArray())
+	errs.append(TilePack.write(packdir + "/cliff_tiles.bin", TilePack.KIND_U8, 1, n_all, CELL, org, r, null, fn_c))
 	for e: String in errs:
 		if e != "":
 			print("REGION pack error: " + e)
-	var wdef: Dictionary = {"id": cfg["id"], "halfSize": cfg["halfSize"], "walkHalf": cfg["walkHalf"], "regionSize": r, "chunkSize": cfg["chunkSize"],
-		"terrain": def.merged({"heightTiles": out + "/height_tiles.bin", "splatTiles": out + "/splat_tiles.bin", "lowTiles": out + "/low_tiles.bin",
-			"lowLbTiles": out + "/low_lb_tiles.bin", "cliffTiles": out + "/cliff_tiles.bin", "lowMeta": out + "/low_meta.bin"}, true)}
-	var wf: FileAccess = FileAccess.open(out + "/world.json", FileAccess.WRITE)
-	wf.store_string(JSON.stringify(wdef, "  "))
-	wf.close()
+	if packdir == out:
+		var wdef: Dictionary = {"id": cfg["id"], "halfSize": cfg["halfSize"], "walkHalf": cfg["walkHalf"], "regionSize": r, "chunkSize": cfg["chunkSize"],
+			"terrain": def.merged({"heightTiles": out + "/height_tiles.bin", "splatTiles": out + "/splat_tiles.bin", "lowTiles": out + "/low_tiles.bin",
+				"lowLbTiles": out + "/low_lb_tiles.bin", "cliffTiles": out + "/cliff_tiles.bin", "lowMeta": out + "/low_meta.bin"}, true)}
+		var wf: FileAccess = FileAccess.open(out + "/world.json", FileAccess.WRITE)
+		wf.store_string(JSON.stringify(wdef, "  "))
+		wf.close()
 	var sizes: Dictionary = {}
 	var total: int = 0
 	for nm: String in ["height_tiles", "splat_tiles", "low_tiles", "low_lb_tiles", "cliff_tiles", "low_meta"]:
-		var sz: int = FileAccess.get_file_as_bytes(out + "/" + nm + ".bin").size()
+		var sz: int = 0
+		for pf: String in [packdir + "/" + nm + ".bin", packdir + "/" + nm + ".bin.1", packdir + "/" + nm + ".bin.2", packdir + "/" + nm + ".bin.3"]:
+			if FileAccess.file_exists(pf):
+				sz += FileAccess.get_file_as_bytes(pf).size()
 		sizes[nm] = sz / 1024
 		total += sz
-	print("REGION assembly + splat + Low %.1f s per cell; packs %d KB for %d cells (%s); peak memory %d MB" % [t_asm, total / 1024, cells.size(), sizes, OS.get_static_memory_peak_usage() / 1048576])
-	_seams(heights, splats, cells, s)
+	print("REGION packs %d KB for %d cells (%s); peak memory %d MB" % [total / 1024, heights.size(), sizes, OS.get_static_memory_peak_usage() / 1048576])
+	var cl: Array[Vector2i] = []
+	for c: Vector2i in all_cells:
+		if heights.has(c):
+			cl.append(c)
+	_seams(heights, splats, cl, s)
 	quit(0)
+
+
+## One tile: [heights (S+1)^2, splat planes bytes, Low bytes, LB bytes (= Low: no regional cover raster)].
+func _tile(c: Vector2i, wins: Dictionary, s: int, mn: int, r: float, band: float, gl: GroundLayers, t: Terrain, meta: Dictionary) -> Array:
+	var side: int = s + 1
+	var asm: Dictionary = _assemble(c, wins, s, mn, r, band)
+	var hm: PackedFloat32Array = asm["h"]
+	var w3: int = side + 2
+	var ht: PackedFloat32Array = PackedFloat32Array()
+	ht.resize(side * side)
+	var planes: Array[PackedByteArray] = []
+	for p: int in 5:
+		var pb: PackedByteArray = PackedByteArray()
+		pb.resize(side * side * 4)
+		planes.append(pb)
+	var road: PackedFloat32Array = PackedFloat32Array()
+	road.resize(side * side)
+	var fl6: PackedFloat32Array = PackedFloat32Array()
+	fl6.resize(6)
+	var fs: Array[PackedFloat32Array] = asm["f"]
+	for j: int in side:
+		for i: int in side:
+			var k: int = j * side + i
+			var km: int = (j + 1) * w3 + i + 1
+			ht[k] = hm[km]
+			for q: int in 6:
+				fl6[q] = fs[q][k]
+			var x: float = float(c.x * s + i) * CELL
+			var z: float = float(c.y * s + j) * CELL
+			var sp: Array = TerrainKit.splat_sample(gl, t, x, z, hm[km], hm[km - 1], hm[km + 1], hm[km - w3], hm[km + w3], CELL, fl6)
+			road[k] = sp[3]
+			var q12: PackedInt32Array = sp[0]
+			for li: int in 12:
+				planes[li / 4][k * 4 + (li % 4)] = q12[li]
+			var f3: PackedByteArray = sp[1]
+			var s4: PackedByteArray = sp[2]
+			for q4: int in 4:
+				planes[3][k * 4 + q4] = f3[q4]
+				planes[4][k * 4 + q4] = s4[q4]
+	var low: PackedByteArray = PackedByteArray()
+	low.resize(side * side * 4)
+	for k: int in side * side:
+		var lc: PackedByteArray = TerrainKit.low_colour(meta, planes, k, road[k])
+		for q: int in 4:
+			low[k * 4 + q] = lc[q]
+	var sb: PackedByteArray = PackedByteArray()
+	for p: PackedByteArray in planes:
+		sb.append_array(p)
+	return [ht, sb, low, low.duplicate()]
+
+
+## Lay an authored grid over the tile inside st.rect (weight 1 deeper than st.fade inside the edge, smooth to 0 at
+## it): heights, splat bytes, Low and LB from st's packs (same 0.5 m lattice, read by global sample index).
+func _stamp(st: Dictionary, c: Vector2i, s: int, tile: Array) -> void:
+	var rc: Array = st["rect"]
+	var fade: float = float(st["fade"])
+	var side: int = s + 1
+	var x0: float = float(c.x * s) * CELL
+	var z0: float = float(c.y * s) * CELL
+	if x0 > float(rc[2]) or x0 + float(s) * CELL < float(rc[0]) or z0 > float(rc[3]) or z0 + float(s) * CELL < float(rc[1]):
+		return
+	var hp: TilePack = TilePack.open(str(st["heightTiles"]))
+	var sp: TilePack = TilePack.open(str(st["splatTiles"]))
+	var lp: TilePack = TilePack.open(str(st["lowTiles"]))
+	var lbp: TilePack = TilePack.open(str(st["lowLbTiles"]))
+	var ht: PackedFloat32Array = tile[0]
+	var sb: PackedByteArray = tile[1]
+	var low: PackedByteArray = tile[2]
+	var lb: PackedByteArray = tile[3]
+	var plane_n: int = side * side * 4
+	for j: int in side:
+		for i: int in side:
+			var x: float = x0 + float(i) * CELL
+			var z: float = z0 + float(j) * CELL
+			var d: float = minf(minf(x - float(rc[0]), float(rc[2]) - x), minf(z - float(rc[1]), float(rc[3]) - z))
+			if d <= 0.0:
+				continue
+			var w: float = smoothstep(0.0, fade, d)
+			var gi: int = c.x * s + i
+			var gj: int = c.y * s + j
+			var k: int = j * side + i
+			var hv: Variant = _pack_at(hp, gi, gj)
+			if hv == null:
+				continue
+			ht[k] = lerpf(ht[k], float(hv), w)
+			var sv: PackedByteArray = _pack_at(sp, gi, gj)
+			var pn: int = sp.side() * sp.side() * 4
+			for p: int in 5:
+				for q: int in 4:
+					var a2: int = p * plane_n + k * 4 + q
+					sb[a2] = clampi(roundi(lerpf(float(sb[a2]), float(sv[p * pn + q]), w)), 0, 255)
+			var lv: PackedByteArray = _pack_at(lp, gi, gj)
+			var lbv: PackedByteArray = _pack_at(lbp, gi, gj)
+			for q: int in 4:
+				low[k * 4 + q] = clampi(roundi(lerpf(float(low[k * 4 + q]), float(lv[q]), w)), 0, 255)
+				lb[k * 4 + q] = clampi(roundi(lerpf(float(lb[k * 4 + q]), float(lbv[q]), w)), 0, 255)
+	tile[0] = ht
+	tile[1] = sb
+	tile[2] = low
+	tile[3] = lb
+
+
+## A pack's sample at global grid index (gi, gj): float (heights) or the bytes from that sample on (RGBA planes:
+## plane p at offset p * side^2 * 4); null outside the pack.
+func _pack_at(pk: TilePack, gi: int, gj: int) -> Variant:
+	var i: int = gi + pk.o
+	var j: int = gj + pk.o
+	if i < 0 or j < 0 or i >= pk.n or j >= pk.n:
+		return null
+	var key: int = pk.key_of_index(i, j)
+	var tl: Variant = pk.tile(key)
+	var side: int = pk.side()
+	var li: int = i - pk.first(WorldSpace.key_x(key))
+	var lj: int = j - pk.first(WorldSpace.key_z(key))
+	if pk.kind == TilePack.KIND_F32:
+		return (tl as PackedFloat32Array)[lj * side + li]
+	return (tl as PackedByteArray).slice((lj * side + li) * 4)
 
 
 func _read_window(out: String, c: Vector2i, s: int, mn: int) -> Dictionary:

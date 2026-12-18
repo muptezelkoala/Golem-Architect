@@ -22,6 +22,7 @@ const HEUR_W: float = 1.5
 ## the sample test is then exact and cheap.
 const NEAR: float = 12.0
 const STATIC_PAD: float = 0.6
+const BRIDGE_PAD: float = 2.2
 
 class Summary:
 	extends RefCounted
@@ -79,6 +80,14 @@ func _dry(x: float, z: float) -> bool:
 	var lim: float = walk_half - 1.0
 	if absf(x) > lim or absf(z) > lim or not _known:
 		return false
+	# Görev 17: a bridge deck is passable for the coarse grid in a band wide enough that a 4-neighbour node path
+	# always exists along it whatever its angle (a 3.6 m diagonal deck fits no 4 m lattice); the local search takes
+	# the real deck
+	for b: Terrain.Bridge in terrain.bridges:
+		var rx: float = x - b.x
+		var rz: float = z - b.z
+		if absf(rx * b.dx + rz * b.dz) <= b.half_len + BRIDGE_PAD and absf(-rx * b.dz + rz * b.dx) <= b.half_wid + BRIDGE_PAD:
+			return true
 	if _chk_cliff and terrain.is_cliff(x, z):
 		return false
 	if _chk_water and terrain.is_water(x, z):

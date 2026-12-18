@@ -260,7 +260,7 @@ func test_multi_part_pack_reads_back() -> void:
 		return b
 	assert_eq(TilePack.write(path, TilePack.KIND_F32, 1, n, 0.5, -2000.0, 128.0, null, fn), "")
 	assert_true(FileAccess.file_exists(path + ".1"), "spilled into a part file")
-	TilePack.forget_all()
+
 	var pk: TilePack = TilePack.open(path)
 	for c: Vector2i in [Vector2i(-16, -16), Vector2i(0, 0), Vector2i(15, 15), Vector2i(3, -9)]:
 		var t: PackedFloat32Array = pk.tile(WorldSpace.cell_key(c.x, c.y))

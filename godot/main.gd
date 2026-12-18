@@ -315,6 +315,9 @@ func _ready() -> void:
 		# Aşama 30.5+31: --soak SEC repeats the route for SEC seconds (thermal / sustained FPS, renderer trial).
 		# Aşama 32.3b-2: --move-mix = walk / run / dodge / quick turns on the open legs (movement test of the cover map).
 		wk.set("move_mix", "--move-mix" in args)
+		if "--walk-route" in args:
+			wk.set("travel_route", true)
+			wk.set("diag_list", PackedStringArray(["base"]))
 		var ski: int = args.find("--soak")
 		if ski >= 0 and ski + 1 < args.size():
 			wk.set("soak_s", float(args[ski + 1]))

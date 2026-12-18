@@ -566,36 +566,83 @@ func _find_bridge(road_id: String, river_id: String) -> void:
 			break
 	if road == null or river == null:
 		return
-	for i: int in road.xs.size() - 1:
-		for j: int in river.xs.size() - 1:
-			var ax: float = road.xs[i]
-			var az: float = road.zs[i]
-			var bx: float = road.xs[i + 1] - ax
-			var bz: float = road.zs[i + 1] - az
-			var cx: float = river.xs[j]
-			var cz: float = river.zs[j]
-			var dx: float = river.xs[j + 1] - cx
-			var dz: float = river.zs[j + 1] - cz
-			var den: float = bx * dz - bz * dx
-			if absf(den) < 1e-9:
+	# Görev 17: chunk bounding boxes first (long frontier polylines made the all-pairs test ~0.6 s); the first
+	# crossing in (road segment, river segment) order is the same one as before
+	var rb: PackedFloat64Array = _chunk_boxes(road)
+	var vb: PackedFloat64Array = _chunk_boxes(river)
+	for ci: int in rb.size() / 4:
+		var bi: int = -1
+		var bj: int = -1
+		var bt: float = 0.0
+		var bu: float = 0.0
+		for cj: int in vb.size() / 4:
+			if rb[ci * 4] > vb[cj * 4 + 2] or vb[cj * 4] > rb[ci * 4 + 2] or rb[ci * 4 + 1] > vb[cj * 4 + 3] or vb[cj * 4 + 1] > rb[ci * 4 + 3]:
 				continue
-			var t: float = ((cx - ax) * dz - (cz - az) * dx) / den
-			var u: float = ((cx - ax) * bz - (cz - az) * bx) / den
-			if t < 0.0 or t >= 1.0 or u < 0.0 or u >= 1.0:
-				continue
-			var l: float = sqrt(bx * bx + bz * bz)
-			var s: float = river.s[j] + (river.s[j + 1] - river.s[j]) * u
+			for i: int in range(ci * CHUNK_SEG, mini((ci + 1) * CHUNK_SEG, road.xs.size() - 1)):
+				if bi >= 0 and i > bi:
+					break
+				for j: int in range(cj * CHUNK_SEG, mini((cj + 1) * CHUNK_SEG, river.xs.size() - 1)):
+					var ax: float = road.xs[i]
+					var az: float = road.zs[i]
+					var bx: float = road.xs[i + 1] - ax
+					var bz: float = road.zs[i + 1] - az
+					var cx: float = river.xs[j]
+					var cz: float = river.zs[j]
+					var dx: float = river.xs[j + 1] - cx
+					var dz: float = river.zs[j + 1] - cz
+					var den: float = bx * dz - bz * dx
+					if absf(den) < 1e-9:
+						continue
+					var t: float = ((cx - ax) * dz - (cz - az) * dx) / den
+					var u: float = ((cx - ax) * bz - (cz - az) * bx) / den
+					if t < 0.0 or t >= 1.0 or u < 0.0 or u >= 1.0:
+						continue
+					if bi < 0 or i < bi or (i == bi and j < bj):
+						bi = i
+						bj = j
+						bt = t
+						bu = u
+		if bi >= 0:
+			var ax2: float = road.xs[bi]
+			var az2: float = road.zs[bi]
+			var bx2: float = road.xs[bi + 1] - ax2
+			var bz2: float = road.zs[bi + 1] - az2
+			var l: float = sqrt(bx2 * bx2 + bz2 * bz2)
+			var sv: float = river.s[bj] + (river.s[bj + 1] - river.s[bj]) * bu
 			var b: Bridge = Bridge.new()
-			b.x = ax + bx * t
-			b.z = az + bz * t
-			b.dx = bx / l
-			b.dz = bz / l
+			b.x = ax2 + bx2 * bt
+			b.z = az2 + bz2 * bt
+			b.dx = bx2 / l
+			b.dz = bz2 / l
 			b.half_len = river.half_w * 1.25 + 1.8
 			b.half_wid = road.half_w + 0.15
-			b.deck_y = river_level(river, s) + 0.34
+			b.deck_y = river_level(river, sv) + 0.34
 			b.road_id = road_id
 			bridges.append(b)
 			return
+
+
+const CHUNK_SEG: int = 32
+
+
+## Bounding boxes (x0, z0, x1, z1) of runs of CHUNK_SEG segments of a polyline.
+static func _chunk_boxes(p: Polyline) -> PackedFloat64Array:
+	var out: PackedFloat64Array = PackedFloat64Array()
+	var nseg: int = p.xs.size() - 1
+	var c: int = 0
+	while c * CHUNK_SEG < nseg:
+		var x0: float = INF
+		var z0: float = INF
+		var x1: float = -INF
+		var z1: float = -INF
+		for k: int in range(c * CHUNK_SEG, mini((c + 1) * CHUNK_SEG, nseg) + 1):
+			x0 = minf(x0, p.xs[k])
+			x1 = maxf(x1, p.xs[k])
+			z0 = minf(z0, p.zs[k])
+			z1 = maxf(z1, p.zs[k])
+		out.append_array([x0, z0, x1, z1])
+		c += 1
+	return out
 
 
 func _hill(x: float, z: float) -> float:

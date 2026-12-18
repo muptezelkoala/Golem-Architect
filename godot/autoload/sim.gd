@@ -82,6 +82,35 @@ func settle() -> void:
 		ticked.emit(world.events)
 
 
+## Görev 17: the world being played ("meadow" = data/world.json, the 300 m test / golden map; others
+## data/worlds/<id>.json). A new game opens data/port/sim.json startWorld; loading a slot opens that slot's own world
+## (Save checks the id again); debug --world ID overrides.
+var world_id: String = "meadow"
+
+
+func _pick_world() -> String:
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	var wi: int = args.find("--world")
+	if OS.is_debug_build() and wi >= 0 and wi + 1 < args.size():
+		return args[wi + 1]
+	if Save.pending_slot != "":
+		var d: Dictionary = Save.read(Save.pending_slot)
+		if not d.is_empty():
+			return str((d.get("world", {}) as Dictionary).get("id", "meadow"))
+	# GUT runs keep the 300 m test / golden world (the tests drive this autoload)
+	for arg: String in OS.get_cmdline_args():
+		if arg.ends_with("gut_cmdln.gd"):
+			return "meadow"
+	return str(Data.json("port/sim").get("startWorld", "meadow"))
+
+
+## Data loader with "world" mapped to the chosen world's definition.
+func _json(name: String) -> Dictionary:
+	if name == "world" and world_id != "meadow":
+		return Data.json("worlds/" + world_id)
+	return Data.json(name)
+
+
 ## Build the starting map from data and spawn the golem at the village's outside spawn (new game).
 func start_new(seed: int = 1, with_camps: bool = true) -> void:
 	_finish_task()
@@ -91,13 +120,22 @@ func start_new(seed: int = 1, with_camps: bool = true) -> void:
 	_move_x = 0.0
 	_move_z = 0.0
 	var t0: int = Time.get_ticks_msec()
-	data = SimData.from_loader(Data.json)
+	world_id = _pick_world()
+	data = SimData.from_loader(_json)
 	# Görev 14 debug: --region-gen streams the 300 m map's decor / nodes through RegionGen (render / sim check)
 	WorldGen.force_procedural = OS.is_debug_build() and "--region-gen" in OS.get_cmdline_user_args()
-	gen = WorldGen.new().build(Data.json)
+	gen = WorldGen.new().build(_json)
 	world = SimWorld.new(seed)
 	world.setup(gen, data)
-	var p: SimEntity = world.spawn_player(GolemStats.DEFAULT_LOADOUT, gen.spawn["x"], gen.spawn["z"])
+	var sx: float = gen.spawn["x"]
+	var sz: float = gen.spawn["z"]
+	# Görev 17 debug: --spawn X,Z (walkthrough from the frontier's home village)
+	var spi: int = OS.get_cmdline_user_args().find("--spawn")
+	if OS.is_debug_build() and spi >= 0 and spi + 1 < OS.get_cmdline_user_args().size():
+		var xz: PackedStringArray = OS.get_cmdline_user_args()[spi + 1].split(",")
+		sx = float(xz[0])
+		sz = float(xz[1])
+	var p: SimEntity = world.spawn_player(GolemStats.DEFAULT_LOADOUT, sx, sz)
 	player_id = p.id
 	if with_camps:
 		world.spawn_camps(gen)

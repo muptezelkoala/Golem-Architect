@@ -1,0 +1,65 @@
+{
+  "_comment": "tools/agent_loop.py sabitleri. Yollar repo köküne göre. Kişisel yol, sır veya token yazma (repo public).",
+  "claude_bin": "claude",
+  "_claude_bin_note": "PATH'te 'claude' yoksa CLAUDE_BIN ortam değişkeni, o da yoksa %APPDATA%/Claude/claude-code altındaki en yeni claude.exe kullanılır.",
+  "models": {
+    "opus": "claude-opus-5-5",
+    "sonnet": "claude-sonnet-5-5"
+  },
+  "routing": {
+    "architect": "opus",
+    "diagnose": "opus",
+    "developer": {
+      "AUTO_low": "sonnet",
+      "AUTO_high": "opus",
+      "VISUAL": "opus"
+    },
+    "sonnet_fail_escalate_after": 2,
+    "escalate_to": "opus"
+  },
+  "max_attempts": 3,
+  "max_tasks_default": 10,
+  "active_stage_file": "docs/stages/task12-world-foundation.md",
+  "state_file": "docs/STATE.md",
+  "paths": {
+    "agent_dir": ".agent",
+    "prompts_dir": ".agent/prompts",
+    "task": ".agent/TASK.md",
+    "queue": ".agent/QUEUE.md",
+    "review": ".agent/REVIEW.md",
+    "log": ".agent/LOG.md",
+    "stop": ".agent/STOP",
+    "tmp": ".agent/tmp"
+  },
+  "build": {
+    "_note": "Repodaki mevcut kontrol: import + GUT (goldenlar) + 'Android Debug' headless export (CI godot-android.yml ile aynı adımlar). 'bash' Git Bash'e çözülür.",
+    "command": ["bash", "tools/godot-check", "--export"],
+    "timeout_sec": 2400,
+    "fail_patterns": ["SCRIPT ERROR", "ERROR"],
+    "scan_logs": ["logs/godot-export.log"],
+    "_scan_note": "import logunda zararsız ERROR satırları var (temiz HEAD: 8); import için godot-check kendi SCRIPT ERROR/Parse Error denetimini yapar"
+  },
+  "claude": {
+    "timeout_sec": 3600,
+    "permission_mode": "acceptEdits",
+    "output_format": "json",
+    "extra_args": ["--permission-prompts", "none", "--no-session-persistence", "--strict-mcp-config"],
+    "allowed_tools": {
+      "architect": ["Read", "Glob", "Grep", "Write(.agent/TASK.md)", "Edit(.agent/TASK.md)", "Bash(git log:*)", "Bash(git status:*)"],
+      "developer": ["Read", "Glob", "Grep", "Edit", "Write", "Bash(git status:*)", "Bash(git diff:*)", "Bash(bash tools/godot-check:*)", "Bash(tools/godot-check:*)", "Bash(node tools/codemap.mjs:*)"],
+      "diagnose": ["Read", "Glob", "Grep", "Write(.agent/QUEUE.md)", "Edit(.agent/QUEUE.md)", "Bash(git log:*)", "Bash(git status:*)", "Bash(git diff:*)", "Bash(git show:*)"]
+    },
+    "architect_writable": [".agent/TASK.md"],
+    "diagnose_writable": [".agent/QUEUE.md"]
+  },
+  "usage_limit": {
+    "wait_sec": 1800,
+    "max_waits": 16,
+    "patterns": ["usage limit", "rate limit", "limit reached", "rate_limit", "overloaded", "5-hour limit", "weekly limit"]
+  },
+  "git": {
+    "commit_prefix": "agent: ",
+    "push": false,
+    "require_clean_tree": true
+  }
+}

@@ -54,6 +54,8 @@ var excludes: Array = []
 ## waiting for. Each task builds the cell with its own Terrain instance (Terrain caches are per instance).
 var _tasks: Dictionary = {}
 var _waiting: Dictionary = {}
+## Terrain instances for the tasks (made once, reused: a big world's Terrain takes ~0.5 s to set up).
+var _terrains: Array[Terrain] = []
 ## Stats (tests): cells generated, released.
 var made: int = 0
 var released: int = 0
@@ -162,14 +164,20 @@ func prefetch(keys: PackedInt64Array) -> void:
 		if not _cells.has(k) and not _tasks.has(k):
 			start.append(k)
 	for k: int in start:
-		_tasks[k] = WorkerThreadPool.add_task(_task.bind(k), false, "region cell")
+		_tasks[k] = WorkerThreadPool.add_task(_task.bind(k), true, "region cell")
 	_mutex.unlock()
 	_reap()
 
 
 func _task(key: int) -> void:
-	var c: Cell = _generate(key, Terrain.new(terrain.def))
 	_mutex.lock()
+	var tg: Terrain = _terrains.pop_back() if not _terrains.is_empty() else null
+	_mutex.unlock()
+	if tg == null:
+		tg = Terrain.new(terrain.def)
+	var c: Cell = _generate(key, tg)
+	_mutex.lock()
+	_terrains.append(tg)
 	if not _cells.has(key):
 		_cells[key] = c
 		made += 1
@@ -287,20 +295,27 @@ func _in_excluded(x: float, z: float) -> bool:
 	return false
 
 
-func _near_node(x: float, z: float, t: Terrain = null) -> bool:
+func _near_node(x: float, z: float, t: Terrain = null, memo: Dictionary = {}) -> bool:
 	if node_rule.is_empty():
 		return false
 	var a: float = node_rule["a"]
 	var r: float = node_rule["clearing"]
 	for i: int in range(floori((x - r) / a), floori((x + r) / a) + 1):
 		for j: int in range(floori((z - r) / a), floori((z + r) / a) + 1):
-			var n: Dictionary = node_at(i, j, t)
+			var mk: Vector2i = Vector2i(i, j)
+			var n: Dictionary
+			if memo.has(mk):
+				n = memo[mk]
+			else:
+				n = node_at(i, j, t)
+				memo[mk] = n
 			if not n.is_empty() and Layout._hyp(x - float(n["x"]), z - float(n["z"])) <= r:
 				return true
 	return false
 
 
 func _generate(key: int, tg: Terrain) -> Cell:
+	var memo: Dictionary = {}  # node lattice squares already evaluated for this cell
 	var c: Cell = Cell.new()
 	c.key = key
 	var x0: float = float(WorldSpace.key_x(key)) * space.region_size
@@ -330,7 +345,7 @@ func _generate(key: int, tg: Terrain) -> Cell:
 					continue
 				if tg.road_d(x, z) <= tg.road_half_w() + float(cl["margin"]):
 					continue
-				if not bool(cl["in_clear"]) and (_in_clearing(x, z) or _near_node(x, z, tg)):
+				if not bool(cl["in_clear"]) and (_in_clearing(x, z) or _near_node(x, z, tg, memo)):
 					continue
 				if bool(cl["in_clear"]) and _in_excluded(x, z):
 					continue

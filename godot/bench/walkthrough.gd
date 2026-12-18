@@ -32,6 +32,13 @@ var soak_s: float = 0.0
 ## Aşama 32.3b-2: movement mix on the legs without a camp (6 s cycle: walk 0.45 for 1.5 s, run, dodge at 4 s, a 0.4 s
 ## reversal at 4.8 s = quick turn), plus memory / chunk samples (start, each leg, end) for growth and release.
 var move_mix: bool = false
+## Görev 17 (--walk-route frontier): long legs walked by Travel (NavGraph route computed on a worker thread like the
+## map, then the sim's sliced segments): frontier home -> Orin's village -> the meeting point. Legs [name, [target], "T"].
+var travel_route: bool = false
+var _task: int = -1
+var _task_res: Dictionary = {}
+var _travel_wait: float = 0.0
+var _travel_issued: bool = false
 var _mix_t: float = 0.0
 var _mix_dodges: int = 0
 var _mem: Array = []
@@ -98,6 +105,13 @@ func _ready() -> void:
 ## Route legs: [name, waypoints (Vector2), camp id or ""]. Waypoints follow the road polylines of data/world.json.
 func route() -> Array:
 	var g: WorldGen = Sim.gen
+	if travel_route:
+		var v0: Dictionary = g.world_def["village"]
+		var meet: Vector2 = Vector2(880, -880)
+		for d: Dictionary in Sim.world.space.dungeons:
+			if (d.get("entrance", {}) as Dictionary).has("x"):
+				meet = Vector2(float(d["entrance"]["x"]), float(d["entrance"]["z"]))
+		return [["to_orin", [Vector2(float(v0["x"]), float(v0["z"]))], "T"], ["to_meeting", [meet], "T"]]
 	var roads: Dictionary = {}
 	for r: Dictionary in g.world_def["terrain"]["roads"]:
 		var pts: Array[Vector2] = []
@@ -209,7 +223,7 @@ func _process(delta: float) -> void:
 		_wp = 0
 		_fight_t = 0.0
 		_idle_t = 0.0
-	if (_leg >= _legs.size() or _t >= MAX_T) and (soak_s <= 0.0 or _t >= soak_s):
+	if (_leg >= _legs.size() or _t >= (900.0 if travel_route else MAX_T)) and (soak_s <= 0.0 or _t >= soak_s):
 		_summarize()
 		_start_diag()
 
@@ -222,6 +236,9 @@ func _drive(p: SimEntity, delta: float) -> void:
 	var wps: Array = leg[1]
 	var here: Vector2 = Vector2(p.x, p.z)
 	var camp: String = leg[2]
+	if camp == "T":
+		_drive_travel(p, wps[0], delta)
+		return
 	# Fight: nearest living enemy within FIGHT_R (camp legs only, at most FIGHT_MAX s).
 	if camp != "" and _wp >= wps.size() - 1 and here.distance_to(wps[wps.size() - 1]) < 9.0:
 		_fight_t += delta
@@ -284,6 +301,35 @@ func _drive(p: SimEntity, delta: float) -> void:
 			Sim.dodge()
 			_mix_dodges += 1
 	Sim.set_move_dir(snappedf(dir.x * sp, 0.01), snappedf(dir.y * sp, 0.01))
+
+
+## A Travel leg: route search on a worker thread (the map's NavGraph), then the sim walks it; a walk stopped by an
+## enemy alert / block is re-planned from where the golem stands after 2 s. Leg done within 6 m of the target.
+func _drive_travel(p: SimEntity, target: Vector2, delta: float) -> void:
+	var here: Vector2 = Vector2(p.x, p.z)
+	if here.distance_to(target) < 6.0:
+		_travel_issued = false
+		_next_leg()
+		return
+	if _task >= 0:
+		if WorkerThreadPool.is_task_completed(_task):
+			WorkerThreadPool.wait_for_task_completion(_task)
+			_task = -1
+			var flat: Array = []
+			for q: Vector2 in _task_res.get("points", PackedVector2Array()):
+				flat.append(q.x)
+				flat.append(q.y)
+			Sim.enqueue({"type": "Travel", "entity": Sim.player_id, "x": target.x, "z": target.y, "route": flat})
+			_travel_issued = true
+			_travel_wait = 0.0
+		return
+	if _travel_issued and TravelSys.active(p):
+		return
+	_travel_wait += delta
+	if _travel_issued and _travel_wait < 2.0:
+		return
+	var nav: NavGraph = WinMap._nav_graph()
+	_task = WorkerThreadPool.add_task(func() -> void: _task_res = nav.route(here, target))
 
 
 func _mem_sample(tag: String) -> void:

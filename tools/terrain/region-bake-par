@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Görev 17: the regional bake in N parallel processes (plain process split, no scheduler):
+#   tools/terrain/region-bake-par CONFIG.json OUTDIR CX0 CZ0 CX1 CZ1 N [PACKDIR]
+# windows (N processes, cells i % N) -> tiles (N processes; every window present first) -> packs (one process).
+# OUTDIR keeps the window / tile cache (git-ignored); PACKDIR (default OUTDIR) gets the packs.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+[ -f "$HOME/.local/golem-env.sh" ] && source "$HOME/.local/golem-env.sh"
+C="$ROOT/tools/terrain/.cache"; mkdir -p "$C"
+CFL=""; case "$(uname -m)" in x86_64|amd64) CFL="-mfma -ffp-contract=fast" ;; esac
+gcc -O3 $CFL -o "$C/erode" "$ROOT/tools/terrain/erode.c" -lm
+EXE="$C/erode"; [ -f "$C/erode.exe" ] && EXE="$C/erode.exe"
+mp() { local p; p="$(realpath -m "$1")"; command -v cygpath >/dev/null && cygpath -m "$p" || echo "$p"; }
+CFG="$(mp "$1")"; OUT="$(mp "$2")"; N="$7"; PACK="$(mp "${8:-$2}")"
+mkdir -p "$2" "${8:-$2}"
+run() { "$GODOT" --headless --path "$(mp "$ROOT/godot")" -s ../tools/terrain/region_bake.gd -- "$CFG" "$OUT" "$3" "$4" "$5" "$6" --erode "$(mp "$EXE")" --packdir "$PACK" "${@:7}" 2>&1 | grep -E "^REGION|ERROR|SCRIPT" || true; }
+for phase in windows tiles; do
+  t0=$(date +%s)
+  for i in $(seq 0 $((N - 1))); do run "$@" --phase $phase --part "$i" "$N" > "$C/par_${phase}_$i.log" & done
+  wait
+  echo "REGION par $phase: $(( $(date +%s) - t0 )) s with $N processes"; cat "$C"/par_${phase}_0.log
+done
+t0=$(date +%s); run "$@" --phase packs; echo "REGION par packs: $(( $(date +%s) - t0 )) s"

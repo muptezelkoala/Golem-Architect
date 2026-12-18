@@ -1,4 +1,6 @@
 {
+  "startWorld": "frontier",
+  "_startWorld_doc": "Görev 17: yeni oyunun dünyası (data/worlds/<id>.json; meadow = data/world.json, 300 m test / golden dünyası). Kayıt kendi world.id dünyasında açılır.",
   "_doc": "Godot taşıması (Aşama 23): TS'te kodda duran sim sabitleri (src/sim/*.ts) + Godot'a özgü bayraklar. Kaynak dosya her alanda yazılı. tools/sync-data bu klasöre dokunmaz (Godot'a ait).",
   "dodge": {
     "_src": "constants.ts DODGE",

@@ -52,7 +52,10 @@ func build(json_of: Callable, p_seed: int = LAYOUT_SEED) -> WorldGen:
 	terrain = Terrain.new(world_def["terrain"])
 	var themes: Dictionary = json_of.call("themes")
 	var theme: Dictionary = themes[world_def["theme"]]
-	var camps_json: Dictionary = json_of.call("camps")
+	var camps_json: Dictionary = (json_of.call("camps") as Dictionary).duplicate()
+	# Görev 17: a world may list its own camps (frontier: the meadow's + its slots); camps.json keeps the defaults
+	if world_def.has("camps"):
+		camps_json["camps"] = world_def["camps"]
 	var villages_json: Dictionary = json_of.call("villages")
 	var nodes_json: Dictionary = json_of.call("nodes")
 	var avoid: Array = []
@@ -66,7 +69,10 @@ func build(json_of: Callable, p_seed: int = LAYOUT_SEED) -> WorldGen:
 		"avoid": avoid,
 	}
 	var procedural: bool = force_procedural or str((world_def.get("regionGen", {}) as Dictionary).get("mode", "")) == "procedural"
-	if procedural:
+	# Görev 17: layoutHalf = an authored area (frontier: the meadow) laid out like its own world of that half size
+	# (decor zones, nodes) while the rest of the world is regional
+	var layout_half: float = float(world_def.get("layoutHalf", half_size))
+	if procedural and not world_def.has("layoutHalf"):
 		# world-anchored features (ponds, rivers, hand placements, gates) stay global; zone scatter and nodes are regional
 		theme = theme.duplicate()
 		theme["decor"] = []
@@ -82,7 +88,7 @@ func build(json_of: Callable, p_seed: int = LAYOUT_SEED) -> WorldGen:
 	var wv: Dictionary = world_def["village"]
 	var village: Dictionary = {"x": wv["x"], "z": wv["z"], "r": wv["r"], "layout": json_of.call("village")}
 	layout = Layout.new()
-	layout.generate(theme, terrain, half_size, seed, clearings, village)
+	layout.generate(theme, terrain, layout_half, seed, clearings, village)
 	var defs: Dictionary = json_of.call("colliders")["models"]
 	var extra: PackedFloat64Array = layout.extra_boxes.duplicate()
 	extra.append_array(Colliders.bridge_rail_boxes(terrain.bridges))
@@ -103,7 +109,8 @@ func build(json_of: Callable, p_seed: int = LAYOUT_SEED) -> WorldGen:
 	grid = StaticGrid.new(all)
 	if procedural:
 		regions = RegionGen.create(seed, space, terrain, themes[world_def["theme"]], nodes_json, defs, walk_half, clearings)
-		regions.set_statics(all)  # Görev 15: settlement / props / gate colliders stream by region too
+		regions.set_statics(all)
+		regions.excludes = (world_def.get("regionGen", {}) as Dictionary).get("exclude", [])  # Görev 15: settlement / props / gate colliders stream by region too
 	_camp_homes(camps_json, json_of.call("enemies"))
 	village_def = villages_json["villages"][0]
 	var vx: float = village_def["x"]

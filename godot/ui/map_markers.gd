@@ -16,6 +16,10 @@ static func collect(space: WorldSpace, villages: Array, world_village: Dictionar
 		for s: Dictionary in space.settlements:
 			var v: Dictionary = vpos.get(str(s.get("village", "")), {})
 			if v.is_empty():
+				# Görev 17: a settlement slot without a village record (frontier's ruined home): its own position
+				if s.has("x") and s.has("z"):
+					out.append({"kind": str(s.get("kind", "village")), "id": str(s["id"]), "x": float(s["x"]), "z": float(s["z"]), "r": float(s.get("r", 0.0)),
+						"rect": PackedFloat64Array(), "label": str(s.get("labelKey", s.get("name", "")))})
 				continue
 			var own: bool = world_village.has("r") and float(world_village.get("x", INF)) == float(v["x"]) and float(world_village.get("z", INF)) == float(v["z"])
 			var r: float = float(world_village["r"]) if own else float(v.get("safeRadius", 12.0))
@@ -24,7 +28,7 @@ static func collect(space: WorldSpace, villages: Array, world_village: Dictionar
 		for d: Dictionary in space.dungeons:
 			var e: Dictionary = d.get("entrance", {})
 			if e.has("x") and e.has("z"):
-				out.append({"kind": "dungeon", "id": str(d["id"]), "x": float(e["x"]), "z": float(e["z"]), "r": 0.0, "rect": PackedFloat64Array(), "label": str(d.get("name", ""))})
+				out.append({"kind": "dungeon", "id": str(d["id"]), "x": float(e["x"]), "z": float(e["z"]), "r": 0.0, "rect": PackedFloat64Array(), "label": str(d.get("labelKey", d.get("name", "")))})
 		for g: Dictionary in space.regions:
 			if str(g.get("border", "")) == "":
 				continue

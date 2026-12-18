@@ -40,10 +40,13 @@ static func from_data(world_def: Dictionary, regions_def: Dictionary) -> WorldSp
 		s.regions.append({"id": str(r["id"]), "world": s.id, "parent": str(r.get("parent", "")),
 			"rect": PackedFloat64Array([float(rc[0]), float(rc[1]), float(rc[2]), float(rc[3])]),
 			"border": str(r.get("border", "")), "name": str(r.get("name", ""))})
+	# Görev 17: entries tagged with another world are not this world's (untagged: every world, e.g. Orin's village)
 	for t: Dictionary in regions_def.get("settlements", []):
-		s.settlements.append(t.duplicate())
+		if str(t.get("world", s.id)) == s.id:
+			s.settlements.append(t.duplicate())
 	for d: Dictionary in regions_def.get("dungeons", []):
-		s.dungeons.append(d.duplicate())
+		if str(d.get("world", s.id)) == s.id:
+			s.dungeons.append(d.duplicate())
 	for list: Array[Dictionary] in [s.regions, s.settlements, s.dungeons]:
 		for e: Dictionary in list:
 			s._ids[str(e["id"])] = e

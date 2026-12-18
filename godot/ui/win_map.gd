@@ -286,7 +286,7 @@ func _draw_markers(k: float, fs: int, fb: int) -> void:
 		var mp: Vector2 = to_map(float(m["x"]), float(m["z"]))
 		var st: Dictionary = styles.get(kind, {})
 		var col: Color = Color(str(st.get("color", "#c8b48a")))
-		var label: String = str(m["label"]) if str(m["label"]) != "" else tr("map." + kind)
+		var label: String = tr(str(m["label"])) if str(m["label"]) != "" else tr("map." + kind)
 		if kind == "village":
 			var r: float = float(m["r"])
 			draw_arc(mp, r * zoom, 0.0, TAU, 48, Color("#c8b48a"), 2.0 * k, true)
