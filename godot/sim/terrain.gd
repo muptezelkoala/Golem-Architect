@@ -140,9 +140,20 @@ var cliffs: Array[Dictionary] = []
 const CLIFF_RES: float = 0.5
 ## Cliff factor above which the ground is rock (not walkable).
 const CLIFF_SOLID: float = 0.32
-var _cliff_bits: PackedByteArray = PackedByteArray()
+## Görev 13: the bitmap is cut into region tiles (_cs x _cs cells, one byte each), computed on first use by the
+## asking instance (same cells, same cliff_f as the old whole bitmap) and shared through a TileStore.
 var _cliff_half: float = 150.0
 var _cliff_n: int = 0
+var _cliff_any: bool = false
+var _cs: int = 256
+var _co: int = 0
+var _cstore: TileStore
+var _ct_key: int = -1
+var _ct: PackedByteArray = PackedByteArray()
+var _ct_i0: int = 0
+var _ct_j0: int = 0
+## Region size of the tile lattice (world.json regionSize, carried by the height tiles when present).
+var region_size: float = 128.0
 ## River falls: [river index, s, drop, x, z] per fall.
 var falls: Array[PackedFloat64Array] = []
 ## Aşama 32: baked height grid (tools/terrain: relief + erosion, layout kept), float32 rows of z, columns of x.
@@ -154,6 +165,14 @@ var _hm_n: int = 0
 var _hm_cell: float = 1.0
 var _hm_org: float = 0.0
 var _hm_lim: float = 0.0
+## Görev 13: region tiles of the same grid (def heightTiles): only the tiles in use are in memory (TilePack store);
+## the last tile is kept per instance (each thread has its own Terrain), so a lookup takes no lock.
+var _hp: TilePack
+var _ht_key: int = -1
+var _ht: PackedFloat32Array = PackedFloat32Array()
+var _ht_i0: int = 0
+var _ht_j0: int = 0
+var _ht_side: int = 0
 
 
 func _init(p_def: Dictionary) -> void:
@@ -194,10 +213,22 @@ func _init(p_def: Dictionary) -> void:
 			var p: Array = f["at"]
 			var nv: Nearest = _river_idx.nearest(float(p[0]), float(p[1]), Nearest.new())
 			falls.append(PackedFloat64Array([ri, nv.s, float(f["drop"]), float(p[0]), float(p[1]), float(f.get("radius", 4.0))]))
+	var tp: String = str(def.get("heightTiles", ""))
+	if tp != "":
+		_hp = TilePack.open(tp)
+	if _hp != null:
+		_hm_n = _hp.n
+		_hm_cell = _hp.cell
+		_hm_org = _hp.org
+		_hm_lim = float(_hm_n - 1)
+		_ht_side = _hp.side()
+		region_size = _hp.region
+	else:
+		region_size = float(def.get("regionSize", 128.0))
+		var hp: String = str(def.get("heightmap", ""))
+		if hp != "":
+			_load_heightmap(hp)
 	_bake_cliffs(float(def.get("bitmapHalf", 150.0)))
-	var hp: String = str(def.get("heightmap", ""))
-	if hp != "":
-		_load_heightmap(hp)
 
 
 func _load_heightmap(path: String) -> void:
@@ -227,14 +258,51 @@ func _hm_at(x: float, z: float) -> float:
 	var iz: int = int(fz)
 	var tx: float = fx - float(ix)
 	var tz: float = fz - float(iz)
-	var k: int = iz * _hm_n + ix
-	var a: float = _hm[k]
-	var b: float = _hm[k + 1]
-	var c: float = _hm[k + _hm_n]
-	var d: float = _hm[k + _hm_n + 1]
+	var a: float
+	var b: float
+	var c: float
+	var d: float
+	if _hp != null:
+		# Görev 13: the tile holding (ix, iz) also holds ix + 1, iz + 1 (shared edge row / column): same samples.
+		if not _hm_tile(ix, iz):
+			return NAN
+		var kt: int = (iz - _ht_j0) * _ht_side + (ix - _ht_i0)
+		a = _ht[kt]
+		b = _ht[kt + 1]
+		c = _ht[kt + _ht_side]
+		d = _ht[kt + _ht_side + 1]
+	else:
+		var k: int = iz * _hm_n + ix
+		a = _hm[k]
+		b = _hm[k + 1]
+		c = _hm[k + _hm_n]
+		d = _hm[k + _hm_n + 1]
 	var ab: float = a + (b - a) * tx
 	var cd: float = c + (d - c) * tx
 	return ab + (cd - ab) * tz
+
+
+## Görev 13: make the tile of grid index (ix, iz) current; false when it could not be read (ground unknown).
+func _hm_tile(ix: int, iz: int) -> bool:
+	var key: int = _hp.key_of_index(ix, iz)
+	if key != _ht_key:
+		_ht = _hp.tile(key)
+		_ht_key = key
+		_ht_i0 = _hp.first(WorldSpace.key_x(key))
+		_ht_j0 = _hp.first(WorldSpace.key_z(key))
+	return not _ht.is_empty()
+
+
+## Görev 13: false where the baked ground should exist but its tile could not be read (missing / corrupt file):
+## that ground is not walkable (is_solid), never taken as flat or as the analytic fallback.
+func ground_known(x: float, z: float) -> bool:
+	if _hp == null:
+		return true
+	var fx: float = (x - _hm_org) / _hm_cell
+	var fz: float = (z - _hm_org) / _hm_cell
+	if fx < 0.0 or fz < 0.0 or fx >= _hm_lim or fz >= _hm_lim:
+		return true
+	return _hm_tile(int(fx), int(fz))
 
 
 func has_heightmap() -> bool:
@@ -282,53 +350,95 @@ func cliff_f(x: float, z: float, margin: float = 0.0) -> float:
 var _nc: Nearest = Nearest.new()
 
 
-## Bake the not-walkable bitmap over the cliff bounds (and fall zones); everything else stays walkable.
+## Set up the not-walkable bitmap (cliff mass over the cliff bounds + fall zones; everything else walkable).
+## Görev 13: nothing is baked here; a region tile is computed the first time it is read (_cliff_tile).
 func _bake_cliffs(half: float) -> void:
 	_cliff_half = half
 	_cliff_n = int(ceilf(half * 2.0 / CLIFF_RES))
-	if cliffs.is_empty() and falls.is_empty():
+	_cliff_any = not (cliffs.is_empty() and falls.is_empty())
+	if not _cliff_any:
 		return
-	_cliff_bits.resize(_cliff_n * _cliff_n)
-	_cliff_bits.fill(0)
+	# Tile lattice on world 0 (bitmap index of x = 0 is half / RES); one tile for a bitmap off that lattice.
+	var co: float = half / CLIFF_RES
+	var cs: float = region_size / CLIFF_RES
+	if absf(co - roundf(co)) < 1e-6 and absf(cs - roundf(cs)) < 1e-6:
+		_co = int(roundf(co))
+		_cs = int(roundf(cs))
+	else:
+		_co = 0
+		_cs = _cliff_n
+	var sig: int = hash([def.get("cliffs", []), def.get("rivers", []), half, _cs, _co])
+	_cstore = TileStore.named("cliff:%d" % sig, Terrain._cliff_load)
+
+
+static func _cliff_load(key: int, ctx: Object) -> Variant:
+	return (ctx as Terrain)._cliff_tile(key)
+
+
+func _ccell(i: int) -> int:
+	var r: int = i - _co
+	return (r - posmod(r, _cs)) / _cs
+
+
+## One region tile of the bitmap: the same cells and test as the old whole-world bake, limited to the tile.
+func _cliff_tile(key: int) -> PackedByteArray:
+	var half: float = _cliff_half
+	var ti0: int = WorldSpace.key_x(key) * _cs + _co
+	var tj0: int = WorldSpace.key_z(key) * _cs + _co
+	var t: PackedByteArray = PackedByteArray()
+	t.resize(_cs * _cs)
+	t.fill(0)
+	var lo_i: int = maxi(ti0, 0)
+	var hi_i: int = mini(ti0 + _cs - 1, _cliff_n - 1)
+	var lo_j: int = maxi(tj0, 0)
+	var hi_j: int = mini(tj0 + _cs - 1, _cliff_n - 1)
 	for c: Dictionary in cliffs:
 		var bb: PackedFloat64Array = c["bounds"]
-		var i0: int = clampi(int(floorf((bb[0] + half) / CLIFF_RES)), 0, _cliff_n - 1)
-		var i1: int = clampi(int(ceilf((bb[2] + half) / CLIFF_RES)), 0, _cliff_n - 1)
-		var j0: int = clampi(int(floorf((bb[1] + half) / CLIFF_RES)), 0, _cliff_n - 1)
-		var j1: int = clampi(int(ceilf((bb[3] + half) / CLIFF_RES)), 0, _cliff_n - 1)
+		var i0: int = maxi(clampi(int(floorf((bb[0] + half) / CLIFF_RES)), 0, _cliff_n - 1), lo_i)
+		var i1: int = mini(clampi(int(ceilf((bb[2] + half) / CLIFF_RES)), 0, _cliff_n - 1), hi_i)
+		var j0: int = maxi(clampi(int(floorf((bb[1] + half) / CLIFF_RES)), 0, _cliff_n - 1), lo_j)
+		var j1: int = mini(clampi(int(ceilf((bb[3] + half) / CLIFF_RES)), 0, _cliff_n - 1), hi_j)
 		for j: int in range(j0, j1 + 1):
 			var z: float = -half + (float(j) + 0.5) * CLIFF_RES
 			for i: int in range(i0, i1 + 1):
-				if _cliff_bits[j * _cliff_n + i] == 1:
+				var k: int = (j - tj0) * _cs + (i - ti0)
+				if t[k] == 1:
 					continue
 				if cliff_f(-half + (float(i) + 0.5) * CLIFF_RES, z) > CLIFF_SOLID:
-					_cliff_bits[j * _cliff_n + i] = 1
+					t[k] = 1
 	for f: PackedFloat64Array in falls:
 		var r: float = f[5]
 		for j: int in range(int((f[4] - r + half) / CLIFF_RES), int((f[4] + r + half) / CLIFF_RES) + 1):
 			for i: int in range(int((f[3] - r + half) / CLIFF_RES), int((f[3] + r + half) / CLIFF_RES) + 1):
-				if i < 0 or j < 0 or i >= _cliff_n or j >= _cliff_n:
+				if i < lo_i or j < lo_j or i > hi_i or j > hi_j:
 					continue
 				var dx: float = -half + (float(i) + 0.5) * CLIFF_RES - f[3]
 				var dz: float = -half + (float(j) + 0.5) * CLIFF_RES - f[4]
 				if dx * dx + dz * dz < r * r:
-					_cliff_bits[j * _cliff_n + i] = 1
+					t[(j - tj0) * _cs + (i - ti0)] = 1
+	return t
 
 
 ## Rock / fall zone (not walkable).
 func is_cliff(x: float, z: float) -> bool:
-	if _cliff_bits.is_empty():
+	if not _cliff_any:
 		return false
 	var i: int = int(floorf((x + _cliff_half) / CLIFF_RES))
 	var j: int = int(floorf((z + _cliff_half) / CLIFF_RES))
 	if i < 0 or j < 0 or i >= _cliff_n or j >= _cliff_n:
 		return false
-	return _cliff_bits[j * _cliff_n + i] == 1
+	var key: int = WorldSpace.cell_key(_ccell(i), _ccell(j))
+	if key != _ct_key:
+		_ct = _cstore.get_tile(key, self)
+		_ct_key = key
+		_ct_i0 = WorldSpace.key_x(key) * _cs + _co
+		_ct_j0 = WorldSpace.key_z(key) * _cs + _co
+	return _ct[(j - _ct_j0) * _cs + (i - _ct_i0)] == 1
 
 
-## Water or rock: the sim's not-walkable test (movement, A*, spawn spots).
+## Water, rock, or baked ground whose tile could not be read: the sim's not-walkable test (movement, A*, spawns).
 func is_solid(x: float, z: float) -> bool:
-	return is_cliff(x, z) or is_water(x, z)
+	return is_cliff(x, z) or is_water(x, z) or not ground_known(x, z)
 
 
 static func pond_radius(p: Dictionary, a: float) -> float:
@@ -668,3 +778,13 @@ func near_water(x: float, z: float, margin: float) -> bool:
 			return true
 	var nv: Nearest = _river_idx.nearest(x, z, _nv)
 	return nv.poly >= 0 and nv.d < rivers[nv.poly].half_w * 1.15 + margin
+
+
+## Görev 13: read the height and cliff tiles of these region cells now (the sim when cells become resident), so the
+## first lookups there do not pay for the read. Same values either way.
+func warm(keys: PackedInt64Array) -> void:
+	for k: int in keys:
+		var x: float = (float(WorldSpace.key_x(k)) + 0.5) * region_size
+		var z: float = (float(WorldSpace.key_z(k)) + 0.5) * region_size
+		_hm_at(x, z)
+		is_cliff(x, z)

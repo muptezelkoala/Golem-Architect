@@ -1111,3 +1111,8 @@ func _region_system() -> void:
 	var e: SimEntity = get_entity(region_focus)
 	if e != null:
 		region_diff = residency.update(e.x, e.z)
+		# Görev 13: terrain tiles follow the resident cells (eviction of the rest; new cells read now, on this
+		# thread). Values never depend on it: a tile not resident is read on demand with the same numbers.
+		if not (region_diff["load"] as PackedInt64Array).is_empty() or not (region_diff["unload"] as PackedInt64Array).is_empty():
+			TileStore.set_resident_all("sim", residency.keys())
+			terrain.warm(region_diff["load"])

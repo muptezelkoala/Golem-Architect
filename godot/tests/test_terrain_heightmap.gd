@@ -69,7 +69,7 @@ func test_splat_bake() -> void:
 	assert_not_null(b, "splat bake loaded")
 	if b == null:
 		return
-	assert_eq(b.planes.size(), TerrainBake.PLANES)
+	assert_eq(b.plane_count(), TerrainBake.PLANES)
 	assert_eq(b.textures.size(), TerrainBake.PLANES)
 	var nl: int = 11
 	for p: Vector2 in [Vector2(0, 0), Vector2(19, -56), Vector2(-21, 16), Vector2(100, 100)]:

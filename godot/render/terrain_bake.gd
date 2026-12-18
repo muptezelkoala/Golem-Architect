@@ -23,10 +23,21 @@ var cell: float = 0.5
 var org: float = 0.0
 var planes: Array[PackedByteArray] = []
 var textures: Array[ImageTexture] = []
+## Görev 13: region tiles (CPU lookups) when the world has them; planes is then empty.
+var pack: TilePack
 
 
 static func load_for(world_def: Dictionary) -> TerrainBake:
-	var path: String = str((world_def.get("terrain", {}) as Dictionary).get("splat", ""))
+	var tdef: Dictionary = world_def.get("terrain", {})
+	var tiles: String = str(tdef.get("splatTiles", ""))
+	if tiles != "":
+		if _cache.has(tiles):
+			return _cache[tiles]
+		var tb: TerrainBake = _from_tiles(tiles)
+		if tb != null:
+			_cache[tiles] = tb
+			return tb
+	var path: String = str(tdef.get("splat", ""))
 	if path == "" or not FileAccess.file_exists(path):
 		return null
 	if _cache.has(path):
@@ -44,12 +55,63 @@ static func load_for(world_def: Dictionary) -> TerrainBake:
 	f.close()
 	if b.planes.size() < PLANES:
 		return null
-	for p: PackedByteArray in b.planes:
-		var img: Image = Image.create_from_data(b.n, b.n, false, Image.FORMAT_RGBA8, p)
-		img.generate_mipmaps()
-		b.textures.append(ImageTexture.create_from_image(img))
+	b._make_textures(b.planes)
 	_cache[path] = b
 	return b
+
+
+## Görev 13: CPU lookups read region tiles (TilePack store: only the tiles in use stay loaded). The GPU textures still
+## cover the whole grid: built from the tiles when the grid is small (<= GPU_WHOLE_CELLS region cells a side), else
+## none (use_splat off; a resident splat window for big worlds is the next step).
+const GPU_WHOLE_CELLS: int = 4
+
+
+static func _from_tiles(path: String) -> TerrainBake:
+	var pk: TilePack = TilePack.open(path)
+	if pk == null or pk.kind != TilePack.KIND_RGBA8 or pk.planes < PLANES:
+		return null
+	var b: TerrainBake = TerrainBake.new()
+	b.pack = pk
+	b.n = pk.n
+	b.cell = pk.cell
+	b.org = pk.org
+	if pk.c1 - pk.c0 + 1 <= GPU_WHOLE_CELLS:
+		var imgs: Array[Image] = whole_images(pk)
+		if imgs.is_empty():
+			return null
+		for img: Image in imgs:
+			img.generate_mipmaps()
+			b.textures.append(ImageTexture.create_from_image(img))
+	return b
+
+
+## The whole grid of every plane, assembled from the tiles ([] when a tile is unreadable).
+static func whole_images(pk: TilePack) -> Array[Image]:
+	var side: int = pk.side()
+	var tsz: int = side * side * 4
+	var imgs: Array[Image] = []
+	for p: int in pk.planes:
+		imgs.append(Image.create_empty(pk.n, pk.n, false, Image.FORMAT_RGBA8))
+	for cz: int in range(pk.c0, pk.c1 + 1):
+		for cx: int in range(pk.c0, pk.c1 + 1):
+			var t: PackedByteArray = pk.tile(WorldSpace.cell_key(cx, cz))
+			if t.is_empty():
+				return [] as Array[Image]
+			for p: int in pk.planes:
+				var ti: Image = Image.create_from_data(side, side, false, Image.FORMAT_RGBA8, t.slice(p * tsz, (p + 1) * tsz))
+				imgs[p].blit_rect(ti, Rect2i(0, 0, side, side), Vector2i(pk.first(cx), pk.first(cz)))
+	return imgs
+
+
+func _make_textures(src: Array) -> void:
+	for p: PackedByteArray in src:
+		var img: Image = Image.create_from_data(n, n, false, Image.FORMAT_RGBA8, p)
+		img.generate_mipmaps()
+		textures.append(ImageTexture.create_from_image(img))
+
+
+func plane_count() -> int:
+	return pack.planes if pack != null else planes.size()
 
 
 ## Aşama 32.1 low.bin (cached; empty when missing): {"gains": PackedVector3Array, "rock": Color, "color": ImageTexture,
@@ -120,7 +182,9 @@ func apply(m: ShaderMaterial, low_q: bool = false) -> void:
 		m.set_shader_parameter("low_detail", low["detail"])
 		m.set_shader_parameter("rock_mean", low["rock"])
 	m.set_shader_parameter("low_path", not low.is_empty() and low_q)
-	m.set_shader_parameter("use_splat", true)
+	m.set_shader_parameter("use_splat", textures.size() >= PLANES)
+	if textures.size() < PLANES:
+		return
 	for i: int in 3:
 		m.set_shader_parameter("splat%d" % i, textures[i])
 	m.set_shader_parameter("tfield", textures[3])
@@ -137,9 +201,22 @@ func rgba(plane: int, x: float, z: float) -> Color:
 	var iz: int = int(fz)
 	var tx: float = fx - float(ix)
 	var tz: float = fz - float(iz)
-	var p: PackedByteArray = planes[plane]
-	var k: int = (iz * n + ix) * 4
-	var k2: int = k + n * 4
+	var p: PackedByteArray
+	var k: int
+	var k2: int
+	if pack != null:
+		# Görev 13: the tile of (ix, iz) (shared edge row / column: ix + 1 and iz + 1 are in it); same bytes.
+		var key: int = pack.key_of_index(ix, iz)
+		p = pack.tile(key)
+		var side: int = pack.side()
+		if p.is_empty():
+			return Color(0, 0, 0, 0)
+		k = (plane * side * side + (iz - pack.first(WorldSpace.key_z(key))) * side + (ix - pack.first(WorldSpace.key_x(key)))) * 4
+		k2 = k + side * 4
+	else:
+		p = planes[plane]
+		k = (iz * n + ix) * 4
+		k2 = k + n * 4
 	var out: Color = Color()
 	for c: int in 4:
 		var a: float = lerpf(float(p[k + c]), float(p[k + 4 + c]), tx)

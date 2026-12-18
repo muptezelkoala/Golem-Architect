@@ -22,3 +22,16 @@
 6. Uzun rota: pencere 768 m ile sınırlı → bölgeler arası yol ağı (yol grafiği) + pencereli A*.
 7. Kayıt: bölge başına değişen durum (kesilen ağaç, düğüm, kamp) için `world.regions{}` alanı.
 8. Render: chunk akışı zaten konuma bağlı; tek kaynak olarak `WorldSpace`'e bağlanmalı (CHUNK sabiti).
+
+# Görev 13 · Bölgesel arazi (2026-12-18)
+- `sim/tile_pack.gd`: tek dosyada bölge kiremitleri (başlık + dizin + bölge başına zstd), kiremit (S+1)² örnek (ortak kenar satırı/sütunu: çift doğrusal okuma tek kiremitte, sayılar tam dosyayla bit-bit aynı). `tools/terrain/tile.gd` height.bin / splat.bin'i keser (`bake` son adımı) → `data/terrain/height_tiles.bin`, `splat_tiles.bin`; çalışma zamanı yalnız kiremitleri okur.
+- `sim/tile_store.gd`: iş parçacığı güvenli paylaşılan önbellek (Mutex), sahip başına yerleşik hücreler (sim: RegionResidency) + en çok 8 son kullanılan ek kiremit; eksik kiremit istenen iş parçacığında hemen okunur (değer zamanlamaya bağlı değil).
+- `Terrain`: yükseklik kiremitten (örnek başına kilitsiz son kiremit), uçurum bit haritası bölge kiremitlerinde, ilk okumada hesaplanır (aynı hücreler, aynı cliff_f); okunamayan kiremit = bilinmeyen zemin → `is_solid` (yürünmez), sahte yükseklik yok. `SimWorld._region_system` yerleşik hücreleri bildirir ve yeni hücreleri ısıtır.
+- `TerrainBake`: CPU splat okumaları kiremitten; GPU dokuları küçük dünyada (≤ 4×4 hücre) kiremitlerden birleştirilir, büyük dünyada yok (use_splat kapalı).
+- Bellek (sentetik, köşeden köşeye gidiş-dönüş): 4 km tepe 4,9 MB (en çok 19 kiremit, 183 okuma / 166 boşaltma), 8 km 4,6 MB; tüm 4 km ızgara 250 MB.
+
+## Kalan engeller (güncel)
+1. GPU splat dokusu ve `low.bin` / `low_lb.bin` (Düşük renk haritası) tüm dünya: yerleşik pencere dokusu gerekiyor.
+2. `WorldGen` dekor/props/düğüm/çarpıştırıcı ve `StaticGrid` hâlâ tüm dünya (kurulumda tüm kiremitleri okur).
+3. Kiremit üretimi tam ızgaradan kesiyor (`tile.gd`): 4 km üretimde erozyon/splat bölge bölge (kenar payıyla) yapılmalı.
+4. Kamp/köy/NPC uyku simülasyonu, kiremitli harita penceresi, bölgeler arası yol ağı, kayıtta bölge durumu (Görev 12 listesi).

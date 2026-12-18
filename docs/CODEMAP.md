@@ -314,7 +314,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 171 | TerrainBake, load_for, low_data, gains12, apply, rgba +2 | Aşama 32 baked ground data (tools/terrain/bake_splat.gd → data/terrain/splat.bin, zstd), render only. |
+|  | 248 | TerrainBake, load_for, whole_images, plane_count, low_data, gains12 +4 | Aşama 32 baked ground data (tools/terrain/bake_splat.gd → data/terrain/splat.bin, zstd), render only. |
 
 ## godot\render\travel_marker.g/
 
@@ -500,7 +500,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 1114 | SimWorld, set_data, seconds_to_ticks, setup, alloc_id, apply_golem_stats +28 | Authoritative game state (port of src/sim/World.ts). |
+|  | 1119 | SimWorld, set_data, seconds_to_ticks, setup, alloc_id, apply_golem_stats +28 | Authoritative game state (port of src/sim/World.ts). |
 
 ## godot\sim\static_grid.g/
 
@@ -518,7 +518,19 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 671 | Terrain, has_heightmap, cliff_f, is_cliff, is_solid, pond_radius +12 | Pure terrain model, port of src/world/terrain.ts (same numbers: polylines in float32 like the TS Float32Array… |
+|  | 791 | Terrain, ground_known, has_heightmap, cliff_f, is_cliff, is_solid +14 | Pure terrain model, port of src/world/terrain.ts (same numbers: polylines in float32 like the TS Float32Array… |
+
+## godot\sim\tile_pack.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 238 | TilePack, open, forget_all, sample_bytes, side, cell_of +4 | Görev 13: a baked terrain grid (height.bin / splat.bin layout: n x n samples, cell m, origin org) cut into re… |
+
+## godot\sim\tile_store.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 150 | TileStore, named, all, set_resident_all, reset_all, get_tile +4 | Görev 13: shared, thread-safe cache of per-region-cell terrain tiles (height, splat planes, cliff bits). |
 
 ## godot\sim\travel_sys.g/
 
@@ -699,6 +711,12 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
 |  | 107 | before_all, test_loaded_and_bilinear, test_walkable_slope, test_walkable_mask_is_layout, test_splat_bake, test_low_road_and_moss_distribution | Aşama 32 baked terrain (tools/terrain): the sim height comes from data/terrain/height.bin. |
+
+## godot\tests\test_terrain_tiles.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 247 | test_height_tiles_match_whole_file_bit_exact, test_cliff_tiles_match_one_whole_bitmap, test_splat_tiles_match_whole_file, test_cross_return_evict_reload, test_big_world_memory_follows_resident_cells_not_world_size, test_synthetic_tile_edges_are_continuous +2 | Görev 13 regional terrain: region tiles (sim/tile_pack.gd, sim/tile_store.gd) read exactly the numbers of the… |
 
 ## godot\tests\test_touch_controls.g/
 
@@ -1436,7 +1454,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 21 | Aşama 32 terrain bake: analytic layout -> relief + erosion (C) -> godot/data/terrain/height.bin (+ splat bake… |
+|  | 23 | Aşama 32 terrain bake: analytic layout -> relief + erosion (C) -> godot/data/terrain/height.bin (+ splat bake… |
 
 ## tools\terrain\bake_lb.g/
 
@@ -1479,6 +1497,12 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 | dosya | satır | açıklama |
 |---|---|---|
 |  | 37 | Debug: top-down PNG of the baked splat (dominant layer colour, shaded by the relief normal) over a rect. |
+
+## tools\terrain\tile.g/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 29 | Görev 13 terrain bake, last step (headless): cut data/terrain/height.bin and splat.bin into region tiles |
 
 ## tools\walkthroug/
 

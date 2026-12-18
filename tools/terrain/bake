@@ -18,3 +18,5 @@ if [ -f "$ROOT/tools/terrain/bake_splat.gd" ]; then
   "$GODOT" --headless --path "$ROOT/godot" -s ../tools/terrain/bake_splat.gd -- "$C/fields.bin" 2>&1 | grep -E "^SPLAT|ERROR" || true
 fi
 sha256sum "$ROOT/godot/data/terrain/height.bin" | cut -c1-16
+# Görev 13: region tiles for the runtime (sim/tile_pack.gd)
+"$GODOT" --headless --path "$ROOT/godot" -s ../tools/terrain/tile.gd 2>&1 | grep -E "^TILE|ERROR" || true
