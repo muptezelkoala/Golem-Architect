@@ -113,6 +113,7 @@
 
 - Doğrulama: GUT 206/206, goldenlar 0, sim-thread-stress eşit; device-smoke (Realme 8) OK; Realme 8 Low walkthrough ev köyü → Orin (179 s) → buluşma (441 s): 30,1 FPS, %1 düşük 8,1, p99 87 ms, >100 ms 111 kare, en kötü 150 ms, sim tick ort. 2,6 ms (`docs/perf/data/godot-walk-2026-12-18-1901-frontier-realme-day.json`). PC kareleri: Orin girişi meadow ile aynı; uzak manzara (debug yakınlaştırma) chunk yarıçapında bitiyor.
 - Android'de başlatma argümanları (bench_request) artık Sim'e de geçiyor (`--world`, `--spawn` önce yalnız PC'de çalışıyordu).
+- Kapanış (1b): akış kuyruğu bütçe testi `test_render_stream_budget`; splat penceresi çık-gir yuva hatası ve iş parçacığında model varlığı yarışı (dekor türü yedeğe düşüyordu) düzeltildi. İlk mesh yüklemesi tek öğede ~18 ms; headless çıkış uyarısı (231 ObjectDB) kuyruktan önce de var.
 
 ## Kalan engeller (güncel)
 1. APK 346 MB (arazi 243 MB): dağıtım Görev 20 (PAD); paket küçültme (yükseklik nicemleme, splat çözünürlüğü) karar bekliyor.

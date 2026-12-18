@@ -32,7 +32,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 309 | has_world, busy, readable, settle, start_new, command_now +11 | Sim autoload: owns the world (WorldGen + SimWorld) and the fixed 30 Hz clock. |
+|  | 315 | has_world, busy, readable, settle, start_new, command_now +11 | Sim autoload: owns the world (WorldGen + SimWorld) and the fixed 30 Hz clock. |
 
 ## godot\bake\terrain_kit.g/
 
@@ -164,13 +164,13 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 765 | launch_args, start_quality, start_graphics | Main scene: builds the world (Sim), the views, HUD and touch controls. |
+|  | 767 | launch_args, start_quality, start_graphics | Main scene: builds the world (Sim), the views, HUD and touch controls. |
 
 ## godot\render\art_assets.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 267 | ArtAssets, family_of, path, is_pbr, model_mesh, merged +11 | Decor kind -> generated model (Aşama 23.6; render only, colliders and layout unchanged). |
+|  | 309 | ArtAssets, family_of, path, is_pbr, model_mesh, merged +12 | Decor kind -> generated model (Aşama 23.6; render only, colliders and layout unchanged). |
 
 ## godot\render\art_director.g/
 
@@ -320,7 +320,13 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 167 | SplatWindow, create, cell_of, slot_of, keys, update +2 | Görev 14: sliding GPU window of the baked ground (splat planes 0-4 + Low colour) for big worlds. |
+|  | 256 | SplatWindow, create, cell_of, slot_of, keys, update +4 | Görev 14: sliding GPU window of the baked ground (splat planes 0-4 + Low colour) for big worlds. |
+
+## godot\render\stream_queue.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 118 | StreamQueue, budget_from_data, push, run_async, size, is_empty +4 | Görev 17 (devam): frame-budgeted render streaming queue (render only, main thread). |
 
 ## godot\render\terrain_bake.g/
 
@@ -362,13 +368,13 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 247 | WorldProps, setup, stream, set_village_state, cliff_rocks | Aşama 27 props view (render only, reads WorldGen.props): one MultiMesh per (model, village-state) group, the… |
+|  | 335 | WorldProps, setup, stream, set_village_state, cliff_rocks | Aşama 27 props view (render only, reads WorldGen.props): one MultiMesh per (model, village-state) group, the… |
 
 ## godot\render\world_view.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 1194 | WorldView, setup, set_village_stages, rebuild_art, update_focus, inst_transform +5 | Renders the static world from WorldGen (read only): streamed terrain chunks (built on a worker thread, upload… |
+|  | 1376 | WorldView, setup, set_village_stages, rebuild_art, update_focus, inst_transform +5 | Renders the static world from WorldGen (read only): streamed terrain chunks (built on a worker thread, upload… |
 
 ## godot\sim\colliders.g/
 
@@ -760,6 +766,12 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 |---|---|---|---|
 |  | 280 | test_cells_are_deterministic_and_order_independent, test_no_doubles_or_gaps_at_cell_borders, test_grid_results_do_not_depend_on_load_order, test_streaming_walk_return_memory_and_collision_continuity, test_same_cell_same_result_whatever_the_path, test_region_load_ticks_stay_under_budget | Görev 14 regional worldgen (sim/region_gen.gd) and streaming (SimWorld region diff -> StaticGrid add/remove,… |
 
+## godot\tests\test_render_stream_budget.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 316 | before_all, test_pump_budget_order_and_async, test_region_art_budgeted_equals_unbudgeted, test_region_exit_enter_race_no_double_no_gap, test_splat_window_streamed_equals_unbudgeted_with_reversal | Görev 17 (devam) frame-budgeted render streaming (render/stream_queue.gd): a pump lasts at most the budget pl… |
+
 ## godot\tests\test_rng.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
@@ -1028,7 +1040,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 163 | – |
+|  | 161 | – |
 
 ## tools\agent_config.jso/
 
@@ -1040,7 +1052,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 444 | ---------------------------------------------------------------- yardımcılar |
+|  | 445 | ---------------------------------------------------------------- yardımcılar |
 
 ## tools\art\artkit.g/
 

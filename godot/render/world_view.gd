@@ -94,6 +94,7 @@ func setup(gen: WorldGen, theme: Dictionary, p_quality: int) -> void:
 	quality = p_quality
 	stream_q = StreamQueue.new(StreamQueue.budget_from_data())
 	ArtAssets.is_pbr("")  # static model list cached on the main thread (decor groups are prepared on workers)
+	ArtAssets.warm_kinds()  # model paths cached on the main thread too (workers only read them)
 	_ground = theme["ground"]
 	load_radius = int(ArtDirector.quality_settings().get("loadRadius", 1 if quality == 0 else 2))
 	if _gen != null and _gen.space != null and _gen.space.chunk_size != CHUNK:
@@ -140,6 +141,7 @@ func setup(gen: WorldGen, theme: Dictionary, p_quality: int) -> void:
 ## Style-dependent geometry (bridges, decor, village, nodes, NPCs) under one container: rebuilt when the world
 ## style changes (ArtDirector.theme_changed), since the theme picks the decor models (Aşama 23.6).
 func _build_art() -> void:
+	ArtAssets.warm_kinds()  # Görev 17 (devam): a theme change may bring new models (decor kinds resolve on workers)
 	_art_root = Node3D.new()
 	_art_root.name = "art"
 	add_child(_art_root)
@@ -1031,6 +1033,7 @@ func _decor_apply(g: Dictionary) -> Array[Node]:
 func _decor_node(node_name: String, mm: MultiMesh, kind: String) -> MultiMeshInstance3D:
 	var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	mmi.name = node_name
+	mmi.set_meta("nm", node_name)  # Görev 17 (devam): stable group name (a sibling queued for freeing makes add_child rename it)
 	mmi.multimesh = mm
 	mmi.material_override = ArtAssets.material(kind)
 	mmi.set_meta("kind", kind)
@@ -1270,6 +1273,7 @@ func _nodes_step(g: Dictionary, c: RegionGen.Cell, k: int, v: int, sink: Array) 
 			_set_rnode_ready(ids[j], false)
 	var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	mmi.name = "nodes_r%d_%s" % [c.key, kind.replace(":", "_").replace("|", "_")]
+	mmi.set_meta("nm", str(mmi.name))
 	mmi.multimesh = mm
 	mmi.material_override = ArtAssets.material(kind)
 	mmi.set_meta("kind", kind)

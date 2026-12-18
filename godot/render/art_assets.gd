@@ -79,7 +79,7 @@ static func is_pbr(model: String) -> bool:
 	if _pbr_models.is_empty():
 		var v: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/art/pbr.json"))
 		_pbr_models = (v as Dictionary).get("models", ["-"]) if v is Dictionary else ["-"]
-	return model in _pbr_models and ResourceLoader.exists(PBR + model + ".glb")
+	return model in _pbr_models and _exists(PBR + model + ".glb")
 
 
 ## The model's first mesh with every surface baked into the node transform; PBR surfaces carry their family
@@ -174,7 +174,7 @@ static func kind_for(kind: String, x: float, z: float) -> String:
 		return HIDE
 	var h: int = absi(int(floor(x * 7.31)) * 73856093 ^ int(floor(z * 5.17)) * 19349663)
 	var model: String = vs[h % vs.size()]
-	if not ResourceLoader.exists(path(model)):
+	if not _exists(path(model)):
 		return kind
 	return "asset:%s|%s|%s" % [model, kind, str(decor[kind][1])]
 
@@ -182,7 +182,7 @@ static func kind_for(kind: String, x: float, z: float) -> String:
 ## Gathering node model (theme "nodeModels": decor kind -> model; e.g. log -> tree_log, stone_large -> rock_boulder).
 static func node_kind(kind: String) -> String:
 	var nm: Dictionary = ArtDirector.theme.get("nodeModels", {})
-	if not enabled or not nm.has(kind) or not ResourceLoader.exists(path(str(nm[kind]))):
+	if not enabled or not nm.has(kind) or not _exists(path(str(nm[kind]))):
 		return kind
 	return "asset:%s|%s|wide" % [str(nm[kind]), kind]
 
@@ -264,3 +264,45 @@ static func _find(n: Node) -> MeshInstance3D:
 		if f != null:
 			return f
 	return null
+
+
+## Görev 17 (devam): ResourceLoader.exists per path, cached. Decor groups are prepared on WorkerThreadPool tasks
+## (instance_kind / kind_for) while the main thread loads meshes; an uncached exists() there sometimes answered false
+## (render kind fell back to the procedural kind, nondeterministic decor). warm_kinds() fills the cache on the main
+## thread before streaming; workers then only read it (mutex: the main thread may still add a path).
+static var _has: Dictionary = {}
+static var _has_mutex: Mutex = Mutex.new()
+
+
+static func _exists(p: String) -> bool:
+	_has_mutex.lock()
+	var known: bool = _has.has(p)
+	var ok: bool = bool(_has.get(p, false))
+	_has_mutex.unlock()
+	if known:
+		return ok
+	ok = ResourceLoader.exists(p)
+	_has_mutex.lock()
+	_has[p] = ok
+	_has_mutex.unlock()
+	return ok
+
+
+## Main thread: cache the model paths the theme's decor, node and village models resolve to (both plant LODs).
+static func warm_kinds() -> void:
+	var models: Array = []
+	var decor: Dictionary = ArtDirector.theme.get("decor", {})
+	for kind: String in decor:
+		models.append_array(decor[kind][0])
+	models.append_array((ArtDirector.theme.get("nodeModels", {}) as Dictionary).values())
+	models.append_array((ArtDirector.theme.get("villageModels", {}) as Dictionary).values())
+	for h: Variant in ArtDirector.theme.get("villageHouses", []):
+		models.append(str(h))
+		models.append(str(h) + "_ruin")
+	var keep: int = lod_override
+	for m: Variant in models:
+		for lod: int in [1, 2]:
+			lod_override = lod
+			_exists(path(str(m)))
+		is_pbr(str(m))
+	lod_override = keep

@@ -191,6 +191,8 @@ func _put_layers(imgs: Array, key: int, g: int, p0: int, p1: int) -> void:
 	if g != _gen_id:
 		return
 	var slot: int = slot_of(key)
+	# the slot no longer holds its old cell once a layer is rewritten (a recentre back before _cell_done re-uploads it)
+	slot_key[slot] = -1
 	for p: int in range(p0, p1):
 		var img: Image = imgs[p]
 		tex.update_layer(img, slot * PLANES + p)
