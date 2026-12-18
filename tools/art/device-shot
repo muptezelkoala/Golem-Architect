@@ -13,6 +13,9 @@ if [ "${1:-}" = "--device" ]; then export ANDROID_SERIAL="${2:?--device SERIAL}"
 [ -n "${DEVICE:-}" ] && export ANDROID_SERIAL="$DEVICE"
 OUT="$1"; ARGS="${2:-}"; WAIT="${3:-9}"
 adb shell am force-stop "$PKG"
+# Görev 20d: never leave the tool's process running. Its args (--shot ...) live for the whole process and force the
+# start tier over the player's Settings, so a player resuming it from recents plays at Medium whatever they choose.
+trap 'adb shell am force-stop "$PKG" > /dev/null 2>&1' EXIT
 adb shell "run-as $PKG sh -c 'mkdir -p files && echo $ARGS > files/bench_request'"
 adb shell am start -W -n "$PKG/com.godot.game.GodotAppLauncher" > /dev/null
 sleep 3
