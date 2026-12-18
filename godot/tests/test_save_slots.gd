@@ -50,6 +50,8 @@ func test_save_load_delete_roundtrip() -> void:
 	assert_eq(Save.write("slot2"), OK)
 	var d: Dictionary = Save.read("slot2")
 	assert_eq(int(d["schema"]), Save.SCHEMA)
+	assert_eq(str(d["world"]["id"]), "meadow")
+	assert_eq(str(d["world"]["region"]), "meadow")
 	for key: String in ["quests", "village", "trade"]:
 		assert_true(d.has(key), "forward field " + key)
 	var m: Dictionary = Save.summary("slot2")

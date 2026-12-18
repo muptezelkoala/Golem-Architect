@@ -3,14 +3,15 @@ extends Node
 ## saves.json villageCooldownSec of play time, and when the app goes to the background) + 5 manual slots
 ## (saves.json manualSlots). A slot is one JSON file: schema 2 = meta (summary for the slot list), world (golem
 ## position, village state, map discovery, codex), golem (sim/save_model.gd), time of day, and forward fields for
-## Aşama 25 (quests, village, trade: empty objects now; readers keep what they do not know). Schema-1 files
+## Aşama 25 (quests, village, trade: empty objects now; readers keep what they do not know). Schema 4 (Görev 12) adds
+## world.id (a slot loads only into its own world; older slots = "meadow") and world.region. Schema-1 files
 ## (Aşama 23.7–23.9: golem + timeOfDay only) still load. Written only after the sim step has finished (Sim.settle():
 ## no worker tick in flight). Loading = scene reload with pending_slot: the world is rebuilt, the slot applied on top
 ## before the views are built, and the loading pre-warm runs again.
 ## The TS save format is v12 (src/save/save.ts); kept as "v" for the later TS import (rule 8 in CLAUDE.md).
 
 const VERSION: int = 12
-const SCHEMA: int = 3
+const SCHEMA: int = 4
 const DIR: String = "user://saves/"
 const AUTO: String = "auto"
 
@@ -76,7 +77,8 @@ func to_dict(slot: String) -> Dictionary:
 			"date": Time.get_datetime_string_from_system(false, true), "villageState": Sim.world.village_state},
 		"tick": Sim.world.tick,
 		"timeOfDay": DayNight.hour,
-		"world": {"x": p.x, "z": p.z, "villageState": Sim.world.village_state, "villageRepaired": Sim.village_repaired, "villages": VillageSys.save_villages(Sim.world),
+		"world": {"id": Sim.world.space.id if Sim.world.space != null else "meadow", "region": Sim.world.space.region_at(p.x, p.z) if Sim.world.space != null else "",
+			"x": p.x, "z": p.z, "villageState": Sim.world.village_state, "villageRepaired": Sim.village_repaired, "villages": VillageSys.save_villages(Sim.world),
 			"discovered": Array(discovered), "codex": codex.duplicate(true), "bubbles": bubbles.duplicate()},
 		"golem": SaveModel.golem_to_dict(p),
 		# Aşama 25: quests live in the golem block (log + NPC / dialog flags + escort flags); the villages are in
@@ -151,6 +153,10 @@ func apply(slot: String) -> Error:
 	var d: Dictionary = read(slot)
 	if p == null or d.is_empty():
 		return ERR_FILE_NOT_FOUND
+	# Schema 4 (Görev 12): the slot names its world; older slots are the default "meadow" world.
+	var wid: String = str((d.get("world", {}) as Dictionary).get("id", "meadow"))
+	if Sim.world.space != null and wid != Sim.world.space.id:
+		return ERR_INVALID_DATA
 	SaveModel.apply_golem(p, d["golem"])
 	# Stats follow the restored loadout and level.
 	var hp: float = p.hp

@@ -81,6 +81,8 @@ func setup(gen: WorldGen, theme: Dictionary, p_quality: int) -> void:
 	quality = p_quality
 	_ground = theme["ground"]
 	load_radius = int(ArtDirector.quality_settings().get("loadRadius", 1 if quality == 0 else 2))
+	if _gen != null and _gen.space != null and _gen.space.chunk_size != CHUNK:
+		push_error("world.json chunkSize %s != WorldView.CHUNK" % _gen.space.chunk_size)
 	decor_range = float(ArtDirector.quality_settings().get("decorRange", [60.0, 80.0, 100.0][quality]))  # Görev 07: per quality (view.json)
 	# Aşama 23.5: materials, light and environment come from the art theme (ArtDirector, created by main.gd).
 	ArtDirector.ensure_materials()

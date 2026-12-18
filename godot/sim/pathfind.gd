@@ -13,10 +13,18 @@ const MAX_EXPAND: int = 120000
 const SPIRAL: int = 30
 ## Weighted A* (faster, slightly longer raw paths; the straightening pass removes most of the difference).
 const HEUR_W: float = 1.3
+## Large worlds (Görev 12): the grid covers only a window around start and goal, never the whole map. Worlds whose
+## walk span fits FULL_SPAN keep the old full grid (same paths, same determinism as before).
+const FULL_SPAN: float = 512.0
+const WINDOW_MARGIN: float = 64.0
+const WINDOW_MAX: float = 768.0
 
 var _w: SimWorld
 var _n: int = 0
 var _half: float = 0.0
+## Grid min corner (world x, z): _n x _n cells of CELL u from there.
+var _ox: float = 0.0
+var _oz: float = 0.0
 var _ok: PackedByteArray = PackedByteArray()
 var _heap_f: PackedFloat32Array = PackedFloat32Array()
 var _heap_i: PackedInt32Array = PackedInt32Array()
@@ -31,7 +39,7 @@ static func find(w: SimWorld, from: Vector2, to: Vector2) -> Dictionary:
 func _run(w: SimWorld, from: Vector2, to: Vector2) -> Dictionary:
 	_w = w
 	_half = w.walk_half - 1.0
-	_n = int(ceil(_half * 2.0 / CELL))
+	_window(from, to)
 	_ok.resize(_n * _n)
 	_ok.fill(0) # 0 unknown, 1 walkable, 2 blocked
 	var s: int = _cell_of(from)
@@ -63,14 +71,32 @@ func _run(w: SimWorld, from: Vector2, to: Vector2) -> Dictionary:
 	return {"points": smooth, "reached": reached, "goal": end}
 
 
+## Grid window: the whole walk area when it is small, else a square around from/to (margin, capped, kept inside the
+## walk area), snapped to CELL so the same inputs give the same grid.
+func _window(from: Vector2, to: Vector2) -> void:
+	var span: float = _half * 2.0
+	if span <= FULL_SPAN:
+		_ox = -_half
+		_oz = -_half
+		_n = int(ceil(span / CELL))
+		return
+	var want: float = maxf(absf(to.x - from.x), absf(to.y - from.y)) + WINDOW_MARGIN * 2.0
+	var side: float = ceilf(minf(minf(want, WINDOW_MAX), span) / CELL) * CELL
+	var cx: float = (from.x + to.x) * 0.5
+	var cz: float = (from.y + to.y) * 0.5
+	_ox = clampf(floorf((cx - side * 0.5) / CELL) * CELL, -_half, _half - side)
+	_oz = clampf(floorf((cz - side * 0.5) / CELL) * CELL, -_half, _half - side)
+	_n = int(side / CELL)
+
+
 func _cell_of(p: Vector2) -> int:
-	var cx: int = clampi(int(floor((p.x + _half) / CELL)), 0, _n - 1)
-	var cz: int = clampi(int(floor((p.y + _half) / CELL)), 0, _n - 1)
+	var cx: int = clampi(int(floor((p.x - _ox) / CELL)), 0, _n - 1)
+	var cz: int = clampi(int(floor((p.y - _oz) / CELL)), 0, _n - 1)
 	return cz * _n + cx
 
 
 func _center(c: int) -> Vector2:
-	return Vector2(-_half + (float(c % _n) + 0.5) * CELL, -_half + (float(c / _n) + 0.5) * CELL)
+	return Vector2(_ox + (float(c % _n) + 0.5) * CELL, _oz + (float(c / _n) + 0.5) * CELL)
 
 
 func _dry_at(x: float, z: float) -> bool:

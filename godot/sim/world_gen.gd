@@ -29,6 +29,8 @@ var npcs: Array[Dictionary] = []
 var well: Dictionary = {}
 var spawn: Dictionary = {}
 var seed: int = LAYOUT_SEED
+## Görev 12: coordinate space, streaming grid and persistent region / settlement ids (world.json + regions.json).
+var space: WorldSpace
 
 
 ## json_of: Callable(name: String) -> Dictionary (Data.json in game, DataStore.load_json in tests).
@@ -37,6 +39,9 @@ func build(json_of: Callable, p_seed: int = LAYOUT_SEED) -> WorldGen:
 	world_def = json_of.call("world")
 	half_size = world_def["halfSize"]
 	walk_half = float(world_def.get("walkHalf", half_size))
+	space = WorldSpace.from_data(world_def, json_of.call("regions"))
+	for err: String in space.validate():
+		push_error("world space: " + err)
 	terrain = Terrain.new(world_def["terrain"])
 	var themes: Dictionary = json_of.call("themes")
 	var theme: Dictionary = themes[world_def["theme"]]

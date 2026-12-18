@@ -88,6 +88,13 @@ var data: SimData
 var entities: Dictionary = {}
 var half_size: float = 40.0
 var walk_half: float = 40.0
+## Görev 12: world space (persistent ids, region grid) and the region cells resident around the player.
+## Nothing is streamed by the sim yet: the diff is the hook for regional content.
+var space: WorldSpace
+var residency: RegionResidency
+## Last region diff {load, unload} (empty lists when nothing changed this tick) and the entity it follows.
+var region_diff: Dictionary = {}
+var region_focus: int = -1
 var terrain: Terrain
 var statics: StaticGrid
 var camps: Array[CampState] = []
@@ -181,6 +188,8 @@ func setup(gen: WorldGen, p_data: SimData) -> void:
 	statics = gen.grid
 	half_size = gen.half_size
 	walk_half = gen.walk_half
+	space = gen.space
+	residency = RegionResidency.new(space) if space != null else null
 	nodes = gen.nodes
 	node_regrow_at.resize(nodes.size())
 	node_regrow_at.fill(0)
@@ -237,6 +246,7 @@ func skill_cooldown_ticks(e: SimEntity, def: Dictionary) -> int:
 ## Golem with the stats of its limbs plus its level bonus.
 func spawn_player(loadout: Dictionary, px: float, pz: float, level: int = 1, xp: float = 0.0, skill_ranks: Dictionary = {}) -> SimEntity:
 	var e: SimEntity = _base("player", 0, px, pz)
+	region_focus = e.id
 	e.radius = data.k["playerRadius"]
 	e.loadout = loadout.duplicate()
 	e.level = clampi(level, 1, data.max_level)
@@ -485,6 +495,7 @@ func step(commands: Array[Dictionary]) -> void:
 		VillageSys.escort_system(self)
 	QuestSys.quest_system(self)
 	_cleanup()
+	_region_system()
 	_p("other", t)
 	tick += 1
 
@@ -1091,3 +1102,12 @@ func kill(id: int) -> void:
 		e.dead_ticks = 1
 		e.hp = 0.0
 		events.append({"type": "death", "id": id, "x": e.x, "z": e.z, "by": 0})
+
+
+## Görev 12: keep the resident region cells around the player (no events, no RNG: sim state is unchanged).
+func _region_system() -> void:
+	if residency == null:
+		return
+	var e: SimEntity = get_entity(region_focus)
+	if e != null:
+		region_diff = residency.update(e.x, e.z)

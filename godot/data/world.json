@@ -1,4 +1,5 @@
 {
+  "id": "meadow",
   "theme": "meadow",
   "halfSize": 150,
   "walkHalf": 137,
@@ -29,6 +30,9 @@
   },
   "chunkSize": 16,
   "loadRadius": 2,
+  "regionSize": 128,
+  "regionResident": 1,
+  "regionUnloadSlack": 1,
   "terrain": {
     "heightmap": "res://data/terrain/height.bin",
     "splat": "res://data/terrain/splat.bin",
