@@ -383,6 +383,7 @@ class Loop:
         if self.cfg["git"]["require_clean_tree"] and not self.tree_clean():
             say("Çalışma ağacı temiz değil (commit edilmemiş/izlenmeyen dosyalar). Döngü geri alma yaptığı için başlamaz.")
             return 2
+        self.log("-", "-", "-", "-", "-", f"döngü başladı (--max-tasks {max_tasks})")
         for i in range(1, max_tasks + 1):
             if self.stopped():
                 say("STOP bulundu, çıkılıyor")
