@@ -23,6 +23,11 @@ var _region_keys: Dictionary = {}
 var _region_nodes: Dictionary = {}
 var _res: RegionResidency
 var _materials: Dictionary = {}
+## Görev 17 (devam): frame-budgeted streaming (shared WorldView.stream_q; null = build at once, e.g. non-region / tests):
+## region key -> version; a load / unload bumps it so queued work of an older version is skipped (no double, no gap).
+var stream_q: StreamQueue = null
+var _region_ver: Dictionary = {}
+var _ver_seq: int = 0
 
 
 func setup(gen: WorldGen, quality: int) -> void:
@@ -58,7 +63,9 @@ func setup(gen: WorldGen, quality: int) -> void:
 	_build_falls(gen.terrain)
 
 
-## Görev 15: build / free the groups of the region cells around (x, z) (regional worlds only).
+## Görev 15: build / free the groups of the region cells around (x, z) (regional worlds only). Görev 17 (devam):
+## transform buffers are prepared on the WorkerThreadPool and one MultiMesh is built per queue item when stream_q is
+## set (the owner pumps it); region exit frees through the queue too.
 func stream(x: float, z: float) -> void:
 	if _gen == null or _gen.regions == null:
 		return
@@ -66,28 +73,108 @@ func stream(x: float, z: float) -> void:
 		_res = RegionResidency.new(_gen.space)
 	var d: Dictionary = _res.update(x, z)
 	for k: int in d["unload"]:
-		for n: Node in _region_nodes.get(k, []):
-			_groups = _groups.filter(func(g: Dictionary) -> bool: return g["node"] != n)
-			n.queue_free()
+		_ver_seq += 1
+		_region_ver[k] = _ver_seq
+		var gone: Array = _region_nodes.get(k, [])
 		_region_nodes.erase(k)
+		_drop_groups(gone)
+		if stream_q != null:
+			stream_q.push(_free_nodes.bind(gone))
+		else:
+			_free_nodes(gone)
 	for k: int in d["load"]:
+		_ver_seq += 1
+		var v: int = _ver_seq
+		_region_ver[k] = v
 		var made: Array = []
-		for key: String in _region_keys.get(k, []):
-			var n: Node = _build_group(key)
-			if n != null:
-				made.append(n)
 		_region_nodes[k] = made
-	if not (d["load"] as PackedInt64Array).is_empty():
-		var st: String = _state
-		_state = ""
-		set_village_state(st)
+		var keys: Array = _region_keys.get(k, [])
+		if keys.is_empty():
+			continue
+		if stream_q == null:
+			for key: String in keys:
+				var n: Node = _apply_group(_prep_group(key, _by[key]))
+				if n != null:
+					made.append(n)
+		else:
+			var jobs: Array = []
+			for key: String in keys:
+				jobs.append([key, _by[key]])
+			stream_q.run_async(_prep_cell.bind(jobs), _cell_ready.bind(k, v, made))
+
+
+## CPU half on the WorkerThreadPool (no scene tree): packed 3x4 transform rows per instance (use_colors = false).
+static func _prep_cell(jobs: Array) -> Array:
+	var out: Array = []
+	for job: Array in jobs:
+		out.append(_prep_group(job[0], job[1]))
+	return out
+
+
+static func _prep_group(key: String, arr: Array) -> Dictionary:
+	var n: int = arr.size()
+	var buf: PackedFloat32Array = PackedFloat32Array()
+	buf.resize(n * 12)
+	for i: int in n:
+		var t: Transform3D = WorldView.inst_transform(arr[i])
+		var j: int = i * 12
+		buf[j] = t.basis.x.x
+		buf[j + 1] = t.basis.y.x
+		buf[j + 2] = t.basis.z.x
+		buf[j + 3] = t.origin.x
+		buf[j + 4] = t.basis.x.y
+		buf[j + 5] = t.basis.y.y
+		buf[j + 6] = t.basis.z.y
+		buf[j + 7] = t.origin.y
+		buf[j + 8] = t.basis.x.z
+		buf[j + 9] = t.basis.y.z
+		buf[j + 10] = t.basis.z.z
+		buf[j + 11] = t.origin.z
+	return {"key": key, "buf": buf, "n": n}
+
+
+func _cell_ready(preps: Array, k: int, v: int, sink: Array) -> void:
+	if int(_region_ver.get(k, -1)) != v:
+		return
+	for p: Dictionary in preps:
+		stream_q.push(_apply_step.bind(p, k, v, sink))
+
+
+func _apply_step(p: Dictionary, k: int, v: int, sink: Array) -> void:
+	if int(_region_ver.get(k, -1)) != v:
+		return
+	var n: Node = _apply_group(p)
+	if n != null:
+		sink.append(n)
+
+
+func _drop_groups(gone: Array) -> void:
+	if gone.is_empty():
+		return
+	_groups = _groups.filter(func(g: Dictionary) -> bool: return not gone.has(g["node"]))
+
+
+func _free_nodes(gone: Array) -> void:
+	for n: Variant in gone:
+		if is_instance_valid(n):
+			(n as Node).queue_free()
 
 
 func _reg(it: Layout.Inst) -> String:
 	return "|%d" % _gen.space.region_key_at(it.x, it.z) if _gen.regions != null else ""
 
 
-func _build_group(key: String) -> Node:
+## Visibility of a village-state group under the current state ("ruined" during invaded / cleared, "clean" repaired).
+func _vis(state: String) -> bool:
+	if state == "always":
+		return true
+	if state == "ruined":
+		return _state == "invaded" or _state == "cleared"
+	return _state == "repaired"
+
+
+func _apply_group(p: Dictionary) -> Node:
+	var key: String = p["key"]
 	var quality: int = _quality
 	var materials: Dictionary = _materials
 	var model: String = key.get_slice("|", 0)
@@ -95,14 +182,12 @@ func _build_group(key: String) -> Node:
 	var mesh: Mesh = _mesh(model)
 	if mesh == null:
 		return null
-	var arr: Array[Layout.Inst] = _by[key]
 	var mm: MultiMesh = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = false
 	mm.mesh = mesh
-	mm.instance_count = arr.size()
-	for i: int in arr.size():
-		mm.set_instance_transform(i, WorldView.inst_transform(arr[i]))
+	mm.instance_count = int(p["n"])
+	mm.buffer = p["buf"]
 	var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	mmi.name = "props_" + model + "_" + state + "_" + key.get_slice("|", 2)
 	mmi.multimesh = mm
@@ -117,10 +202,15 @@ func _build_group(key: String) -> Node:
 		mmi.visibility_range_end = 56.0 if small else 70.0
 		mmi.lod_bias = 0.8 if small else 1.0
 		mmi.visibility_range_end_margin = 6.0
+	mmi.visible = _vis(state)
 	add_child(mmi)
 	_groups.append({"state": state, "node": mmi})
-	count += arr.size()
+	count += int(p["n"])
 	return mmi
+
+
+func _build_group(key: String) -> Node:
+	return _apply_group(_prep_group(key, _by[key]))
 
 
 ## Aşama 28: props are split into CELL m squares (one MultiMesh per model / state / cell) so the view frustum, the
@@ -138,10 +228,8 @@ func set_village_state(state: String) -> void:
 	if state == _state:
 		return
 	_state = state
-	var ruined: bool = state == "invaded" or state == "cleared"
 	for g: Dictionary in _groups:
-		var s: String = g["state"]
-		(g["node"] as Node3D).visible = s == "always" or (s == "ruined" and ruined) or (s == "clean" and state == "repaired")
+		(g["node"] as Node3D).visible = _vis(g["state"])
 
 
 static func _mesh(model: String) -> Mesh:

@@ -1,0 +1,4 @@
+{
+  "_doc": "Görev 17 (devam) render akışı (Godot sabiti): streamBudgetMs = bölge geçişinde ana iş parçacığı akış kuyruğunun (render/stream_queue.gd: bölge dekor/düğüm MultiMesh'leri, köy görünümü, props, arazi chunk yüklemesi, GPU splat penceresi katmanları) kare başına bütçesi, ms. Bir öğe bütçe dolmadan başlar; kare en çok bütçe + tek öğe sürer. Kurulum / yükleme ekranı bütçesiz (kuyruk tamamen boşaltılır).",
+  "streamBudgetMs": 4
+}

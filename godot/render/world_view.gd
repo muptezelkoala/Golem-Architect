@@ -32,6 +32,13 @@ var _lod_at: Vector2 = Vector2.INF
 ## focus, same radius as the sim), freed when the cell unloads; node depletion by stable node id (sim events nid).
 var _region_res: RegionResidency
 var _region_art: Dictionary = {}
+## Görev 17 (devam): frame-budgeted streaming (render/stream_queue.gd, data/port/render.json streamBudgetMs):
+## region decor / node / village art, props (WorldProps.queue), chunk uploads and splat window layers go through it;
+## region key -> version (a load / unload bumps it; stale queued work of an older version is skipped).
+var stream_q: StreamQueue = StreamQueue.new()
+var _region_ver: Dictionary = {}
+var _ver_seq: int = 0
+var _chunk_steps: int = 0
 var _node_gone: Dictionary = {}
 var _rnode_inst: Dictionary = {}
 var village_stages: int = -2
@@ -85,6 +92,8 @@ var _node_inst: Dictionary = {}
 func setup(gen: WorldGen, theme: Dictionary, p_quality: int) -> void:
 	_gen = gen
 	quality = p_quality
+	stream_q = StreamQueue.new(StreamQueue.budget_from_data())
+	ArtAssets.is_pbr("")  # static model list cached on the main thread (decor groups are prepared on workers)
 	_ground = theme["ground"]
 	load_radius = int(ArtDirector.quality_settings().get("loadRadius", 1 if quality == 0 else 2))
 	if _gen != null and _gen.space != null and _gen.space.chunk_size != CHUNK:
@@ -167,18 +176,50 @@ func _build_village() -> void:
 	set_village_stages(keep)
 
 
-## Görev 15: the village of the region cell `k` (regional worlds): built on load, freed on unload.
-func _village_region(k: int, load: bool) -> void:
+## Görev 15: the village of the region cell `k` (regional worlds): built on load, freed on unload. Görev 17 (devam):
+## built through stream_q (version ver of cell k), one MultiMesh group per item; each node takes the visibility of
+## the current village_stages when it is built.
+func _village_region(k: int, load: bool, ver: int = -1) -> void:
 	var v: Dictionary = _gen.village_def
 	if v.is_empty() or _gen.space.region_key_at(float(v["x"]), float(v["z"])) != k:
 		return
-	if load:
-		_build_village()
-	else:
-		for g: Dictionary in _village_groups:
-			for n: Node in g["nodes"]:
-				n.queue_free()
-		_village_groups.clear()
+	if not load:
+		_free_art(_village_take(k))
+		return
+	_village_groups.clear()
+	var stage_of: PackedInt32Array = VillageSys.item_stages(Sim.world, Sim.data.village) if Sim.world != null else PackedInt32Array()
+	village_stages = maxi(village_stages, 0)
+	for state: String in ["ruined", "clean"]:
+		var list: Array[Layout.Inst] = _gen.village_looks[state]
+		var by: Dictionary = {}
+		for it: Layout.Inst in list:
+			var st: int = stage_of[it.item] if it.item >= 0 and it.item < stage_of.size() else 1
+			if not by.has(st):
+				by[st] = [] as Array[Layout.Inst]
+			(by[st] as Array[Layout.Inst]).append(it)
+		for st2: int in by:
+			var nodes: Array[Node] = []
+			var g: Dictionary = {"state": state, "stage": st2, "nodes": nodes}
+			_village_groups.append(g)
+			_queue_decor(by[st2], "village_%s_%d" % [state, st2], k, ver, nodes, _village_vis.bind(g))
+
+
+## Visibility of a village group node at the current village_stages (set_village_stages rule).
+func _village_vis(n: Node, g: Dictionary) -> void:
+	var on: bool = (village_stages < int(g["stage"])) if g["state"] == "ruined" else (village_stages >= int(g["stage"]))
+	(n as MultiMeshInstance3D).visible = on
+
+
+## The village nodes when the village lies in cell k (groups forgotten; the caller frees them).
+func _village_take(k: int) -> Array:
+	var v: Dictionary = _gen.village_def
+	var out: Array = []
+	if v.is_empty() or _gen.space.region_key_at(float(v["x"]), float(v["z"])) != k:
+		return out
+	for g: Dictionary in _village_groups:
+		out.append_array(g["nodes"])
+	_village_groups.clear()
+	return out
 
 
 ## Stages done (0 = none, N = all): shows the matching groups.
@@ -201,6 +242,7 @@ func rebuild_art() -> void:
 
 
 func _exit_tree() -> void:
+	stream_q.clear()
 	if _thread != null:
 		_mutex.lock()
 		_quit = true
@@ -239,8 +281,14 @@ func update_focus(x: float, z: float, build_now: bool = false) -> void:
 	if _gen.regions != null:
 		_stream_regions(x, z)
 	_update_lod(Vector2(x, z))
-	if _bake != null and _bake.window != null and _bake.window.update(x, z, -1 if build_now or _bake.window.uploads == 0 else 1):
-		_bake.window.apply(_ground_mat as ShaderMaterial)
+	if _bake != null and _bake.window != null:
+		var win: SplatWindow = _bake.window
+		# Görev 17 (devam): the first fill and the loading screen upload at once, then budgeted through stream_q
+		if build_now or win.uploads == 0:
+			if win.update(x, z, -1):
+				win.apply(_ground_mat as ShaderMaterial)
+		else:
+			win.stream(x, z, stream_q)
 	# Ring membership and requested mesh resolution change only at chunk boundaries.
 	var ring := Vector3i(cx, cz, load_radius)
 	var moved: bool = ring != _last_ring or build_now
@@ -278,19 +326,30 @@ func update_focus(x: float, z: float, build_now: bool = false) -> void:
 		if cl != null:
 			var offset := Vector2((float(k.x) + 0.5) * CHUNK - x, (float(k.y) + 0.5) * CHUNK - z)
 			cl.visible = offset.length_squared() < limit * limit
-	# Upload finished chunks (budget).
+	# Upload finished chunks: at most UPLOADS_PER_FRAME waiting as urgent stream items (frame budget).
 	_uploads.clear()
 	_mutex.lock()
-	while not _ready_q.is_empty() and _uploads.size() < UPLOADS_PER_FRAME:
+	while not _ready_q.is_empty() and _uploads.size() + _chunk_steps < UPLOADS_PER_FRAME:
 		_uploads.append(_ready_q.pop_front())
 	_mutex.unlock()
 	for item: Array in _uploads:
-		var k: Vector2i = item[0]
-		if _chunks.has(k) and int(_chunk_res.get(k, -1)) == int(item[2]):
-			var old: Node3D = _chunks[k]
-			if old != null:
-				old.queue_free()
-			_chunks[k] = _make_chunk_node(k, item[1])
+		_chunk_steps += 1
+		stream_q.push(_upload_chunk.bind(item), true)
+	# Görev 17 (devam): main-thread streaming work, <= streamBudgetMs per frame; setup / loading screen: all of it
+	if build_now:
+		stream_q.drain()
+	else:
+		stream_q.pump()
+
+
+func _upload_chunk(item: Array) -> void:
+	_chunk_steps -= 1
+	var k: Vector2i = item[0]
+	if _chunks.has(k) and int(_chunk_res.get(k, -1)) == int(item[2]):
+		var old: Node3D = _chunks[k]
+		if old != null:
+			old.queue_free()
+		_chunks[k] = _make_chunk_node(k, item[1])
 
 
 func _queue_chunk(k: Vector2i, res: int) -> void:
@@ -876,8 +935,16 @@ func _build_decor(list: Array[Layout.Inst], tag: String) -> Array[Node]:
 	var made: Array[Node] = []
 	if "nodecor" in ArtDirector.diag:
 		return made
+	for g: Dictionary in _decor_prep(list, tag, float(ArtDirector.quality_settings().get("decorDensity", 1.0))):
+		made.append_array(_decor_apply(g))
+	return made
+
+
+## Görev 17 (devam): CPU half of _build_decor (thread-safe: grouping + packed transform / colour buffers): one
+## {key, kind, buf, n} per (block, kind) group, in the order _build_decor builds them.
+static func _decor_prep(list: Array[Layout.Inst], tag: String, dens: float) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
 	var groups: Dictionary = {}
-	var dens: float = float(ArtDirector.quality_settings().get("decorDensity", 1.0))
 	for it: Layout.Inst in list:
 		var rk: String = ArtAssets.instance_kind(it)
 		if rk == ArtAssets.HIDE:
@@ -894,11 +961,6 @@ func _build_decor(list: Array[Layout.Inst], tag: String) -> Array[Node]:
 		var arr: Array[Layout.Inst] = groups[key]
 		var kind: String = key.get_slice(",", 2)
 		var asset: bool = ArtAssets.is_asset(kind)
-		var mm: MultiMesh = MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = true
-		mm.mesh = ArtAssets.mesh(kind)
-		mm.instance_count = arr.size()
 		# Görev 11: one packed buffer (3x4 transform rows + colour) for the group and its LOD2 twin; reading
 		# mm.buffer back was empty without the CPU cache (headless: size error, LOD2 group left blank).
 		var buf: PackedFloat32Array = PackedFloat32Array()
@@ -924,28 +986,43 @@ func _build_decor(list: Array[Layout.Inst], tag: String) -> Array[Node]:
 			buf[j + 13] = c.g
 			buf[j + 14] = c.b
 			buf[j + 15] = c.a
-		mm.buffer = buf
-		var nm: String = "%s_%s" % [tag, key.replace(",", "_").replace(":", "_").replace("|", "_")]
-		# Görev 07: plants switch to LOD2 beyond vegLodDist (Medium / High; Low is LOD2 throughout)
-		var lod_d: float = float(ArtDirector.quality_settings().get("vegLodDist", 0.0))
-		if lod_d > 0.0 and lod_d < decor_range and ArtAssets.is_plant(kind) and not "nolod" in ArtDirector.diag:
-			var far: MultiMesh = MultiMesh.new()
-			far.transform_format = MultiMesh.TRANSFORM_3D
-			far.use_colors = true
-			ArtAssets.lod_override = 2
-			far.mesh = ArtAssets.mesh(kind)
-			ArtAssets.lod_override = -1
-			far.instance_count = mm.instance_count
-			far.buffer = buf
-			var far_mmi: MultiMeshInstance3D = _decor_node(nm + "_lod2", far, kind)
-			var near_mmi: MultiMeshInstance3D = _decor_node(nm, mm, kind)
-			made.append(far_mmi)
-			made.append(near_mmi)
-			near_mmi.visible = false
-			_lod_pairs.append([near_mmi, far_mmi, Vector2((float(key.get_slice(",", 0)) + 0.5) * BLOCK, (float(key.get_slice(",", 1)) + 0.5) * BLOCK)])
-			_lod_at = Vector2.INF
-		else:
-			made.append(_decor_node(nm, mm, kind))
+		out.append({"key": key, "kind": kind, "buf": buf, "n": arr.size(), "nm": "%s_%s" % [tag, key.replace(",", "_").replace(":", "_").replace("|", "_")]})
+	return out
+
+
+## Görev 17 (devam): scene half of _build_decor (main thread): the MultiMesh (+ LOD2 twin) of one prepared group.
+func _decor_apply(g: Dictionary) -> Array[Node]:
+	var made: Array[Node] = []
+	var key: String = g["key"]
+	var kind: String = g["kind"]
+	var buf: PackedFloat32Array = g["buf"]
+	var mm: MultiMesh = MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = ArtAssets.mesh(kind)
+	mm.instance_count = int(g["n"])
+	mm.buffer = buf
+	var nm: String = g["nm"]
+	# Görev 07: plants switch to LOD2 beyond vegLodDist (Medium / High; Low is LOD2 throughout)
+	var lod_d: float = float(ArtDirector.quality_settings().get("vegLodDist", 0.0))
+	if lod_d > 0.0 and lod_d < decor_range and ArtAssets.is_plant(kind) and not "nolod" in ArtDirector.diag:
+		var far: MultiMesh = MultiMesh.new()
+		far.transform_format = MultiMesh.TRANSFORM_3D
+		far.use_colors = true
+		ArtAssets.lod_override = 2
+		far.mesh = ArtAssets.mesh(kind)
+		ArtAssets.lod_override = -1
+		far.instance_count = mm.instance_count
+		far.buffer = buf
+		var far_mmi: MultiMeshInstance3D = _decor_node(nm + "_lod2", far, kind)
+		var near_mmi: MultiMeshInstance3D = _decor_node(nm, mm, kind)
+		made.append(far_mmi)
+		made.append(near_mmi)
+		near_mmi.visible = false
+		_lod_pairs.append([near_mmi, far_mmi, Vector2((float(key.get_slice(",", 0)) + 0.5) * BLOCK, (float(key.get_slice(",", 1)) + 0.5) * BLOCK)])
+		_lod_at = Vector2.INF
+	else:
+		made.append(_decor_node(nm, mm, kind))
 	return made
 
 
@@ -1046,22 +1123,167 @@ func _stream_regions(x: float, z: float) -> void:
 	if _region_res == null:
 		_region_res = RegionResidency.new(_gen.space)
 	var d: Dictionary = _region_res.update(x, z)
+	# Görev 17 (devam): bookkeeping (cell acquire / release, versions) now, scene work through stream_q: decor groups
+	# prepared on the WorkerThreadPool then one MultiMesh group per item, the cell's nodes one item, the village one
+	# item per group, freeing one item per cell. A cell that leaves and comes back bumps its version: the older
+	# queued work is skipped, the freeing item frees only what the older version built (no double, no gap).
 	for k: int in d["unload"]:
+		_ver_seq += 1
+		_region_ver[k] = _ver_seq
 		var gone: Array = _region_art.get(k, [])
-		for n: Node in gone:
-			n.queue_free()
-		_lod_pairs = _lod_pairs.filter(func(p: Array) -> bool: return not gone.has(p[0]))
 		_region_art.erase(k)
-		_village_region(k, false)
+		gone.append_array(_village_take(k))
 		for n: Dictionary in _gen.regions.acquire(k, "render").nodes:
 			_rnode_inst.erase(n["id"])
 		_gen.regions.release(k, "render")
+		stream_q.push(_free_art.bind(gone))
 	for k: int in d["load"]:
+		_ver_seq += 1
+		var v: int = _ver_seq
+		_region_ver[k] = v
 		var c: RegionGen.Cell = _gen.regions.acquire(k, "render")
-		var made: Array[Node] = _build_decor(c.instances, "decor_r%d" % k)
-		made.append_array(_build_region_nodes(c))
+		var made: Array[Node] = []
 		_region_art[k] = made
-		_village_region(k, true)
+		_queue_decor(c.instances, "decor_r%d" % k, k, v, made, Callable())
+		_queue_region_nodes(c, k, v, made)
+		_village_region(k, true, v)
+
+
+## Decor of `list` through stream_q (version v of region k): groups prepared on a worker, then one item per group;
+## built nodes go into `sink` (and to on_node(node) when valid).
+func _queue_decor(list: Array[Layout.Inst], tag: String, k: int, v: int, sink: Array, on_node: Callable) -> void:
+	if "nodecor" in ArtDirector.diag or list.is_empty():
+		return
+	var dens: float = float(ArtDirector.quality_settings().get("decorDensity", 1.0))
+	stream_q.run_async(_decor_prep.bind(list, tag, dens), _decor_ready.bind(k, v, sink, on_node))
+
+
+func _decor_ready(groups: Array, k: int, v: int, sink: Array, on_node: Callable) -> void:
+	if int(_region_ver.get(k, -1)) != v:
+		return
+	for g: Dictionary in groups:
+		stream_q.push(_decor_step.bind(g, k, v, sink, on_node))
+
+
+func _decor_step(g: Dictionary, k: int, v: int, sink: Array, on_node: Callable) -> void:
+	if int(_region_ver.get(k, -1)) != v:
+		return
+	var nodes: Array[Node] = _decor_apply(g)
+	sink.append_array(nodes)
+	if on_node.is_valid():
+		for n: Node in nodes:
+			on_node.call(n)
+
+
+## Node art of cell `c` through stream_q (version v of region k): heights sampled on the main thread (few nodes per
+## cell, the shared Terrain is not thread-safe), packed transform/colour buffers on a worker, one MultiMesh per item.
+func _queue_region_nodes(c: RegionGen.Cell, k: int, v: int, sink: Array) -> void:
+	if c.nodes.is_empty():
+		return
+	var ys: PackedFloat32Array = PackedFloat32Array()
+	ys.resize(c.nodes.size())
+	for i: int in c.nodes.size():
+		var n: Dictionary = c.nodes[i]
+		ys[i] = _gen.terrain.height_at(float(n["x"]), float(n["z"]))
+	var types: Dictionary = Data.json("nodes")["types"]
+	stream_q.run_async(_nodes_prep.bind(c.nodes, ys, types), _nodes_ready.bind(c, k, v, sink))
+
+
+## CPU half of the region node art (WorkerThreadPool, no scene tree / RenderingServer): one {kind, buf, n, ids, xfs} per
+## render kind; buf = 16 floats per instance (3x4 transform rows + RGBA tint).
+static func _nodes_prep(nodes: Array, ys: PackedFloat32Array, types: Dictionary) -> Array[Dictionary]:
+	var groups: Dictionary = {}
+	var order: Array[String] = []
+	for i: int in nodes.size():
+		var n: Dictionary = nodes[i]
+		var td: Dictionary = types[n["type"]]
+		var kind: String = ArtAssets.node_kind(DecorMeshes.kind_of(str(td["model"])))
+		if not groups.has(kind):
+			groups[kind] = []
+			order.append(kind)
+		(groups[kind] as Array).append([i, n, td])
+	var out: Array[Dictionary] = []
+	for kind: String in order:
+		var arr: Array = groups[kind]
+		var buf: PackedFloat32Array = PackedFloat32Array()
+		buf.resize(arr.size() * 16)
+		var ids: PackedStringArray = PackedStringArray()
+		var xfs: Array[Transform3D] = []
+		for j: int in arr.size():
+			var e: Array = arr[j]
+			var n: Dictionary = e[1]
+			var td: Dictionary = e[2]
+			var it: Layout.Inst = Layout.Inst.new()
+			it.x = n["x"]
+			it.z = n["z"]
+			it.y = ys[int(e[0])]
+			it.rot_y = n["rot"]
+			it.scale = td["scale"]
+			var xf: Transform3D = WorldView.inst_transform(it)
+			var col: Color = Color(str(td["tint"]))
+			var b: int = j * 16
+			buf[b] = xf.basis.x.x
+			buf[b + 1] = xf.basis.y.x
+			buf[b + 2] = xf.basis.z.x
+			buf[b + 3] = xf.origin.x
+			buf[b + 4] = xf.basis.x.y
+			buf[b + 5] = xf.basis.y.y
+			buf[b + 6] = xf.basis.z.y
+			buf[b + 7] = xf.origin.y
+			buf[b + 8] = xf.basis.x.z
+			buf[b + 9] = xf.basis.y.z
+			buf[b + 10] = xf.basis.z.z
+			buf[b + 11] = xf.origin.z
+			buf[b + 12] = col.r
+			buf[b + 13] = col.g
+			buf[b + 14] = col.b
+			buf[b + 15] = col.a
+			ids.append(str(n["id"]))
+			xfs.append(xf)
+		out.append({"kind": kind, "buf": buf, "n": arr.size(), "ids": ids, "xfs": xfs})
+	return out
+
+
+func _nodes_ready(groups: Array, c: RegionGen.Cell, k: int, v: int, sink: Array) -> void:
+	if int(_region_ver.get(k, -1)) != v:
+		return
+	for g: Dictionary in groups:
+		stream_q.push(_nodes_step.bind(g, c, k, v, sink))
+
+
+func _nodes_step(g: Dictionary, c: RegionGen.Cell, k: int, v: int, sink: Array) -> void:
+	if int(_region_ver.get(k, -1)) != v:
+		return
+	var kind: String = g["kind"]
+	var mm: MultiMesh = MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = ArtAssets.mesh(kind)
+	mm.instance_count = int(g["n"])
+	mm.buffer = g["buf"]
+	var ids: PackedStringArray = g["ids"]
+	var xfs: Array = g["xfs"]
+	for j: int in ids.size():
+		_rnode_inst[ids[j]] = [mm, j, xfs[j]]
+	for j: int in ids.size():
+		if _node_gone.has(ids[j]):
+			_set_rnode_ready(ids[j], false)
+	var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	mmi.name = "nodes_r%d_%s" % [c.key, kind.replace(":", "_").replace("|", "_")]
+	mmi.multimesh = mm
+	mmi.material_override = ArtAssets.material(kind)
+	mmi.set_meta("kind", kind)
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ArtDirector.shadows_on(quality) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.visibility_range_end = decor_range
+	_art_root.add_child(mmi)
+	sink.append(mmi)
+
+
+func _free_art(gone: Array) -> void:
+	_lod_pairs = _lod_pairs.filter(func(p: Array) -> bool: return not gone.has(p[0]))
+	for n: Variant in gone:
+		if is_instance_valid(n):
+			(n as Node).queue_free()
 
 
 func _release_regions() -> void:
@@ -1069,54 +1291,10 @@ func _release_regions() -> void:
 		for k: int in _region_art:
 			_gen.regions.release(k, "render")
 	_region_art.clear()
+	_village_groups.clear()
 	_rnode_inst.clear()
+	_region_ver.clear()  # queued work of the previous art root is stale
 	_region_res = null
-
-
-func _build_region_nodes(c: RegionGen.Cell) -> Array[Node]:
-	var made: Array[Node] = []
-	if c.nodes.is_empty():
-		return made
-	var types: Dictionary = Data.json("nodes")["types"]
-	var groups: Dictionary = {}
-	for n: Dictionary in c.nodes:
-		var td: Dictionary = types[n["type"]]
-		var kind: String = ArtAssets.node_kind(DecorMeshes.kind_of(str(td["model"])))
-		if not groups.has(kind):
-			groups[kind] = []
-		(groups[kind] as Array).append(n)
-	for kind: String in groups:
-		var arr: Array = groups[kind]
-		var mm: MultiMesh = MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = true
-		mm.mesh = ArtAssets.mesh(kind)
-		mm.instance_count = arr.size()
-		for j: int in arr.size():
-			var n: Dictionary = arr[j]
-			var td: Dictionary = types[n["type"]]
-			var it: Layout.Inst = Layout.Inst.new()
-			it.x = n["x"]
-			it.z = n["z"]
-			it.y = _gen.terrain.height_at(it.x, it.z)
-			it.rot_y = n["rot"]
-			it.scale = td["scale"]
-			var xf: Transform3D = inst_transform(it)
-			_rnode_inst[n["id"]] = [mm, j, xf]
-			mm.set_instance_transform(j, xf)
-			mm.set_instance_color(j, Color(str(td["tint"])))
-			if _node_gone.has(n["id"]):
-				_set_rnode_ready(str(n["id"]), false)
-		var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
-		mmi.name = "nodes_r%d_%s" % [c.key, kind.replace(":", "_").replace("|", "_")]
-		mmi.multimesh = mm
-		mmi.material_override = ArtAssets.material(kind)
-		mmi.set_meta("kind", kind)
-		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ArtDirector.shadows_on(quality) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mmi.visibility_range_end = decor_range
-		_art_root.add_child(mmi)
-		made.append(mmi)
-	return made
 
 
 func _set_rnode_ready(id: String, ready: bool) -> void:

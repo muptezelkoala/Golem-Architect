@@ -89,26 +89,9 @@ func keys() -> PackedInt64Array:
 ## Follow (x, z): recentre when the point leaves the centre cell by more than HYST, then upload at most `budget`
 ## pending cells (nearest first; budget < 0 = all). True when the shader uniforms changed (call apply()).
 func update(x: float, z: float, budget: int = 1) -> bool:
-	var moved: bool = false
-	var lo_x: float = org0 + float(center.x) * region
-	var lo_z: float = org0 + float(center.y) * region
-	if center.x == 0x7FFFFFFF or x < lo_x - HYST or x > lo_x + region + HYST or z < lo_z - HYST or z > lo_z + region + HYST:
-		center = Vector2i(cell_of(x), cell_of(z))
-		moved = true
-		moves += 1
-		var want: Array = []
-		for k: int in keys():
-			if slot_key[slot_of(k)] != k:
-				var d: int = maxi(absi(WorldSpace.key_x(k) - cell_of(x)), absi(WorldSpace.key_z(k) - cell_of(z)))
-				want.append([d, k])
-		want.sort()
-		pending = PackedInt64Array()
-		for p: Array in want:
-			pending.append(int(p[1]))
-		var ks: PackedInt64Array = keys()
-		splat.store.set_resident("gpu", ks)
-		if low != null:
-			low.store.set_resident("gpu", ks)
+	var moved: bool = _recentre(x, z)
+	if moved:
+		shown = center
 	var n: int = 0
 	while not pending.is_empty() and (budget < 0 or n < budget):
 		var k: int = pending[0]
@@ -118,11 +101,69 @@ func update(x: float, z: float, budget: int = 1) -> bool:
 	return moved
 
 
-func _upload(key: int) -> void:
-	var slot: int = slot_of(key)
+## Görev 17 (devam): frame-budgeted follow. A recentre prepares the entering cells' layer images on the
+## WorkerThreadPool (tile read, Image, mipmaps) and queues the GPU uploads LAYERS_PER_STEP layers per item; the
+## shader keeps the previous centre (`shown`) until every entering cell is in, then apply() flips to the new one
+## (no mixed frame: only the slots of the leaving edge column / row, >= region - HYST away, are rewritten
+## meanwhile). A new recentre before completion makes the older work stale (generation counter).
+const LAYERS_PER_STEP: int = 2
+## Centre the shader uniforms use (apply()); == center once the window is complete.
+var shown: Vector2i = Vector2i(0x7FFFFFFF, 0x7FFFFFFF)
+var _mat: ShaderMaterial
+var _gen_id: int = 0
+var _inflight: int = 0
+
+
+func stream(x: float, z: float, q: StreamQueue) -> void:
+	if not _recentre(x, z):
+		return
+	var g: int = _gen_id
+	var cells: PackedInt64Array = pending
+	pending = PackedInt64Array()
+	_inflight = cells.size()
+	if cells.is_empty():
+		_show()
+		return
+	for k: int in cells:
+		q.run_async(_prepare.bind(k), _queue_layers.bind(k, g, q))
+
+
+## True while a streamed recentre is not complete (shader still on the previous centre).
+func busy() -> bool:
+	return _inflight > 0
+
+
+func _recentre(x: float, z: float) -> bool:
+	var lo_x: float = org0 + float(center.x) * region
+	var lo_z: float = org0 + float(center.y) * region
+	if not (center.x == 0x7FFFFFFF or x < lo_x - HYST or x > lo_x + region + HYST or z < lo_z - HYST or z > lo_z + region + HYST):
+		return false
+	center = Vector2i(cell_of(x), cell_of(z))
+	moves += 1
+	_gen_id += 1
+	_inflight = 0
+	var want: Array = []
+	for k: int in keys():
+		if slot_key[slot_of(k)] != k:
+			var d: int = maxi(absi(WorldSpace.key_x(k) - cell_of(x)), absi(WorldSpace.key_z(k) - cell_of(z)))
+			want.append([d, k])
+	want.sort()
+	pending = PackedInt64Array()
+	for p: Array in want:
+		pending.append(int(p[1]))
+	var ks: PackedInt64Array = keys()
+	splat.store.set_resident("gpu", ks)
+	if low != null:
+		low.store.set_resident("gpu", ks)
+	return true
+
+
+## The PLANES layer images of cell `key` (thread-safe: TileStore reads, Image work only).
+func _prepare(key: int) -> Array[Image]:
 	var data: PackedByteArray = splat.tile(key)
 	var ldata: PackedByteArray = low.tile(key) if low != null else PackedByteArray()
 	var tsz: int = side * side * 4
+	var out: Array[Image] = []
 	for p: int in PLANES:
 		var img: Image
 		var src: PackedByteArray = ldata if p == LOW_PLANE else data
@@ -132,19 +173,65 @@ func _upload(key: int) -> void:
 			img.generate_mipmaps()
 		else:
 			img = _blank(side)
+		out.append(img)
+	return out
+
+
+func _queue_layers(imgs: Array, key: int, g: int, q: StreamQueue) -> void:
+	if g != _gen_id:
+		return
+	var p: int = 0
+	while p < PLANES:
+		q.push(_put_layers.bind(imgs, key, g, p, mini(p + LAYERS_PER_STEP, PLANES)))
+		p += LAYERS_PER_STEP
+	q.push(_cell_done.bind(key, g))
+
+
+func _put_layers(imgs: Array, key: int, g: int, p0: int, p1: int) -> void:
+	if g != _gen_id:
+		return
+	var slot: int = slot_of(key)
+	for p: int in range(p0, p1):
+		var img: Image = imgs[p]
 		tex.update_layer(img, slot * PLANES + p)
 		if keep_cpu:
 			cpu_layers[slot * PLANES + p] = img
+
+
+func _cell_done(key: int, g: int) -> void:
+	if g != _gen_id:
+		return
+	slot_key[slot_of(key)] = key
+	uploads += 1
+	_inflight -= 1
+	if _inflight == 0:
+		_show()
+
+
+func _show() -> void:
+	shown = center
+	if _mat != null:
+		apply(_mat)
+
+
+func _upload(key: int) -> void:
+	var slot: int = slot_of(key)
+	var imgs: Array[Image] = _prepare(key)
+	for p: int in PLANES:
+		tex.update_layer(imgs[p], slot * PLANES + p)
+		if keep_cpu:
+			cpu_layers[slot * PLANES + p] = imgs[p]
 	slot_key[slot] = key
 	uploads += 1
 
 
-## Shader parameters (terrain.gdshader splat_win*).
+## Shader parameters (terrain.gdshader splat_win*); remembered for the streamed flips.
 func apply(m: ShaderMaterial) -> void:
+	_mat = m
 	m.set_shader_parameter("splat_win", true)
 	m.set_shader_parameter("splat_win_tex", tex)
 	m.set_shader_parameter("win_map", Vector4(org0, 1.0 / region, float(side - 1), float(K)))
-	m.set_shader_parameter("win_c0", Vector2(float(center.x - 1), float(center.y - 1)))
+	m.set_shader_parameter("win_c0", Vector2(float(shown.x - 1), float(shown.y - 1)))
 
 
 ## CPU mirror of terrain.gdshader win_read() at mip 0 (keep_cpu): bilinear RGBA 0..1 of `plane` at (x, z).

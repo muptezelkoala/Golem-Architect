@@ -192,6 +192,7 @@ func _ready() -> void:
 	lights = SceneLights.new()
 	add_child(lights)
 	lights.setup(Sim.gen, vfx)
+	lights.props_view.stream_q = world_view.stream_q  # Görev 17 (devam): props share the frame-budgeted render queue
 	art.theme_changed.connect(func(_id: String) -> void: lights.refresh())
 	camera = IsoCamera.new()
 	add_child(camera)
