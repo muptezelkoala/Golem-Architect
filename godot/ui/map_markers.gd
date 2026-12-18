@@ -9,6 +9,8 @@ extends RefCounted
 ##   Görev 18a: settlements come from their records (sim/settlement_reg.gd): kind ruin (home village), kind village
 ##   with its state (marker field "state", style by state), and meeting markers (regions.json markers, at their
 ##   dungeon's entrance; that dungeon gets no plain dungeon marker).
+##   Görev 19: settlement markers also carry tier and faction (WinMap draws the tier with the ui.json mapMarkers style
+##   of that tier id: same dot set, no new art).
 
 ## states: village id -> current state (SettlementReg.village_states; missing: the village's defaultState).
 static func collect(space: WorldSpace, villages: Array, world_village: Dictionary, quests: Array, player: SimEntity, states: Dictionary = {}) -> Array[Dictionary]:
@@ -28,7 +30,7 @@ static func collect(space: WorldSpace, villages: Array, world_village: Dictionar
 			else:
 				rad = float(space.entry(str(r["id"])).get("r", 0.0))
 			out.append({"kind": str(r["kind"]), "id": str(r["id"]), "x": float(r["x"]), "z": float(r["z"]), "r": rad,
-				"rect": PackedFloat64Array(), "label": str(r["label"]), "state": str(r["state"])})
+				"rect": PackedFloat64Array(), "label": str(r["label"]), "state": str(r["state"]), "tier": str(r["tier"]), "faction": str(r["faction"])})
 		var met: Dictionary = {}
 		for mk: Dictionary in space.markers:
 			var dg: Dictionary = space.entry(str(mk.get("dungeon", "")))

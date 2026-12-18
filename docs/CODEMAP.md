@@ -20,7 +20,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 215 | manual_slots, slots, slot_path, has_any, play_sec, reset_progress +10 | Save autoload (Aşama 24): 1 automatic slot ("auto": entering the village border, at most once per saves.json… |
+|  | 218 | manual_slots, slots, slot_path, has_any, play_sec, reset_progress +10 | Save autoload (Aşama 24): 1 automatic slot ("auto": entering the village border, at most once per saves.json… |
 
 ## godot\autoload\settings.g/
 
@@ -466,6 +466,12 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 |---|---|---|---|
 |  | 376 | Pathfind, find, job, step | Deterministic A* over the walkable world (Aşama 25, map "Go"). |
 
+## godot\sim\polity.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 146 | Polity, ladder_ids, next_tier, stats_of, is_capital, relation +3 | Görev 19 settlement tiers and societies / kingdoms (data model only; regions.json settlementTiers + factions,… |
+
 ## godot\sim\progress_sys.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
@@ -518,7 +524,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 137 | SettlementReg, village_states, records, of_village, validate, save +2 | Görev 18a settlement records (regions.json settlements, per world through WorldSpace). |
+|  | 158 | SettlementReg, village_states, records, of_village, validate, save +4 | Görev 18a settlement records (regions.json settlements, per world through WorldSpace). |
 
 ## godot\sim\sim_data.g/
 
@@ -596,13 +602,13 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 172 | WorldGen, build, nearest_dry64 | The starting map built from data (port of tools/world/bake.ts for "meadow" + the sim's static setup): terrain… |
+|  | 188 | WorldGen, build, nearest_dry64 | The starting map built from data (port of tools/world/bake.ts for "meadow" + the sim's static setup): terrain… |
 
 ## godot\sim\world_space.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 175 | WorldSpace, from_data, validate, has_id, entry, in_world +12 | Görev 12: the world's coordinate space and persistent ids, read from world.json (size, streaming grid) and re… |
+|  | 186 | WorldSpace, from_data, validate, has_id, entry, in_world +12 | Görev 12: the world's coordinate space and persistent ids, read from world.json (size, streaming grid) and re… |
 
 ## godot\tests\golden_io.g/
 
@@ -692,7 +698,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 75 | test_builds_with_its_geography, test_meadow_is_stamped_exactly, test_long_route_home_orin_meeting | Görev 17 frontier world (data/worlds/frontier.json + data/worlds/frontier/ packs): builds from data, keeps Or… |
+|  | 110 | test_builds_with_its_geography, test_camp_types_rise_with_distance, test_meadow_is_stamped_exactly, test_long_route_home_orin_meeting | Görev 17 frontier world (data/worlds/frontier.json + data/worlds/frontier/ packs): builds from data, keeps Or… |
 
 ## godot\tests\test_graphics_settings.g/
 
@@ -754,6 +760,12 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 |---|---|---|---|
 |  | 133 | before_all, test_family_texture_sets, test_models_load_with_uvs_and_family_materials, test_golem_parts_and_material, test_bridge_kit_matches_world_spans, test_environment_placement_coverage +1 | Aşama 28 PBR pipeline (tools/art/make-pbr): every family has its albedo / normal / ORM set, normal maps are i… |
 
+## godot\tests\test_polity.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 158 | before_each, after_each, test_data_valid_and_current_records, test_tier_rule, test_factions_validate_and_relation, test_schema7_roundtrip +3 | Görev 19 settlement tiers and societies (sim/polity.gd, regions.json settlementTiers + factions): Orin's vill… |
+
 ## godot\tests\test_quality_start.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
@@ -794,7 +806,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 152 | before_each, after_each, test_records_are_valid_in_both_worlds, test_frontier_records, test_rule_violations_are_found, test_home_makes_no_village_and_no_events +4 | Görev 18a settlement records (sim/settlement_reg.gd, regions.json settlements + markers): every settlement it… |
+|  | 171 | before_each, after_each, test_records_are_valid_in_both_worlds, test_frontier_records, test_rule_violations_are_found, test_home_makes_no_village_and_no_events +5 | Görev 18a settlement records (sim/settlement_reg.gd, regions.json settlements + markers): every settlement it… |
 
 ## godot\tests\test_splat_window.g/
 
@@ -914,7 +926,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 67 | MapMarkers, collect | Görev 16 map marker layer (data only, drawn by WinMap with data/port/ui.json mapMarkers styles):   settlement… |
+|  | 71 | MapMarkers, collect | Görev 16 map marker layer (data only, drawn by WinMap with data/port/ui.json mapMarkers styles):   settlement… |
 
 ## godot\ui\map_tiles.g/
 
@@ -1004,7 +1016,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 382 | MapWindow, build, map_tiles, view_rect, to_map, to_world +3 | Map (Aşama 24, TS-approved): drawn from world data (terrain heights, river / pond, roads; render-side image m… |
+|  | 388 | MapWindow, build, map_tiles, view_rect, to_map, to_world +3 | Map (Aşama 24, TS-approved): drawn from world data (terrain heights, river / pond, roads; render-side image m… |
 
 ## godot\ui\win_master.g/
 

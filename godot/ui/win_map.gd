@@ -292,6 +292,12 @@ func _draw_markers(k: float, fs: int, fb: int) -> void:
 			var r: float = float(m["r"])
 			var ring: Color = Color(str((st.get("states", {}) as Dictionary).get(str(m.get("state", "")), st.get("color", "#c8b48a"))))
 			draw_arc(mp, r * zoom, 0.0, TAU, 48, ring, 2.0 * k, true)
+			# Görev 19: the tier as a centre dot in the style of that tier id (ui.json mapMarkers.tiers -> hamlet .. capital)
+			var ts: Dictionary = styles.get(str((styles.get("tiers", {}) as Dictionary).get(str(m.get("tier", "")), "")), {})
+			if ts.has("size"):
+				var tsz: float = float(ts["size"]) * k
+				draw_circle(mp, tsz, Color(str(ts.get("color", "#c8b48a"))))
+				draw_arc(mp, tsz, 0.0, TAU, 20, Color(0, 0, 0, 0.7), 1.5 * k, true)
 			_text(mp + Vector2(0, -r * zoom - 8.0 * k), label, fb, Color("#e8dcc0"))
 		elif kind == "border":
 			var rc: PackedFloat64Array = m["rect"]

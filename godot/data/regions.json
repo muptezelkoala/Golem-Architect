@@ -1,5 +1,5 @@
 {
-  "_doc": "Görev 12: büyük dünya temeli. world.json dünyanın boyutunu (halfSize, walkHalf) ve akış ızgarasını (chunkSize, regionSize, regionResident, regionUnloadSlack) verir; bu dosya kalıcı kimlikleri tutar. Kimlikler kayıtlarda ve görevlerde kullanılır: değiştirilmez, silinmez (yalnız eklenir). regions: siyasi/coğrafi bölgeler, world: hangi dünyada, rect [x0, z0, x1, z1] m (sim koordinatı), parent: üst bölge ('' = kök; ileride krallık > bölge > yöre). settlements: yerleşimler, kind village | town | city | capital, region: içindeki bölge, village: villages.json kaydı (yerleşimin oyun verisi orada kalır). dungeons: ayrı zindanlar; her biri kendi world tanımıyla (ayrı koordinat uzayı, ayrı WorldGen) yüklenir, entrance: üst dünyadaki giriş. İçerik (isimler, yeni bölgeler) tasarım onayıyla eklenir. Görev 18a: settlements = yerleşim kayıtları (sim/settlement_reg.gd). kind village: durumu villages.json durum makinesinden (invaded → cleared → repairing → repaired), npcs: npcs.json içinde o köye bağlı NPC kimlikleri (test eşleşmeyi denetler). kind ruin: sabit state (destroyed), npcs boş, village yok, olay üretmez. world yoksa her dünyada (Orin köyü). İki yerleşim aynı village kaydını paylaşmaz. markers: yerleşim olmayan harita işaretleri; kind meeting = buluşma noktası, revealed (varsayılan true; false iken harita göstermez, kayıtta world.markers, Görev 35 mektupla açar), dungeon: dungeons kimliği (konum onun entrance alanı).",
+  "_doc": "Görev 12: büyük dünya temeli. world.json dünyanın boyutunu (halfSize, walkHalf) ve akış ızgarasını (chunkSize, regionSize, regionResident, regionUnloadSlack) verir; bu dosya kalıcı kimlikleri tutar. Kimlikler kayıtlarda ve görevlerde kullanılır: değiştirilmez, silinmez (yalnız eklenir). regions: siyasi/coğrafi bölgeler, world: hangi dünyada, rect [x0, z0, x1, z1] m (sim koordinatı), parent: üst bölge ('' = kök; ileride krallık > bölge > yöre). settlements: yerleşimler, kind village | town | city | capital, region: içindeki bölge, village: villages.json kaydı (yerleşimin oyun verisi orada kalır). dungeons: ayrı zindanlar; her biri kendi world tanımıyla (ayrı koordinat uzayı, ayrı WorldGen) yüklenir, entrance: üst dünyadaki giriş. İçerik (isimler, yeni bölgeler) tasarım onayıyla eklenir. Görev 18a: settlements = yerleşim kayıtları (sim/settlement_reg.gd). kind village: durumu villages.json durum makinesinden (invaded → cleared → repairing → repaired), npcs: npcs.json içinde o köye bağlı NPC kimlikleri (test eşleşmeyi denetler). kind ruin: sabit state (destroyed), npcs boş, village yok, olay üretmez. world yoksa her dünyada (Orin köyü). İki yerleşim aynı village kaydını paylaşmaz. markers: yerleşim olmayan harita işaretleri; kind meeting = buluşma noktası, revealed (varsayılan true; false iken harita göstermez, kayıtta world.markers, Görev 35 mektupla açar), dungeon: dungeons kimliği (konum onun entrance alanı). Görev 19 (sim/polity.gd): settlements tier (ruin | hamlet | village | town | city | capital; ruin merdiven dışında, harabe), faction (factions kimliği, '' = bağımsız), population / prosperity / defense (başlangıç değerleri, kayıtta world.polity). settlementTiers.ladder: kademe eşikleri (yükselme: bir üst kademenin üç eşiği de karşılanınca; düşme: herhangi bir değer kendi kademesinin eşiği × demoteMargin altına inince; adım başına bir kademe; capital: true yalnız bir factionın başkenti olan yerleşim için). factions: toplum / krallık kayıtları {id, nameKey (tr), capital: yerleşim kimliği, settlements: bağlı yerleşimler (onların faction alanı aynı)}; oyuncu ilişkisi faction başına tamsayı (varsayılan 0, kayıtta world.polity.relations). İsimler ve krallıklar tasarım onayıyla eklenir (şimdilik yok).",
   "regions": [
     {
       "id": "meadow",
@@ -47,7 +47,12 @@
         "gatherer",
         "trader",
         "master"
-      ]
+      ],
+      "tier": "village",
+      "faction": "",
+      "population": 24,
+      "prosperity": 15,
+      "defense": 10
     },
     {
       "id": "home",
@@ -58,9 +63,51 @@
       "z": 620,
       "labelKey": "map.home",
       "state": "destroyed",
-      "npcs": []
+      "npcs": [],
+      "tier": "ruin",
+      "faction": "",
+      "population": 0,
+      "prosperity": 0,
+      "defense": 0
     }
   ],
+  "settlementTiers": {
+    "demoteMargin": 0.8,
+    "ladder": [
+      {
+        "id": "hamlet",
+        "population": 0,
+        "prosperity": 0,
+        "defense": 0
+      },
+      {
+        "id": "village",
+        "population": 20,
+        "prosperity": 10,
+        "defense": 5
+      },
+      {
+        "id": "town",
+        "population": 120,
+        "prosperity": 35,
+        "defense": 25
+      },
+      {
+        "id": "city",
+        "population": 500,
+        "prosperity": 60,
+        "defense": 50
+      },
+      {
+        "id": "capital",
+        "population": 500,
+        "prosperity": 60,
+        "defense": 50,
+        "capital": true
+      }
+    ]
+  },
+  "factions": [],
   "dungeons": [
     {
       "id": "general_meeting",

@@ -26,15 +26,27 @@
   "allianceVillage": null,
   "mapPx": 192,
   "mapMarkers": {
-    "_doc": "Görev 16: harita işaret stilleri (ui/map_markers.gd türleri): color, size (nokta yarıçapı / sınır çizgisi px, arayüz ölçeğiyle). village eski görünümüyle çizilir. Görev 18a: village halkası durumuna göre (states: invaded / cleared / repairing / repaired, yoksa color); meeting = buluşma noktası işareti (regions.json markers).",
+    "_doc": "Görev 16: harita işaret stilleri (ui/map_markers.gd türleri): color, size (nokta yarıçapı / sınır çizgisi px, arayüz ölçeğiyle). village eski görünümüyle çizilir. Görev 18a: village halkası durumuna göre (states: invaded / cleared / repairing / repaired, yoksa color); meeting = buluşma noktası işareti (regions.json markers). Görev 19: tiers = yerleşim kademesi -> bu tablodaki stil (aynı nokta seti); village türü işaretin halkasının ortasına o stilin color / size noktası çizilir (size yoksa nokta yok, ruin kendi türüyle).",
+    "tiers": {
+      "hamlet": "hamlet",
+      "village": "village",
+      "town": "town",
+      "city": "city",
+      "capital": "capital"
+    },
     "village": {
       "color": "#c8b48a",
+      "size": 5,
       "states": {
         "invaded": "#c25a44",
         "cleared": "#c8b48a",
         "repairing": "#d2a65c",
         "repaired": "#a8bd8c"
       }
+    },
+    "hamlet": {
+      "color": "#b09c78",
+      "size": 4
     },
     "ruin": {
       "color": "#9a8f80",

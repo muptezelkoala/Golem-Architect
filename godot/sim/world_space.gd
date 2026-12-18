@@ -23,6 +23,11 @@ var settlements: Array[Dictionary] = []
 var dungeons: Array[Dictionary] = []
 ## Görev 18a: map markers that are not settlements (kind meeting: at a dungeon's entrance).
 var markers: Array[Dictionary] = []
+## Görev 19: societies / kingdoms of this world {id, nameKey, capital, settlements, relation} (regions.json factions;
+## relation = the player's standing, int, default 0, saved in world.polity) and the settlement tier rules
+## (regions.json settlementTiers: ladder of {id, population, prosperity, defense, capital?}, demoteMargin).
+var factions: Array[Dictionary] = []
+var tiers: Dictionary = {}
 var _ids: Dictionary = {}
 
 
@@ -52,7 +57,13 @@ static func from_data(world_def: Dictionary, regions_def: Dictionary) -> WorldSp
 	for m: Dictionary in regions_def.get("markers", []):
 		if str(m.get("world", s.id)) == s.id:
 			s.markers.append(m.duplicate())
-	for list: Array[Dictionary] in [s.regions, s.settlements, s.dungeons, s.markers]:
+	for f: Dictionary in regions_def.get("factions", []):
+		if str(f.get("world", s.id)) == s.id:
+			var fe: Dictionary = f.duplicate(true)
+			fe["relation"] = int(fe.get("relation", 0))
+			s.factions.append(fe)
+	s.tiers = (regions_def.get("settlementTiers", {}) as Dictionary).duplicate(true)
+	for list: Array[Dictionary] in [s.regions, s.settlements, s.dungeons, s.markers, s.factions]:
 		for e: Dictionary in list:
 			s._ids[str(e["id"])] = e
 	return s
@@ -68,7 +79,7 @@ func validate() -> PackedStringArray:
 	if half_size / region_size >= float(KEY_BIAS):
 		out.append("world too large for cell keys")
 	var seen: Dictionary = {}
-	for list: Array[Dictionary] in [regions, settlements, dungeons, markers]:
+	for list: Array[Dictionary] in [regions, settlements, dungeons, markers, factions]:
 		for e: Dictionary in list:
 			var eid: String = str(e.get("id", ""))
 			if eid == "" or seen.has(eid):

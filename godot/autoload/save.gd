@@ -8,14 +8,15 @@ extends Node
 ## world.regions (sim/region_save.gd: gathered nodes + regrow time, camp members per region cell; changes only;
 ## older slots: none, i.e. the regenerated defaults). Schema 6 (Görev 18a) keeps the settlement records' states in
 ## world.settlements (sim/settlement_reg.gd, keyed by settlement id) instead of world.villages / world.villageState;
-## older slots move their village states onto the settlement of that village (Orin's village). Schema-1 files
+## older slots move their village states onto the settlement of that village (Orin's village). Schema 7 (Görev 19) adds
+## world.polity (sim/polity.gd: settlement tiers + stats, faction relations; older slots: the regions.json values). Schema-1 files
 ## (Aşama 23.7–23.9: golem + timeOfDay only) still load. Written only after the sim step has finished (Sim.settle():
 ## no worker tick in flight). Loading = scene reload with pending_slot: the world is rebuilt, the slot applied on top
 ## before the views are built, and the loading pre-warm runs again.
 ## The TS save format is v12 (src/save/save.ts); kept as "v" for the later TS import (rule 8 in CLAUDE.md).
 
 const VERSION: int = 12
-const SCHEMA: int = 6
+const SCHEMA: int = 7
 const DIR: String = "user://saves/"
 const AUTO: String = "auto"
 
@@ -83,7 +84,7 @@ func to_dict(slot: String) -> Dictionary:
 		"tick": Sim.world.tick,
 		"timeOfDay": DayNight.hour,
 		"world": {"id": Sim.world.space.id if Sim.world.space != null else "meadow", "region": Sim.world.space.region_at(p.x, p.z) if Sim.world.space != null else "",
-			"x": p.x, "z": p.z, "villageRepaired": Sim.village_repaired, "settlements": SettlementReg.save(Sim.world), "markers": SettlementReg.save_markers(Sim.world.space),
+			"x": p.x, "z": p.z, "villageRepaired": Sim.village_repaired, "settlements": SettlementReg.save(Sim.world), "markers": SettlementReg.save_markers(Sim.world.space), "polity": Polity.save(Sim.world.space),
 			"discovered": Array(discovered), "codex": codex.duplicate(true), "bubbles": bubbles.duplicate(),
 			"regions": RegionSave.save(Sim.world)},
 		"golem": SaveModel.golem_to_dict(p),
@@ -181,6 +182,7 @@ func apply(slot: String) -> Error:
 		# Schema 1 / 2: one state flag, the single village (Orin's, settlement "start").
 		VillageSys.force_state(Sim.world, "start", str(w["villageState"]))
 	SettlementReg.apply_markers(Sim.world.space, w.get("markers", {}))
+	Polity.apply(Sim.world.space, w.get("polity", {}))  # Görev 19 (schema 7); older slots keep the regions.json values
 	VillageSys.apply_trade(Sim.world, d.get("trade", {}))
 	RegionSave.apply(Sim.world, w.get("regions", {}))
 	VillageSys.escort_skip(p)

@@ -128,7 +128,7 @@ func test_schema6_roundtrip() -> void:
 	VillageSys.force_state(Sim.world, "start", "repairing")
 	assert_eq(Save.write("slot1"), OK)
 	var d: Dictionary = Save.read("slot1")
-	assert_eq(int(d["schema"]), 6)
+	assert_eq(int(d["schema"]), Save.SCHEMA)
 	assert_eq(str(d["world"]["settlements"]["start"]["state"]), "repairing")
 	assert_false((d["world"] as Dictionary).has("villages"))
 	Sim.start_new(1, false)

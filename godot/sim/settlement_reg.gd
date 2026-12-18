@@ -1,7 +1,8 @@
 class_name SettlementReg
 extends RefCounted
 ## Görev 18a settlement records (regions.json settlements, per world through WorldSpace). Every settlement is its
-## own record {id, world, region, kind, state, npcs, village, x, z, label}:
+## own record {id, world, region, kind, state, npcs, village, x, z, label, tier, faction} (Görev 19 tier / faction:
+## sim/polity.gd):
 ##   kind village: its villages.json record runs the VillageSys state machine (invaded -> cleared -> repairing ->
 ##     repaired); state is that machine's state, npcs the npcs.json people of that village (listed in the record).
 ##   kind ruin: a fixed state (the home village: destroyed), no NPCs, no village record, so no events.
@@ -31,7 +32,8 @@ static func records(space: WorldSpace, villages_by_id: Dictionary, states: Dicti
 		var vid: String = str(s.get("village", ""))
 		var def: Dictionary = villages_by_id.get(vid, {})
 		var r: Dictionary = {"id": str(s["id"]), "world": space.id, "region": str(s.get("region", "")), "kind": str(s.get("kind", "village")),
-			"village": vid, "npcs": PackedStringArray(s.get("npcs", [])), "label": str(s.get("labelKey", s.get("name", "")))}
+			"village": vid, "npcs": PackedStringArray(s.get("npcs", [])), "label": str(s.get("labelKey", s.get("name", ""))),
+			"tier": str(s.get("tier", "")), "faction": str(s.get("faction", ""))}
 		if not def.is_empty():
 			r["state"] = str(states.get(vid, def.get("defaultState", "invaded")))
 			r["x"] = float(def["x"])
