@@ -119,6 +119,7 @@ static func setup(w: SimWorld, saved: Dictionary = {}, with_raiders: bool = true
 				raids.append(c)
 	if not raids.is_empty():
 		w.spawn_camps_from_defs(raids)
+	w.index_villages()
 	sync(w)
 
 
@@ -253,6 +254,8 @@ static func npc_direct(w: SimWorld, n: Dictionary) -> bool:
 static func _interactables(w: SimWorld) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for n: Dictionary in present_npcs(w):
+		if village_sim(w, str(n["village"])).frozen_at >= 0:
+			continue  # Görev 15: asleep with its region (far away)
 		var vd: Dictionary = def_of(w, str(n["village"]))
 		var v: SimWorld.VillageSim = village_sim(w, str(n["village"]))
 		var sp: Dictionary = npc_spot(n, v.state)
@@ -264,6 +267,8 @@ static func _interactables(w: SimWorld) -> Array[Dictionary]:
 static func _blockers(w: SimWorld) -> PackedFloat64Array:
 	var out: PackedFloat64Array = PackedFloat64Array()
 	for n: Dictionary in present_npcs(w):
+		if village_sim(w, str(n["village"])).frozen_at >= 0:
+			continue
 		var vd: Dictionary = def_of(w, str(n["village"]))
 		var r: float = float(n.get("radius", 0.0))
 		if r <= 0.0:
@@ -272,7 +277,7 @@ static func _blockers(w: SimWorld) -> PackedFloat64Array:
 		out.append_array(PackedFloat64Array([float(vd["x"]) + float(sp["x"]), float(vd["z"]) + float(sp["z"]), r]))
 	for vd: Dictionary in w.data.villages:
 		var vl: Dictionary = vd.get("villagers", {})
-		if vl.is_empty() or village_sim(w, str(vd["id"])).state == "invaded":
+		if vl.is_empty() or village_sim(w, str(vd["id"])).state == "invaded" or village_sim(w, str(vd["id"])).frozen_at >= 0:
 			continue
 		for p: Dictionary in vl["list"]:
 			out.append_array(PackedFloat64Array([float(vd["x"]) + float(p["spot"][0]), float(vd["z"]) + float(p["spot"][1]), float(vl["radius"])]))
@@ -365,6 +370,8 @@ static func respawn_point(w: SimWorld) -> Vector2:
 static func _set_state(w: SimWorld, v: SimWorld.VillageSim, state: String) -> void:
 	v.state = state
 	v.t = 0
+	if v.frozen_at >= 0:
+		v.frozen_at = w.tick  # Görev 15: a sleeping village's clock restarts with its new state
 	w.events.append({"type": "villageState", "village": v.id, "state": state})
 	sync(w)
 
@@ -403,6 +410,8 @@ static func station_open(w: SimWorld, id: String) -> bool:
 ## Every tick: invaded -> cleared when the raiders are dead; repair stages; repairing -> repaired.
 static func village_system(w: SimWorld) -> void:
 	for v: SimWorld.VillageSim in w.villages:
+		if v.frozen_at >= 0:
+			continue  # Görev 15: region asleep, catch_up() on wake
 		var def: Dictionary = def_of(w, v.id)
 		if def.is_empty():
 			continue
@@ -426,6 +435,46 @@ static func village_system(w: SimWorld) -> void:
 				sync(w)
 			if after >= int((def.get("repair", {}) as Dictionary).get("stages", 0)):
 				_set_state(w, v, "repaired")
+
+
+## Görev 15: the ticks a frozen village slept (w.tick - frozen_at) in one step, with the per-tick rules above:
+## invaded counts up (its raiders sleep too, so none can die meanwhile; all dead already -> cleared at the first
+## tick), cleared counts up to its cap, repairing advances its stages (villageStage events for the stages passed,
+## repaired at the last). frozen_at moves to now.
+static func catch_up(w: SimWorld, v: SimWorld.VillageSim) -> void:
+	var n: int = w.tick - v.frozen_at
+	v.frozen_at = w.tick
+	var def: Dictionary = def_of(w, v.id)
+	if n <= 0 or def.is_empty():
+		return
+	if v.state == "invaded":
+		var camp: SimWorld.CampState = camp_of(w, v.id)
+		if camp == null or raiders_killed(w, camp) >= camp.slots.size():
+			if camp != null:
+				_set_state(w, v, "cleared")
+				n -= 1
+			else:
+				return
+		else:
+			v.t += n
+			return
+	if v.state == "cleared":
+		v.t = mini(v.t + n, 0x3fffffff) if v.t < 0x3fffffff else v.t
+	elif v.state == "repairing":
+		var stages: int = int((def.get("repair", {}) as Dictionary).get("stages", 0))
+		var before: int = repair_stage(def, v.t)
+		var t_end: int = v.t + n
+		# the tick the last stage completes (state changes there; repaired does not count)
+		var t: int = v.t
+		while t < t_end and repair_stage(def, t) < stages:
+			t += 1
+		v.t = t
+		var after: int = repair_stage(def, v.t)
+		for st: int in range(before + 1, after + 1):
+			w.events.append({"type": "villageStage", "village": v.id, "stage": st})
+		if after >= stages:
+			_set_state(w, v, "repaired")
+	sync(w)
 
 
 # --- escort (new game) ---

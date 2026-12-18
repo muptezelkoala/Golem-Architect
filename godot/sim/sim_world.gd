@@ -36,6 +36,9 @@ class CampState:
 	var once: bool = false
 	var leash_center: bool = false
 	var slots: Array[CampSlot] = []
+	## Görev 15: region cell of the home (-1 = no world space) and the tick it froze at (-1 = live).
+	var region: int = -1
+	var frozen_at: int = -1
 
 
 ## One village's state machine entry (ticks spent in the state).
@@ -44,6 +47,9 @@ class VillageSim:
 	var id: String = ""
 	var state: String = "invaded"
 	var t: int = 0
+	## Görev 15: region cell of the village centre and the tick it froze at (-1 = live).
+	var region: int = -1
+	var frozen_at: int = -1
 
 
 ## Village safe zone circle: enemies stay out, a golem inside is nobody's target (and may not fight when combat is false).
@@ -101,6 +107,15 @@ var statics: StaticGrid
 var camps: Array[CampState] = []
 ## Camps go dormant away from the golem (activation.json). Off = every camp always simulates (tests).
 var camp_sleep: bool = true
+## Görev 15 regional sleep: camps whose home region is not resident (and that are not active) are frozen: no per-tick
+## work at all, their dormant timers catch up from the world tick when the region loads again (same numbers as
+## ticking them). camps_live = the rest, in camps order; the camp loops run over it. Villages likewise (VillageSys).
+var camps_live: Array[CampState] = []
+## Off = no regional freezing: small worlds (<= SLEEP_MIN_CELLS region cells, the 300 m map: every camp and village
+## ticks as before) and tests comparing against it (the frozen path must give the same states).
+const SLEEP_MIN_CELLS: int = 16
+var region_sleep: bool = false
+var _camps_by_region: Dictionary = {}
 var camp_keep_hp: bool = true
 var events: Array[Dictionary] = []
 var zones: Array[Zone] = []
@@ -120,6 +135,10 @@ var _region_grid: Dictionary = {}
 var _region_nodes: Dictionary = {}
 var _node_free: PackedInt32Array = PackedInt32Array()
 var node_state: Dictionary = {}
+## Görev 15: home of each node_state entry (id -> [x, z]): the save files it under its region.
+var node_pos: Dictionary = {}
+## Görev 15: region ("cx,cz") of node_state entries restored from a save before their cell loaded.
+var node_reg: Dictionary = {}
 ## First village's state ("invaded" | "cleared" | "repairing" | "repaired"): the Aşama 25 state machine (VillageSys)
 ## keeps it in villages[0]; a world without villages (golden / combat tests) keeps this plain flag.
 var _village_flag: String = "invaded"
@@ -199,13 +218,15 @@ func setup(gen: WorldGen, p_data: SimData) -> void:
 	walk_half = gen.walk_half
 	space = gen.space
 	residency = RegionResidency.new(space) if space != null else null
+	region_sleep = space != null and space.cell_count() > SLEEP_MIN_CELLS
 	nodes = gen.nodes
 	node_regrow_at.resize(nodes.size())
 	node_regrow_at.fill(0)
 	regions = gen.regions
 	if regions != null:
 		# own grid (the sim thread edits it; gen.grid stays the render's read-only whole-world set)
-		statics = StaticGrid.new(gen.base_colliders if gen.base_colliders != null else Colliders.new())
+		# Görev 15: the fixed colliders come per region (RegionGen.statics) like the generated ones
+		statics = StaticGrid.new(Colliders.new())
 		nodes = nodes.duplicate()
 
 
@@ -399,6 +420,7 @@ func spawn_camps(gen: WorldGen) -> void:
 			slot.z = s["z"]
 			cs.slots.append(slot)
 		camps.append(cs)
+	index_camps()
 	stream_camps()
 
 
@@ -427,6 +449,7 @@ func spawn_camps_from_defs(defs: Array) -> void:
 				slot.z = SimMath.quantize(home[1])
 				cs.slots.append(slot)
 		camps.append(cs)
+	index_camps()
 	stream_camps()
 
 
@@ -976,11 +999,11 @@ func camp_alive_count(c: CampState) -> int:
 func camp_system() -> void:
 	if camps.is_empty():
 		return
-	for camp: CampState in camps:
+	for camp: CampState in camps_live:
 		if not camp.active:
 			_tick_dormant(camp)
 	stream_camps()
-	for camp: CampState in camps:
+	for camp: CampState in camps_live:
 		if camp.active and not _woke.has(camp):
 			_refill(camp)
 	_woke.clear()
@@ -989,17 +1012,17 @@ func camp_system() -> void:
 ## Put away / wake camps for the golem position now (no timers, no refills).
 func stream_camps() -> void:
 	if not camp_sleep:
-		for camp: CampState in camps:
+		for camp: CampState in camps_live:
 			if not camp.active:
 				_activate(camp)
 				_woke[camp] = true
 		return
 	var want: Array[CampState] = choose_active()
-	for camp: CampState in camps:
+	for camp: CampState in camps_live.duplicate():
 		if camp.active and not want.has(camp) and not _member_in_view(camp):
 			_deactivate(camp)
 	var used: int = 0
-	for camp: CampState in camps:
+	for camp: CampState in camps_live:
 		if camp.active:
 			used += camp.slots.size()
 	for camp: CampState in want:
@@ -1013,7 +1036,7 @@ func stream_camps() -> void:
 func choose_active() -> Array[CampState]:
 	var cand: Array[CampState] = []
 	var dist: Array[float] = []
-	for c: CampState in camps:
+	for c: CampState in camps_live:
 		var d: float = golem_distance(c.x, c.z)
 		if d < (exit_radius() if c.active else enter_radius()):
 			var at: int = cand.size()
@@ -1088,6 +1111,122 @@ func _deactivate(camp: CampState) -> void:
 		slot.entity_id = 0
 	camp.active = false
 	_cap_cleared(camp)
+	if region_sleep and residency != null and camp.region >= 0 and not residency.resident.has(camp.region):
+		_freeze_camp(camp)
+
+
+## Görev 15 (save): node `id` depleted for `ticks` more (a loaded slot, else remembered for its region's load).
+func set_node_depleted(id: String, ticks: int, reg: String = "") -> void:
+	for i: int in nodes.size():
+		if not nodes[i].is_empty() and str(nodes[i]["id"]) == id:
+			node_regrow_at[i] = tick + ticks
+			return
+	node_state[id] = tick + ticks
+	if reg != "":
+		node_reg[id] = reg
+
+
+## Görev 15 (save): an active camp goes dormant now (members despawned, their HP kept like walking away).
+func put_camp_to_sleep(c: CampState) -> void:
+	if c.active:
+		_deactivate(c)
+
+
+## Görev 15: region index of the camps (after spawning); camps of non-resident regions freeze at once.
+func index_camps() -> void:
+	_camps_by_region.clear()
+	for c: CampState in camps:
+		if space != null and c.region < 0:
+			c.region = space.region_key_at(c.x, c.z)
+		if c.region >= 0:
+			if not _camps_by_region.has(c.region):
+				_camps_by_region[c.region] = []
+			(_camps_by_region[c.region] as Array).append(c)
+			if region_sleep and residency != null and not c.active and c.frozen_at < 0 and not residency.resident.has(c.region):
+				c.frozen_at = tick
+	_relist_camps()
+
+
+## Görev 15: region of each village centre; villages of non-resident regions sleep at once.
+func index_villages() -> void:
+	for v: VillageSim in villages:
+		var d: Dictionary = VillageSys.def_of(self, v.id)
+		if space != null and not d.is_empty():
+			v.region = space.region_key_at(float(d["x"]), float(d["z"]))
+		if region_sleep and residency != null and v.region >= 0 and v.frozen_at < 0 and not residency.resident.has(v.region):
+			v.frozen_at = tick
+
+
+func _relist_camps() -> void:
+	camps_live.clear()
+	for c: CampState in camps:
+		if c.frozen_at < 0:
+			camps_live.append(c)
+
+
+func _freeze_camp(c: CampState) -> void:
+	if c.active or c.frozen_at >= 0:
+		return
+	c.frozen_at = tick
+	camps_live.erase(c)
+
+
+## Dormant ticks since the freeze in one step: timer' = max(0, timer - n), alive once it reaches 0 (exactly what n
+## calls of _tick_dormant give).
+func _catch_up_camp(c: CampState) -> void:
+	var n: int = tick - c.frozen_at
+	c.frozen_at = tick
+	if n <= 0 or c.once:
+		return
+	for slot: CampSlot in c.slots:
+		if slot.alive:
+			continue
+		slot.timer = maxi(0, slot.timer - n)
+		if slot.timer == 0:
+			slot.alive = true
+
+
+func _thaw_camp(c: CampState) -> void:
+	if c.frozen_at < 0:
+		return
+	_catch_up_camp(c)
+	c.frozen_at = -1
+	_relist_camps()
+
+
+## Görev 15: bring every frozen camp / village up to the current tick (they stay frozen): before a save.
+func catch_up_frozen() -> void:
+	for c: CampState in camps:
+		if c.frozen_at >= 0:
+			_catch_up_camp(c)
+	for v: VillageSim in villages:
+		if v.frozen_at >= 0:
+			VillageSys.catch_up(self, v)
+
+
+## Görev 15: camps / villages of region k (un)freeze with the region (a camp still active stays live until it
+## deactivates; the village of a running escort stays live).
+func _sleep_region(k: int, load: bool) -> void:
+	if not region_sleep:
+		return
+	for c: CampState in _camps_by_region.get(k, []):
+		if load:
+			_thaw_camp(c)
+		else:
+			_freeze_camp(c)
+	var changed: bool = false
+	for v: VillageSim in villages:
+		if v.region != k:
+			continue
+		if load and v.frozen_at >= 0:
+			VillageSys.catch_up(self, v)
+			v.frozen_at = -1
+			changed = true
+		elif not load and v.frozen_at < 0 and (escort.is_empty() or str(escort.get("phase", "")) == "done"):
+			v.frozen_at = tick
+			changed = true
+	if changed:
+		VillageSys.sync(self)
 
 
 func _refill(camp: CampState) -> void:
@@ -1132,6 +1271,10 @@ func _region_system() -> void:
 		if not (region_diff["load"] as PackedInt64Array).is_empty() or not (region_diff["unload"] as PackedInt64Array).is_empty():
 			TileStore.set_resident_all("sim", residency.keys())
 			terrain.warm(region_diff["load"])
+			for k: int in region_diff["unload"]:
+				_sleep_region(k, false)
+			for k: int in region_diff["load"]:
+				_sleep_region(k, true)
 			if regions != null:
 				for k: int in region_diff["unload"]:
 					_unload_region(k)
@@ -1142,7 +1285,11 @@ func _region_system() -> void:
 ## Görev 14: a cell's colliders and nodes enter the sim (node slots: lowest free first; depleted state restored).
 func _load_region(k: int) -> void:
 	var c: RegionGen.Cell = regions.acquire(k, "sim")
-	_region_grid[k] = statics.add_set(c.circles, c.cuids, c.boxes, c.buids)
+	var ids: PackedInt32Array = statics.add_set(c.circles, c.cuids, c.boxes, c.buids)
+	var st: Array = regions.statics.get(k, [])
+	if not st.is_empty():
+		ids.append_array(statics.add_set(st[0], st[1], st[2], st[3]))
+	_region_grid[k] = ids
 	var slots: PackedInt32Array = PackedInt32Array()
 	for n: Dictionary in c.nodes:
 		var slot: int
@@ -1156,6 +1303,8 @@ func _load_region(k: int) -> void:
 		nodes[slot] = n
 		var at: int = int(node_state.get(n["id"], 0))
 		node_state.erase(n["id"])
+		node_pos.erase(n["id"])
+		node_reg.erase(n["id"])
 		node_regrow_at[slot] = at if at > tick else 0
 		if at > 0 and at <= tick:  # regrew while away: tell the render (it still draws it depleted)
 			events.append({"type": "nodeRegrow", "node": slot, "x": n["x"], "z": n["z"], "nid": n["id"]})
@@ -1175,6 +1324,7 @@ func _unload_region(k: int) -> void:
 				ProgressSys.cancel_gather(self, e)
 		if node_regrow_at[slot] > tick:
 			node_state[nodes[slot]["id"]] = node_regrow_at[slot]
+			node_pos[nodes[slot]["id"]] = PackedFloat64Array([float(nodes[slot]["x"]), float(nodes[slot]["z"])])
 		nodes[slot] = {}
 		node_regrow_at[slot] = 0
 		_node_free.append(slot)
