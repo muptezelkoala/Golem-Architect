@@ -1278,6 +1278,8 @@ func _region_system() -> void:
 			for k: int in region_diff["load"]:
 				_sleep_region(k, true)
 			if regions != null:
+				# Görev 17: the ring the golem may enter next is generated on worker threads meanwhile
+				regions.prefetch(space.cells_around(e.x, e.z, space.resident_radius + 1))
 				for k: int in region_diff["unload"]:
 					_unload_region(k)
 				for k: int in region_diff["load"]:

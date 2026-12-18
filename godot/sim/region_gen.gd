@@ -48,6 +48,12 @@ var _owners: Dictionary = {}
 ## each shape's centre: key -> [circles, cuids, boxes, buids] (uids = their index in the whole set, as in the
 ## whole-world grid). Loaded with the cell like the generated content.
 var statics: Dictionary = {}
+## Görev 17 (frontier): rects [x0, z0, x1, z1] kept free of generated decor and nodes (a stamped authored area).
+var excludes: Array = []
+## Görev 17: cells being generated on worker threads (prefetch): key -> WorkerThreadPool task id; keys a thread is
+## waiting for. Each task builds the cell with its own Terrain instance (Terrain caches are per instance).
+var _tasks: Dictionary = {}
+var _waiting: Dictionary = {}
 ## Stats (tests): cells generated, released.
 var made: int = 0
 var released: int = 0
@@ -140,21 +146,77 @@ func _static_bucket(k: int) -> Array:
 	return statics[k]
 
 
-## Content of a region cell for `owner` (generated on first use; the same object for every owner).
-func acquire(key: int, owner: String) -> Cell:
+## Görev 17: start generating these cells on worker threads (the cells the golem will need next); cached cells
+## nobody holds and that are not in `keys` are dropped. Content is the same as a synchronous build (pure).
+func prefetch(keys: PackedInt64Array) -> void:
 	_mutex.lock()
-	var c: Cell = _cells.get(key)
+	var want: Dictionary = {}
+	for k: int in keys:
+		want[k] = true
+	for k: int in _cells.keys():
+		if not want.has(k) and not _owners.has(k):
+			_cells.erase(k)
+			released += 1
+	var start: Array[int] = []
+	for k: int in keys:
+		if not _cells.has(k) and not _tasks.has(k):
+			start.append(k)
+	for k: int in start:
+		_tasks[k] = WorkerThreadPool.add_task(_task.bind(k), false, "region cell")
 	_mutex.unlock()
-	if c == null:
-		var fresh: Cell = _generate(key)
+	_reap()
+
+
+func _task(key: int) -> void:
+	var c: Cell = _generate(key, Terrain.new(terrain.def))
+	_mutex.lock()
+	if not _cells.has(key):
+		_cells[key] = c
+		made += 1
+	_mutex.unlock()
+
+
+## Free the finished tasks nobody waits for.
+func _reap() -> void:
+	_mutex.lock()
+	var fin: Array[int] = []
+	for k: int in _tasks:
+		if not _waiting.has(k) and WorkerThreadPool.is_task_completed(int(_tasks[k])):
+			fin.append(k)
+	var ids: Array[int] = []
+	for k: int in fin:
+		ids.append(int(_tasks[k]))
+		_tasks.erase(k)
+	_mutex.unlock()
+	for id: int in ids:
+		WorkerThreadPool.wait_for_task_completion(id)
+
+
+## Content of a region cell for `owner` (generated on first use, on a worker thread; the same object for every
+## owner). Blocks until the cell exists (normally it was prefetched long before).
+func acquire(key: int, owner: String) -> Cell:
+	while true:
 		_mutex.lock()
-		c = _cells.get(key)
-		if c == null:
-			c = fresh
-			_cells[key] = c
-			made += 1
+		var have: Cell = _cells.get(key)
+		if have != null:
+			_mutex.unlock()
+			break
+		if _waiting.has(key):
+			_mutex.unlock()
+			OS.delay_usec(200)
+			continue
+		if not _tasks.has(key):
+			_tasks[key] = WorkerThreadPool.add_task(_task.bind(key), true, "region cell")
+		var tid: int = _tasks[key]
+		_waiting[key] = true
+		_mutex.unlock()
+		WorkerThreadPool.wait_for_task_completion(tid)
+		_mutex.lock()
+		_tasks.erase(key)
+		_waiting.erase(key)
 		_mutex.unlock()
 	_mutex.lock()
+	var c: Cell = _cells[key]
 	if not _owners.has(key):
 		_owners[key] = {}
 	(_owners[key] as Dictionary)[owner] = true
@@ -181,8 +243,9 @@ func cached_count() -> int:
 	return n
 
 
-## Node of lattice square (i, j): {} or {id, type, x, z, rot}. Pure (clearing checks of any cell use it).
-func node_at(i: int, j: int) -> Dictionary:
+## Node of lattice square (i, j): {} or {id, type, x, z, rot}. Pure (clearing checks of any cell use it). t: the
+## calling thread's Terrain (default: the one given at create).
+func node_at(i: int, j: int, t: Terrain = null) -> Dictionary:
 	if node_rule.is_empty():
 		return {}
 	var a: float = node_rule["a"]
@@ -192,7 +255,11 @@ func node_at(i: int, j: int) -> Dictionary:
 	var z: float = NodePlacement.r2((float(j) + 0.25 + 0.5 * _u(i, j, 2, 7001)) * a)
 	if absf(x) > walk_half - 4.0 or absf(z) > walk_half - 4.0:
 		return {}
-	if NodePlacement.site_problem(x, z, node_rule["place"], node_ctx) != "" or _in_clearing(x, z):
+	var ctx: Dictionary = node_ctx
+	if t != null and t != terrain:
+		ctx = node_ctx.duplicate()
+		ctx["terrain"] = t
+	if NodePlacement.site_problem(x, z, node_rule["place"], ctx) != "" or _in_clearing(x, z):
 		return {}
 	var r: float = _u(i, j, 3, 7001)
 	var type: String = ""
@@ -204,26 +271,36 @@ func node_at(i: int, j: int) -> Dictionary:
 
 
 func _in_clearing(x: float, z: float) -> bool:
+	for e: Array in excludes:
+		if x >= float(e[0]) and x <= float(e[2]) and z >= float(e[1]) and z <= float(e[3]):
+			return true
 	for c: Dictionary in clearings:
 		if Layout._hyp(x - float(c["x"]), z - float(c["z"])) <= float(c["r"]):
 			return true
 	return false
 
 
-func _near_node(x: float, z: float) -> bool:
+func _in_excluded(x: float, z: float) -> bool:
+	for e: Array in excludes:
+		if x >= float(e[0]) and x <= float(e[2]) and z >= float(e[1]) and z <= float(e[3]):
+			return true
+	return false
+
+
+func _near_node(x: float, z: float, t: Terrain = null) -> bool:
 	if node_rule.is_empty():
 		return false
 	var a: float = node_rule["a"]
 	var r: float = node_rule["clearing"]
 	for i: int in range(floori((x - r) / a), floori((x + r) / a) + 1):
 		for j: int in range(floori((z - r) / a), floori((z + r) / a) + 1):
-			var n: Dictionary = node_at(i, j)
+			var n: Dictionary = node_at(i, j, t)
 			if not n.is_empty() and Layout._hyp(x - float(n["x"]), z - float(n["z"])) <= r:
 				return true
 	return false
 
 
-func _generate(key: int) -> Cell:
+func _generate(key: int, tg: Terrain) -> Cell:
 	var c: Cell = Cell.new()
 	c.key = key
 	var x0: float = float(WorldSpace.key_x(key)) * space.region_size
@@ -236,7 +313,7 @@ func _generate(key: int) -> Cell:
 		var a: float = node_rule["a"]
 		for j: int in range(floori(z0 / a), floori(z1 / a) + 1):
 			for i: int in range(floori(x0 / a), floori(x1 / a) + 1):
-				var n: Dictionary = node_at(i, j)
+				var n: Dictionary = node_at(i, j, tg)
 				if not n.is_empty() and float(n["x"]) >= x0 and float(n["x"]) < x1 and float(n["z"]) >= z0 and float(n["z"]) < z1:
 					c.nodes.append(n)
 	for ci: int in classes.size():
@@ -249,17 +326,19 @@ func _generate(key: int) -> Cell:
 				var z: float = (float(j) + _u(i, j, ci, 102)) * a
 				if x < x0 or x >= x1 or z < z0 or z >= z1 or absf(x) > lim or absf(z) > lim:
 					continue
-				if terrain.near_water(x, z, 0.3) or terrain.is_solid(x, z):
+				if tg.near_water(x, z, 0.3) or tg.is_solid(x, z):
 					continue
-				if terrain.road_d(x, z) <= terrain.road_half_w() + float(cl["margin"]):
+				if tg.road_d(x, z) <= tg.road_half_w() + float(cl["margin"]):
 					continue
-				if not bool(cl["in_clear"]) and (_in_clearing(x, z) or _near_node(x, z)):
+				if not bool(cl["in_clear"]) and (_in_clearing(x, z) or _near_node(x, z, tg)):
+					continue
+				if bool(cl["in_clear"]) and _in_excluded(x, z):
 					continue
 				var it: Layout.Inst = Layout.Inst.new()
 				it.model = cl["id"]
 				it.x = x
 				it.z = z
-				it.y = terrain.height_at(x, z)
+				it.y = tg.height_at(x, z)
 				it.rot_y = _u(i, j, ci, 103) * PI * 2.0
 				it.scale = lerpf(float(sc[0]), float(sc[1]), _u(i, j, ci, 104))
 				it.tilt_x = lerpf(-0.05, 0.05, _u(i, j, ci, 105))

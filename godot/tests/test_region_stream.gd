@@ -210,7 +210,7 @@ func test_streaming_walk_return_memory_and_collision_continuity() -> void:
 			assert_eq(bad, 0, "sim grid == reference grid around the golem (borders included)")
 			for k: int in w.residency.keys():
 				w.regions.release(k, "ref")
-	assert_lte(max_cells, 25, "content of at most 5 x 5 cells cached")
+	assert_lte(max_cells, 40, "content of the resident cells + the prefetch ring only")
 	assert_lte(max_slots, 25 * 60, "node slots bounded by the resident cells")
 	assert_gt(w.regions.released, 50, "far cells released")
 	# back at the start: the node is still depleted (same stable id), then regrows at its own tick
@@ -255,3 +255,25 @@ func test_same_cell_same_result_whatever_the_path() -> void:
 	na.sort()
 	nb.sort()
 	assert_eq(na, nb)
+
+
+## Görev 17: region content is generated ahead on worker threads, so a tick that loads cells stays under the 30 Hz
+## budget. Real-time paced walk (33 ms ticks, 20 m/s: 4x the golem) across several cell borders.
+func test_region_load_ticks_stay_under_budget() -> void:
+	var w: SimWorld = _world()
+	var e: SimEntity = w.spawn_player(GolemStats.DEFAULT_LOADOUT, -900.0, -300.0)
+	var worst: int = 0
+	var loads: int = 0
+	var x: float = -900.0
+	for t: int in 600:
+		x += 0.66
+		var t0: int = Time.get_ticks_usec()
+		_teleport(w, e, x, -300.0)
+		var us: int = Time.get_ticks_usec() - t0
+		if not (w.region_diff.get("load", PackedInt64Array()) as PackedInt64Array).is_empty():
+			loads += 1
+			worst = maxi(worst, us)
+		OS.delay_usec(maxi(0, 33000 - us))
+	assert_gt(loads, 2, "crossed cell borders")
+	gut.p("T17 REGION LOAD %d loading ticks, worst %.1f ms (prefetched on worker threads)" % [loads, worst / 1000.0])
+	assert_lt(worst, 33000)
