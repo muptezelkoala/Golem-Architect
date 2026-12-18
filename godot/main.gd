@@ -195,6 +195,9 @@ func _ready() -> void:
 	camera = IsoCamera.new()
 	add_child(camera)
 	camera.current = true
+	if OS.is_debug_build() and "--buffer-info" in args:
+		camera.compositor = Compositor.new()
+		camera.compositor.compositor_effects = [BufferInfo.new()]
 	var zi: int = args.find("--zoom")
 	if zi >= 0 and zi + 1 < args.size() and OS.is_debug_build():
 		camera.debug_zoom = clampf(float(args[zi + 1]), 0.1, 3.0)
@@ -714,3 +717,16 @@ func _ui(delta: float) -> void:
 	notice.tick(delta)
 	notice.place(get_viewport().get_visible_rect().size)
 	notice.set_quests(w, p)
+
+
+# Report the effective RD buffer configuration after backend fallback.
+class BufferInfo extends CompositorEffect:
+	var reported: bool = false
+
+	func _render_callback(_type: int, data: RenderData) -> void:
+		if reported:
+			return
+		var buffers: RenderSceneBuffersRD = data.get_render_scene_buffers() as RenderSceneBuffersRD
+		if buffers != null:
+			reported = true
+			print("GOLEM_BUFFER renderer=", RenderingServer.get_current_rendering_method(), " mode=", buffers.get_scaling_3d_mode(), " internal=", buffers.get_internal_size(), " output=", buffers.get_target_size())

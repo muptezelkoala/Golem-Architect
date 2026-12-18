@@ -237,28 +237,35 @@ func apply_render() -> void:
 	var an: int = int(q.get("aniso", 0))
 	vp.anisotropic_filtering_level = Viewport.ANISOTROPY_DISABLED if an <= 1 else (Viewport.ANISOTROPY_2X if an == 2 else (Viewport.ANISOTROPY_4X if an == 4 else (Viewport.ANISOTROPY_8X if an == 8 else Viewport.ANISOTROPY_16X)))
 	# 3D scale is relative to the window (= screen on Android; canvas_items stretch: the 1920x1200 base is only the
-	# logical 2D size, UI draws at full window resolution). FSR 1 (Mobile supports it) only below 1.0.
+	# logical 2D size, UI draws at full window resolution). Mobile only supports bilinear below native resolution.
 	var sc: float = float(q["scale"])
-	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if str(q.get("upscale", "bilinear")) == "fsr" and sc < 0.999 and not "nofsr" in diag else Viewport.SCALING_3D_MODE_BILINEAR
-	vp.scaling_3d_scale = sc
 	var fixed: bool = "noautoscale" in diag
 	for d: String in ["scale85", "scale75", "scale67"]:
 		if d in diag:
-			vp.scaling_3d_scale = float(d.substr(5)) / 100.0
+			sc = float(d.substr(5)) / 100.0
 			fixed = true
-	# Görev 07: dynamic 3D resolution between scaleMin and the scale (GPU budget from the target FPS)
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	if OS.is_debug_build() and "fsrtest" in diag:
+		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
+	elif OS.is_debug_build() and "fsr2test" in diag and RenderingServer.get_current_rendering_method() == "forward_plus":
+		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2
 	var auto: AutoScale = get_node_or_null("AutoScale") as AutoScale
 	var smin: float = float(q.get("scaleMin", 0.0))
-	if not fixed and smin > 0.0 and smin < vp.scaling_3d_scale:
+	if not fixed and smin > 0.0 and smin < sc:
 		if auto == null:
+			vp.scaling_3d_scale = sc
 			auto = AutoScale.new()
 			auto.name = "AutoScale"
 			add_child(auto)
-		auto.scale_max = vp.scaling_3d_scale
+		else:
+			vp.scaling_3d_scale = clampf(vp.scaling_3d_scale, smin, sc)
+		auto.scale_max = sc
 		auto.scale_min = smin
 		auto.budget = float(q.get("gpuBudget", 14.0))
-	elif auto != null:
-		auto.free()
+	else:
+		if auto != null:
+			auto.free()
+		vp.scaling_3d_scale = sc
 	if env != null:
 		env.fog_enabled = bool(q.get("fog", quality > 0)) and not "nofog" in diag
 		env.glow_enabled = bool(q.get("glow", quality > 0)) and not "noglow" in diag

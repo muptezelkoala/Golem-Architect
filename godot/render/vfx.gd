@@ -37,6 +37,7 @@ var _add: MultiMeshInstance3D
 var _alpha: MultiMeshInstance3D
 var _add_mat: ShaderMaterial
 var _alpha_mat: ShaderMaterial
+var _until: Array[float] = [0.0, 0.0]
 var _head: PackedInt32Array = PackedInt32Array([0, 0])
 var _cap: PackedInt32Array = PackedInt32Array([0, 0])
 var _terrain: Terrain
@@ -81,6 +82,7 @@ func _make(n: String, mat: Material, cap: int) -> MultiMeshInstance3D:
 	q.size = Vector2(1, 1)
 	mm.mesh = q
 	mm.instance_count = cap
+	mm.visible_instance_count = 0
 	# Every slot unborn: birth far in the future.
 	var buf: PackedFloat32Array = PackedFloat32Array()
 	buf.resize(cap * 20)
@@ -123,7 +125,13 @@ func _y(x: float, z: float) -> float:
 func emit(add: bool, cell: int, mode: int, p: Vector3, vel: Vector3, col: Color, life: float, size0: float, size1: float, g: Vector3 = Vector3(0, 0, 1), rot: float = 0.0) -> void:
 	var b: int = 0 if add else 1
 	var mm: MultiMesh = (_add if add else _alpha).multimesh
+	if _until[b] <= time:
+		_head[b] = 0
+		mm.visible_instance_count = 0
+	_until[b] = maxf(_until[b], time + life)
 	var i: int = _head[b]
+	if i >= mm.visible_instance_count:
+		mm.visible_instance_count = mini(i + 32, _cap[b])
 	_head[b] = (i + 1) % _cap[b]
 	mm.set_instance_transform(i, Transform3D(Basis(vel, g, Vector3(size0, size1, float(mode))), p))
 	mm.set_instance_color(i, col)
@@ -220,8 +228,13 @@ func sync(world: SimWorld, dt: float, focus: Vector3) -> void:
 	if dt <= 0.0:
 		return
 	time += dt
-	_add_mat.set_shader_parameter("fx_time", time)
-	_alpha_mat.set_shader_parameter("fx_time", time)
+	for b: int in 2:
+		var mm: MultiMesh = (_add if b == 0 else _alpha).multimesh
+		if _until[b] <= time:
+			if mm.visible_instance_count != 0:
+				mm.visible_instance_count = 0
+		else:
+			(_add_mat if b == 0 else _alpha_mat).set_shader_parameter("fx_time", time)
 	_focus = focus
 	if not enabled:
 		return
@@ -246,7 +259,7 @@ func sync(world: SimWorld, dt: float, focus: Vector3) -> void:
 		for j: int in list.size():
 			var e: Dictionary = list[j]
 			var key2: String = "%s%d" % [s["id"], j]
-			var acc2: float = float(_acc.get(key2, _h(j))) + float(e["rate"]) * float(s.get("k", 1.0)) * dt
+			var acc2: float = (float(_acc[key2]) if _acc.has(key2) else _h(j)) + float(e["rate"]) * float(s.get("k", 1.0)) * dt
 			while acc2 >= 1.0:
 				acc2 -= 1.0
 				_burst(e, float(s["x"]), float(s["z"]), float(s["y"]))
@@ -268,7 +281,8 @@ func _trails(world: SimWorld, dt: float) -> void:
 	if _trail_acc < TRAIL_DT:
 		return
 	_trail_acc = 0.0
-	for p: SimEntity in world.entities.values():
+	for pid: int in world.entities:
+		var p: SimEntity = world.entities[pid]
 		if p.kind != "projectile":
 			continue
 		var y: float = _y(p.x, p.z) + float(e.get("y", 1.0))

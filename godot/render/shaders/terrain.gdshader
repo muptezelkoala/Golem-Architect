@@ -365,7 +365,12 @@ void fragment() {
 		rough = mix(rough, 0.95, silt * 0.6);
 	}
 	col *= 1.0 - wetf * 0.18;
-	rough = mix(rough, rough * 0.45, wetf * 0.8);
+	// Reuse baked hollows and packed material occlusion to hold moisture in fissures.
+	if (nm) {
+		float pocket = max(cav, 1.0 - ao);
+		wetf += (1.0 - wetf) * wetf * pocket;
+	}
+	rough *= 1.0 - wetf * 0.44;
 	// Puddles: standing water where the water gathers (wet layers, ruts, channels in hollows).
 	float pud = smoothstep(0.5, 0.66, wetl * 0.55 + rut * 0.35 + chn * cav * 0.8);
 	// Without reflections a mirror-smooth surface renders near black ("oil stains"): puddles are then only darker,
@@ -393,7 +398,8 @@ void fragment() {
 	// Aşama 30: river / pond banks stay wet soil (no dark rock band at the waterline).
 	rk *= 1.0 - smoothstep(0.25, 0.6, wetl) * 0.85;
 	if (rk > 0.01) {
-		vec3 bw = pow(abs(N), vec3(4.0));
+		vec3 bw = N * N;
+		bw *= bw;
 		bw /= (bw.x + bw.y + bw.z);
 		vec2 px = v_wpos.zy / rock_tile_m;
 		vec2 py = v_wpos.xz / rock_tile_m;

@@ -86,3 +86,16 @@ func test_live_and_reload_split() -> void:
 func test_auto_tier_valid() -> void:
 	var t: int = Graphics.auto_tier()
 	assert_between(t, 0, Graphics.TIERS.size() - 1)
+
+
+func test_mobile_scaling_hysteresis() -> void:
+	assert_false(Graphics.effective(4, {"upscale": "fsr"}).has("upscale"))
+	var control: AutoScale = AutoScale.new()
+	control.budget = 10.0
+	assert_almost_eq(control.next_scale(0.7, 12.0), 0.7, 0.001)
+	assert_lt(control.next_scale(0.7, 12.0), 0.7)
+	assert_almost_eq(control.next_scale(0.5, 40.0), 0.5, 0.001)
+	for i: int in 2:
+		assert_almost_eq(control.next_scale(0.5, 5.0), 0.5, 0.001)
+	assert_gt(control.next_scale(0.5, 5.0), 0.5)
+	control.free()

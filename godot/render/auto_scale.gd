@@ -21,6 +21,7 @@ var _acc: float = 0.0
 var _n: int = 0
 var _t: float = 0.0
 var _cool: float = COOLDOWN
+var _high_run: int = 0
 var _low_run: int = 0
 
 
@@ -36,7 +37,7 @@ func _process(delta: float) -> void:
 	_cool -= delta
 	if g <= 0.0:
 		return
-	_acc += g
+	_acc += minf(g, budget * 4.0) # Bound isolated compilation / upload stalls.
 	_n += 1
 	_t += delta
 	if _t < WINDOW:
@@ -48,16 +49,23 @@ func _process(delta: float) -> void:
 	if _cool > 0.0:
 		return
 	var s: float = vp.scaling_3d_scale
-	var ns: float = s
-	_low_run = _low_run + 1 if avg < budget * 0.65 else 0
-	if avg > budget * 1.08:
-		ns = clampf(snappedf(s * sqrt(budget / avg), STEP), scale_min, s - STEP)
-	elif _low_run >= UP_WINDOWS:
-		ns = minf(scale_max, s + STEP)
-		_low_run = 0
-	ns = clampf(ns, scale_min, scale_max)
+	var ns: float = next_scale(s, avg)
 	if absf(ns - s) > 0.001:
 		vp.scaling_3d_scale = ns
 		changes += 1
 		min_used = minf(min_used, ns)
 		_cool = COOLDOWN
+		_high_run = 0
+		_low_run = 0
+
+
+func next_scale(s: float, avg: float) -> float:
+	var ns: float = s
+	_low_run = _low_run + 1 if avg < budget * 0.65 else 0
+	_high_run = _high_run + 1 if avg > budget * 1.08 else 0
+	if _high_run >= 2 or avg > budget * 1.35:
+		ns = clampf(snappedf(s * sqrt(budget / avg), STEP), scale_min, maxf(scale_min, s - STEP))
+	elif _low_run >= UP_WINDOWS:
+		ns = minf(scale_max, s + STEP)
+		_low_run = 0
+	return clampf(ns, scale_min, scale_max)

@@ -92,3 +92,20 @@ func test_looks_mixed_per_type() -> void:
 			batches += 1
 	assert_eq(drawn, 24)
 	assert_eq(batches, SkeletonKit.looks("minion").size(), "one MultiMesh per look")
+
+
+func test_visible_crowd_exceeds_even_ultra() -> void:
+	var w: SimWorld = SimFixture.bare_world(24)
+	SimFixture.golem(w, 0.0, 0.0)
+	var view := EnemyView.new()
+	add_child_autofree(view)
+	var cam := Camera3D.new()
+	add_child_autofree(cam)
+	cam.position = Vector3(0, 1, 10)
+	view.set_camera(cam)
+	for i: int in 60:
+		w.spawn_enemy("minion", float(i % 4) * 0.25, 0.0)
+	w.spawn_enemy("minion", 1000.0, 0.0)
+	view.sync(w, 1.0, 0.016)
+	assert_eq(view.visible_count, 60)
+	assert_eq(w.entities.size(), 62)

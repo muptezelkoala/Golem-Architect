@@ -17,6 +17,10 @@ const FLASH_SEC: float = 0.15
 const HP_W: float = 0.9
 const HP_H: float = 0.11
 
+var _draw_list: Array[SimEntity] = []
+var _dead_list: Array[SimEntity] = []
+var _needed: Dictionary = {}
+var _draw_counts: Dictionary = {}
 var visible_count: int = 0
 var corpses_drawn: int = 0
 var _mmis: Dictionary = {}
@@ -147,50 +151,63 @@ func sync(world: SimWorld, alpha: float, dt: float = 0.0, anim_dt: float = -1.0)
 	var max_c: int = mini(int(_corpse["maxDrawn"]), int(ArtDirector.quality_settings().get("maxCorpses", 99)))  # Görev 09: graphics cap
 	var vis_ticks: float = float(_corpse["visibleSec"]) * float(SimWorld.TICK_RATE)
 	var sink_ticks: float = float(_corpse["sinkSec"]) * float(SimWorld.TICK_RATE)
-	var skip: Dictionary = crowd_skip(world, int(ArtDirector.quality_settings().get("maxEnemies", 9999)))
-	var corpses: Array[SimEntity] = []
-	var need: Dictionary = {}
+	_draw_list.clear()
+	_dead_list.clear()
+	_needed.clear()
+	_draw_counts.clear()
+	var planes: Array[Plane] = []
+	if _cam != null and _cam.is_inside_tree():
+		planes = _cam.get_frustum()
+	var warm: int = int(ArtDirector.quality_settings().get("maxEnemies", 0))
+	var corpses: Array[SimEntity] = _dead_list
+	var need: Dictionary = _needed
 	var hurt: int = 0
 	var projs: int = 0
-	for e: SimEntity in world.entities.values():
+	for eid: int in world.entities:
+		var e: SimEntity = world.entities[eid]
 		if e.kind == "projectile":
+			_draw_list.append(e)
 			projs += 1
 			continue
 		if e.kind != "enemy":
 			continue
+		var margin: float = crowd_margin(planes, Vector3(lerpf(e.prev_x, e.x, alpha), lerpf(e.prev_y, e.y, alpha) + e.lift + 1.0, lerpf(e.prev_z, e.z, alpha))) - maxf(4.0, e.radius * 3.0)
+		if margin > 0.0:
+			if margin > 3.0 or warm <= 0 or e.dead_ticks > 0:
+				continue
+			warm -= 1
 		if e.dead_ticks > 0:
 			if float(e.dead_ticks) <= vis_ticks:
 				corpses.append(e)
 			continue
-		if skip.has(e.id):
-			continue
-		need[_key(e)] = int(need.get(_key(e), 0)) + 1
+		_draw_list.append(e)
+		var key: String = _key(e)
+		need[key] = int(need.get(key, 0)) + 1
 		if e.hp < e.max_hp:
 			hurt += 1
 	corpses.sort_custom(func(a: SimEntity, b: SimEntity) -> bool: return a.dead_ticks < b.dead_ticks)
 	if corpses.size() > max_c:
 		corpses.resize(max_c)
 	for e: SimEntity in corpses:
-		need[_key(e)] = int(need.get(_key(e), 0)) + 1
+		var key: String = _key(e)
+		need[key] = int(need.get(key, 0)) + 1
 	_prepare(need)
 	_ensure(_bars.multimesh, hurt * 2)
 	_ensure(_proj.multimesh, projs)
 
-	var counts: Dictionary = {}
+	var counts: Dictionary = _draw_counts
 	visible_count = 0
 	var cam_b: Basis = _cam.global_transform.basis if _cam != null else Basis()
 	var bars: MultiMesh = _bars.multimesh
 	var nb: int = 0
 	var np: int = 0
-	for e: SimEntity in world.entities.values():
+	for e: SimEntity in _draw_list:
 		if e.kind == "projectile":
 			var px: float = lerpf(e.prev_x, e.x, alpha)
 			var pz: float = lerpf(e.prev_z, e.z, alpha)
 			_proj.multimesh.set_instance_transform(np, Transform3D(Basis().scaled(Vector3.ONE * e.radius), Vector3(px, lerpf(e.prev_y, e.y, alpha) + 1.0, pz)))
 			_proj.multimesh.set_instance_color(np, Color("#d8c4ff"))
 			np += 1
-			continue
-		if e.kind != "enemy" or e.dead_ticks > 0 or skip.has(e.id):
 			continue
 		_draw_enemy(e, alpha, counts, 0.0)
 		visible_count += 1
@@ -313,22 +330,9 @@ func _anim_sweep() -> void:
 	_anim_seen.clear()
 
 
-## Görev 09 crowd cap (graphics maxEnemies): ids of the living enemies beyond the cap, farthest from the golem first
-## (the nearest `cap` are drawn; the sim is untouched).
-static func crowd_skip(world: SimWorld, cap: int) -> Dictionary:
-	var living: Array[SimEntity] = []
-	var px: float = 0.0
-	var pz: float = 0.0
-	for e: SimEntity in world.entities.values():
-		if e.kind == "player":
-			px = e.x
-			pz = e.z
-		elif e.kind == "enemy" and e.dead_ticks == 0:
-			living.append(e)
-	var out: Dictionary = {}
-	if living.size() <= cap:
-		return out
-	living.sort_custom(func(a: SimEntity, b: SimEntity) -> bool: return (a.x - px) * (a.x - px) + (a.z - pz) * (a.z - pz) < (b.x - px) * (b.x - px) + (b.z - pz) * (b.z - pz))
-	for i: int in range(cap, living.size()):
-		out[living[i].id] = true
-	return out
+## Camera planes point outwards. Only the extra offscreen band consumes the warm budget.
+static func crowd_margin(planes: Array[Plane], center: Vector3) -> float:
+	var outside: float = 0.0
+	for plane: Plane in planes:
+		outside = maxf(outside, plane.distance_to(center))
+	return outside

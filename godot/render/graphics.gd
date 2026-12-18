@@ -87,7 +87,6 @@ static func resolve(e: Dictionary, tier: int) -> Dictionary:
 	r["tier"] = TIERS[clampi(tier, 0, 4)]
 	r["class"] = tier_class(tier)
 	r["scale"] = clampf(float(e["scale"]), 0.33, 1.2)
-	r["upscale"] = str(e["upscale"])
 	r["scaleMin"] = maxf(0.33, float(r["scale"]) * float(c.get("dynResMinFactor", 0.65))) if bool(e["dynRes"]) else 0.0
 	r["gpuBudget"] = 1000.0 / maxf(20.0, float(e["targetFps"])) * float(c.get("dynResBudgetFactor", 0.85))
 	r["fpsCap"] = int(e["fpsCap"])

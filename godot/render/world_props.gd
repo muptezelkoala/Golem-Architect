@@ -35,6 +35,7 @@ func setup(gen: WorldGen, quality: int) -> void:
 		if not by.has(key2):
 			by[key2] = [] as Array[Layout.Inst]
 		(by[key2] as Array[Layout.Inst]).append(it)
+	var materials: Dictionary = {}
 	for key: String in by:
 		var model: String = key.get_slice("|", 0)
 		var state: String = key.get_slice("|", 1)
@@ -44,20 +45,24 @@ func setup(gen: WorldGen, quality: int) -> void:
 		var arr: Array[Layout.Inst] = by[key]
 		var mm: MultiMesh = MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = true
+		mm.use_colors = false
 		mm.mesh = mesh
 		mm.instance_count = arr.size()
 		for i: int in arr.size():
 			mm.set_instance_transform(i, WorldView.inst_transform(arr[i]))
-			mm.set_instance_color(i, Color(1, 1, 1))
 		var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
 		mmi.name = "props_" + model + "_" + state + "_" + key.get_slice("|", 2)
 		mmi.multimesh = mm
-		mmi.material_override = ArtAssets.override(model)
+		if not materials.has(model):
+			materials[model] = ArtAssets.override(model)
+		mmi.material_override = materials[model]
 		var big: bool = model == "tower_corrupt"
-		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ArtDirector.shadows_on(quality) and not big else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var extent: float = mesh.get_aabb().size.length()
+		var small: bool = extent < 1.5
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ArtDirector.shadows_on(quality) and not big and not small else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if not big:
-			mmi.visibility_range_end = 70.0
+			mmi.visibility_range_end = 56.0 if small else 70.0
+			mmi.lod_bias = 0.8 if small else 1.0
 			mmi.visibility_range_end_margin = 6.0
 		add_child(mmi)
 		_groups.append({"state": state, "node": mmi})

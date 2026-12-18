@@ -1,5 +1,5 @@
 {
-  "_doc": "Görev 09 grafik ayarları (render/graphics.gd, yalnız görsel). tiers: 5 hazır kademe (minimum, low, medium, high, ultra) oyuncu ayarlarının değerleri; Custom = kademe + oyuncunun tek tek değiştirdiği ayarlar (Settings.gfx). keys: pencere sırası; type slider (min, max, step) / choice (values) / bool; live = oyun içinde hemen uygulanır, değilse dünya yeniden kurulur (gizli yuva + sahne yeniden yükleme, kayıt korunur; pencerede işaretli). Gölge kapalı <-> açık ve kademe sınıfı değişimi (minimum/low 0, medium 1, high/ultra 2: bitki LOD2 / normal, yükleme yarıçapı) da yükler. Çözümleme: scale = 3B ölçek (pencereye göre, 0,33-1,2), upscale bilinear / fsr (FSR 1, Mobile'da var), dynRes + targetFps = AutoScale (alt sınır scale x dynResMinFactor, GPU bütçesi 1000/targetFps x dynResBudgetFactor ms), fpsCap = Engine.max_fps (90/120 ekran destekliyorsa), texQuality = doku mip sapması (texQuality tablosu), aniso = anizotropik filtre, terrain baked (pişmiş renk, Düşük yolu) / two (2 katman, ikinci tek ızgara) / full (tam karışım), terrainNormals off / near (baskın katman normali, uzakta makro) / full (iki katman normali), shadows off/low/medium/high (shadows tablosu: kademe, boyut, mesafe), shadowLights = gölgeli yerel ışık, viewDistance = dekor görüş mesafesi (m), decorDensity = dekor seyreltme, grass = zemin örtüsü (grass tablosu: cover.json kalitesi, yoğunluk çarpanı, eski kart yoğunluğu, solma), lodBias = bitki LOD2 mesafesi (lodBias tablosu, -1 her yerde LOD2), localLights = yerel ateş ışığı üst sınırı, probes = yansıma probları, particles = havada parçacık oranı, glow, fog (sis + yer sisi), colorGrade (saat LUT'u), water simple / reflective (gök yansıması), maxEnemies / maxCorpses = aynı anda çizilen düşman (golemden yakın olan) / ceset, aa off / fxaa / msaa2. autoTier: ilk açılışta GPU adına göre kademe (Realme 8 Mali-G76 = low, Tab S10 FE Xclipse = high), yoksa default.",
+  "_doc": "Görev 09 grafik ayarları (render/graphics.gd, yalnız görsel). tiers: 5 hazır kademe (minimum, low, medium, high, ultra) oyuncu ayarlarının değerleri; Custom = kademe + oyuncunun tek tek değiştirdiği ayarlar (Settings.gfx). keys: pencere sırası; type slider (min, max, step) / choice (values) / bool; live = oyun içinde hemen uygulanır, değilse dünya yeniden kurulur (gizli yuva + sahne yeniden yükleme, kayıt korunur; pencerede işaretli). Gölge kapalı <-> açık ve kademe sınıfı değişimi (minimum/low 0, medium 1, high/ultra 2: bitki LOD2 / normal, yükleme yarıçapı) da yükler. Çözümleme: scale = 3B ölçek (pencereye göre, 0,33-1,2), Mobile bilinear, dynRes + targetFps = AutoScale (alt sınır scale x dynResMinFactor, GPU bütçesi 1000/targetFps x dynResBudgetFactor ms), fpsCap = Engine.max_fps (90/120 ekran destekliyorsa), texQuality = doku mip sapması (texQuality tablosu), aniso = anizotropik filtre, terrain baked (pişmiş renk, Düşük yolu) / two (2 katman, ikinci tek ızgara) / full (tam karışım), terrainNormals off / near (baskın katman normali, uzakta makro) / full (iki katman normali), shadows off/low/medium/high (shadows tablosu: kademe, boyut, mesafe), shadowLights = gölgeli yerel ışık, viewDistance = dekor görüş mesafesi (m), decorDensity = dekor seyreltme, grass = zemin örtüsü (grass tablosu: cover.json kalitesi, yoğunluk çarpanı, eski kart yoğunluğu, solma), lodBias = bitki LOD2 mesafesi (lodBias tablosu, -1 her yerde LOD2), localLights = yerel ateş ışığı üst sınırı, probes = yansıma probları, particles = havada parçacık oranı, glow, fog (sis + yer sisi), colorGrade (saat LUT'u), water simple / reflective (gök yansıması), maxEnemies = offscreen warm budget, maxCorpses = corpse cap, aa off / fxaa / msaa2. autoTier: ilk açılışta GPU adına göre kademe (Realme 8 Mali-G76 = low, Tab S10 FE Xclipse = high), yoksa default.",
   "dynResMinFactor": 0.65,
   "dynResBudgetFactor": 0.85,
   "mist": 1.0,
@@ -28,7 +28,6 @@
   },
   "keys": [
     {"key": "scale", "group": "resolution", "type": "slider", "min": 0.33, "max": 1.2, "step": 0.05, "live": true},
-    {"key": "upscale", "group": "resolution", "type": "choice", "values": ["bilinear", "fsr"], "live": true},
     {"key": "dynRes", "group": "resolution", "type": "bool", "live": true},
     {"key": "targetFps", "group": "resolution", "type": "choice", "values": [30, 40, 50, 60], "live": true},
     {"key": "fpsCap", "group": "resolution", "type": "choice", "values": [30, 60, 90, 120], "live": true},
@@ -54,23 +53,23 @@
     {"key": "maxCorpses", "group": "crowd", "type": "choice", "values": [2, 4, 8, 12], "live": true}
   ],
   "tiers": {
-    "minimum": {"scale": 0.4, "upscale": "bilinear", "dynRes": true, "targetFps": 50, "fpsCap": 60, "aa": "off", "texQuality": "low", "aniso": 0,
+    "minimum": {"scale": 0.4, "dynRes": true, "targetFps": 50, "fpsCap": 60, "aa": "off", "texQuality": "low", "aniso": 0,
       "terrain": "baked", "terrainNormals": "off", "shadows": "off", "shadowLights": 0, "viewDistance": 60, "decorDensity": 0.5, "grass": "off",
       "lodBias": "far", "localLights": 2, "probes": false, "particles": 0.15, "glow": false, "fog": false, "colorGrade": false, "water": "simple",
       "maxEnemies": 10, "maxCorpses": 2},
-    "low": {"scale": 0.55, "upscale": "bilinear", "dynRes": true, "targetFps": 40, "fpsCap": 60, "aa": "off", "texQuality": "medium", "aniso": 2,
+    "low": {"scale": 0.55, "dynRes": true, "targetFps": 40, "fpsCap": 60, "aa": "off", "texQuality": "medium", "aniso": 2,
       "terrain": "baked", "terrainNormals": "off", "shadows": "off", "shadowLights": 0, "viewDistance": 60, "decorDensity": 0.75, "grass": "off",
       "lodBias": "far", "localLights": 4, "probes": false, "particles": 0.3, "glow": false, "fog": true, "colorGrade": true, "water": "simple",
       "maxEnemies": 16, "maxCorpses": 4},
-    "medium": {"scale": 0.7, "upscale": "bilinear", "dynRes": true, "targetFps": 60, "fpsCap": 60, "aa": "off", "texQuality": "high", "aniso": 4,
+    "medium": {"scale": 0.7, "dynRes": true, "targetFps": 60, "fpsCap": 60, "aa": "off", "texQuality": "high", "aniso": 4,
       "terrain": "two", "terrainNormals": "near", "shadows": "medium", "shadowLights": 0, "viewDistance": 75, "decorDensity": 1.0, "grass": "medium",
       "lodBias": "near", "localLights": 6, "probes": false, "particles": 0.5, "glow": true, "fog": true, "colorGrade": true, "water": "reflective",
       "maxEnemies": 24, "maxCorpses": 8},
-    "high": {"scale": 0.75, "upscale": "bilinear", "dynRes": true, "targetFps": 60, "fpsCap": 60, "aa": "off", "texQuality": "high", "aniso": 4,
+    "high": {"scale": 0.75, "dynRes": true, "targetFps": 60, "fpsCap": 60, "aa": "off", "texQuality": "high", "aniso": 4,
       "terrain": "full", "terrainNormals": "near", "shadows": "high", "shadowLights": 0, "viewDistance": 90, "decorDensity": 1.0, "grass": "high",
       "lodBias": "normal", "localLights": 8, "probes": false, "particles": 0.8, "glow": true, "fog": true, "colorGrade": true, "water": "reflective",
       "maxEnemies": 32, "maxCorpses": 8},
-    "ultra": {"scale": 1.0, "upscale": "fsr", "dynRes": false, "targetFps": 60, "fpsCap": 60, "aa": "msaa2", "texQuality": "ultra", "aniso": 16,
+    "ultra": {"scale": 1.0, "dynRes": false, "targetFps": 60, "fpsCap": 60, "aa": "msaa2", "texQuality": "ultra", "aniso": 16,
       "terrain": "full", "terrainNormals": "full", "shadows": "ultra", "shadowLights": 1, "viewDistance": 110, "decorDensity": 1.0, "grass": "high",
       "lodBias": "high", "localLights": 8, "probes": true, "particles": 1.0, "glow": true, "fog": true, "colorGrade": true, "water": "reflective",
       "maxEnemies": 48, "maxCorpses": 12}
