@@ -220,6 +220,8 @@ func _gather_target() -> int:
 	var bd: float = gather_max
 	for i: int in w.nodes.size():
 		var n: Dictionary = w.nodes[i]
+		if n.is_empty():
+			continue
 		var t: Dictionary = types.get(n["type"], {})
 		if not missing.has(str(t.get("material", ""))) or not ProgressSys.node_ready(w, i):
 			continue

@@ -28,6 +28,12 @@ var _village_groups: Array[Dictionary] = []
 ## of the two by the distance from the golem to the block (vegLodDist, view.json).
 var _lod_pairs: Array = []
 var _lod_at: Vector2 = Vector2.INF
+## Görev 14 regional worlds (WorldGen.regions): decor and node art per resident region cell (own residency around the
+## focus, same radius as the sim), freed when the cell unloads; node depletion by stable node id (sim events nid).
+var _region_res: RegionResidency
+var _region_art: Dictionary = {}
+var _node_gone: Dictionary = {}
+var _rnode_inst: Dictionary = {}
 var village_stages: int = -2
 var _ground_mat: Material
 ## Aşama 31.1 ground mist sheets (quality table "mist" > 0).
@@ -129,6 +135,7 @@ func _build_art() -> void:
 	add_child(_art_root)
 	_node_inst.clear()
 	_lod_pairs.clear()
+	_release_regions()
 	_build_bridges()
 	_build_decor(_gen.layout.instances, "decor")
 	_build_village()
@@ -212,6 +219,8 @@ func update_focus(x: float, z: float, build_now: bool = false) -> void:
 	var cz: int = floori(z / CHUNK)
 	_gen.terrain.sample(x, z)
 	RenderingServer.global_shader_parameter_set("focus_pos", Vector3(x, _gen.terrain.out_h, z))
+	if _gen.regions != null:
+		_stream_regions(x, z)
 	_update_lod(Vector2(x, z))
 	if _bake != null and _bake.window != null and _bake.window.update(x, z, -1 if build_now or _bake.window.uploads == 0 else 1):
 		_bake.window.apply(_ground_mat as ShaderMaterial)
@@ -997,12 +1006,105 @@ func _build_nodes() -> void:
 		_art_root.add_child(mmi)
 
 
+## Görev 14: cells entering / leaving the focus neighbourhood build / free their decor and node art.
+func _stream_regions(x: float, z: float) -> void:
+	if _region_res == null:
+		_region_res = RegionResidency.new(_gen.space)
+	var d: Dictionary = _region_res.update(x, z)
+	for k: int in d["unload"]:
+		var gone: Array = _region_art.get(k, [])
+		for n: Node in gone:
+			n.queue_free()
+		_lod_pairs = _lod_pairs.filter(func(p: Array) -> bool: return not gone.has(p[0]))
+		_region_art.erase(k)
+		for n: Dictionary in _gen.regions.acquire(k, "render").nodes:
+			_rnode_inst.erase(n["id"])
+		_gen.regions.release(k, "render")
+	for k: int in d["load"]:
+		var c: RegionGen.Cell = _gen.regions.acquire(k, "render")
+		var made: Array[Node] = _build_decor(c.instances, "decor_r%d" % k)
+		made.append_array(_build_region_nodes(c))
+		_region_art[k] = made
+
+
+func _release_regions() -> void:
+	if _gen.regions != null:
+		for k: int in _region_art:
+			_gen.regions.release(k, "render")
+	_region_art.clear()
+	_rnode_inst.clear()
+	_region_res = null
+
+
+func _build_region_nodes(c: RegionGen.Cell) -> Array[Node]:
+	var made: Array[Node] = []
+	if c.nodes.is_empty():
+		return made
+	var types: Dictionary = Data.json("nodes")["types"]
+	var groups: Dictionary = {}
+	for n: Dictionary in c.nodes:
+		var td: Dictionary = types[n["type"]]
+		var kind: String = ArtAssets.node_kind(DecorMeshes.kind_of(str(td["model"])))
+		if not groups.has(kind):
+			groups[kind] = []
+		(groups[kind] as Array).append(n)
+	for kind: String in groups:
+		var arr: Array = groups[kind]
+		var mm: MultiMesh = MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = ArtAssets.mesh(kind)
+		mm.instance_count = arr.size()
+		for j: int in arr.size():
+			var n: Dictionary = arr[j]
+			var td: Dictionary = types[n["type"]]
+			var it: Layout.Inst = Layout.Inst.new()
+			it.x = n["x"]
+			it.z = n["z"]
+			it.y = _gen.terrain.height_at(it.x, it.z)
+			it.rot_y = n["rot"]
+			it.scale = td["scale"]
+			var xf: Transform3D = inst_transform(it)
+			_rnode_inst[n["id"]] = [mm, j, xf]
+			mm.set_instance_transform(j, xf)
+			mm.set_instance_color(j, Color(str(td["tint"])))
+			if _node_gone.has(n["id"]):
+				_set_rnode_ready(str(n["id"]), false)
+		var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		mmi.name = "nodes_r%d_%s" % [c.key, kind.replace(":", "_").replace("|", "_")]
+		mmi.multimesh = mm
+		mmi.material_override = ArtAssets.material(kind)
+		mmi.set_meta("kind", kind)
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ArtDirector.shadows_on(quality) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mmi.visibility_range_end = decor_range
+		_art_root.add_child(mmi)
+		made.append(mmi)
+	return made
+
+
+func _set_rnode_ready(id: String, ready: bool) -> void:
+	if ready:
+		_node_gone.erase(id)
+	else:
+		_node_gone[id] = true
+	if not _rnode_inst.has(id):
+		return
+	var rec: Array = _rnode_inst[id]
+	var xf: Transform3D = rec[2]
+	if not ready:
+		xf = Transform3D(xf.basis.scaled(Vector3(0.35, 0.2, 0.35)), xf.origin)
+	(rec[0] as MultiMesh).set_instance_transform(int(rec[1]), xf)
+
+
 ## Sim events: a gathered node is depleted (drawn small and sunk), a regrown one is back.
 func on_events(events: Array[Dictionary]) -> void:
 	for ev: Dictionary in events:
 		var t: String = ev["type"]
 		if (t == "gather" and ev["what"] == "done") or t == "nodeRegrow":
-			set_node_ready(int(ev["node"]), t == "nodeRegrow")
+			if ev.has("nid"):
+				_set_rnode_ready(str(ev["nid"]), t == "nodeRegrow")
+			else:
+				set_node_ready(int(ev["node"]), t == "nodeRegrow")
 
 
 func set_node_ready(i: int, ready: bool) -> void:

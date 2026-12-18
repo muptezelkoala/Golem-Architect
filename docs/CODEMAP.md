@@ -32,7 +32,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 269 | has_world, busy, readable, settle, start_new, command_now +11 | Sim autoload: owns the world (WorldGen + SimWorld) and the fixed 30 Hz clock. |
+|  | 271 | has_world, busy, readable, settle, start_new, command_now +11 | Sim autoload: owns the world (WorldGen + SimWorld) and the fixed 30 Hz clock. |
 
 ## godot\bench\bench.g/
 
@@ -116,7 +116,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 465 | PlayBot, make, minute, run, tick | Headless gameplay bot, port of the TS ideal bot (tools/bot/bot.ts, Aşama 26 parity check). |
+|  | 467 | PlayBot, make, minute, run, tick | Headless gameplay bot, port of the TS ideal bot (tools/bot/bot.ts, Aşama 26 parity check). |
 
 ## godot\debug\shot_probe.g/
 
@@ -310,11 +310,17 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 |---|---|---|---|
 |  | 85 | SkinnedEnemyView | Enemies as skinned meshes (Aşama 23.5): per enemy a pooled copy of the SkeletonKit template (Skeleton3D + one… |
 
+## godot\render\splat_window.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 167 | SplatWindow, create, cell_of, slot_of, keys, update +2 | Görev 14: sliding GPU window of the baked ground (splat planes 0-4 + Low colour) for big worlds. |
+
 ## godot\render\terrain_bake.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 248 | TerrainBake, load_for, whole_images, plane_count, low_data, gains12 +4 | Aşama 32 baked ground data (tools/terrain/bake_splat.gd → data/terrain/splat.bin, zstd), render only. |
+|  | 284 | TerrainBake, load_for, whole_images, windowed, make_window, plane_count +6 | Aşama 32 baked ground data (tools/terrain/bake_splat.gd → data/terrain/splat.bin, zstd), render only. |
 
 ## godot\render\travel_marker.g/
 
@@ -356,7 +362,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 1048 | WorldView, setup, set_village_stages, rebuild_art, update_focus, inst_transform +5 | Renders the static world from WorldGen (read only): streamed terrain chunks (built on a worker thread, upload… |
+|  | 1157 | WorldView, setup, set_village_stages, rebuild_art, update_focus, inst_transform +5 | Renders the static world from WorldGen (read only): streamed terrain chunks (built on a worker thread, upload… |
 
 ## godot\sim\colliders.g/
 
@@ -446,7 +452,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 173 | ProgressSys, grant_kill_xp, add_xp, node_type, gather_ticks, regrow_ticks +7 | XP / levels (src/sim/systems/xp.ts), gathering nodes (src/sim/nodes.ts: gather + regrow, yields from w.node_r… |
+|  | 179 | ProgressSys, grant_kill_xp, add_xp, node_type, gather_ticks, regrow_ticks +7 | XP / levels (src/sim/systems/xp.ts), gathering nodes (src/sim/nodes.ts: gather + regrow, yields from w.node_r… |
 
 ## godot\sim\props_place.g/
 
@@ -459,6 +465,12 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
 |  | 306 | QuestSys, log_of, has_flag, add_flag, progress, objective_done +10 | Quests (port of src/sim/quests.ts, quests.json). |
+
+## godot\sim\region_gen.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 258 | RegionGen, create, acquire, release, cached_count, node_at | Görev 14: regional world content for big worlds: decor (trees, bushes, rocks, ground plants), gathering nodes… |
 
 ## godot\sim\region_residency.g/
 
@@ -500,13 +512,13 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 1119 | SimWorld, set_data, seconds_to_ticks, setup, alloc_id, apply_golem_stats +28 | Authoritative game state (port of src/sim/World.ts). |
+|  | 1184 | SimWorld, set_data, seconds_to_ticks, setup, alloc_id, apply_golem_stats +28 | Authoritative game state (port of src/sim/World.ts). |
 
 ## godot\sim\static_grid.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 184 | StaticGrid, count, hits, contact, push | Static collision for the simulation, port of src/sim/collision.ts StaticGrid (uniform grid over circles/boxes… |
+|  | 275 | StaticGrid, count, add_set, remove_set, hits, contact +1 | Static collision for the simulation, port of src/sim/collision.ts StaticGrid (uniform grid over circles/boxes… |
 
 ## godot\sim\status_sys.g/
 
@@ -554,7 +566,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 148 | WorldGen, build, nearest_dry64 | The starting map built from data (port of tools/world/bake.ts for "meadow" + the sim's static setup): terrain… |
+|  | 164 | WorldGen, build, nearest_dry64 | The starting map built from data (port of tools/world/bake.ts for "meadow" + the sim's static setup): terrain… |
 
 ## godot\sim\world_space.g/
 
@@ -694,6 +706,12 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 |---|---|---|---|
 |  | 36 | test_plain_start_uses_stored_tier, test_flow_and_bench_args, test_settings_window_reports_failure | Görev 08 / 09: the graphics tier a world starts at (main.gd start_quality). |
 
+## godot\tests\test_region_stream.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 258 | test_cells_are_deterministic_and_order_independent, test_no_doubles_or_gaps_at_cell_borders, test_grid_results_do_not_depend_on_load_order, test_streaming_walk_return_memory_and_collision_continuity, test_same_cell_same_result_whatever_the_path | Görev 14 regional worldgen (sim/region_gen.gd) and streaming (SimWorld region diff -> StaticGrid add/remove,… |
+
 ## godot\tests\test_rng.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
@@ -705,6 +723,12 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
 |  | 126 | before_each, after_each, test_slots, test_save_load_delete_roundtrip, test_continue_is_newest, test_schema1_file_loads +2 | Aşama 24 save slots: 1 automatic + 5 manual; save / load / delete, slot summary, Continue = newest slot, auto… |
+
+## godot\tests\test_splat_window.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 130 | test_window_reads_the_whole_grid_numbers_across_cell_borders, test_big_world_window_moves_uploads_only_entering_cells | Görev 14 GPU ground streaming (render/splat_window.gd): the sliding window reads exactly the baked splat / Lo… |
 
 ## godot\tests\test_terrain_heightmap.g/
 
@@ -1502,7 +1526,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 29 | Görev 13 terrain bake, last step (headless): cut data/terrain/height.bin and splat.bin into region tiles |
+|  | 47 | Görev 13 terrain bake, last step (headless): cut data/terrain/height.bin and splat.bin into region tiles |
 
 ## tools\walkthroug/
 

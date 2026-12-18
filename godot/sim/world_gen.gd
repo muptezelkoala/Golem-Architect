@@ -31,6 +31,13 @@ var spawn: Dictionary = {}
 var seed: int = LAYOUT_SEED
 ## Görev 12: coordinate space, streaming grid and persistent region / settlement ids (world.json + regions.json).
 var space: WorldSpace
+## Görev 14: regional content (world.json regionGen.mode "procedural": decor, nodes and their colliders per region
+## cell, streamed by SimWorld / WorldView); null = whole-world layout (the 300 m map). base_colliders: the
+## whole-world colliders (village, props, gates, bridges) every grid starts from.
+var regions: RegionGen
+var base_colliders: Colliders
+## Görev 14 debug (Sim autoload, --region-gen): treat the world as regionGen procedural.
+static var force_procedural: bool = false
 
 
 ## json_of: Callable(name: String) -> Dictionary (Data.json in game, DataStore.load_json in tests).
@@ -58,7 +65,13 @@ func build(json_of: Callable, p_seed: int = LAYOUT_SEED) -> WorldGen:
 		"campClearing": camps_json["defaults"]["clearing"],
 		"avoid": avoid,
 	}
-	nodes = NodePlacement.place(nodes_json, ctx, walk_half)
+	var procedural: bool = force_procedural or str((world_def.get("regionGen", {}) as Dictionary).get("mode", "")) == "procedural"
+	if procedural:
+		# world-anchored features (ponds, rivers, hand placements, gates) stay global; zone scatter and nodes are regional
+		theme = theme.duplicate()
+		theme["decor"] = []
+	else:
+		nodes = NodePlacement.place(nodes_json, ctx, walk_half)
 	# Decor-free circles: camps (spread + clearing) then nodes (bakeClearings).
 	var clearings: Array = []
 	var cdef: float = camps_json["defaults"]["clearing"]
@@ -86,7 +99,10 @@ func build(json_of: Callable, p_seed: int = LAYOUT_SEED) -> WorldGen:
 	# Aşama 27 props (camp gear, torches, banners, ruins): placed clear of the colliders above, then added to them.
 	props = PropsPlace.new().place(json_of.call("props"), terrain, StaticGrid.new(all), camps_json["camps"], wv, walk_half)
 	all.append(props.colliders)
+	base_colliders = all
 	grid = StaticGrid.new(all)
+	if procedural:
+		regions = RegionGen.create(seed, space, terrain, themes[world_def["theme"]], nodes_json, defs, walk_half, clearings)
 	_camp_homes(camps_json, json_of.call("enemies"))
 	village_def = villages_json["villages"][0]
 	var vx: float = village_def["x"]

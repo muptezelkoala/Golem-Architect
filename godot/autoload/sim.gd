@@ -92,6 +92,8 @@ func start_new(seed: int = 1, with_camps: bool = true) -> void:
 	_move_z = 0.0
 	var t0: int = Time.get_ticks_msec()
 	data = SimData.from_loader(Data.json)
+	# Görev 14 debug: --region-gen streams the 300 m map's decor / nodes through RegionGen (render / sim check)
+	WorldGen.force_procedural = OS.is_debug_build() and "--region-gen" in OS.get_cmdline_user_args()
 	gen = WorldGen.new().build(Data.json)
 	world = SimWorld.new(seed)
 	world.setup(gen, data)

@@ -89,7 +89,8 @@ var entities: Dictionary = {}
 var half_size: float = 40.0
 var walk_half: float = 40.0
 ## Görev 12: world space (persistent ids, region grid) and the region cells resident around the player.
-## Nothing is streamed by the sim yet: the diff is the hook for regional content.
+## Görev 14: worlds with regional content (WorldGen.regions) stream it by the diff: colliders into statics, nodes
+## into free node slots; the 300 m map keeps its whole-world content (regions null).
 var space: WorldSpace
 var residency: RegionResidency
 ## Last region diff {load, unload} (empty lists when nothing changed this tick) and the entity it follows.
@@ -111,6 +112,14 @@ var pending_every: int = 6
 ## Gathering nodes (static placement) and their regrow tick (0 = ready).
 var nodes: Array[Dictionary] = []
 var node_regrow_at: PackedInt32Array = PackedInt32Array()
+## Görev 14 streaming: regional content, per resident cell the StaticGrid handle and node slots; free node slots
+## ({} in nodes); depleted nodes of unloaded cells (node id -> regrow tick), so a node gathered before leaving is
+## still depleted when the golem comes back (until its own regrow tick).
+var regions: RegionGen
+var _region_grid: Dictionary = {}
+var _region_nodes: Dictionary = {}
+var _node_free: PackedInt32Array = PackedInt32Array()
+var node_state: Dictionary = {}
 ## First village's state ("invaded" | "cleared" | "repairing" | "repaired"): the Aşama 25 state machine (VillageSys)
 ## keeps it in villages[0]; a world without villages (golden / combat tests) keeps this plain flag.
 var _village_flag: String = "invaded"
@@ -193,6 +202,11 @@ func setup(gen: WorldGen, p_data: SimData) -> void:
 	nodes = gen.nodes
 	node_regrow_at.resize(nodes.size())
 	node_regrow_at.fill(0)
+	regions = gen.regions
+	if regions != null:
+		# own grid (the sim thread edits it; gen.grid stays the render's read-only whole-world set)
+		statics = StaticGrid.new(gen.base_colliders if gen.base_colliders != null else Colliders.new())
+		nodes = nodes.duplicate()
 
 
 func alloc_id() -> int:
@@ -259,6 +273,8 @@ func spawn_player(loadout: Dictionary, px: float, pz: float, level: int = 1, xp:
 	e.hp = e.max_hp
 	e.xp = maxf(0.0, floor(xp))
 	entities[e.id] = e
+	if regions != null:
+		_region_system()  # Görev 14: the golem's cells (colliders, nodes) before its first move
 	return e
 
 
@@ -1116,3 +1132,52 @@ func _region_system() -> void:
 		if not (region_diff["load"] as PackedInt64Array).is_empty() or not (region_diff["unload"] as PackedInt64Array).is_empty():
 			TileStore.set_resident_all("sim", residency.keys())
 			terrain.warm(region_diff["load"])
+			if regions != null:
+				for k: int in region_diff["unload"]:
+					_unload_region(k)
+				for k: int in region_diff["load"]:
+					_load_region(k)
+
+
+## Görev 14: a cell's colliders and nodes enter the sim (node slots: lowest free first; depleted state restored).
+func _load_region(k: int) -> void:
+	var c: RegionGen.Cell = regions.acquire(k, "sim")
+	_region_grid[k] = statics.add_set(c.circles, c.cuids, c.boxes, c.buids)
+	var slots: PackedInt32Array = PackedInt32Array()
+	for n: Dictionary in c.nodes:
+		var slot: int
+		if not _node_free.is_empty():
+			slot = _node_free[0]
+			_node_free.remove_at(0)
+		else:
+			slot = nodes.size()
+			nodes.append({})
+			node_regrow_at.append(0)
+		nodes[slot] = n
+		var at: int = int(node_state.get(n["id"], 0))
+		node_state.erase(n["id"])
+		node_regrow_at[slot] = at if at > tick else 0
+		if at > 0 and at <= tick:  # regrew while away: tell the render (it still draws it depleted)
+			events.append({"type": "nodeRegrow", "node": slot, "x": n["x"], "z": n["z"], "nid": n["id"]})
+		slots.append(slot)
+	_region_nodes[k] = slots
+
+
+## Görev 14: a cell leaves: its colliders go, its node slots are freed (depleted ones remember their regrow tick),
+## a gather on one of them is cancelled; the content is released (regenerated identically if the golem returns).
+func _unload_region(k: int) -> void:
+	if _region_grid.has(k):
+		statics.remove_set(_region_grid[k])
+		_region_grid.erase(k)
+	for slot: int in _region_nodes.get(k, PackedInt32Array()):
+		for e: SimEntity in entities.values():
+			if e.gather_node == slot:
+				ProgressSys.cancel_gather(self, e)
+		if node_regrow_at[slot] > tick:
+			node_state[nodes[slot]["id"]] = node_regrow_at[slot]
+		nodes[slot] = {}
+		node_regrow_at[slot] = 0
+		_node_free.append(slot)
+	_node_free.sort()
+	_region_nodes.erase(k)
+	regions.release(k, "sim")

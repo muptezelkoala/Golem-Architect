@@ -57,7 +57,7 @@ static func regrow_ticks(w: SimWorld, i: int) -> int:
 
 
 static func node_ready(w: SimWorld, i: int) -> bool:
-	return i >= 0 and i < w.node_regrow_at.size() and w.node_regrow_at[i] == 0
+	return i >= 0 and i < w.node_regrow_at.size() and w.node_regrow_at[i] == 0 and not w.nodes[i].is_empty()
 
 
 ## Nearest ready node within reach of (x, z) (range + pad), index or -1.
@@ -112,7 +112,10 @@ static func node_system(w: SimWorld) -> void:
 	for i: int in w.node_regrow_at.size():
 		if w.node_regrow_at[i] > 0 and w.tick >= w.node_regrow_at[i]:
 			w.node_regrow_at[i] = 0
-			w.events.append({"type": "nodeRegrow", "node": i, "x": w.nodes[i]["x"], "z": w.nodes[i]["z"]})
+			var ev: Dictionary = {"type": "nodeRegrow", "node": i, "x": w.nodes[i]["x"], "z": w.nodes[i]["z"]}
+			if w.regions != null:
+				ev["nid"] = w.nodes[i]["id"]  # Görev 14: streamed slots are reused, the render follows the stable id
+			w.events.append(ev)
 	for e: SimEntity in w.entities.values():
 		if e.gather_node < 0:
 			continue
@@ -133,7 +136,10 @@ static func node_system(w: SimWorld) -> void:
 		var got: int = Loot.give_or_drop(w, e, mat, count, float(n["x"]), float(n["z"]))
 		w.node_regrow_at[i] = w.tick + regrow_ticks(w, i)
 		e.gather_node = -1
-		w.events.append({"type": "gather", "id": e.id, "node": i, "what": "done", "material": mat, "count": got, "x": n["x"], "z": n["z"], "nodeType": n["type"]})
+		var done: Dictionary = {"type": "gather", "id": e.id, "node": i, "what": "done", "material": mat, "count": got, "x": n["x"], "z": n["z"], "nodeType": n["type"]}
+		if w.regions != null:
+			done["nid"] = n["id"]
+		w.events.append(done)
 		if got < count:
 			w.events.append({"type": "materialFull", "id": e.id, "material": mat, "x": n["x"], "z": n["z"]})
 
