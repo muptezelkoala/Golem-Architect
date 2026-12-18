@@ -224,7 +224,9 @@ func _worker_step(cmds: Array[Dictionary]) -> void:
 func _finish_task() -> void:
 	if _task < 0:
 		return
+	var fp: int = FrameProf.now()
 	WorkerThreadPool.wait_for_task_completion(_task)
+	FrameProf.lap("sim_wait", fp)
 	_task = -1
 	_ahead = 1
 	_ahead_events = world.events.duplicate()
@@ -245,6 +247,7 @@ func step_tick() -> void:
 	world.events = [] as Array[Dictionary]
 	world.step(cmds)
 	tick_ms = float(Time.get_ticks_usec() - t0) / 1000.0
+	FrameProf.lap("sim_tick_main", t0)
 	_death_rules()
 	ticked.emit(world.events)
 

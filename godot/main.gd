@@ -328,7 +328,8 @@ func _ready() -> void:
 			wk.set("diag_list", args[dli + 1].split(","))
 		add_child(wk)
 	elif bench:
-		var b: Node = (load("res://bench/bench.gd") as GDScript).new()
+		# Görev 12: --bench --deathbench = repeatable death / mass-kill scene (bench/death_bench.gd)
+		var b: Node = (load("res://bench/death_bench.gd" if "--deathbench" in args else "res://bench/bench.gd") as GDScript).new()
 		b.set("main", self)
 		add_child(b)
 
@@ -428,17 +429,29 @@ func _on_ticked(events: Array[Dictionary]) -> void:
 				damage_to_enemies += 1
 		elif ev["type"] == "playerDied" and int(ev["id"]) == Sim.player_id:
 			_death_t = 0.0
+	var t: int = FrameProf.now()
 	CombatFeel.on_events(events, Sim.player_id)
+	t = FrameProf.lap("ev_feel", t)
 	game_ui.on_events(events, Sim.player_id)
+	t = FrameProf.lap("ev_codex", t)
 	enemy_view.on_events(events)
+	t = FrameProf.lap("ev_enemy", t)
 	fx_view.on_events(events)
+	t = FrameProf.lap("ev_fx", t)
 	vfx.on_events(events, Sim.world)
+	t = FrameProf.lap("ev_vfx", t)
 	lights.on_events(events)
+	t = FrameProf.lap("ev_lights", t)
 	golem_view.on_events(events, Sim.player_id)
+	t = FrameProf.lap("ev_golem", t)
 	world_view.on_events(events)
+	t = FrameProf.lap("ev_world", t)
 	numbers.on_events(events, Sim.world)
+	t = FrameProf.lap("ev_numbers", t)
 	toast.on_events(events, Sim.player_id)
+	t = FrameProf.lap("ev_toast", t)
 	_notices(events)
+	FrameProf.lap("ev_notices", t)
 
 
 ## Görev 08 / 09: graphics tier the world starts at: the stored setting on a plain start (also after an in-game change,
@@ -549,8 +562,11 @@ func _process(delta: float) -> void:
 		Sim.set_move_dir(w[0], w[1])
 		_hold_repeat()
 	_sync()
+	var tu: int = FrameProf.now()
 	_ui(delta)
+	tu = FrameProf.lap("ui_hud", tu)
 	_auto_save()
+	FrameProf.lap("ui_autosave", tu)
 	if _open_at_start != "" and (prewarm == null or not is_instance_valid(prewarm) or not prewarm.active()):
 		# Aşama 30 (debug): --open ui_edit[:element] starts the UI editor (screenshots).
 		if _open_at_start.begins_with("ui_edit"):
@@ -640,9 +656,13 @@ func _sync() -> void:
 	var a: float = Sim.alpha()
 	# Hit-stop (Aşama 23.9): animation clocks pause, the sim and positions do not.
 	var adt: float = CombatFeel.step(Sim.frame_dt)
+	var t: int = FrameProf.now()
 	golem_view.sync(p, a, adt, Sim.frame_dt)
+	t = FrameProf.lap("v_golem", t)
 	enemy_view.sync(Sim.world, a, Sim.frame_dt, adt)
+	t = FrameProf.lap("v_enemy", t)
 	fx_view.sync(Sim.world, Sim.frame_dt)
+	t = FrameProf.lap("v_fx", t)
 	var focus: Vector3 = golem_view.position
 	var warming: bool = prewarm != null and is_instance_valid(prewarm) and prewarm.active()
 	if warming:
@@ -650,10 +670,14 @@ func _sync() -> void:
 	# No windows during the loading screen.
 	game_ui.visible = not warming
 	vfx.sync(Sim.world, Sim.frame_dt, focus)
+	t = FrameProf.lap("v_vfx", t)
 	lights.sync(Sim.frame_dt, focus)
+	t = FrameProf.lap("v_lights", t)
 	numbers.sync(Sim.frame_dt)
+	t = FrameProf.lap("v_numbers", t)
 	_follow_camera(focus)
 	world_view.update_focus(focus.x, focus.z, warming)
+	t = FrameProf.lap("v_world", t)
 	if warming and prewarm.step():
 		for fx: String in vfx.effect_names():
 			vfx.play(fx, focus.x + 2.0, focus.z + 2.0)
@@ -670,6 +694,7 @@ func _sync() -> void:
 			# Applied in 5 % steps (each step re-applies the theme).
 			if absf(_corr_f - ArtDirector.corruption) >= 0.05 or (_corr_f == want and ArtDirector.corruption != want):
 				art.set_corruption(_corr_f)
+	FrameProf.lap("v_rest", t)
 
 
 ## HUD + buttons from the sim state (snapshots; UI never reads the sim itself).

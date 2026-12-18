@@ -1,0 +1,1 @@
+{"ab":{"base":{"frames":2209,"gpu_avg":25.31,"gpu_max":99.4,"gpu_p99":33.3,"ms_p99":42.6,"over50":13},"nozones":{"frames":2566,"gpu_avg":24.31,"gpu_max":92.4,"gpu_p99":55.2,"ms_p99":49.9,"over50":25}},"date":"2026-12-18T07:12:05","device":"RMX3085","scale3d":0.36,"tier":"low"}

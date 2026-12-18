@@ -24,6 +24,7 @@ var _colors: Dictionary = {}
 var _rarity: Dictionary = {}
 var _rarity_color: Dictionary = {}
 var _base: Color = Color("#e8e4dc")
+var _smoke: bool = Engine.has_meta("golem_args") and "--smoke" in (Engine.get_meta("golem_args") as PackedStringArray)
 
 
 func _ready() -> void:
@@ -39,6 +40,7 @@ func _ready() -> void:
 		ln.label.add_theme_font_size_override("font_size", int(cfg.get("fontSize", 22)))
 		ln.label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
 		ln.label.add_theme_constant_override("outline_size", 5)
+		ln.label.add_theme_color_override("font_color", Color.WHITE)
 		ln.label.visible = false
 		add_child(ln.label)
 		_lines.append(ln)
@@ -98,11 +100,12 @@ func _add(kind: String, id: String, n: int) -> void:
 		text = tr("loot.lost_line") % [ln.count, name]
 		col = Color("#e0504a")
 	ln.label.text = text
-	ln.label.add_theme_color_override("font_color", col)
+	ln.label.self_modulate = col  # Görev 12: tint, not a theme override per line
 	ln.label.visible = true
 	shown += 1
 	last_text = text
-	if OS.is_debug_build():
+	# Görev 12: the log line only for the device smoke probe (a logcat write per loot line, in the mass-kill frame)
+	if OS.is_debug_build() and _smoke:
 		print("GOLEM_LOOT ", text)
 
 

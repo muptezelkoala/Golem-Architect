@@ -26,13 +26,13 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 160 | load_file, from_dict, to_dict, graphics, set_tier, set_gfx +7 | Settings autoload (Aşama 24): UI size, quality, camera shake, language, FPS display. |
+|  | 161 | load_file, from_dict, to_dict, graphics, set_tier, set_gfx +7 | Settings autoload (Aşama 24): UI size, quality, camera shake, language, FPS display. |
 
 ## godot\autoload\sim.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 266 | has_world, busy, readable, settle, start_new, command_now +11 | Sim autoload: owns the world (WorldGen + SimWorld) and the fixed 30 Hz clock. |
+|  | 269 | has_world, busy, readable, settle, start_new, command_now +11 | Sim autoload: owns the world (WorldGen + SimWorld) and the fixed 30 Hz clock. |
 
 ## godot\bench\bench.g/
 
@@ -40,11 +40,17 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 |---|---|---|---|
 |  | 322 | – | In-game bench (Aşama 22; fight mode Aşama 23): real world + golem + N AI enemies (default 32, --enemies N). |
 
+## godot\bench\death_bench.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 400 | – | Görev 12 death bench (repeatable fight scene; bench only, the sim rules are untouched): the real world, the g… |
+
 ## godot\bench\walkthrough.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 613 | route, decor_family | Walkthrough bench (Aşama 23.8; real gameplay, not the synthetic fight ring): from the NEW-GAME start (normal… |
+|  | 638 | route, decor_family | Walkthrough bench (Aşama 23.8; real gameplay, not the synthetic fight ring): from the NEW-GAME start (normal… |
 
 ## godot\debug\bank_a1\revision.g/
 
@@ -152,7 +158,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 717 | launch_args, start_quality, start_graphics | Main scene: builds the world (Sim), the views, HUD and touch controls. |
+|  | 762 | launch_args, start_quality, start_graphics | Main scene: builds the world (Sim), the views, HUD and touch controls. |
 
 ## godot\render\art_assets.g/
 
@@ -164,13 +170,13 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 481 | ArtDirector, ensure_materials, pbr_mat, register, setup, apply_render +9 | Art theme (Aşama 23.5, render only): owns the shared materials (terrain, models, water, golem, enemies), the… |
+|  | 488 | ArtDirector, ensure_materials, pbr_mat, register, setup, apply_render +9 | Art theme (Aşama 23.5, render only): owns the shared materials (terrain, models, water, golem, enemies), the… |
 
 ## godot\render\auto_scale.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 59 | AutoScale | Görev 07 dynamic 3D resolution (render only): the measured GPU time of the viewport, averaged over WINDOW s,… |
+|  | 91 | AutoScale, severe_load, next_scale, warming | Görev 07 dynamic 3D resolution (render only): the measured GPU time of the viewport, averaged over WINDOW s,… |
 
 ## godot\render\bridge_kit.g/
 
@@ -224,7 +230,13 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 335 | EnemyView, create, default_kind, set_camera, prewarm_looks, on_events +2 | Enemy render interface (Aşama 23; swap point for Aşama 23.5 skeletal / VAT animation). |
+|  | 341 | EnemyView, create, default_kind, set_camera, prewarm_looks, on_events +2 | Enemy render interface (Aşama 23; swap point for Aşama 23.5 skeletal / VAT animation). |
+
+## godot\render\frame_prof.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 27 | FrameProf, now, lap, take | Görev 12 (bench only): main-thread cost per item within the current frame, in microseconds. |
 
 ## godot\render\fx_timer.g/
 
@@ -242,7 +254,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 150 | Graphics, cfg, keys, key_def, preset, effective +6 | Görev 09 graphics settings (render only): five presets (data/art/graphics.json tiers: minimum, low, medium, h… |
+|  | 149 | Graphics, cfg, keys, key_def, preset, effective +6 | Görev 09 graphics settings (render only): five presets (data/art/graphics.json tiers: minimum, low, medium, h… |
 
 ## godot\render\ground_clutter.g/
 
@@ -290,7 +302,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 382 | SkeletonKit, config, template, look_path, template_look, looks +17 | Animated skeleton template per enemy type (Aşama 23.5/23.6; render only). |
+|  | 392 | SkeletonKit, release, config, template, look_path, template_look +18 | Animated skeleton template per enemy type (Aşama 23.5/23.6; render only). |
 
 ## godot\render\skinned_enemy_view.g/
 
@@ -320,7 +332,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 304 | VfxView, setup, set_ambient, set_sources, emit, alive +5 | Effect particles (Aşama 23.7; render only, reads sim events / world state, never writes them). |
+|  | 422 | VfxView, setup, set_ambient, set_sources, emit, alive +5 | Effect particles (Aşama 23.7; render only, reads sim events / world state, never writes them). |
 
 ## godot\render\village_view.g/
 
@@ -338,13 +350,13 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 190 | WorldProps, setup, set_village_state, cliff_rocks | Aşama 27 props view (render only, reads WorldGen.props): one MultiMesh per (model, village-state) group, the… |
+|  | 195 | WorldProps, setup, set_village_state, cliff_rocks | Aşama 27 props view (render only, reads WorldGen.props): one MultiMesh per (model, village-state) group, the… |
 
 ## godot\render\world_view.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 1014 | WorldView, setup, set_village_stages, rebuild_art, update_focus, inst_transform +5 | Renders the static world from WorldGen (read only): streamed terrain chunks (built on a worker thread, upload… |
+|  | 1046 | WorldView, setup, set_village_stages, rebuild_art, update_focus, inst_transform +5 | Renders the static world from WorldGen (read only): streamed terrain chunks (built on a worker thread, upload… |
 
 ## godot\sim\colliders.g/
 
@@ -596,7 +608,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 95 | test_corpse_cap_and_counts, test_animated_views_same_contract, test_vat_bake_rest_frames, test_looks_mixed_per_type | EnemyView (render interface): reads the sim only; at most render.json corpse.maxDrawn corpses drawn, newest f… |
+|  | 132 | test_corpse_cap_and_counts, test_animated_views_same_contract, test_vat_bake_rest_frames, test_looks_mixed_per_type, test_visible_crowd_exceeds_even_ultra, test_particle_pool_expiry_and_reuse | EnemyView (render interface): reads the sim only; at most render.json corpse.maxDrawn corpses drawn, newest f… |
 
 ## godot\tests\test_fixed_step.g/
 
@@ -608,7 +620,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 89 | before_each, after_each, test_presets_complete_and_ordered, test_legacy_quality_maps_to_tiers, test_store_and_load_custom, test_live_and_reload_split +1 | Görev 09: graphics tiers + Custom (render/graphics.gd, data/art/graphics.json, Settings): stored / loaded val… |
+|  | 120 | before_each, after_each, test_presets_complete_and_ordered, test_legacy_quality_maps_to_tiers, test_store_and_load_custom, test_live_and_reload_split +3 | Görev 09: graphics tiers + Custom (render/graphics.gd, data/art/graphics.json, Settings): stored / loaded val… |
 
 ## godot\tests\test_hold_repeat.g/
 
@@ -716,7 +728,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 143 | DamageNumbers, setup, font_for, on_events, sync | Floating damage / heal / XP numbers: a fixed pool of Labels (no allocation in play), projected from the world… |
+|  | 145 | DamageNumbers, setup, font_for, on_events, sync | Floating damage / heal / XP numbers: a fixed pool of Labels (no allocation in play), projected from the world… |
 
 ## godot\ui\game_ui.g/
 
@@ -752,7 +764,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 120 | LootToast, place, on_events, tick | Loot notification (Aşama 23.7, lootMode direct): small, short-lived text lines, no icon: "+2 Bone"; a limb sh… |
+|  | 123 | LootToast, place, on_events, tick | Loot notification (Aşama 23.7, lootMode direct): small, short-lived text lines, no icon: "+2 Bone"; a limb sh… |
 
 ## godot\ui\main_menu.g/
 
@@ -1306,6 +1318,12 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 |---|---|---|
 |  | 48 | node tools/codemap.mjs: writes docs/CODEMAP.md for the Godot game (Aşama 26: the TS sources moved to legacy-t… |
 
+## tools\death-benc/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 38 | Görev 12 death bench on the device (bench/death_bench.gd): repeatable fight scene, scenarios a (one by one), |
+
 ## tools\device-smok/
 
 | dosya | satır | açıklama |
@@ -1334,7 +1352,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 40 | In-game quality change test (Görev 08 H1): plain start (smoke saves), Settings window -> quality button tap -… |
+|  | 41 | In-game quality change test (Görev 08 H1): plain start (smoke saves), Settings window -> quality button tap -… |
 
 ## tools\setup-env-windows.s/
 
@@ -1383,6 +1401,18 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 | dosya | satır | açıklama |
 |---|---|---|
 |  | 10 | – |
+
+## tools\terrain\.cache\rendercheck.g/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 10 | – |
+
+## tools\terrain\.cache\walk1/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 50 | Walkthrough bench (Aşama 23.8; every visual stage, docs/STAGE_TEMPLATE.md): real gameplay route from the new-… |
 
 ## tools\terrain\bak/
 

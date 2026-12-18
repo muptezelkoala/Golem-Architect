@@ -53,6 +53,11 @@ var _zone_acc: float = 0.0
 var enabled: bool = true
 ## End time of every ring slot (add ring first): alive() for the bench, no per-frame cost.
 var _ends: PackedFloat32Array = PackedFloat32Array()
+## Görev 12: CPU copy of both ring buffers (add ring first, 20 floats per slot: 3x4 transform rows, colour, custom);
+## emit() writes here, one upload per buffer and frame (deferred flush) instead of three server calls per particle.
+var _buf: PackedFloat32Array = PackedFloat32Array()
+var _dirty: PackedInt32Array = PackedInt32Array([0, 0])
+var _flush_queued: bool = false
 
 
 func setup(terrain: Terrain, quality: int) -> void:
@@ -71,6 +76,11 @@ func setup(terrain: Terrain, quality: int) -> void:
 	_cap[0] = int(caps[0])
 	_cap[1] = int(caps[1])
 	_ends.resize(_cap[0] + _cap[1])
+	_buf.resize((_cap[0] + _cap[1]) * 20)
+	_buf.fill(0.0)
+	for i: int in _cap[0] + _cap[1]:
+		_buf[i * 20 + 16] = 1.0e9
+		_buf[i * 20 + 17] = 1.0
 
 
 func _make(n: String, mat: Material, cap: int) -> MultiMeshInstance3D:
@@ -142,11 +152,45 @@ func emit(add: bool, cell: int, mode: int, p: Vector3, vel: Vector3, col: Color,
 	if i >= mm.visible_instance_count:
 		mm.visible_instance_count = mini(i + 32, _cap[b])
 	_head[b] = (i + 1) % _cap[b]
-	mm.set_instance_transform(i, Transform3D(Basis(vel, g, Vector3(size0, size1, float(mode))), p))
-	mm.set_instance_color(i, col)
-	mm.set_instance_custom_data(i, Color(time, life, float(cell), rot))
+	# Basis(vel, g, size) columns as rows of the 3x4 transform, origin p (same layout as set_instance_transform).
+	var j: int = (i + b * _cap[0]) * 20
+	_buf[j] = vel.x
+	_buf[j + 1] = g.x
+	_buf[j + 2] = size0
+	_buf[j + 3] = p.x
+	_buf[j + 4] = vel.y
+	_buf[j + 5] = g.y
+	_buf[j + 6] = size1
+	_buf[j + 7] = p.y
+	_buf[j + 8] = vel.z
+	_buf[j + 9] = g.z
+	_buf[j + 10] = float(mode)
+	_buf[j + 11] = p.z
+	_buf[j + 12] = col.r
+	_buf[j + 13] = col.g
+	_buf[j + 14] = col.b
+	_buf[j + 15] = col.a
+	_buf[j + 16] = time
+	_buf[j + 17] = life
+	_buf[j + 18] = float(cell)
+	_buf[j + 19] = rot
+	_dirty[b] = 1
+	if not _flush_queued:
+		_flush_queued = true
+		_flush.call_deferred()
 	_ends[i + b * _cap[0]] = time + life
 	emitted += 1
+
+
+## Upload the rings written this frame (once per buffer, before the frame draws).
+func _flush() -> void:
+	_flush_queued = false
+	if _dirty[0] != 0:
+		_add.multimesh.buffer = _buf.slice(0, _cap[0] * 20)
+	if _dirty[1] != 0:
+		_alpha.multimesh.buffer = _buf.slice(_cap[0] * 20)
+	_dirty[0] = 0
+	_dirty[1] = 0
 
 
 ## Live particles now (bench; O(capacity)).
@@ -168,22 +212,72 @@ func _rgb(hex: String, a: float, hdr: float = 1.0) -> Color:
 	return c
 
 
+## Görev 12: an effect entry parsed once (the JSON lookups and colour parse per particle were the main cost of a
+## mass kill's bone dust); cached in the entry under "_c" (scaled copies in play() drop it and parse their own).
+class Burst:
+	extends RefCounted
+	var n: int = 8
+	var spread: float = TAU
+	var sp0: float = 0.0
+	var sp1: float = 0.0
+	var up0: float = 0.0
+	var up1: float = 0.0
+	var radius: float = 0.0
+	var y: float = 0.0
+	var life0: float = 0.0
+	var life1: float = 0.0
+	var size0: float = 0.0
+	var size1: float = 0.0
+	var add: bool = false
+	var cell: int = 0
+	var mode: int = 0
+	var col: Color = Color.WHITE
+	var g: Vector3 = Vector3(0, 0, 1)
+	var spin: bool = true
+
+
+func _compile(e: Dictionary) -> Burst:
+	var c: Burst = Burst.new()
+	c.n = int(e.get("count", 8))
+	c.spread = deg_to_rad(float(e.get("spread", 360.0)))
+	c.sp0 = float(e["speed"][0])
+	c.sp1 = float(e["speed"][1])
+	var up: Array = e.get("up", [0.0, 0.0])
+	c.up0 = float(up[0])
+	c.up1 = float(up[1])
+	c.radius = float(e.get("radius", 0.0))
+	c.y = float(e.get("y", 0.0))
+	c.life0 = float(e["life"][0])
+	c.life1 = float(e["life"][1])
+	c.size0 = float(e["size"][0])
+	c.size1 = float(e["size"][1])
+	c.add = bool(e.get("add", false))
+	c.cell = int(e["cell"])
+	c.mode = int(e.get("mode", MODE_BILLBOARD))
+	c.col = _rgb(str(e["color"]), float(e.get("alpha", 1.0)), float(e.get("hdr", 1.0)))
+	c.g = Vector3(float(e.get("gravity", 0.0)), float(e.get("drag", 0.0)), float(e.get("aspect", 1.0)))
+	c.spin = bool(e.get("spin", true))
+	return c
+
+
 func _burst(e: Dictionary, x: float, z: float, y: float, dir: float = 0.0) -> void:
-	var n: int = int(e.get("count", 8))
-	var spread: float = deg_to_rad(float(e.get("spread", 360.0)))
-	for i: int in n:
-		var a: float = dir + (_h(i) - 0.5) * spread if spread < TAU else _h(i) * TAU
-		var sp: float = float(e["speed"][0]) + _h(i + 7) * (float(e["speed"][1]) - float(e["speed"][0]))
-		var up: float = float(e.get("up", [0.0, 0.0])[0]) + _h(i + 3) * (float(e.get("up", [0.0, 0.0])[1]) - float(e.get("up", [0.0, 0.0])[0]))
-		var r0: float = float(e.get("radius", 0.0)) * sqrt(_h(i + 11))
+	var c: Burst = e.get("_c") as Burst
+	if c == null:
+		c = _compile(e)
+		e["_c"] = c
+	# Same random draws in the same order as before (identical look).
+	for i: int in c.n:
+		var a: float = dir + (_h(i) - 0.5) * c.spread if c.spread < TAU else _h(i) * TAU
+		var sp: float = c.sp0 + _h(i + 7) * (c.sp1 - c.sp0)
+		var up: float = c.up0 + _h(i + 3) * (c.up1 - c.up0)
+		var r0: float = c.radius * sqrt(_h(i + 11))
 		var a0: float = _h(i + 13) * TAU if r0 > 0.0 else a
-		var p: Vector3 = Vector3(x + sin(a0) * r0, y + float(e.get("y", 0.0)), z + cos(a0) * r0)
+		var p: Vector3 = Vector3(x + sin(a0) * r0, y + c.y, z + cos(a0) * r0)
 		var v: Vector3 = Vector3(sin(a) * sp, up, cos(a) * sp)
-		var life: float = float(e["life"][0]) + _h(i + 5) * (float(e["life"][1]) - float(e["life"][0]))
-		var s0: float = float(e["size"][0]) * (0.75 + _h(i + 9) * 0.5)
-		emit(bool(e.get("add", false)), int(e["cell"]), int(e.get("mode", MODE_BILLBOARD)), p, v,
-			_rgb(str(e["color"]), float(e.get("alpha", 1.0)), float(e.get("hdr", 1.0))), life, s0, float(e["size"][1]) * (0.75 + _h(i + 9) * 0.5),
-			Vector3(float(e.get("gravity", 0.0)), float(e.get("drag", 0.0)), float(e.get("aspect", 1.0))), _h(i + 17) * TAU if bool(e.get("spin", true)) else 0.0)
+		var life: float = c.life0 + _h(i + 5) * (c.life1 - c.life0)
+		var s0: float = c.size0 * (0.75 + _h(i + 9) * 0.5)
+		var s1: float = c.size1 * (0.75 + _h(i + 9) * 0.5)
+		emit(c.add, c.cell, c.mode, p, v, c.col, life, s0, s1, c.g, _h(i + 17) * TAU if c.spin else 0.0)
 
 
 ## Named effect from data/art/vfx.json at (x, z): a list of bursts.
@@ -195,6 +289,7 @@ func play(name: String, x: float, z: float, dir: float = 0.0, scale: float = 1.0
 		var ee: Dictionary = e
 		if scale != 1.0 and e.has("radius"):
 			ee = e.duplicate()
+			ee.erase("_c")
 			ee["radius"] = float(e["radius"]) * scale
 			ee["size"] = [float(e["size"][0]) * (scale if bool(e.get("scaleSize", false)) else 1.0), float(e["size"][1]) * (scale if bool(e.get("scaleSize", false)) else 1.0)]
 		_burst(ee, x, z, y, dir)

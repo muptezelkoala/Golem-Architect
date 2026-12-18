@@ -44,6 +44,8 @@ func _ready() -> void:
 		l.add_theme_font_size_override("font_size", _font_size)
 		l.add_theme_constant_override("outline_size", 4)
 		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
+		# Görev 12: white text tinted by self_modulate per number (a theme override per hit re-themed the label)
+		l.add_theme_color_override("font_color", Color.WHITE)
 		add_child(l)
 		_free.append(l)
 
@@ -73,7 +75,7 @@ func _merge(key: int, amount: int, crit: bool, pos: Vector3, color: Color, fmt: 
 			n.t = minf(n.t, 0.12)
 			n.label.text = fmt % n.amount + ("!" if n.crit else "")
 			if crit:
-				n.label.add_theme_color_override("font_color", color)
+				n.label.self_modulate = color
 				n.label.scale = Vector2.ONE * 1.2
 			return
 	_spawn(fmt % amount + ("!" if crit else ""), pos, color, 1.2 if crit else 1.0)
@@ -91,7 +93,7 @@ func _spawn(text: String, pos: Vector3, color: Color, scale_k: float) -> void:
 	else:
 		l = _free.pop_back()
 	l.text = text
-	l.add_theme_color_override("font_color", color)
+	l.self_modulate = color
 	l.scale = Vector2.ONE * scale_k
 	l.visible = true
 	var n: Num = Num.new()

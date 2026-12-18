@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Görev 12 death bench on the device (bench/death_bench.gd): repeatable fight scene, scenarios a (one by one),
+# b (mass kill: Ground Slam / Quake), c (Stone Dust), ab (GPU A/B on b). AutoScale stopped, 3D scale fixed (scaleMin).
+#   tools/death-bench [--device SERIAL] [--no-install] [--tier NAME] [--scen a,b,c,ab] [--waves N] [--tag x]
+# Result json -> docs/perf/data/godot-death-<date>[-tag].json + short summary lines.
+set -uo pipefail
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+PKG=com.golemarchitect.godot
+APK="$ROOT/godot/build/golem-architect-godot.apk"
+[ -f "$HOME/.local/golem-env.sh" ] && source "$HOME/.local/golem-env.sh"
+if [ "${1:-}" = "--device" ]; then export ANDROID_SERIAL="${2:?--device SERIAL}"; shift 2; fi
+[ -n "${DEVICE:-}" ] && export ANDROID_SERIAL="$DEVICE"
+fail() { echo "FAIL death-bench: $*"; exit 1; }
+adb get-state > /dev/null 2>&1 || fail "no adb device"
+INSTALL=1; TIER=""; SCEN="a,b,c,ab"; WAVES=3; TAG=""; AB=""
+while [ $# -gt 0 ]; do case "$1" in
+  --no-install) INSTALL=0;; --tier) TIER="--tier $2"; shift;; --scen) SCEN=$2; shift;; --waves) WAVES=$2; shift;; --ab) AB="--ab $2"; shift;; --tag) TAG="-$2"; shift;;
+esac; shift; done
+if [ $INSTALL = 1 ]; then adb install -r "$APK" 2>&1 | grep -q Success || fail "install"; fi
+adb shell am force-stop "$PKG"
+adb shell "run-as $PKG sh -c 'mkdir -p files && rm -f files/deathbench.json && echo --bench --deathbench --scen $SCEN --waves $WAVES $TIER $AB > files/bench_request'" || fail "run-as"
+adb logcat -c
+adb shell am start -W --windowingMode 1 -n "$PKG/com.godot.game.GodotAppLauncher" > /dev/null
+for _ in $(seq 1 600); do adb logcat -d -s godot:I | grep -q "GOLEM_DEATHBENCH_DONE" && break; sleep 1; done
+json=$(adb exec-out run-as $PKG cat files/deathbench.json 2>/dev/null)
+echo "$json" | jq -e . > /dev/null 2>&1 || fail "no result (adb logcat -s godot)"
+mkdir -p "$ROOT/docs/perf/data"
+out="$ROOT/docs/perf/data/godot-death-$(date +%Y-%m-%d-%H%M)$TAG.json"
+echo "$json" > "$out"
+echo "OK death-bench -> ${out#$ROOT/} ($(echo "$json" | jq -r '"\(.device) \(.tier) scale \(.scale3d)"'))"
+echo "$json" | jq -r 'to_entries[] | select(.value | type == "object") | select(.value.frames != null) | .key as $k | .value |
+  "  \($k): fps \(.fps) 1% \(.low1) p99 \(.p99) >50 \(.over50) (gpu>40: \(.over50_gpu)) gpu \(.gpu_avg)/p99 \(.gpu_p99) main \(.main_avg)/p99 \(.main_p99); death frames \(.death_frames) main \(.death_main_avg)/max \(.death_main_max) gpu \(.death_gpu_avg) ms max \(.death_ms_max)",
+  "     death items ms: \(.items_death_ms | to_entries | map("\(.key) \(.value)") | join(", "))",
+  "     other items ms: \(.items_other_ms | to_entries | .[0:8] | map("\(.key) \(.value)") | join(", "))",
+  "     worst: \(.worst | .[0:6] | map("\(.ms)ms g\(.gpu) m\(.main) d\(.deaths) p\(.p) L\(.L // "-") E\(.E // "-") [\(.top)]") | join(" | "))"'
+echo "$json" | jq -r 'if .ab then "  ab: " + (.ab | to_entries | map("\(.key) gpu \(.value.gpu_avg)/p99 \(.value.gpu_p99)/max \(.value.gpu_max) ms99 \(.value.ms_p99) >50 \(.value.over50)") | join(" | ")) else empty end'
+adb shell am force-stop "$PKG"

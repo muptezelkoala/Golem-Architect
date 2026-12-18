@@ -36,6 +36,8 @@ var _corpse: Dictionary = {}
 var _anim: Dictionary = {}
 var _anim_seen: Dictionary = {}
 var _dt: float = 0.0
+## Görev 12 bench A/B (death_bench noflash): hit flash off.
+var flash_on: bool = true
 
 
 static func create(kind: String) -> EnemyView:
@@ -132,7 +134,7 @@ static func _ensure(mm: MultiMesh, n: int) -> void:
 ## Sim events (read only): damage -> hit flash.
 func on_events(events: Array[Dictionary]) -> void:
 	for ev: Dictionary in events:
-		if ev["type"] == "damage":
+		if ev["type"] == "damage" and flash_on:
 			_flash[int(ev["target"])] = FLASH_SEC
 
 
