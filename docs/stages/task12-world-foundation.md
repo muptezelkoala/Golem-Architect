@@ -49,3 +49,16 @@
 3. Props, köy, kamp çarpıştırıcıları ve Layout'un dünya özellikleri (gölet, nehir, kapı, elle yerleşim) hâlâ tüm dünya (WorldGen kurulumunda); props bölgesel çapa (yerleşim/kamp) ile üretilmeli.
 4. Kamp/köy/NPC uyku simülasyonu (sonraki görev), kiremitli harita penceresi, bölgeler arası yol ağı.
 5. Kayıt: `node_state` ve bölge durumu kayda girmiyor (düğümler bugün de kaydedilmiyor); `world.regions{}` gerekli.
+
+# Görev 15 · Bölgesel simülasyon ve kalıcı dünya (2026-12-18)
+- Uyku: `SimWorld.region_sleep` (bölge hücresi > 16 olan dünyalar; 300 m harita kapalı). Kamp (ev hücresi) ve köy (merkez hücresi) bölgesi boşalınca donar: döngüler `camps_live` üzerinden, köy sistemi donmuşu atlar, NPC engel/etkileşimleri donmuş köyde yok. Uyanış ve kayıt öncesi `catch_up_frozen`: kamp sayaçları `max(0, t - n)`, köy invaded/cleared/repairing kuralları tek adımda (aşama olayları dahil). Aktif kamp görüşte üye varken uyumaz; uyuyunca `campKeepHp` ile can saklanır. Eskort sürerken köy uyumaz.
+- Kayıt şeması 5: `world.regions{"cx,cz": {nodes: {id: kalan tick}, camps: {id: [[canlı, sayaç, can]]}}}` (`sim/region_save.gd`), yalnız varsayılandan farklı olan; yüklü ve boşaltılmış hücreler (`node_state`/`node_pos`/`node_reg`). Köy, NPC bayrakları, görev ve ticaret kendi alanlarında (kararlı yerleşim/NPC kimlikleri). Eski kayıtlar: `regions` yok → varsayılan.
+- Yerleşim altyapısı: `RegionGen.set_statics` sabit çarpıştırıcıları (köy, props, kapı, köprü korkuluğu) hücreye böler; `WorldProps.stream`, WorldView köy görünümü hücreyle kurulur/serbest kalır.
+- Doğrulama (sentetik 4 km): uyku açık/kapalı aynı kamp/köy durumu ve olaylar; kaydet → JSON → yeni dünya → uygula → aynı kayıt, aynı kamp üyeleri ve düğüm süresi; farklı yol sırası aynı durum; 20 → 400 uzak kamp tick maliyeti düz (82 → 77 µs). GUT 189/189, goldenlar 0, stress eşit; `--region-gen` başsız 900 kare hatasız.
+
+## Kalan engeller (güncel)
+1. Kiremit üretimi tam ızgaradan (`tile.gd`); 4 km üretimde bölge bölge erozyon/splat.
+2. Low meta (`low.bin`) tek global dosya; pencerede mip seviyeleri hücre kenarında yaklaşık.
+3. Kamplar, köyler ve props hâlâ dünya kurulumunda tüm liste olarak üretilir (yalnız simülasyon ve yükleme bölgesel); çoklu köy için `villages.json` → `regions.json settlements` eşlemesi ve yerleşim başına üretim gerekli. Layout dünya özellikleri (gölet, nehir, kapı) global.
+4. Yerde kalan ganimet (`pickups`) ve bekleyen kuyruk bölgeye bağlı değil (global, kaydedilmiyor). Düşmanlar uyuyan bölgeye kovalamaz (kamp aktifken üyeler canlı).
+5. Kiremitli harita penceresi, bölgeler arası yol ağı (uzun A*).
