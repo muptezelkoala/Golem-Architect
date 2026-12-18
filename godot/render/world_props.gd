@@ -15,60 +15,112 @@ var count: int = 0
 var rocks: int = 0
 ## Fall foot points (foam / mist VFX sources).
 var falls_at: Array[Vector3] = []
+## Görev 15 regional worlds (WorldGen.regions): groups are also split by region cell and built only while the cell
+## is resident around the focus (stream()); region key -> group keys / built nodes.
+var _quality: int = 0
+var _by: Dictionary = {}
+var _region_keys: Dictionary = {}
+var _region_nodes: Dictionary = {}
+var _res: RegionResidency
+var _materials: Dictionary = {}
 
 
 func setup(gen: WorldGen, quality: int) -> void:
 	_gen = gen
+	_quality = quality
 	ArtDirector.ensure_materials()
 	var by: Dictionary = {}
 	if gen.props != null:
 		for i: int in gen.props.instances.size():
 			var it: Layout.Inst = gen.props.instances[i]
-			var key: String = it.model + "|" + gen.props.states[i] + "|" + _cell(it)
+			var key: String = it.model + "|" + gen.props.states[i] + "|" + _cell(it) + _reg(it)
 			if not by.has(key):
 				by[key] = [] as Array[Layout.Inst]
 			(by[key] as Array[Layout.Inst]).append(it)
 	var rock_list: Array[Layout.Inst] = cliff_rocks(gen.terrain)
 	rocks = rock_list.size()
 	for it: Layout.Inst in rock_list:
-		var key2: String = it.model + "|always|" + _cell(it)
+		var key2: String = it.model + "|always|" + _cell(it) + _reg(it)
 		if not by.has(key2):
 			by[key2] = [] as Array[Layout.Inst]
 		(by[key2] as Array[Layout.Inst]).append(it)
-	var materials: Dictionary = {}
-	for key: String in by:
-		var model: String = key.get_slice("|", 0)
-		var state: String = key.get_slice("|", 1)
-		var mesh: Mesh = _mesh(model)
-		if mesh == null:
-			continue
-		var arr: Array[Layout.Inst] = by[key]
-		var mm: MultiMesh = MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = false
-		mm.mesh = mesh
-		mm.instance_count = arr.size()
-		for i: int in arr.size():
-			mm.set_instance_transform(i, WorldView.inst_transform(arr[i]))
-		var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
-		mmi.name = "props_" + model + "_" + state + "_" + key.get_slice("|", 2)
-		mmi.multimesh = mm
-		if not materials.has(model):
-			materials[model] = ArtAssets.override(model)
-		mmi.material_override = materials[model]
-		var big: bool = model == "tower_corrupt"
-		var extent: float = mesh.get_aabb().size.length()
-		var small: bool = extent < 1.5
-		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ArtDirector.shadows_on(quality) and not big and not small else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if not big:
-			mmi.visibility_range_end = 56.0 if small else 70.0
-			mmi.lod_bias = 0.8 if small else 1.0
-			mmi.visibility_range_end_margin = 6.0
-		add_child(mmi)
-		_groups.append({"state": state, "node": mmi})
-		count += arr.size()
+	_by = by
+	if gen.regions != null:
+		for key: String in by:
+			var rk: int = int(key.get_slice("|", 3))
+			if not _region_keys.has(rk):
+				_region_keys[rk] = []
+			(_region_keys[rk] as Array).append(key)
+	else:
+		for key: String in by:
+			_build_group(key)
 	set_village_state("invaded")
 	_build_falls(gen.terrain)
+
+
+## Görev 15: build / free the groups of the region cells around (x, z) (regional worlds only).
+func stream(x: float, z: float) -> void:
+	if _gen == null or _gen.regions == null:
+		return
+	if _res == null:
+		_res = RegionResidency.new(_gen.space)
+	var d: Dictionary = _res.update(x, z)
+	for k: int in d["unload"]:
+		for n: Node in _region_nodes.get(k, []):
+			_groups = _groups.filter(func(g: Dictionary) -> bool: return g["node"] != n)
+			n.queue_free()
+		_region_nodes.erase(k)
+	for k: int in d["load"]:
+		var made: Array = []
+		for key: String in _region_keys.get(k, []):
+			var n: Node = _build_group(key)
+			if n != null:
+				made.append(n)
+		_region_nodes[k] = made
+	if not (d["load"] as PackedInt64Array).is_empty():
+		var st: String = _state
+		_state = ""
+		set_village_state(st)
+
+
+func _reg(it: Layout.Inst) -> String:
+	return "|%d" % _gen.space.region_key_at(it.x, it.z) if _gen.regions != null else ""
+
+
+func _build_group(key: String) -> Node:
+	var quality: int = _quality
+	var materials: Dictionary = _materials
+	var model: String = key.get_slice("|", 0)
+	var state: String = key.get_slice("|", 1)
+	var mesh: Mesh = _mesh(model)
+	if mesh == null:
+		return null
+	var arr: Array[Layout.Inst] = _by[key]
+	var mm: MultiMesh = MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = false
+	mm.mesh = mesh
+	mm.instance_count = arr.size()
+	for i: int in arr.size():
+		mm.set_instance_transform(i, WorldView.inst_transform(arr[i]))
+	var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	mmi.name = "props_" + model + "_" + state + "_" + key.get_slice("|", 2)
+	mmi.multimesh = mm
+	if not materials.has(model):
+		materials[model] = ArtAssets.override(model)
+	mmi.material_override = materials[model]
+	var big: bool = model == "tower_corrupt"
+	var extent: float = mesh.get_aabb().size.length()
+	var small: bool = extent < 1.5
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ArtDirector.shadows_on(quality) and not big and not small else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if not big:
+		mmi.visibility_range_end = 56.0 if small else 70.0
+		mmi.lod_bias = 0.8 if small else 1.0
+		mmi.visibility_range_end_margin = 6.0
+	add_child(mmi)
+	_groups.append({"state": state, "node": mmi})
+	count += arr.size()
+	return mmi
 
 
 ## Aşama 28: props are split into CELL m squares (one MultiMesh per model / state / cell) so the view frustum, the

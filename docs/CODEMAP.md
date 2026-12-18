@@ -20,7 +20,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 207 | manual_slots, slots, slot_path, has_any, play_sec, reset_progress +10 | Save autoload (Aşama 24): 1 automatic slot ("auto": entering the village border, at most once per saves.json… |
+|  | 212 | manual_slots, slots, slot_path, has_any, play_sec, reset_progress +10 | Save autoload (Aşama 24): 1 automatic slot ("auto": entering the village border, at most once per saves.json… |
 
 ## godot\autoload\settings.g/
 
@@ -296,7 +296,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 313 | SceneLights, setup, refresh, on_events, sync | Fire light (Aşama 23.7; Aşama 27: camp fires, burning village fires, braziers, torches (camps, village gates,… |
+|  | 315 | SceneLights, setup, refresh, on_events, sync | Fire light (Aşama 23.7; Aşama 27: camp fires, burning village fires, braziers, torches (camps, village gates,… |
 
 ## godot\render\skeleton_kit.g/
 
@@ -356,13 +356,13 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 195 | WorldProps, setup, set_village_state, cliff_rocks | Aşama 27 props view (render only, reads WorldGen.props): one MultiMesh per (model, village-state) group, the… |
+|  | 247 | WorldProps, setup, stream, set_village_state, cliff_rocks | Aşama 27 props view (render only, reads WorldGen.props): one MultiMesh per (model, village-state) group, the… |
 
 ## godot\render\world_view.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 1157 | WorldView, setup, set_village_stages, rebuild_art, update_focus, inst_transform +5 | Renders the static world from WorldGen (read only): streamed terrain chunks (built on a worker thread, upload… |
+|  | 1194 | WorldView, setup, set_village_stages, rebuild_art, update_focus, inst_transform +5 | Renders the static world from WorldGen (read only): streamed terrain chunks (built on a worker thread, upload… |
 
 ## godot\sim\colliders.g/
 
@@ -470,13 +470,19 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 258 | RegionGen, create, acquire, release, cached_count, node_at | Görev 14: regional world content for big worlds: decor (trees, bushes, rocks, ground plants), gathering nodes… |
+|  | 280 | RegionGen, create, set_statics, acquire, release, cached_count +1 | Görev 14: regional world content for big worlds: decor (trees, bushes, rocks, ground plants), gathering nodes… |
 
 ## godot\sim\region_residency.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
 |  | 53 | RegionResidency, update, is_resident, keys | Görev 12: which region cells (WorldSpace streaming grid) are resident around a point, and what changed. |
+
+## godot\sim\region_save.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 93 | RegionSave, save, apply | Görev 15 save schema 5: world.regions = the changes of every region cell, loaded or not, keyed "cx,cz" (World… |
 
 ## godot\sim\rng.g/
 
@@ -512,7 +518,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 1184 | SimWorld, set_data, seconds_to_ticks, setup, alloc_id, apply_golem_stats +28 | Authoritative game state (port of src/sim/World.ts). |
+|  | 1334 | SimWorld, set_data, seconds_to_ticks, setup, alloc_id, apply_golem_stats +33 | Authoritative game state (port of src/sim/World.ts). |
 
 ## godot\sim\static_grid.g/
 
@@ -560,13 +566,13 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 519 | VillageSys, idx, at_least, def_of, raid_id, raid_camp_def +30 | Village state machine (port of src/sim/village.ts, R2/R3; values in villages.json / npcs.json):   invaded --(… |
+|  | 568 | VillageSys, idx, at_least, def_of, raid_id, raid_camp_def +31 | Village state machine (port of src/sim/village.ts, R2/R3; values in villages.json / npcs.json):   invaded --(… |
 
 ## godot\sim\world_gen.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 164 | WorldGen, build, nearest_dry64 | The starting map built from data (port of tools/world/bake.ts for "meadow" + the sim's static setup): terrain… |
+|  | 165 | WorldGen, build, nearest_dry64 | The starting map built from data (port of tools/world/bake.ts for "meadow" + the sim's static setup): terrain… |
 
 ## godot\sim\world_space.g/
 
@@ -705,6 +711,12 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
 |  | 36 | test_plain_start_uses_stored_tier, test_flow_and_bench_args, test_settings_window_reports_failure | Görev 08 / 09: the graphics tier a world starts at (main.gd start_quality). |
+
+## godot\tests\test_region_sleep.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 239 | test_far_regions_sleep_and_wake_with_the_ticked_states, test_save_close_reopen_keeps_nodes_camps_and_regrow, test_load_order_does_not_change_states, test_cost_does_not_grow_with_far_camps | Görev 15 regional simulation on a synthetic 4 x 4 km world: camps and villages of non-resident regions sleep… |
 
 ## godot\tests\test_region_stream.g/
 

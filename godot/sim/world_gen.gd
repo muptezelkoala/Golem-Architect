@@ -103,6 +103,7 @@ func build(json_of: Callable, p_seed: int = LAYOUT_SEED) -> WorldGen:
 	grid = StaticGrid.new(all)
 	if procedural:
 		regions = RegionGen.create(seed, space, terrain, themes[world_def["theme"]], nodes_json, defs, walk_half, clearings)
+		regions.set_statics(all)  # Görev 15: settlement / props / gate colliders stream by region too
 	_camp_homes(camps_json, json_of.call("enemies"))
 	village_def = villages_json["villages"][0]
 	var vx: float = village_def["x"]

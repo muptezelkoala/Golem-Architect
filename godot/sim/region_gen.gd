@@ -44,6 +44,10 @@ var _mutex: Mutex = Mutex.new()
 ## key -> Cell; key -> {owner: true}
 var _cells: Dictionary = {}
 var _owners: Dictionary = {}
+## Görev 15: the world's fixed colliders (settlements, props, gates, bridge rails) bucketed by the region cell of
+## each shape's centre: key -> [circles, cuids, boxes, buids] (uids = their index in the whole set, as in the
+## whole-world grid). Loaded with the cell like the generated content.
+var statics: Dictionary = {}
 ## Stats (tests): cells generated, released.
 var made: int = 0
 var released: int = 0
@@ -116,6 +120,24 @@ func _u(a: int, b: int, c: int, salt: int) -> float:
 		h = (h * 0xc2b2ae35) & 0xFFFFFFFF
 		h = h ^ (h >> 16)
 	return float(h) / 4294967296.0
+
+
+func set_statics(col: Colliders) -> void:
+	statics.clear()
+	for i: int in col.circles.size() / 3:
+		var b: Array = _static_bucket(space.region_key_at(col.circles[i * 3], col.circles[i * 3 + 1]))
+		(b[0] as PackedFloat64Array).append_array(col.circles.slice(i * 3, i * 3 + 3))
+		(b[1] as PackedInt64Array).append(i)
+	for i: int in col.boxes.size() / 6:
+		var b: Array = _static_bucket(space.region_key_at(col.boxes[i * 6], col.boxes[i * 6 + 1]))
+		(b[2] as PackedFloat64Array).append_array(col.boxes.slice(i * 6, i * 6 + 6))
+		(b[3] as PackedInt64Array).append(i)
+
+
+func _static_bucket(k: int) -> Array:
+	if not statics.has(k):
+		statics[k] = [PackedFloat64Array(), PackedInt64Array(), PackedFloat64Array(), PackedInt64Array()]
+	return statics[k]
 
 
 ## Content of a region cell for `owner` (generated on first use; the same object for every owner).

@@ -232,6 +232,8 @@ func on_events(events: Array[Dictionary]) -> void:
 
 ## Per frame: nearest sources get the light pool; fade with distance from the focus, flicker; flash lights decay.
 func sync(dt: float, focus: Vector3) -> void:
+	if props_view != null:
+		props_view.stream(focus.x, focus.z)  # Görev 15: regional worlds build props per resident region
 	_t += dt
 	_village_sync()
 	if _glow_mat != null:

@@ -122,6 +122,7 @@ func setup(gen: WorldGen, theme: Dictionary, p_quality: int) -> void:
 	_setup_clutter()
 	_worker_terrain = Terrain.new(gen.terrain.def)
 	_build_water()
+	_seed_node_state()
 	_build_art()
 	_thread = Thread.new()
 	_thread.start(_worker)
@@ -138,7 +139,8 @@ func _build_art() -> void:
 	_release_regions()
 	_build_bridges()
 	_build_decor(_gen.layout.instances, "decor")
-	_build_village()
+	if _gen.regions == null:
+		_build_village()  # Görev 15: regional worlds build it when its region cell loads (_stream_regions)
 	_build_nodes()
 	_build_npcs()
 
@@ -160,8 +162,23 @@ func _build_village() -> void:
 		for k: int in by:
 			var made: Array[Node] = _build_decor(by[k], "village_%s_%d" % [state, k])
 			_village_groups.append({"state": state, "stage": k, "nodes": made})
+	var keep: int = maxi(village_stages, 0)
 	village_stages = -2
-	set_village_stages(0)
+	set_village_stages(keep)
+
+
+## Görev 15: the village of the region cell `k` (regional worlds): built on load, freed on unload.
+func _village_region(k: int, load: bool) -> void:
+	var v: Dictionary = _gen.village_def
+	if v.is_empty() or _gen.space.region_key_at(float(v["x"]), float(v["z"])) != k:
+		return
+	if load:
+		_build_village()
+	else:
+		for g: Dictionary in _village_groups:
+			for n: Node in g["nodes"]:
+				n.queue_free()
+		_village_groups.clear()
 
 
 ## Stages done (0 = none, N = all): shows the matching groups.
@@ -1004,6 +1021,24 @@ func _build_nodes() -> void:
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ArtDirector.shadows_on(quality) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mmi.visibility_range_end = decor_range
 		_art_root.add_child(mmi)
+	for i: int in _gen.nodes.size():
+		if _node_gone.has(str(_gen.nodes[i].get("id", ""))):
+			set_node_ready(i, false)
+
+
+## Görev 15: gathered nodes of a loaded slot (Save.apply ran before the views): whole-world nodes by index after
+## _build_nodes, streamed ones by id (_node_gone). Read once at setup, before the sim worker ticks.
+func _seed_node_state() -> void:
+	_node_gone.clear()
+	if Sim.world == null:
+		return
+	var w: SimWorld = Sim.world
+	for i: int in w.nodes.size():
+		if not w.nodes[i].is_empty() and w.node_regrow_at[i] > w.tick and w.nodes[i].has("id"):
+			_node_gone[str(w.nodes[i]["id"])] = true
+	for id: String in w.node_state:
+		if int(w.node_state[id]) > w.tick:
+			_node_gone[id] = true
 
 
 ## Görev 14: cells entering / leaving the focus neighbourhood build / free their decor and node art.
@@ -1017,6 +1052,7 @@ func _stream_regions(x: float, z: float) -> void:
 			n.queue_free()
 		_lod_pairs = _lod_pairs.filter(func(p: Array) -> bool: return not gone.has(p[0]))
 		_region_art.erase(k)
+		_village_region(k, false)
 		for n: Dictionary in _gen.regions.acquire(k, "render").nodes:
 			_rnode_inst.erase(n["id"])
 		_gen.regions.release(k, "render")
@@ -1025,6 +1061,7 @@ func _stream_regions(x: float, z: float) -> void:
 		var made: Array[Node] = _build_decor(c.instances, "decor_r%d" % k)
 		made.append_array(_build_region_nodes(c))
 		_region_art[k] = made
+		_village_region(k, true)
 
 
 func _release_regions() -> void:
