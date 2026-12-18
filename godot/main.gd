@@ -128,6 +128,7 @@ func _ready() -> void:
 		return
 	Save.menu_done = true
 	quality = start_quality(plain, Settings.quality, args, quality)
+	Sim.launch_args = args
 	Sim.start_new(1, not bench)
 	if Save.pending_slot != "":
 		var err: Error = Save.apply(Save.pending_slot)

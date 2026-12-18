@@ -86,10 +86,16 @@ func settle() -> void:
 ## data/worlds/<id>.json). A new game opens data/port/sim.json startWorld; loading a slot opens that slot's own world
 ## (Save checks the id again); debug --world ID overrides.
 var world_id: String = "meadow"
+## Launch arguments (main.gd hands over its own: on Android they come from the bench_request file, not the OS).
+var launch_args: PackedStringArray = PackedStringArray()
+
+
+func _args() -> PackedStringArray:
+	return launch_args if not launch_args.is_empty() else OS.get_cmdline_user_args()
 
 
 func _pick_world() -> String:
-	var args: PackedStringArray = OS.get_cmdline_user_args()
+	var args: PackedStringArray = _args()
 	var wi: int = args.find("--world")
 	if OS.is_debug_build() and wi >= 0 and wi + 1 < args.size():
 		return args[wi + 1]
@@ -123,16 +129,16 @@ func start_new(seed: int = 1, with_camps: bool = true) -> void:
 	world_id = _pick_world()
 	data = SimData.from_loader(_json)
 	# Görev 14 debug: --region-gen streams the 300 m map's decor / nodes through RegionGen (render / sim check)
-	WorldGen.force_procedural = OS.is_debug_build() and "--region-gen" in OS.get_cmdline_user_args()
+	WorldGen.force_procedural = OS.is_debug_build() and "--region-gen" in _args()
 	gen = WorldGen.new().build(_json)
 	world = SimWorld.new(seed)
 	world.setup(gen, data)
 	var sx: float = gen.spawn["x"]
 	var sz: float = gen.spawn["z"]
 	# Görev 17 debug: --spawn X,Z (walkthrough from the frontier's home village)
-	var spi: int = OS.get_cmdline_user_args().find("--spawn")
-	if OS.is_debug_build() and spi >= 0 and spi + 1 < OS.get_cmdline_user_args().size():
-		var xz: PackedStringArray = OS.get_cmdline_user_args()[spi + 1].split(",")
+	var spi: int = _args().find("--spawn")
+	if OS.is_debug_build() and spi >= 0 and spi + 1 < _args().size():
+		var xz: PackedStringArray = _args()[spi + 1].split(",")
 		sx = float(xz[0])
 		sz = float(xz[1])
 	var p: SimEntity = world.spawn_player(GolemStats.DEFAULT_LOADOUT, sx, sz)

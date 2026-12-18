@@ -32,7 +32,7 @@ if [ "${1:-}" != "--no-install" ]; then
   echo "$out" | grep -q Success || fail "install: $(echo "$out" | tail -1)"
 fi
 adb shell am force-stop "$PKG"
-adb shell "run-as $PKG sh -c 'mkdir -p files && echo --smoke > files/bench_request'" || fail "run-as (debug APK?)"
+adb shell "run-as $PKG sh -c 'mkdir -p files && echo --smoke ${SMOKE_EXTRA:-} > files/bench_request'" || fail "run-as (debug APK?)"
 adb logcat -c
 # --windowingMode 1 asks for fullscreen; in freeform (desktop) mode the window stays a pop-up (offset below).
 adb shell am start -W --windowingMode 1 -n "$PKG/com.godot.game.GodotAppLauncher" > /dev/null
@@ -146,7 +146,7 @@ yes=$(rj .btn.Yes "$p3"); [ -n "$yes" ] && { tapr "$yes"; sleep 1.0; p3=$(cur); 
 saved_sig=$(echo "$p3" | jq -r .sig)
 echo "save window: $(echo "$p2" | jq -c '.win, (.btn | keys)') -> $(echo "$p3" | jq -c '.win, (.btn | keys)')" >> "$LOG"
 adb shell am force-stop "$PKG"
-adb shell "run-as $PKG sh -c 'echo --smoke --menu > files/bench_request'"
+adb shell "run-as $PKG sh -c 'echo --smoke --menu ${SMOKE_EXTRA:-} > files/bench_request'"
 adb logcat -c
 adb shell am start -W --windowingMode 1 -n "$PKG/com.godot.game.GodotAppLauncher" > /dev/null
 menu=""; for _ in $(seq 1 30); do menu=$(adb logcat -d -s godot:I | grep -o 'GOLEM_MENU .*' | sed 's/^GOLEM_MENU //' | tail -1); [ -n "$menu" ] && break; sleep 0.5; done
@@ -163,7 +163,7 @@ echo "save: slot1 sig '$saved_sig'; menu latest '$menu_latest'; Continue -> load
 [ -n "$saved_sig" ] && [ "$menu_latest" = slot1 ] && [ "$cont_slot" = slot1 ] && [ "$cont_sig" = "$saved_sig" ] || { echo "FAIL save -> restart -> Continue"; ok=0; }
 # 7. Village flow (Aşama 25): talk to Orin + take Q1, one sale at the Merchant, pick a map target and walk there.
 adb shell am force-stop "$PKG"
-adb shell "run-as $PKG sh -c 'echo --smoke --village invaded --village-flow > files/bench_request'"
+adb shell "run-as $PKG sh -c 'echo --smoke --village invaded --village-flow ${SMOKE_EXTRA:-} > files/bench_request'"
 adb logcat -c
 adb shell am start -W --windowingMode 1 -n "$PKG/com.godot.game.GodotAppLauncher" > /dev/null
 flow=""; for _ in $(seq 1 $W2); do flow=$(adb logcat -d -s godot:I | grep -o 'GOLEM_FLOW .*' | sed 's/^GOLEM_FLOW //' | tail -1); [ -n "$flow" ] && break; sleep 0.5; done

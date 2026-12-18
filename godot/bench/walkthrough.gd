@@ -328,7 +328,7 @@ func _drive_travel(p: SimEntity, target: Vector2, delta: float) -> void:
 	_travel_wait += delta
 	if _travel_issued and _travel_wait < 2.0:
 		return
-	var nav: NavGraph = WinMap._nav_graph()
+	var nav: NavGraph = MapWindow._nav_graph()
 	_task = WorkerThreadPool.add_task(func() -> void: _task_res = nav.route(here, target))
 
 

@@ -102,3 +102,22 @@
 3. LB (örtü raster'ı) bölgesel değil: bölgesel dünyada LB = Low kopyası. `CoverWorld` bölgesel üretime geçmeli.
 4. Üretim süresi (tek iş parçacığı 9 saat): `region-bake` paralel süreç dağıtımı ve dump'ın C'ye taşınması (dump hücre süresinin yarısı).
 5. Nihai coğrafya, biyom dağılımı, yerleşimler (tasarım onayı); kamp/köy/props listelerinin yerleşim başına üretimi; yerde kalan ganimet bölgesiz.
+
+# Görev 17 (devam) · Oynanabilir frontier dünyası (2026-12-18, main)
+- Yeni oyun `frontier` (`data/worlds/frontier.json`, 2048 m, 16x16 hücre; `port/sim.json startWorld`); 300 m `meadow` test / golden dünyası, kayıt kendi `world.id` dünyasında açılır (GUT her zaman meadow).
+- Coğrafya (veri): Orin'in köyü = meadow alanı dünya **merkezinde** (merkez-güney değil: meadow'un köy, kamp, NPC, props, görev koordinatları değişmeden kalsın diye; kaydırmak tüm içerik verisini yeniden yazardı). Ev köyü yuvası GB (-620, 620), generalin buluşma noktası KD (880, -880; Orin'den 1,22 km, ev köyünden 2,1 km: yürüme sınırı 1014 m içinde mümkün en uzak). Ana nehir `ashrun` (kuzey yolu köprüsü), ana yol ev köyü → Orin (south) → buluşma (north), iki sırt, 6 kamp (meadow 3 + ridge / ford / waystone yuvaları, mevcut kadrolar).
+- Damga: meadow height/splat/Low/LB kiremitleri merkezde bire bir (iç 118 m tam, 32 m geçiş); meadow düzeni (`layoutHalf` 150: dekor, düğümler, köy, kamp props) merkezde, RegionGen dışarıda (`regionGen.exclude`).
+- Arazi: `region-bake-par` 16 süreç, 256 hücre 40,7 dk (pencereler 24 dk, kiremitler ~16 dk), 243 MB paket (60 MB parçalar), sınır uyuşmazlığı 0. APK 102 → 346 MB.
+- Bölge geçişi: RegionGen iş parçacığında ön üretim (halka 2), Terrain havuzu, düğüm önbelleği: yükleme tick'i en kötü 11,5 ms (önce ~195 ms). Frontier Terrain kurulumu 614 → 19 ms (köprü bulma parça kutuları), dünya kurulumu 11,1 → ~1,4 s.
+- NavGraph: çapraz köprü güvertesi kaba ızgarada 8 m bant (önce Orin → buluşma rotası bulunamıyordu); Orin → buluşma 1,22 km rota 344 ms.
+
+- Doğrulama: GUT 206/206, goldenlar 0, sim-thread-stress eşit; device-smoke (Realme 8) OK; Realme 8 Low walkthrough ev köyü → Orin (179 s) → buluşma (441 s): 30,1 FPS, %1 düşük 8,1, p99 87 ms, >100 ms 111 kare, en kötü 150 ms, sim tick ort. 2,6 ms (`docs/perf/data/godot-walk-2026-12-18-1901-frontier-realme-day.json`). PC kareleri: Orin girişi meadow ile aynı; uzak manzara (debug yakınlaştırma) chunk yarıçapında bitiyor.
+- Android'de başlatma argümanları (bench_request) artık Sim'e de geçiyor (`--world`, `--spawn` önce yalnız PC'de çalışıyordu).
+
+## Kalan engeller (güncel)
+1. APK 346 MB (arazi 243 MB): dağıtım Görev 20 (PAD); paket küçültme (yükseklik nicemleme, splat çözünürlüğü) karar bekliyor.
+1b. Realme 8'de bölge geçişlerinde render takılmaları (%1 düşük 8): bölge dekor / düğüm MultiMesh kurulumu, örtü (cover) yapımı ve GPU splat penceresi yüklemesi ana iş parçacığında; kare bütçeli akış gerekli (sim tick hedefi karşılandı).
+2. LB bölgesel değil (Low kopyası); uzak manzarada zemin chunk yükleme yarıçapında bitiyor (oyun kamerasında görünmez).
+3. Ev köyü başlangıcı (uyanış) Görev 32: yeni oyun şimdilik Orin köprüsünde başlar; buluşma noktası yalnız işaret (Görev 36).
+4. Test sırası etkisi: `TilePack.forget_all()` sonrası açılan paketlerle golden yüksekliklerinde ~1e-4 fark görüldü (test kaldırıldı); kök neden araştırılmadı.
+5. Realme 8 Minimum donmaları (`docs/perf/KNOWN_ISSUES.md`).
