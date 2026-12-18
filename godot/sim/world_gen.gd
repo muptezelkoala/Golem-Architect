@@ -55,7 +55,7 @@ func build(json_of: Callable, p_seed: int = LAYOUT_SEED) -> WorldGen:
 	var camps_json: Dictionary = (json_of.call("camps") as Dictionary).duplicate()
 	# Görev 17: a world may list its own camps (frontier: the meadow's + its slots); camps.json keeps the defaults
 	if world_def.has("camps"):
-		camps_json["camps"] = world_def["camps"]
+		camps_json["camps"] = _resolve_types(world_def["camps"], camps_json.get("types", {}))
 	var villages_json: Dictionary = json_of.call("villages")
 	var nodes_json: Dictionary = json_of.call("nodes")
 	var avoid: Array = []
@@ -145,6 +145,22 @@ func nearest_dry64(x: float, z: float, r: float) -> PackedFloat64Array:
 
 func _dry(x: float, z: float, r: float) -> bool:
 	return not terrain.is_solid(x, z) and not grid.hits(x, z, r)
+
+
+## Görev 18b: a world camp with "type" takes its members (and other fields) from camps.json types; its own fields win.
+static func _resolve_types(defs: Array, types: Dictionary) -> Array:
+	var out: Array = []
+	for d: Dictionary in defs:
+		var r: Dictionary = d.duplicate(true)
+		var t: String = str(r.get("type", ""))
+		if t != "":
+			if not types.has(t):
+				push_error("unknown camp type: " + t)
+			var base: Dictionary = (types.get(t, {}) as Dictionary).duplicate(true)
+			base.merge(r, true)
+			r = base
+		out.append(r)
+	return out
 
 
 func _camp_homes(camps_json: Dictionary, enemies: Dictionary) -> void:

@@ -1,5 +1,5 @@
 {
- "_doc": "Görev 17 frontier dünyası (2048 x 2048 m, 16 x 16 hücre; kuzey = -z, doğu = +x). Merkez: Orin'in köyü = 300 m meadow alanı (koordinatları aynı; arazisi bake'te damgalanır, 32 m geçiş). Güneybatı: yıkılmış ev köyü yuvası (regions.json settlements home; içerik Görev 32). Kuzeydoğu: generalin buluşma noktası (regions.json dungeons general_meeting; zindan Görev 36). Ana nehir ashrun (kuzey yolu köprüsü), ana yol ev köyü → Orin (south) → buluşma (north), iki sırt (kuzeybatı, doğu), 6 kamp (3 meadow + 3 yuva). Arazi tools/terrain/region-bake ile (terrainGen), paketler data/worlds/frontier/.",
+ "_doc": "Görev 17 frontier dünyası (2048 x 2048 m, 16 x 16 hücre; kuzey = -z, doğu = +x). Merkez: Orin'in köyü = 300 m meadow alanı (koordinatları aynı; arazisi bake'te damgalanır, 32 m geçiş). Güneybatı: yıkılmış ev köyü yuvası (regions.json settlements home; içerik Görev 32). Kuzeydoğu: generalin buluşma noktası (regions.json dungeons general_meeting; zindan Görev 36). Ana nehir ashrun (kuzey yolu köprüsü), ana yol ev köyü → Orin (south) → buluşma (north), iki sırt (kuzeybatı, doğu), 6 kamp (3 meadow + 3 yuva). Arazi tools/terrain/region-bake ile (terrainGen), paketler data/worlds/frontier/. Kamp zorluğu Orin'den uzaklaştıkça artar (camps.json types t1..t6): southwest t1, west t2, east t3 (çayır); waystone t4 (~600 m), ridge t5 (~710 m), ford t6 (buluşma yönü, en zor).",
  "id": "frontier",
  "theme": "meadow",
  "halfSize": 1024,
@@ -53,20 +53,7 @@
    "x": -21,
    "z": 16,
    "spread": 3,
-   "members": [
-    {
-     "enemy": "minion",
-     "count": 4
-    },
-    {
-     "enemy": "rogue",
-     "count": 2
-    },
-    {
-     "enemy": "warrior",
-     "count": 1
-    }
-   ]
+   "type": "t2"
   },
   {
    "id": "east",
@@ -74,17 +61,8 @@
    "x": 23,
    "z": 21,
    "spread": 3,
-   "members": [
-    {
-     "enemy": "warrior",
-     "count": 3
-    },
-    {
-     "enemy": "minion",
-     "count": 3
-    }
-   ],
-   "respawn": 90
+   "respawn": 90,
+   "type": "t3"
   },
   {
    "id": "southwest",
@@ -92,76 +70,28 @@
    "x": -25,
    "z": -10,
    "spread": 3,
-   "members": [
-    {
-     "enemy": "mage",
-     "count": 2
-    },
-    {
-     "enemy": "minion",
-     "count": 3
-    },
-    {
-     "enemy": "warrior",
-     "count": 1
-    }
-   ]
+   "type": "t1"
   },
   {
    "id": "ridge",
    "x": -480,
    "z": -520,
    "spread": 3,
-   "members": [
-    {
-     "enemy": "minion",
-     "count": 4
-    },
-    {
-     "enemy": "rogue",
-     "count": 2
-    },
-    {
-     "enemy": "warrior",
-     "count": 1
-    }
-   ]
+   "type": "t5"
   },
   {
    "id": "ford",
    "x": 560,
    "z": -320,
    "spread": 3,
-   "members": [
-    {
-     "enemy": "warrior",
-     "count": 3
-    },
-    {
-     "enemy": "minion",
-     "count": 3
-    }
-   ]
+   "type": "t6"
   },
   {
    "id": "waystone",
    "x": -300,
    "z": 520,
    "spread": 3,
-   "members": [
-    {
-     "enemy": "mage",
-     "count": 2
-    },
-    {
-     "enemy": "minion",
-     "count": 3
-    },
-    {
-     "enemy": "warrior",
-     "count": 1
-    }
-   ]
+   "type": "t4"
   }
  ],
  "terrainGen": {

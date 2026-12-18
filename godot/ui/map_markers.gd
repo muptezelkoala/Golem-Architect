@@ -35,6 +35,8 @@ static func collect(space: WorldSpace, villages: Array, world_village: Dictionar
 			var at: Dictionary = dg.get("entrance", {})
 			if at.has("x") and at.has("z"):
 				met[str(dg["id"])] = true
+				if mk.get("revealed", true) == false:
+					continue  # Görev 18b: not revealed yet: no marker, and no plain dungeon marker either
 				out.append({"kind": str(mk["kind"]), "id": str(mk["id"]), "x": float(at["x"]), "z": float(at["z"]), "r": 0.0, "rect": PackedFloat64Array(),
 					"label": str(mk.get("labelKey", dg.get("labelKey", ""))), "state": ""})
 		for d: Dictionary in space.dungeons:

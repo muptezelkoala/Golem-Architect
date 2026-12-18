@@ -1,5 +1,5 @@
 {
-  "_doc": "notice: düşmanın golemi fark etme mesafesi (enemies.json notice kamp/varsayılanı geçersiz kılar); leash: kamp noktasından bu kadar uzaklaşınca eve dönüş; respawn: ceset kalktıktan sonra yuvanın yeniden doğma süresi (sn, golem uzaklığına bakılmaz); clearedRespawn: kampın tüm yuvaları boşalınca (son ceset kalkınca) herkes en geç bu kadar sn sonra doğar; regenPerSec: dönerken saniyelik can yenilenmesi; clearing: bake sırasında kamp merkezinden spread + clearing yarıçapında ağaç/çalı/kaya konmaz (çimen/çiçek kalır), düşmanlar ağaç altında saklanmasın. Kamp başına notice/leash/respawn/clearedRespawn/clearing ile geçersiz kılınır. Simülasyon/çizim aktivasyonu (hangi kamp yaşar): src/data/activation.json (Aşama 11, R1; eski wake/sleep alanlarının yerine).",
+  "_doc": "notice: düşmanın golemi fark etme mesafesi (enemies.json notice kamp/varsayılanı geçersiz kılar); leash: kamp noktasından bu kadar uzaklaşınca eve dönüş; respawn: ceset kalktıktan sonra yuvanın yeniden doğma süresi (sn, golem uzaklığına bakılmaz); clearedRespawn: kampın tüm yuvaları boşalınca (son ceset kalkınca) herkes en geç bu kadar sn sonra doğar; regenPerSec: dönerken saniyelik can yenilenmesi; clearing: bake sırasında kamp merkezinden spread + clearing yarıçapında ağaç/çalı/kaya konmaz (çimen/çiçek kalır), düşmanlar ağaç altında saklanmasın. Kamp başına notice/leash/respawn/clearedRespawn/clearing ile geçersiz kılınır. Simülasyon/çizim aktivasyonu (hangi kamp yaşar): src/data/activation.json (Aşama 11, R1; eski wake/sleep alanlarının yerine). types (Görev 18b): kamp türleri t1 (en kolay) .. t6 (en zor); dünya kampı \"type\": \"t3\" ile üyeleri buradan alır, kendi alanları (id, x, z, spread, respawn...) türün üstüne yazılır. camps listesi (Orin çayırı) değişmez.",
   "defaults": {
     "notice": 9,
     "leash": 20,
@@ -69,5 +69,111 @@
         }
       ]
     }
-  ]
+  ],
+  "types": {
+    "t1": {
+      "members": [
+        {
+          "enemy": "mage",
+          "count": 2
+        },
+        {
+          "enemy": "minion",
+          "count": 3
+        },
+        {
+          "enemy": "warrior",
+          "count": 1
+        }
+      ]
+    },
+    "t2": {
+      "members": [
+        {
+          "enemy": "minion",
+          "count": 4
+        },
+        {
+          "enemy": "rogue",
+          "count": 2
+        },
+        {
+          "enemy": "warrior",
+          "count": 1
+        }
+      ]
+    },
+    "t3": {
+      "members": [
+        {
+          "enemy": "warrior",
+          "count": 3
+        },
+        {
+          "enemy": "minion",
+          "count": 3
+        }
+      ]
+    },
+    "t4": {
+      "members": [
+        {
+          "enemy": "mage",
+          "count": 2
+        },
+        {
+          "enemy": "rogue",
+          "count": 2
+        },
+        {
+          "enemy": "minion",
+          "count": 3
+        },
+        {
+          "enemy": "warrior",
+          "count": 2
+        }
+      ]
+    },
+    "t5": {
+      "members": [
+        {
+          "enemy": "warrior",
+          "count": 3
+        },
+        {
+          "enemy": "mage",
+          "count": 2
+        },
+        {
+          "enemy": "rogue",
+          "count": 2
+        },
+        {
+          "enemy": "minion",
+          "count": 3
+        }
+      ]
+    },
+    "t6": {
+      "members": [
+        {
+          "enemy": "warrior",
+          "count": 4
+        },
+        {
+          "enemy": "mage",
+          "count": 3
+        },
+        {
+          "enemy": "rogue",
+          "count": 3
+        },
+        {
+          "enemy": "minion",
+          "count": 2
+        }
+      ]
+    }
+  }
 }

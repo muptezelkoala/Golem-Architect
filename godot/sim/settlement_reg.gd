@@ -107,6 +107,25 @@ static func save(w: SimWorld) -> Dictionary:
 	return out
 
 
+## Görev 18b: marker flags in the save (world.markers, no schema change: older saves have none = defaults). revealed
+## (regions.json markers, default true): the map shows the marker only while it is true (Görev 35 reveals by letter).
+static func save_markers(space: WorldSpace) -> Dictionary:
+	var out: Dictionary = {}
+	if space != null:
+		for m: Dictionary in space.markers:
+			out[str(m["id"])] = {"revealed": m.get("revealed", true) != false}
+	return out
+
+
+static func apply_markers(space: WorldSpace, saved: Variant) -> void:
+	if space == null or not saved is Dictionary:
+		return
+	for m: Dictionary in space.markers:
+		var e: Variant = (saved as Dictionary).get(str(m["id"]))
+		if e is Dictionary and (e as Dictionary).has("revealed"):
+			m["revealed"] = (e as Dictionary)["revealed"] != false
+
+
 ## A save's settlement states (schema 6), or an older save's village states moved onto their records:
 ## world.villages {village id: ...} (schema 3-5) -> the settlement naming that village. {} when the save has neither
 ## (schema 1 / 2 single flag: see legacy_state).

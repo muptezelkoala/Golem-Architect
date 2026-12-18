@@ -37,6 +37,41 @@ func test_builds_with_its_geography() -> void:
 	assert_eq(str(DataStore.load_json("world")["id"]), "meadow")
 
 
+## Görev 18b: every slot has a camps.json type; the threat (hp-weighted members) grows with the distance from Orin,
+## the camp towards the meeting point (880, -880) is the hardest.
+func test_camp_types_rise_with_distance() -> void:
+	var g: WorldGen = _frontier()
+	var enemies: Dictionary = DataStore.load_json("enemies")
+	var types: Dictionary = DataStore.load_json("camps")["types"]
+	var rows: Array = []
+	for c: Dictionary in g.camps:
+		var d: Dictionary = c["def"]
+		assert_true(types.has(str(d.get("type", ""))), "type of " + str(c["id"]))
+		var threat: float = 0.0
+		var n: int = 0
+		for m: Dictionary in d["members"]:
+			threat += float(enemies[m["enemy"]].get("maxHp", enemies[m["enemy"]].get("hp", 1))) * int(m["count"])
+			n += int(m["count"])
+		assert_eq(c["slots"].size(), n, "slots of " + str(c["id"]))
+		rows.append([Vector2(float(c["x"]), float(c["z"])).length(), threat, str(c["id"])])
+	rows.sort()
+	for i: int in range(1, rows.size()):
+		if float(rows[i][0]) - float(rows[i - 1][0]) > 100.0:  # the three meadow camps are ~equally near
+			assert_gt(float(rows[i][1]), float(rows[i - 1][1]), "%s harder than %s" % [rows[i][2], rows[i - 1][2]])
+	var best: String = ""
+	var best_dot: float = -INF
+	for c: Dictionary in g.camps:
+		var dot: float = Vector2(float(c["x"]), float(c["z"])).normalized().dot(Vector2(880, -880).normalized())
+		if dot > best_dot:
+			best_dot = dot
+			best = str(c["id"])
+	var hardest: Array = rows[0]
+	for r: Array in rows:
+		if float(r[1]) > float(hardest[1]):
+			hardest = r
+	assert_eq(str(hardest[2]), best, "the hardest camp lies towards the meeting point")
+
+
 func test_meadow_is_stamped_exactly() -> void:
 	var g: WorldGen = _frontier()
 	var m: Terrain = Terrain.new(DataStore.load_json("world")["terrain"])

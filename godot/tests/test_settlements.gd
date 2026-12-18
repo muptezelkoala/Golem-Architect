@@ -105,6 +105,25 @@ func test_markers_from_records() -> void:
 			assert_eq(str(m["state"]), "repaired", "the marker follows the state")
 
 
+func test_meeting_marker_revealed_flag() -> void:
+	var sp: WorldSpace = _space("frontier")
+	var w: Dictionary = DataStore.load_json("worlds/frontier")
+	var villages: Array = DataStore.load_json("villages")["villages"]
+	var def: Dictionary = SettlementReg.save_markers(sp)
+	assert_eq(def, {"meeting": {"revealed": true}}, "default true")
+	sp.markers[0]["revealed"] = false
+	var hidden: Array[Dictionary] = MapMarkers.collect(sp, villages, w.get("village", {}), [], null, {})
+	for m: Dictionary in hidden:
+		assert_false(str(m["kind"]) in ["meeting", "dungeon"], "hidden: no marker at the entrance")
+	var saved: Dictionary = SettlementReg.save_markers(sp)
+	assert_false(saved["meeting"]["revealed"])
+	var sp2: WorldSpace = _space("frontier")
+	SettlementReg.apply_markers(sp2, saved)
+	assert_false(sp2.markers[0]["revealed"], "the flag survives a save")
+	SettlementReg.apply_markers(sp2, {})
+	assert_false(sp2.markers[0]["revealed"], "an old save without the flag changes nothing")
+
+
 func test_schema6_roundtrip() -> void:
 	VillageSys.force_state(Sim.world, "start", "repairing")
 	assert_eq(Save.write("slot1"), OK)

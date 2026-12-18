@@ -83,7 +83,7 @@ func to_dict(slot: String) -> Dictionary:
 		"tick": Sim.world.tick,
 		"timeOfDay": DayNight.hour,
 		"world": {"id": Sim.world.space.id if Sim.world.space != null else "meadow", "region": Sim.world.space.region_at(p.x, p.z) if Sim.world.space != null else "",
-			"x": p.x, "z": p.z, "villageRepaired": Sim.village_repaired, "settlements": SettlementReg.save(Sim.world),
+			"x": p.x, "z": p.z, "villageRepaired": Sim.village_repaired, "settlements": SettlementReg.save(Sim.world), "markers": SettlementReg.save_markers(Sim.world.space),
 			"discovered": Array(discovered), "codex": codex.duplicate(true), "bubbles": bubbles.duplicate(),
 			"regions": RegionSave.save(Sim.world)},
 		"golem": SaveModel.golem_to_dict(p),
@@ -180,6 +180,7 @@ func apply(slot: String) -> Error:
 	elif w.has("villageState"):
 		# Schema 1 / 2: one state flag, the single village (Orin's, settlement "start").
 		VillageSys.force_state(Sim.world, "start", str(w["villageState"]))
+	SettlementReg.apply_markers(Sim.world.space, w.get("markers", {}))
 	VillageSys.apply_trade(Sim.world, d.get("trade", {}))
 	RegionSave.apply(Sim.world, w.get("regions", {}))
 	VillageSys.escort_skip(p)
