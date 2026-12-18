@@ -8,6 +8,8 @@ extends RefCounted
 ## Header (little endian): "GTP1", int32 version 1, kind (0 float32 x1, 1 RGBA8 x planes), planes, n, float cell,
 ## float org, float region, int32 S, o (grid index of world 0), c0, c1 (cell range, both axes); index per cell
 ## (z-major from c0): int64 offset, int32 packed size, int32 raw size; blobs.
+## Görev 17: blobs past PART_MAX bytes go to part files PATH.1, PATH.2 ... (a git host's file size limit); the
+## index offset is then part << PART_SHIFT | offset in that part (part 0 = this file, old packs unchanged).
 
 const MAGIC: String = "GTP1"
 const KIND_F32: int = 0
@@ -15,6 +17,8 @@ const KIND_RGBA8: int = 1
 ## Görev 17: one byte per sample (cliff bits: Terrain.write_cliff_pack; only the first S x S of a tile are used).
 const KIND_U8: int = 2
 const HEADER: int = 4 + 4 * 11
+const PART_SHIFT: int = 40
+const PART_MAX: int = 60 * 1024 * 1024
 
 var path: String = ""
 var kind: int = KIND_F32
@@ -126,11 +130,13 @@ func _load_tile(key: int, _ctx: Object) -> Variant:
 	if cx < c0 or cx > c1 or cz < c0 or cz > c1:
 		return empty
 	var i: int = (cz - c0) * (c1 - c0 + 1) + (cx - c0)
-	var f: FileAccess = FileAccess.open(path, FileAccess.READ)
+	var part: int = _index[i] >> PART_SHIFT
+	var fp: String = path if part == 0 else "%s.%d" % [path, part]
+	var f: FileAccess = FileAccess.open(fp, FileAccess.READ)
 	if f == null:
-		push_error("tile pack: cannot open " + path)
+		push_error("tile pack: cannot open " + fp)
 		return empty
-	f.seek(_index[i])
+	f.seek(_index[i] & ((1 << PART_SHIFT) - 1))
 	var packed: PackedByteArray = f.get_buffer(_sizes[i])
 	f.close()
 	var raw: PackedByteArray = packed.decompress(_raw[i], FileAccess.COMPRESSION_ZSTD)
@@ -185,22 +191,39 @@ static func write(out_path: String, p_kind: int, p_planes: int, p_n: int, p_cell
 	for v: int in [ps, po, pc0 & 0xFFFFFFFF, pc1 & 0xFFFFFFFF]:
 		f.store_32(v)
 	var off: int = HEADER + count * 16
+	var part: int = 0
 	# Identical blobs (synthetic tests) share one copy in the file.
 	var at: Dictionary = {}
-	var order: Array[PackedByteArray] = []
+	var parts: Array = [[]]
 	for i: int in count:
 		var b: PackedByteArray = blobs[i]
 		var hk: int = hash(b)
 		if not at.has(hk):
-			at[hk] = off
-			order.append(b)
+			if off + b.size() > PART_MAX and (parts[part] as Array).size() > 0:
+				part += 1
+				parts.append([])
+				off = 0
+			at[hk] = (part << PART_SHIFT) | off
+			(parts[part] as Array).append(b)
 			off += b.size()
 		f.store_64(at[hk])
 		f.store_32(b.size())
 		f.store_32(raws[i])
-	for b: PackedByteArray in order:
+	for b: PackedByteArray in parts[0]:
 		f.store_buffer(b)
 	f.close()
+	for pi: int in range(1, parts.size()):
+		var pf: FileAccess = FileAccess.open("%s.%d" % [out_path, pi], FileAccess.WRITE)
+		if pf == null:
+			return "cannot write %s.%d" % [out_path, pi]
+		for b: PackedByteArray in parts[pi]:
+			pf.store_buffer(b)
+		pf.close()
+	# a smaller rewrite must not leave a stale part behind
+	var stale: int = parts.size()
+	while FileAccess.file_exists("%s.%d" % [out_path, stale]):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path("%s.%d" % [out_path, stale]))
+		stale += 1
 	return ""
 
 

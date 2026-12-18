@@ -244,3 +244,24 @@ func test_concurrent_readers_get_the_same_heights() -> void:
 	for k: int in 4:
 		assert_true(out[k] == want, "worker %d" % k)
 	TilePack.open(str(w["heightTiles"])).store.set_resident("t13c", PackedInt64Array())
+
+
+## Görev 17: a pack bigger than PART_MAX spills into part files and reads back the same tiles.
+func test_multi_part_pack_reads_back() -> void:
+	var path: String = "user://t17_parts.bin"
+	var n: int = 8001
+	var fn: Callable = func(cx: int, cz: int) -> PackedByteArray:
+		var b: PackedByteArray = PackedByteArray()
+		b.resize(257 * 257 * 4)
+		var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+		rng.seed = cx * 1000 + cz
+		for k: int in range(0, b.size(), 4):
+			b.encode_float(k, rng.randf())
+		return b
+	assert_eq(TilePack.write(path, TilePack.KIND_F32, 1, n, 0.5, -2000.0, 128.0, null, fn), "")
+	assert_true(FileAccess.file_exists(path + ".1"), "spilled into a part file")
+	TilePack.forget_all()
+	var pk: TilePack = TilePack.open(path)
+	for c: Vector2i in [Vector2i(-16, -16), Vector2i(0, 0), Vector2i(15, 15), Vector2i(3, -9)]:
+		var t: PackedFloat32Array = pk.tile(WorldSpace.cell_key(c.x, c.y))
+		assert_eq(t.to_byte_array(), fn.call(c.x, c.y), "tile %s" % c)
