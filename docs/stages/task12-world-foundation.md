@@ -35,3 +35,17 @@
 2. `WorldGen` dekor/props/düğüm/çarpıştırıcı ve `StaticGrid` hâlâ tüm dünya (kurulumda tüm kiremitleri okur).
 3. Kiremit üretimi tam ızgaradan kesiyor (`tile.gd`): 4 km üretimde erozyon/splat bölge bölge (kenar payıyla) yapılmalı.
 4. Kamp/köy/NPC uyku simülasyonu, kiremitli harita penceresi, bölgeler arası yol ağı, kayıtta bölge durumu (Görev 12 listesi).
+
+# Görev 14 · GPU arazi akışı ve bölgesel worldgen (2026-12-18)
+- `render/splat_window.gd`: oyuncu çevresinde 3x3 bölge hücresi, tek `Texture2DArray` (katman = (hücre mod 3) x 6 + düzlem: splat 0-4 + Low renk). Yalnız pencereye giren hücreler yüklenir (düz 3, çapraz 5), merkez 32 m histerezisle değişir (en yakın kenar ≥ 96 m, chunk'lar ~56 m), kare başına 1 hücre. Büyük dünyada (> 4x4 hücre) otomatik; 300 m harita bütün dokularla değişmeden. `terrain.gdshader win_read`: ortak kenar satırı → bilinear tam ızgarayla aynı, gradyan sürekli konumdan (mip sıçraması yok), Low renk sRGB elle çözülür. `tile.gd` low.bin / low_lb.bin → `low_tiles.bin`, `low_lb_tiles.bin`.
+- `sim/region_gen.gd`: `regionGen.mode = "procedural"` dünyalarda dekor, düğüm, çarpıştırıcı bölge hücresi başına. Dünya kafesi kareleri seed ile karılır (RNG akışı yok): hücre içeriği yükleme sırasından bağımsız, nokta tek hücreye ait (çift/boşluk yok; 4x128 m = 1x256 m testi). Yoğunluk tema dekoru ve nodes.json'dan (300 m iç ortalama). Sahipsiz hücre serbest (sim + render sahipleri).
+- `StaticGrid.add_set/remove_set`: hücre listeleri (tür, uid) sıralı → push/contact sonucu sıradan bağımsız; bütün dünya ızgarası eski listelerle aynı (golden 0 hata).
+- `SimWorld`: region_diff ile çarpıştırıcı + düğüm yuvaları (boş yuva `{}`); tükenmiş düğüm kararlı id ile `node_state`'te, dönüşte tükenmiş, süresi geçtiyse `nodeRegrow` olayı. `WorldView`: bölge başına dekor/düğüm sanatı. Debug `--region-gen` 300 m haritayı bu yoldan akıtır.
+- Doğrulama: GUT 185/185, goldenlar 0 hata, sim-thread-stress eşit; 4 km sentetik köşeden köşeye gidiş-dönüş: en çok 14 hücre içeriği, 3,8k şekil, 109 düğüm yuvası, ızgara = yerleşik hücrelerin referans ızgarası. PC render: splatwin kıyası çalıştırmalar arası gürültü düzeyinde; `--region-gen` köprü karesi err 0.
+
+## Kalan engeller (güncel)
+1. Kiremit üretimi tam ızgaradan kesiyor (`tile.gd`): 4 km üretimde erozyon/splat bölge bölge (kenar payıyla).
+2. Low meta (`low.bin`: kazanç, kaya rengi, detay) tek global dosya; dünya başına yol gerekiyor. Pencerede mip seviyeleri hücre kenarında yaklaşık (0. seviye tam).
+3. Props, köy, kamp çarpıştırıcıları ve Layout'un dünya özellikleri (gölet, nehir, kapı, elle yerleşim) hâlâ tüm dünya (WorldGen kurulumunda); props bölgesel çapa (yerleşim/kamp) ile üretilmeli.
+4. Kamp/köy/NPC uyku simülasyonu (sonraki görev), kiremitli harita penceresi, bölgeler arası yol ağı.
+5. Kayıt: `node_state` ve bölge durumu kayda girmiyor (düğümler bugün de kaydedilmiyor); `world.regions{}` gerekli.
