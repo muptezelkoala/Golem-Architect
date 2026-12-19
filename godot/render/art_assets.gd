@@ -68,7 +68,10 @@ static var lod_override: int = -1
 
 static func path(model: String) -> String:
 	if _plant(model):
-		var lod: int = lod_override if lod_override > 0 else (2 if bool(ArtDirector.quality_settings().get("plantLod2", ArtDirector.quality == 0)) else 1)
+		# Görev 20b: lod_override is a main-thread-only parameter (WorldView._decor_apply flips it around one mesh() call):
+		# stream workers (kind_for / node_kind in _decor_prep) must not see it, else a bush resolved to the procedural kind at random.
+		var ov: int = lod_override if OS.get_thread_caller_id() == OS.get_main_thread_id() else -1
+		var lod: int = ov if ov > 0 else (2 if bool(ArtDirector.quality_settings().get("plantLod2", ArtDirector.quality == 0)) else 1)
 		return VEGETATION + model + "_lod%d.glb" % lod
 	if is_pbr(model):
 		return PBR + model + ".glb"

@@ -95,8 +95,10 @@ func _ready() -> void:
 	if usi >= 0 and usi + 1 < args.size() and OS.is_debug_build():
 		Settings.override_ui_scale(float(args[usi + 1]))
 	var msi: int = args.find("--model-sheet")
-	if msi >= 0 and msi + 1 < args.size():
-		add_child(ModelSheet.new(args[msi + 1]))
+	if msi >= 0 and msi + 1 < args.size() and OS.is_debug_build():
+		# debug/ is excluded from release exports: never name ModelSheet here (parse error in the Play AAB).
+		var msh: Node = (load("res://debug/model_sheet.gd") as GDScript).new(args[msi + 1])
+		add_child(msh)
 		return
 	plain = not (bench or "--smoke" in args or "--shot" in args or "--walkthrough" in args or "--no-menu" in args or "--ground-trial" in args)
 	if "--smoke" in args:

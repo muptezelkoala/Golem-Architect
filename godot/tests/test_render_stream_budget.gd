@@ -333,3 +333,31 @@ func test_splat_window_streamed_equals_unbudgeted_with_reversal() -> void:
 	assert_eq(b.slot_key, a.slot_key)
 	assert_eq(_same_layers(a, b), 0, "streamed walk == unbudgeted walk")
 	assert_eq(b.shown, b.center)
+
+
+static var _kind_miss: int = 0
+
+
+static func _kind_hammer(n: int) -> void:
+	for i: int in n:
+		if not ArtAssets.kind_for("bush", float(i % 97) * 1.7, float(i % 89) * 2.3).begins_with("asset:"):
+			_kind_miss += 1
+
+
+## Görev 20b: the stream workers resolve render kinds (kind_for / path) while the main thread flips the far-LOD
+## override around mesh(); the override is main-thread-only, so a worker's kind never changes (before: a bush of a
+## group randomly became the procedural kind, "live art nodes 4905 != 4904" in region_art_budgeted_equals_unbudgeted).
+func test_worker_kind_ignores_main_thread_lod_override() -> void:
+	ArtAssets.warm_kinds()
+	_kind_miss = 0
+	var ids: Array[int] = []
+	for t: int in 4:
+		ids.append(WorkerThreadPool.add_task(_kind_hammer.bind(20000), false, "kind hammer"))
+	var t0: int = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 400:
+		ArtAssets.lod_override = 2
+		ArtAssets.lod_override = -1
+	for id: int in ids:
+		WorkerThreadPool.wait_for_task_completion(id)
+	ArtAssets.lod_override = -1
+	assert_eq(_kind_miss, 0, "worker-side kind_for ignores lod_override")
