@@ -25,6 +25,9 @@ class Cell:
 	var cuids: PackedInt64Array = PackedInt64Array()
 	var boxes: PackedFloat64Array = PackedFloat64Array()
 	var buids: PackedInt64Array = PackedInt64Array()
+	## Görev 20e: the cell's colliders plus its fixed colliders (RegionGen.statics), as StaticGrid.plan blocks
+	## (built on the worker thread with the content: the sim tick only queues it).
+	var plan: Dictionary = {}
 
 
 var seed: int = 1
@@ -59,6 +62,10 @@ var _terrains: Array[Terrain] = []
 ## Stats (tests): cells generated, released.
 var made: int = 0
 var released: int = 0
+## Görev 20e: cells dropped on the sim thread; the last reference goes on a worker thread (freeing a cell's
+## thousands of instances took milliseconds of the region change tick).
+var _dead: Array = []
+var _bury: Array[int] = []
 
 
 ## theme: themes.json entry (decor, decorKeep); nodes_json: nodes.json; collider_defs: colliders.json models.
@@ -157,6 +164,7 @@ func prefetch(keys: PackedInt64Array) -> void:
 		want[k] = true
 	for k: int in _cells.keys():
 		if not want.has(k) and not _owners.has(k):
+			_dead.append(_cells[k])
 			_cells.erase(k)
 			released += 1
 	var start: Array[int] = []
@@ -165,8 +173,16 @@ func prefetch(keys: PackedInt64Array) -> void:
 			start.append(k)
 	for k: int in start:
 		_tasks[k] = WorkerThreadPool.add_task(_task.bind(k), true, "region cell")
+	var dead: Array = _dead
+	_dead = []
 	_mutex.unlock()
+	if not dead.is_empty():
+		_bury.append(WorkerThreadPool.add_task(_free_cells.bind(dead), false, "region free"))
 	_reap()
+
+
+static func _free_cells(dead: Array) -> void:
+	dead.clear()
 
 
 func _task(key: int) -> void:
@@ -176,6 +192,19 @@ func _task(key: int) -> void:
 	if tg == null:
 		tg = Terrain.new(terrain.def)
 	var c: Cell = _generate(key, tg)
+	var st: Array = statics.get(key, [])
+	if st.is_empty():
+		c.plan = StaticGrid.plan(c.circles, c.cuids, c.boxes, c.buids)
+	else:
+		var cs: PackedFloat64Array = c.circles.duplicate()
+		var cu: PackedInt64Array = c.cuids.duplicate()
+		var bs: PackedFloat64Array = c.boxes.duplicate()
+		var bu: PackedInt64Array = c.buids.duplicate()
+		cs.append_array(st[0])
+		cu.append_array(st[1])
+		bs.append_array(st[2])
+		bu.append_array(st[3])
+		c.plan = StaticGrid.plan(cs, cu, bs, bu)
 	_mutex.lock()
 	_terrains.append(tg)
 	if not _cells.has(key):
@@ -198,6 +227,13 @@ func _reap() -> void:
 	_mutex.unlock()
 	for id: int in ids:
 		WorkerThreadPool.wait_for_task_completion(id)
+	var i: int = 0
+	while i < _bury.size():
+		if WorkerThreadPool.is_task_completed(_bury[i]):
+			WorkerThreadPool.wait_for_task_completion(_bury[i])
+			_bury.remove_at(i)
+		else:
+			i += 1
 
 
 ## Content of a region cell for `owner` (generated on first use, on a worker thread; the same object for every
@@ -239,7 +275,9 @@ func release(key: int, owner: String) -> void:
 	o.erase(owner)
 	if o.is_empty():
 		_owners.erase(key)
-		if _cells.erase(key):
+		if _cells.has(key):
+			_dead.append(_cells[key])
+			_cells.erase(key)
 			released += 1
 	_mutex.unlock()
 

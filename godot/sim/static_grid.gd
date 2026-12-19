@@ -9,6 +9,23 @@ extends RefCounted
 
 const CELL: float = 8.0
 const MAX_BODY: float = 1.5
+## Görev 20e: region sets are cut into blocks of BLOCK m (by shape centre) for sliced add / remove.
+const BLOCK: float = 32.0
+
+
+## Görev 20e: a region set being added / removed in slices. Block state: 0 waiting to be added, 1 in the grid,
+## 2 waiting to be removed, 3 gone (or never added).
+class Pending:
+	extends RefCounted
+	var tag: int = 0
+	var plan: Dictionary = {}
+	var state: PackedByteArray = PackedByteArray()
+	var ids: Array[PackedInt32Array] = []
+	var left: int = 0
+	var x0: int = 0
+	var z0: int = 0
+	var x1: int = 0
+	var z1: int = 0
 
 var circles: PackedFloat64Array
 var boxes: PackedFloat64Array
@@ -19,6 +36,9 @@ var _buid: PackedInt64Array = PackedInt64Array()
 var _cfree: PackedInt32Array = PackedInt32Array()
 var _bfree: PackedInt32Array = PackedInt32Array()
 var _live: int = 0
+## Görev 20e: region sets by tag, and the ones with blocks still waiting (in queue order).
+var _sets: Dictionary = {}
+var _active: Array[Pending] = []
 var px: float = 0.0
 var pz: float = 0.0
 var _nx: float = 0.0
@@ -50,7 +70,14 @@ func _init(c: Colliders) -> void:
 
 
 func count() -> int:
-	return _live
+	var n: int = _live
+	for s: Pending in _active:  # Görev 20e: as if every queued set were applied
+		for b: int in s.state.size():
+			if s.state[b] == 0:
+				n += (s.plan["n"] as PackedInt32Array)[b]
+			elif s.state[b] == 2:
+				n -= (s.plan["n"] as PackedInt32Array)[b]
+	return n
 
 
 ## Görev 14: add shapes (circles x, z, r; boxes x, z, hw, hd, c, s) with their stable uids. Returns the handle for
@@ -149,7 +176,11 @@ func _cells_of(id: int, x0: float, z0: float, x1: float, z1: float, add: bool) -
 
 
 func _list(x: float, z: float) -> PackedInt32Array:
-	return _cells.get(_key(floori(x / CELL), floori(z / CELL)), PackedInt32Array())
+	var cx: int = floori(x / CELL)
+	var cz: int = floori(z / CELL)
+	if not _active.is_empty():
+		_touch(cx, cz)
+	return _cells.get(_key(cx, cz), PackedInt32Array())
 
 
 ## Body of radius r at (x, z) overlaps something.
@@ -272,3 +303,203 @@ func push(x: float, z: float, r: float) -> bool:
 		if not any:
 			break
 	return moved
+
+
+## Görev 20e: split a set (circles x, z, r; boxes x, z, hw, hd, c, s; stable uids) into BLOCK m blocks by shape
+## centre, with the grid cells each block's shapes touch. Pure (worker threads build it ahead of the sim tick).
+## {blocks: [[circles, cuids, boxes, buids], ..] (block key order), bx / bz: block centres, n: shapes per block,
+## touch: grid cell key -> PackedInt32Array of blocks, rect: touched grid cell bounds [x0, z0, x1, z1]}.
+static func plan(cs: PackedFloat64Array, cuids: PackedInt64Array, bs: PackedFloat64Array, buids: PackedInt64Array) -> Dictionary:
+	var ci: Dictionary = {}
+	var bi_: Dictionary = {}
+	for k: int in cuids.size():
+		var bk: int = _key(floori(cs[k * 3] / BLOCK), floori(cs[k * 3 + 1] / BLOCK))
+		var l: PackedInt32Array = ci.get(bk, PackedInt32Array())
+		l.append(k)
+		ci[bk] = l
+	for k: int in buids.size():
+		var bk: int = _key(floori(bs[k * 6] / BLOCK), floori(bs[k * 6 + 1] / BLOCK))
+		var l: PackedInt32Array = bi_.get(bk, PackedInt32Array())
+		l.append(k)
+		bi_[bk] = l
+	var by: Dictionary = {}
+	for bk: int in ci.keys() + bi_.keys():
+		if by.has(bk):
+			continue
+		var c0: PackedFloat64Array = PackedFloat64Array()
+		var u0: PackedInt64Array = PackedInt64Array()
+		var b0: PackedFloat64Array = PackedFloat64Array()
+		var v0: PackedInt64Array = PackedInt64Array()
+		for k: int in ci.get(bk, PackedInt32Array()):
+			c0.append_array(cs.slice(k * 3, k * 3 + 3))
+			u0.append(cuids[k])
+		for k: int in bi_.get(bk, PackedInt32Array()):
+			b0.append_array(bs.slice(k * 6, k * 6 + 6))
+			v0.append(buids[k])
+		by[bk] = [c0, u0, b0, v0]
+	var keys: Array = by.keys()
+	keys.sort()
+	var blocks: Array = []
+	var bx: PackedFloat64Array = PackedFloat64Array()
+	var bz: PackedFloat64Array = PackedFloat64Array()
+	var n: PackedInt32Array = PackedInt32Array()
+	var touch: Dictionary = {}
+	var rect: PackedInt32Array = PackedInt32Array([0x7FFFFFFF, 0x7FFFFFFF, -0x7FFFFFFF, -0x7FFFFFFF])
+	for bi: int in keys.size():
+		var b: Array = by[keys[bi]]
+		blocks.append(b)
+		bx.append((float(int(keys[bi]) / 4096 - 1024) + 0.5) * BLOCK)
+		bz.append((float(int(keys[bi]) % 4096 - 1024) + 0.5) * BLOCK)
+		var c: PackedFloat64Array = b[0]
+		var x: PackedFloat64Array = b[2]
+		n.append((b[1] as PackedInt64Array).size() + (b[3] as PackedInt64Array).size())
+		for k: int in (b[1] as PackedInt64Array).size():
+			var r: float = c[k * 3 + 2]
+			_plan_touch(touch, rect, bi, c[k * 3] - r, c[k * 3 + 1] - r, c[k * 3] + r, c[k * 3 + 1] + r)
+		for k: int in (b[3] as PackedInt64Array).size():
+			var i: int = k * 6
+			var ex: float = absf(x[i + 4]) * x[i + 2] + absf(x[i + 5]) * x[i + 3]
+			var ez: float = absf(x[i + 5]) * x[i + 2] + absf(x[i + 4]) * x[i + 3]
+			_plan_touch(touch, rect, bi, x[i] - ex, x[i + 1] - ez, x[i] + ex, x[i + 1] + ez)
+	return {"blocks": blocks, "bx": bx, "bz": bz, "n": n, "touch": touch, "rect": rect}
+
+
+## The grid cells _cells_of would touch for these bounds.
+static func _plan_touch(touch: Dictionary, rect: PackedInt32Array, bi: int, x0: float, z0: float, x1: float, z1: float) -> void:
+	var cx0: int = floori((x0 - MAX_BODY) / CELL)
+	var cx1: int = floori((x1 + MAX_BODY) / CELL)
+	var cz0: int = floori((z0 - MAX_BODY) / CELL)
+	var cz1: int = floori((z1 + MAX_BODY) / CELL)
+	rect[0] = mini(rect[0], cx0)
+	rect[1] = mini(rect[1], cz0)
+	rect[2] = maxi(rect[2], cx1)
+	rect[3] = maxi(rect[3], cz1)
+	for cx: int in range(cx0, cx1 + 1):
+		for cz: int in range(cz0, cz1 + 1):
+			var k: int = _key(cx, cz)
+			var l: PackedInt32Array = touch.get(k, PackedInt32Array())
+			if l.is_empty() or l[l.size() - 1] != bi:
+				l.append(bi)
+				touch[k] = l
+
+
+## Görev 20e: add a region set (a plan) under `tag` in slices. Every query (hits / contact / push) first brings the
+## grid cell it reads up to date, so results are exactly those of an immediate add_set whatever the slicing (cell
+## lists are ordered by uid, never by insertion). The rest goes in by work().
+func queue_set(tag: int, p: Dictionary) -> void:
+	if _sets.has(tag):
+		_finish(_sets[tag])  # still being removed: complete that first (same uids)
+		_sets.erase(tag)
+	var s: Pending = Pending.new()
+	s.tag = tag
+	s.plan = p
+	var nb: int = (p["blocks"] as Array).size()
+	s.state.resize(nb)
+	s.state.fill(0)
+	s.ids.resize(nb)
+	s.left = nb
+	var r: PackedInt32Array = p["rect"]
+	s.x0 = r[0]
+	s.z0 = r[1]
+	s.x1 = r[2]
+	s.z1 = r[3]
+	_sets[tag] = s
+	if nb > 0:
+		_active.append(s)
+
+
+## Görev 20e: remove the set queued under `tag` in slices (blocks not added yet are just dropped).
+func drop_set(tag: int) -> void:
+	var s: Pending = _sets.get(tag)
+	if s == null:
+		return
+	s.left = 0
+	for b: int in s.state.size():
+		if s.state[b] == 0:
+			s.state[b] = 3
+		elif s.state[b] == 1:
+			s.state[b] = 2
+			s.left += 1
+	if s.left == 0:
+		_active.erase(s)
+		_sets.erase(tag)
+	elif not _active.has(s):
+		_active.append(s)
+
+
+## Görev 20e: about `budget` shapes of waiting blocks (whole blocks; removals first, then the blocks nearest to
+## (fx, fz)). Deterministic: by count, never by time. Returns the shapes done.
+func work(budget: int, fx: float, fz: float) -> int:
+	var done: int = 0
+	while done < budget and not _active.is_empty():
+		var best: Pending = null
+		var best_b: int = -1
+		var best_d: float = INF
+		for s: Pending in _active:
+			var bx: PackedFloat64Array = s.plan["bx"]
+			var bz: PackedFloat64Array = s.plan["bz"]
+			for b: int in s.state.size():
+				var st: int = s.state[b]
+				if st == 0 or st == 2:
+					var d: float = -1.0 if st == 2 else (bx[b] - fx) * (bx[b] - fx) + (bz[b] - fz) * (bz[b] - fz)
+					if d < best_d:
+						best_d = d
+						best = s
+						best_b = b
+		if best == null:
+			break
+		done += (best.plan["n"] as PackedInt32Array)[best_b]
+		_step(best, best_b)
+	return done
+
+
+## Görev 20e: everything waiting, now.
+func flush() -> void:
+	while not _active.is_empty():
+		_finish(_active[0])
+
+
+## Görev 20e: sets with blocks still waiting.
+func pending() -> int:
+	return _active.size()
+
+
+func _finish(s: Pending) -> void:
+	for b: int in s.state.size():
+		if s.state[b] == 0 or s.state[b] == 2:
+			_step(s, b)
+
+
+## Bring grid cell (cx, cz) up to date: the waiting blocks whose shapes touch it go in / out now.
+func _touch(cx: int, cz: int) -> void:
+	var k: int = -1
+	var i: int = 0
+	while i < _active.size():
+		var s: Pending = _active[i]
+		if cx >= s.x0 and cx <= s.x1 and cz >= s.z0 and cz <= s.z1:
+			if k < 0:
+				k = _key(cx, cz)
+			var l: PackedInt32Array = (s.plan["touch"] as Dictionary).get(k, PackedInt32Array())
+			for b: int in l:
+				if s.state[b] == 0 or s.state[b] == 2:
+					_step(s, b)
+			if i >= _active.size() or _active[i] != s:
+				continue  # s is done and left the list
+		i += 1
+
+
+## Add (state 0) or remove (state 2) one block.
+func _step(s: Pending, b: int) -> void:
+	if s.state[b] == 0:
+		var blk: Array = (s.plan["blocks"] as Array)[b]
+		s.ids[b] = add_set(blk[0], blk[1], blk[2], blk[3])
+		s.state[b] = 1
+	else:
+		remove_set(s.ids[b])
+		s.ids[b] = PackedInt32Array()
+		s.state[b] = 3
+	s.left -= 1
+	if s.left == 0:
+		_active.erase(s)
+		if not s.state.has(1):
+			_sets.erase(s.tag)

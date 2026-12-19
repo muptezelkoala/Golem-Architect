@@ -114,6 +114,8 @@ var camps_live: Array[CampState] = []
 ## Off = no regional freezing: small worlds (<= SLEEP_MIN_CELLS region cells, the 300 m map: every camp and village
 ## ticks as before) and tests comparing against it (the frozen path must give the same states).
 const SLEEP_MIN_CELLS: int = 16
+## Görev 20e: collider shapes added / removed per tick by StaticGrid.work while region sets are queued.
+const REGION_SLICE: int = 64
 var region_sleep: bool = false
 var _camps_by_region: Dictionary = {}
 var camp_keep_hp: bool = true
@@ -131,7 +133,6 @@ var node_regrow_at: PackedInt32Array = PackedInt32Array()
 ## ({} in nodes); depleted nodes of unloaded cells (node id -> regrow tick), so a node gathered before leaving is
 ## still depleted when the golem comes back (until its own regrow tick).
 var regions: RegionGen
-var _region_grid: Dictionary = {}
 var _region_nodes: Dictionary = {}
 var _node_free: PackedInt32Array = PackedInt32Array()
 var node_state: Dictionary = {}
@@ -298,6 +299,7 @@ func spawn_player(loadout: Dictionary, px: float, pz: float, level: int = 1, xp:
 	entities[e.id] = e
 	if regions != null:
 		_region_system()  # Görev 14: the golem's cells (colliders, nodes) before its first move
+		statics.flush()  # Görev 20e: whole at spawn / restore
 	return e
 
 
@@ -1295,16 +1297,17 @@ func _region_system() -> void:
 			# Görev 20d (debug): timing of a region change tick (stats only, never sim state); "unload" includes regions.prefetch
 			if OS.is_debug_build() and t5 - t0 > 10000:
 				print("GOLEM_REGION_TICK ms=%.1f resident=%.1f warm=%.1f sleep=%.1f unload=%.1f load=%.1f n=%d/%d" % [(t5 - t0) / 1000.0, (t1 - t0) / 1000.0, (t2 - t1) / 1000.0, (t3 - t2) / 1000.0, (t4 - t3) / 1000.0, (t5 - t4) / 1000.0, (region_diff["load"] as PackedInt64Array).size(), (region_diff["unload"] as PackedInt64Array).size()])
+		# Görev 20e: queued collider blocks go in / out a fixed number of shapes per tick, nearest to the golem first
+		# (count, not time: deterministic; queries already see the full result, so this only spreads the cost)
+		if statics.pending() > 0:
+			statics.work(REGION_SLICE, e.x, e.z)
 
 
 ## Görev 14: a cell's colliders and nodes enter the sim (node slots: lowest free first; depleted state restored).
 func _load_region(k: int) -> void:
 	var c: RegionGen.Cell = regions.acquire(k, "sim")
-	var ids: PackedInt32Array = statics.add_set(c.circles, c.cuids, c.boxes, c.buids)
-	var st: Array = regions.statics.get(k, [])
-	if not st.is_empty():
-		ids.append_array(statics.add_set(st[0], st[1], st[2], st[3]))
-	_region_grid[k] = ids
+	# Görev 20e: queued in blocks (plan built on the worker); queries see them at once, work() fills in the rest
+	statics.queue_set(k, c.plan)
 	var slots: PackedInt32Array = PackedInt32Array()
 	for n: Dictionary in c.nodes:
 		var slot: int
@@ -1330,11 +1333,13 @@ func _load_region(k: int) -> void:
 ## Görev 14: a cell leaves: its colliders go, its node slots are freed (depleted ones remember their regrow tick),
 ## a gather on one of them is cancelled; the content is released (regenerated identically if the golem returns).
 func _unload_region(k: int) -> void:
-	if _region_grid.has(k):
-		statics.remove_set(_region_grid[k])
-		_region_grid.erase(k)
+	statics.drop_set(k)
+	var gatherers: Array[SimEntity] = []  # Görev 20e: once per region, not per node slot (same order)
+	for e: SimEntity in entities.values():
+		if e.gather_node >= 0:
+			gatherers.append(e)
 	for slot: int in _region_nodes.get(k, PackedInt32Array()):
-		for e: SimEntity in entities.values():
+		for e: SimEntity in gatherers:
 			if e.gather_node == slot:
 				ProgressSys.cancel_gather(self, e)
 		if node_regrow_at[slot] > tick:

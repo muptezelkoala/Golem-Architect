@@ -281,3 +281,42 @@ func test_region_load_ticks_stay_under_budget() -> void:
 	gut.p("T17 REGION LOAD %d loading ticks, median %.1f ms, p90 %.1f ms, worst %.1f ms (prefetched on worker threads)" % [loads, med / 1000.0, p90 / 1000.0, times[loads - 1] / 1000.0])
 	assert_lt(med, 33000)
 	assert_lt(p90, 33000)
+
+
+## Görev 20e: region collider sets go in / out in slices (StaticGrid.queue_set / work), queries bring the cells they
+## read up to date. A walk across cell borders gives bit-identical golem tracks run twice and against a world that
+## applies every set at once (flush each tick), and the sliced grid answers like the reference grid mid-slice.
+func test_sliced_region_colliders_match_immediate_and_repeat() -> void:
+	var tracks: Array[PackedFloat64Array] = []
+	var sliced_ticks: int = 0
+	for run: int in 3:
+		var w: SimWorld = _world()
+		var e: SimEntity = w.spawn_player(GolemStats.DEFAULT_LOADOUT, 100.0, 90.0)
+		var tr: PackedFloat64Array = PackedFloat64Array()
+		for t: int in 1500:
+			var dx: float = 1.0 if t < 1000 else -0.4
+			w.step([{"type": "MoveDir", "entity": e.id, "x": dx, "z": 0.35}] as Array[Dictionary])
+			if run == 0 and w.statics.pending() > 0:
+				sliced_ticks += 1
+				if sliced_ticks == 2:
+					var ref: StaticGrid = _ref_grid(w.regions, w.residency.keys())
+					var bad: int = 0
+					for i: int in 60:
+						for j: int in 60:
+							var x: float = e.x - 180.0 + float(i) * 6.0 + 0.17
+							var z: float = e.z - 180.0 + float(j) * 6.0 + 0.31
+							if ref.hits(x, z, 0.9) != w.statics.hits(x, z, 0.9) or ref.push(x, z, 0.9) != w.statics.push(x, z, 0.9) or ref.px != w.statics.px:
+								bad += 1
+					assert_eq(bad, 0, "mid-slice queries == reference grid of the resident cells")
+					assert_eq(w.statics.count(), ref.count())
+					for k: int in w.residency.keys():
+						w.regions.release(k, "ref")
+			if run == 2:
+				w.statics.flush()
+			tr.append(e.x)
+			tr.append(e.z)
+		tracks.append(tr)
+	assert_gt(sliced_ticks, 3, "region sets were applied over several ticks")
+	assert_eq(tracks[0], tracks[1], "same seed and input: identical runs")
+	assert_eq(tracks[0], tracks[2], "sliced == immediate")
+	gut.p("T20e SLICED %d ticks with queued blocks; golem end %.2f, %.2f" % [sliced_ticks, tracks[0][tracks[0].size() - 2], tracks[0][tracks[0].size() - 1]])
