@@ -274,6 +274,8 @@ func _update_lod(p: Vector2) -> void:
 	_lod_at = p
 	var r: float = float(ArtDirector.quality_settings().get("vegLodDist", 0.0))
 	for pair: Array in _lod_pairs:
+		if not is_instance_valid(pair[0]) or not is_instance_valid(pair[1]):
+			continue
 		var c: Vector2 = pair[2]
 		var dx: float = maxf(absf(p.x - c.x) - BLOCK * 0.5, 0.0)
 		var dz: float = maxf(absf(p.y - c.y) - BLOCK * 0.5, 0.0)
@@ -1382,7 +1384,9 @@ func _free_art(gone: Array) -> void:
 	var dead: Dictionary = {}
 	for n: Variant in gone:
 		dead[n] = true
-	_lod_pairs = _lod_pairs.filter(func(p: Array) -> bool: return not dead.has(p[0]))
+	# Görev 20h: either node of a pair (near / LOD2) may sit in an earlier chunk than the other (FREE_CHUNK split): a
+	# pair keeping a freed node crashed the release build in _update_lod (SIGSEGV on the tablet, High).
+	_lod_pairs = _lod_pairs.filter(func(p: Array) -> bool: return not dead.has(p[0]) and not dead.has(p[1]))
 	for n: Variant in gone:
 		if is_instance_valid(n):
 			(n as Node).queue_free()

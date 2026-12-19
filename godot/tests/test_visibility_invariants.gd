@@ -139,3 +139,22 @@ func test_map_tiles_cover_view() -> void:
 		guard += 1
 	for k: Vector3i in want:
 		assert_not_null(mt.texture(k), "tile %s drawn" % str(k))
+
+
+## Freeing region art in chunks: a plant LOD pair whose LOD2 node is freed first must leave _lod_pairs at once
+## (it crashed the release build on the tablet: _update_lod read the freed node).
+func test_lod_pair_dropped_when_either_node_freed() -> void:
+	var wv: WorldView = WorldView.new()
+	add_child_autofree(wv)
+	var near: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	var far: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	wv.add_child(near)
+	wv.add_child(far)
+	wv._lod_pairs = [[near, far, Vector2.ZERO]]
+	wv._free_art([far])
+	assert_eq(wv._lod_pairs.size(), 0, "pair dropped with its LOD2 node")
+	wv._lod_pairs = [[near, far, Vector2.ZERO]]
+	await get_tree().process_frame
+	wv._lod_at = Vector2.INF
+	wv._update_lod(Vector2(1.0, 1.0))  # a freed node in a pair is skipped, not read
+	assert_false(is_instance_valid(far))

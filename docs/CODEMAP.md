@@ -56,7 +56,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 731 | route, decor_family | Walkthrough bench (Aşama 23.8; real gameplay, not the synthetic fight ring): from the NEW-GAME start (normal… |
+|  | 754 | route, decor_family | Walkthrough bench (Aşama 23.8; real gameplay, not the synthetic fight ring): from the NEW-GAME start (normal… |
 
 ## godot\debug\bank_a1\revision.g/
 
@@ -386,7 +386,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 1474 | WorldView, setup, set_village_stages, rebuild_art, ground_state, update_focus +6 | Renders the static world from WorldGen (read only): streamed terrain chunks (built on a worker thread, upload… |
+|  | 1478 | WorldView, setup, set_village_stages, rebuild_art, ground_state, update_focus +6 | Renders the static world from WorldGen (read only): streamed terrain chunks (built on a worker thread, upload… |
 
 ## godot\sim\colliders.g/
 
@@ -872,7 +872,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 142 | test_far_camp_enemies_drawn_any_tier, test_woken_camp_drawn_at_once, test_ground_window_covers_view_when_starved, test_chunk_jobs_nearest_ground_first, test_map_tiles_cover_view | Görev 20h visibility invariants (any tier, any device): every live enemy in the camera view has a drawn insta… |
+|  | 161 | test_far_camp_enemies_drawn_any_tier, test_woken_camp_drawn_at_once, test_ground_window_covers_view_when_starved, test_chunk_jobs_nearest_ground_first, test_map_tiles_cover_view, test_lod_pair_dropped_when_either_node_freed | Görev 20h visibility invariants (any tier, any device): every live enemy in the camera view has a drawn insta… |
 
 ## godot\tests\test_world_golden.g/
 

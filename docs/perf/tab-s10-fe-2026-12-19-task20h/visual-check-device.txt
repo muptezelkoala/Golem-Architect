@@ -1,0 +1,42 @@
+GOLEM_GFX tier=low scale=0.70 gpu="Samsung Xclipse 540" vendor="Unknown" api="1.3.279" driver="" method=mobile warn=0
+GOLEM_VISUAL {"chunks":"25/25","colors":719,"ground":0.938,"ok":true,"png":"user://visual/frontier_low_spawn.png","settled":true,"splat_margin":149.7,"spot":"spawn","std":0.092,"t":2.0,"tier":"low","why":"","world":"frontier"}
+GOLEM_VISUAL {"chunks":"25/25","colors":917,"ground":0.949,"ok":true,"png":"user://visual/frontier_low_orin.png","settled":true,"splat_margin":139.0,"spot":"orin","std":0.147,"t":2.0,"tier":"low","why":"","world":"frontier"}
+GOLEM_VISUAL {"chunks":"25/25","colors":440,"ground":0.992,"ok":true,"png":"user://visual/frontier_low_far.png","settled":true,"splat_margin":153.6,"spot":"far","std":0.075,"t":2.0,"tier":"low","why":"","world":"frontier"}
+GOLEM_VISUAL {"chunks":"25/25","colors":672,"drawn":10,"ground":0.993,"near":10,"near_offscreen":0,"ok":true,"png":"user://visual/frontier_low_camp.png","settled":true,"splat_margin":132.0,"spot":"camp","std":0.093,"t":5.0,"tier":"low","why":"","world":"frontier"}
+GOLEM_VISUAL {"colors":108,"ground":0.065,"ok":true,"png":"user://visual/frontier_low_map.png","spot":"map","std":0.043,"t":2.0,"tier":"low","why":"","world":"frontier"}
+GOLEM_VISUAL_DONE ok 0
+GOLEM_GFX tier=medium scale=0.85 gpu="Samsung Xclipse 540" vendor="Unknown" api="1.3.279" driver="" method=mobile warn=0
+GOLEM_VISUAL {"chunks":"25/25","colors":876,"ground":0.933,"ok":true,"png":"user://visual/frontier_medium_spawn.png","settled":true,"splat_margin":149.7,"spot":"spawn","std":0.099,"t":2.0,"tier":"medium","why":"","world":"frontier"}
+GOLEM_VISUAL {"chunks":"25/25","colors":1190,"ground":0.935,"ok":true,"png":"user://visual/frontier_medium_orin.png","settled":false,"splat_margin":139.0,"spot":"orin","std":0.141,"t":4.9,"tier":"medium","why":"","world":"frontier"}
+GOLEM_VISUAL {"chunks":"25/25","colors":598,"ground":0.994,"ok":true,"png":"user://visual/frontier_medium_far.png","settled":false,"splat_margin":153.6,"spot":"far","std":0.081,"t":5.7,"tier":"medium","why":"","world":"frontier"}
+GOLEM_VISUAL {"chunks":"25/25","colors":887,"drawn":10,"ground":0.99,"near":10,"near_offscreen":0,"ok":true,"png":"user://visual/frontier_medium_camp.png","settled":false,"splat_margin":132.0,"spot":"camp","std":0.105,"t":5.7,"tier":"medium","why":"","world":"frontier"}
+GOLEM_VISUAL {"colors":108,"ground":0.065,"ok":true,"png":"user://visual/frontier_medium_map.png","spot":"map","std":0.043,"t":2.0,"tier":"medium","why":"","world":"frontier"}
+GOLEM_VISUAL_DONE ok 0
+GOLEM_GFX tier=high scale=1.00 gpu="Samsung Xclipse 540" vendor="Unknown" api="1.3.279" driver="" method=mobile warn=0
+GOLEM_VISUAL {"chunks":"25/25","colors":946,"ground":0.945,"ok":true,"png":"user://visual/frontier_high_spawn.png","settled":true,"splat_margin":149.7,"spot":"spawn","std":0.104,"t":2.0,"tier":"high","why":"","world":"frontier"}
+GOLEM_VISUAL {"chunks":"25/25","colors":1211,"ground":0.953,"ok":true,"png":"user://visual/frontier_high_orin.png","settled":false,"splat_margin":139.0,"spot":"orin","std":0.148,"t":5.1,"tier":"high","why":"","world":"frontier"}
+GOLEM_VISUAL {"chunks":"25/25","colors":639,"ground":0.995,"ok":true,"png":"user://visual/frontier_high_far.png","settled":false,"splat_margin":153.6,"spot":"far","std":0.087,"t":6.5,"tier":"high","why":"","world":"frontier"}
+GOLEM_VISUAL {"chunks":"25/25","colors":980,"drawn":10,"ground":0.994,"near":10,"near_offscreen":0,"ok":true,"png":"user://visual/frontier_high_camp.png","settled":true,"splat_margin":132.0,"spot":"camp","std":0.113,"t":8.9,"tier":"high","why":"","world":"frontier"}
+GOLEM_VISUAL {"colors":108,"ground":0.065,"ok":true,"png":"user://visual/frontier_high_map.png","spot":"map","std":0.043,"t":2.0,"tier":"high","why":"","world":"frontier"}
+GOLEM_VISUAL_DONE ok 0
+GOLEM_GFX tier=low scale=0.70 gpu="Samsung Xclipse 540" vendor="Unknown" api="1.3.279" driver="" method=mobile warn=0
+GOLEM_VISUAL {"chunks":"25/25","colors":743,"ground":0.936,"ok":true,"png":"user://visual/meadow_low_spawn.png","settled":true,"splat_margin":-1.0,"spot":"spawn","std":0.093,"t":2.0,"tier":"low","why":"","world":"meadow"}
+GOLEM_VISUAL {"chunks":"25/25","colors":884,"ground":0.955,"ok":true,"png":"user://visual/meadow_low_orin.png","settled":true,"splat_margin":-1.0,"spot":"orin","std":0.148,"t":2.0,"tier":"low","why":"","world":"meadow"}
+GOLEM_VISUAL {"chunks":"25/25","colors":531,"ground":0.981,"ok":true,"png":"user://visual/meadow_low_far.png","settled":true,"splat_margin":-1.0,"spot":"far","std":0.082,"t":2.0,"tier":"low","why":"","world":"meadow"}
+GOLEM_VISUAL {"chunks":"25/25","colors":686,"drawn":6,"ground":0.97,"near":6,"near_offscreen":0,"ok":true,"png":"user://visual/meadow_low_camp.png","settled":true,"splat_margin":-1.0,"spot":"camp","std":0.114,"t":5.0,"tier":"low","why":"","world":"meadow"}
+GOLEM_VISUAL {"colors":170,"ground":0.122,"ok":true,"png":"user://visual/meadow_low_map.png","spot":"map","std":0.075,"t":2.0,"tier":"low","why":"","world":"meadow"}
+GOLEM_VISUAL_DONE ok 0
+GOLEM_GFX tier=medium scale=0.85 gpu="Samsung Xclipse 540" vendor="Unknown" api="1.3.279" driver="" method=mobile warn=0
+GOLEM_VISUAL {"chunks":"25/25","colors":912,"ground":0.929,"ok":true,"png":"user://visual/meadow_medium_spawn.png","settled":true,"splat_margin":-1.0,"spot":"spawn","std":0.1,"t":2.0,"tier":"medium","why":"","world":"meadow"}
+GOLEM_VISUAL {"chunks":"25/25","colors":1178,"ground":0.932,"ok":true,"png":"user://visual/meadow_medium_orin.png","settled":false,"splat_margin":-1.0,"spot":"orin","std":0.143,"t":4.8,"tier":"medium","why":"","world":"meadow"}
+GOLEM_VISUAL {"chunks":"25/25","colors":695,"ground":0.984,"ok":true,"png":"user://visual/meadow_medium_far.png","settled":false,"splat_margin":-1.0,"spot":"far","std":0.09,"t":5.1,"tier":"medium","why":"","world":"meadow"}
+GOLEM_VISUAL {"chunks":"25/25","colors":887,"drawn":6,"ground":0.972,"near":6,"near_offscreen":0,"ok":true,"png":"user://visual/meadow_medium_camp.png","settled":false,"splat_margin":-1.0,"spot":"camp","std":0.12,"t":7.2,"tier":"medium","why":"","world":"meadow"}
+GOLEM_VISUAL {"colors":170,"ground":0.122,"ok":true,"png":"user://visual/meadow_medium_map.png","spot":"map","std":0.075,"t":2.0,"tier":"medium","why":"","world":"meadow"}
+GOLEM_VISUAL_DONE ok 0
+GOLEM_GFX tier=high scale=1.00 gpu="Samsung Xclipse 540" vendor="Unknown" api="1.3.279" driver="" method=mobile warn=0
+GOLEM_VISUAL {"chunks":"25/25","colors":965,"ground":0.942,"ok":true,"png":"user://visual/meadow_high_spawn.png","settled":true,"splat_margin":-1.0,"spot":"spawn","std":0.106,"t":2.0,"tier":"high","why":"","world":"meadow"}
+GOLEM_VISUAL {"chunks":"25/25","colors":1256,"ground":0.951,"ok":true,"png":"user://visual/meadow_high_orin.png","settled":false,"splat_margin":-1.0,"spot":"orin","std":0.146,"t":4.8,"tier":"high","why":"","world":"meadow"}
+GOLEM_VISUAL {"chunks":"25/25","colors":782,"ground":0.985,"ok":true,"png":"user://visual/meadow_high_far.png","settled":false,"splat_margin":-1.0,"spot":"far","std":0.096,"t":5.5,"tier":"high","why":"","world":"meadow"}
+GOLEM_VISUAL {"chunks":"25/25","colors":967,"drawn":6,"ground":0.977,"near":6,"near_offscreen":0,"ok":true,"png":"user://visual/meadow_high_camp.png","settled":false,"splat_margin":-1.0,"spot":"camp","std":0.121,"t":6.3,"tier":"high","why":"","world":"meadow"}
+GOLEM_VISUAL {"colors":170,"ground":0.122,"ok":true,"png":"user://visual/meadow_high_map.png","spot":"map","std":0.075,"t":2.0,"tier":"high","why":"","world":"meadow"}
+GOLEM_VISUAL_DONE ok 0

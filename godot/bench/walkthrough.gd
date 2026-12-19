@@ -42,6 +42,9 @@ var _task: int = -1
 var _task_res: Dictionary = {}
 var _travel_wait: float = 0.0
 var _travel_issued: bool = false
+## Görev 20h: route requests of the current travel leg (an unreachable target ends the leg after TRAVEL_TRIES).
+var _travel_tries: int = 0
+const TRAVEL_TRIES: int = 20
 var _mix_t: float = 0.0
 var _mix_dodges: int = 0
 var _mem: Array = []
@@ -109,7 +112,7 @@ func _ready() -> void:
 		for ev: Dictionary in evs:
 			if _ev_types.size() < 12 and not str(ev["type"]) in _ev_types:
 				_ev_types.append(str(ev["type"])))
-	print("GOLEM walkthrough start: %d legs, time %.1f" % [_legs.size(), DayNight.hour])
+	print("GOLEM walkthrough start: %d legs %s, time %.1f" % [_legs.size(), str(_legs.map(func(l: Array) -> String: return str(l[0]))), DayNight.hour])
 
 
 ## Route legs: [name, waypoints (Vector2), camp id or ""]. Waypoints follow the road polylines of data/world.json.
@@ -128,16 +131,29 @@ func route() -> Array:
 		for d: Dictionary in Sim.world.space.dungeons:
 			if (d.get("entrance", {}) as Dictionary).has("x"):
 				meet = Vector2(float(d["entrance"]["x"]), float(d["entrance"]["z"]))
-		# Görev 20h: a far camp fight on the way (the farthest camp toward the meeting point; tablet tier runs)
-		var far: SimWorld.CampState = null
+		# Görev 20h: a far camp fight first: of the camps > 300 m from Orin, nearest the start first, the first whose
+		# approach point (dry ground 12 m short of the camp, start side) the map route reaches; then Orin, the meeting
+		# point. (The ford camp: the map route reaches its approach but the golem's travel stalls at the river bank,
+		# 140 m short; frontier start -620,620 picks the waystone camp.)
+		var orin: Vector2 = Vector2(float(v0["x"]), float(v0["z"]))
+		var start: Vector2 = Vector2(Sim.player().x, Sim.player().z)
+		var cands: Array = []
 		for c: SimWorld.CampState in Sim.world.camps:
-			if far == null or Vector2(c.x, c.z).distance_to(meet) < Vector2(far.x, far.z).distance_to(meet):
-				far = c
-		var legs: Array = [["to_orin", [Vector2(float(v0["x"]), float(v0["z"]))], "T"]]
-		if far != null:
-			var fc: Vector2 = Vector2(far.x, far.z)
-			legs.append_array([["to_camp_" + far.id, [fc + (Vector2(float(v0["x"]), float(v0["z"])) - fc).normalized() * 18.0], "T"],
-				["camp_" + far.id, [fc], far.id]])
+			if Vector2(c.x, c.z).distance_to(orin) > 300.0:
+				cands.append(c)
+		cands.sort_custom(func(a: SimWorld.CampState, b: SimWorld.CampState) -> bool: return Vector2(a.x, a.z).distance_to(start) < Vector2(b.x, b.z).distance_to(start))
+		var legs: Array = []
+		var nav: NavGraph = MapWindow._nav_graph()
+		for c: SimWorld.CampState in cands:
+			var fc: Vector2 = Vector2(c.x, c.z)
+			var ap: Vector2 = fc + (start - fc).normalized() * 12.0
+			var dry: PackedFloat64Array = Sim.world.nearest_dry(ap.x, ap.y, Sim.player().radius)
+			if dry.size() == 2:
+				ap = Vector2(dry[0], dry[1])
+			if bool(nav.route(start, ap).get("reached", false)):
+				legs.append_array([["to_camp_" + c.id, [ap], "T"], ["camp_" + c.id, [fc], c.id]])
+				break
+		legs.append(["to_orin", [orin], "T"])
 		legs.append(["to_meeting", [meet], "T"])
 		return legs
 	var roads: Dictionary = {}
@@ -362,6 +378,12 @@ func _drive_travel(p: SimEntity, target: Vector2, delta: float) -> void:
 	_travel_wait += delta
 	if _travel_issued and _travel_wait < 2.0:
 		return
+	_travel_tries += 1
+	if _travel_tries > TRAVEL_TRIES:
+		print("GOLEM walkthrough: travel leg %s gave up at %s" % [str(_legs[_leg][0]), str(here)])
+		_travel_issued = false
+		_next_leg()
+		return
 	var nav: NavGraph = MapWindow._nav_graph()
 	_task = WorkerThreadPool.add_task(func() -> void: _task_res = nav.route(here, target))
 
@@ -380,6 +402,7 @@ func _next_leg() -> void:
 	_leg += 1
 	_wp = 0
 	_fight_t = 0.0
+	_travel_tries = 0
 	_idle_t = 0.0
 	_leg_t0.append(_t)
 
