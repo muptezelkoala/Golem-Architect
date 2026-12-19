@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Görev 20c: Google Play AAB (Godot gradle build, preset "Android Play").
+#   tools/android-aab            -> godot/build/golem-architect-godot.aab + bundletool size summary (if available)
+# Godot 4.7.2's gradle template puts every exported project file (res://, frontier terrain packs included) into its
+# built-in install-time asset pack module "assetPackInstallTime"; the base module keeps code + native libs only.
+# Install-time packs are merged into the app's assets at install, so res:// reads (TilePack/TileStore) are unchanged.
+# Signing (docs/ANDROID_SIGNING.md): env GOLEM_UPLOAD_KEYSTORE (path), GOLEM_UPLOAD_KEY_ALIAS, GOLEM_UPLOAD_KEYSTORE_PASSWORD.
+# Without them the PUBLIC test key signs the bundle: fine for bundletool checks, NOT uploadable to Play.
+# The sideload APK (tools/godot-check --export, CI godot-dev-latest) stays on the gradle-less "Android Debug" preset.
+# Needs: Android SDK platform 36 + build-tools 36.1.0 (installed here if missing), JDK 17, Godot export templates.
+# Optional: BUNDLETOOL=path/to/bundletool-all.jar (default C:/Tools/bundletool/bundletool.jar or ~/.local/bundletool.jar).
+set -uo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+[ -f "$HOME/.local/golem-env.sh" ] && source "$HOME/.local/golem-env.sh"
+export GODOT_SILENCE_ROOT_WARNING=1
+GODOT="${GODOT:-godot}"
+AAB="$ROOT/godot/build/golem-architect-godot.aab"
+LOG="$ROOT/logs/godot-aab.log"
+mkdir -p "$ROOT/logs" "$ROOT/godot/build"
+fail() { echo "FAIL $*"; exit 1; }
+winp() { if command -v cygpath >/dev/null; then cygpath -w "$1"; else echo "$1"; fi; }
+
+# SDK packages the 4.7.2 gradle template compiles against (config.gradle: compileSdk 36, buildTools 36.1.0).
+SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$LOCALAPPDATA/Android/Sdk}}"
+command -v cygpath >/dev/null && SDK="$(cygpath -u "$SDK")"
+if [ ! -d "$SDK/platforms/android-36" ] || [ ! -d "$SDK/build-tools/36.1.0" ]; then
+  SM="$SDK/cmdline-tools/latest/bin/sdkmanager"; [ -f "$SM.bat" ] && SM="$SM.bat"
+  (yes | "$SM" --install "platforms;android-36" "build-tools;36.1.0") > "$ROOT/logs/sdk-aab.log" 2>&1 || fail "sdkmanager (logs/sdk-aab.log)"
+fi
+
+if [ -n "${GOLEM_UPLOAD_KEYSTORE:-}" ]; then
+  [ -f "$GOLEM_UPLOAD_KEYSTORE" ] || fail "GOLEM_UPLOAD_KEYSTORE not found: $GOLEM_UPLOAD_KEYSTORE"
+  export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$(winp "$GOLEM_UPLOAD_KEYSTORE")"
+  export GODOT_ANDROID_KEYSTORE_RELEASE_USER="${GOLEM_UPLOAD_KEY_ALIAS:-upload}"
+  export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="${GOLEM_UPLOAD_KEYSTORE_PASSWORD:?GOLEM_UPLOAD_KEYSTORE_PASSWORD}"
+  SIGN="upload key"
+else
+  export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$(winp "$ROOT/android/keystores/test.jks")"
+  export GODOT_ANDROID_KEYSTORE_RELEASE_USER=test GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=golemtest
+  SIGN="TEST key (not uploadable)"
+fi
+# No gradle daemon: a daemon keeps Godot's output pipe open and the export never returns.
+export GRADLE_OPTS="${GRADLE_OPTS:-} -Dorg.gradle.daemon=false"
+
+s=$(date +%s)
+rm -f "$AAB"
+timeout 1500 "$GODOT" --headless --path "$ROOT/godot" --install-android-build-template --export-release "Android Play" "$AAB" > "$LOG" 2>&1
+[ -f "$AAB" ] || { grep -i "error\|FAILURE\|What went wrong" -A2 "$LOG" | head -20; fail "aab export (logs/godot-aab.log)"; }
+echo "OK aab $(( $(date +%s) - s )) s, $(du -h "$AAB" | cut -f1), signed: $SIGN"
+
+BT="${BUNDLETOOL:-}"
+for c in /c/Tools/bundletool/bundletool.jar "$HOME/.local/bundletool.jar"; do [ -z "$BT" ] && [ -f "$c" ] && BT="$c"; done
+[ -n "$BT" ] || { echo "SKIP bundletool (set BUNDLETOOL=bundletool-all.jar)"; exit 0; }
+APKS="$ROOT/godot/build/golem-architect-godot.apks"
+rm -f "$APKS"
+java -jar "$(winp "$BT")" build-apks --bundle="$(winp "$AAB")" --output="$(winp "$APKS")" --local-testing \
+  --ks="$GODOT_ANDROID_KEYSTORE_RELEASE_PATH" --ks-key-alias="$GODOT_ANDROID_KEYSTORE_RELEASE_USER" \
+  --ks-pass="pass:$GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD" >> "$LOG" 2>&1 || fail "bundletool build-apks (logs/godot-aab.log)"
+size() { java -jar "$(winp "$BT")" get-size total --apks="$(winp "$APKS")" "$@" | tail -1 | cut -d, -f2; }
+base=$(size --modules=base); all=$(size)
+mb() { awk "BEGIN{printf \"%.1f\", $1/1048576}"; }
+echo "GOLEM_AAB SUMMARY base=$(mb "$base") MB pack=$(mb $((all - base))) MB total=$(mb "$all") MB (download, max; Play limits: base <= 200 MB, pack <= 1.5 GB)"
+[ "$base" -le $((200 * 1048576)) ] || fail "base module over 200 MB"

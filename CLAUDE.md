@@ -22,7 +22,7 @@ TypeScript sürümü Aşama 26'da kapandı: `legacy-ts/` altında donduruldu (et
 - `tools/godot-check [--export|--install|--bench SEC N]`: import + GUT (goldenlar dahil) + isteğe bağlı APK / cihaza kurulum / dövüş bench'i.
 - Tek test: `"$GODOT" --headless --path godot -s addons/gut/gut_cmdln.gd -gdir=res://tests -gselect=<ad> -gexit -glog=1`.
 - `tools/device-smoke` (cihazda giriş + pencere + kayıt + köy akışı), `tools/walkthrough [day|night|both]` (gerçek rota FPS),
-  `tools/sim-thread-stress [--min M] [SEED]` (tek satır özet + çıkış kodu), `tools/map-audit`, `tools/art/make-all [..]` (varlık üreteçleri),
+  `tools/sim-thread-stress [--min M] [SEED]` (tek satır özet + çıkış kodu), `tools/android-aab` (Play AAB + modül boyutları, `docs/ANDROID_SIGNING.md`), `tools/map-audit`, `tools/art/make-all [..]` (varlık üreteçleri),
   `tools/art/device-shot OUT.png "ARGS"` (cihaz ekran görüntüsü).
 - Yeni `class_name` ya da `strings.csv` değişince: `"$GODOT" --headless --path godot --import`.
 
