@@ -133,6 +133,8 @@ var node_regrow_at: PackedInt32Array = PackedInt32Array()
 ## ({} in nodes); depleted nodes of unloaded cells (node id -> regrow tick), so a node gathered before leaving is
 ## still depleted when the golem comes back (until its own regrow tick).
 var regions: RegionGen
+## Görev 20e: worker-thread segment searches dropped before their due tick (TravelSys reaps them when finished).
+var nav_orphans: Array[int] = []
 var _region_nodes: Dictionary = {}
 var _node_free: PackedInt32Array = PackedInt32Array()
 var node_state: Dictionary = {}
@@ -231,6 +233,20 @@ func setup(gen: WorldGen, p_data: SimData) -> void:
 		# Görev 15: the fixed colliders come per region (RegionGen.statics) like the generated ones
 		statics = StaticGrid.new(Colliders.new())
 		nodes = nodes.duplicate()
+
+
+## Görev 20e: no worker search outlives the world (they hold its RegionGen).
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_PREDELETE:
+		return
+	for id: int in nav_orphans:
+		WorkerThreadPool.wait_for_task_completion(id)
+	nav_orphans.clear()
+	for e: SimEntity in entities.values():
+		var job: Pathfind = e.nav_job as Pathfind
+		if job != null and job.task >= 0:
+			WorkerThreadPool.wait_for_task_completion(job.task)
+			job.task = -1
 
 
 func alloc_id() -> int:

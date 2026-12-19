@@ -20,6 +20,12 @@ const MAX_REPLANS: int = 2
 ## rock by the crossing point must not hold the walk), and WP_TICKS without coming 1 m closer to the current
 ## waypoint (circling a collider) replan the segment.
 const ARRIVE_PORTAL: float = 2.0
+## Görev 20e: worlds with regional content search long-route segments on a worker thread (Pathfind.start_async)
+## and take the result exactly WAIT_TICKS (golem standing, waiting for its segment) or AHEAD_TICKS (next segment,
+## planned while the current one is walked) after starting it; the sim waits for the thread only if it is late.
+## Same result every run (fixed tick, pure search). The sliced in-sim job (budgets below) stays for other worlds.
+const WAIT_TICKS: int = 30
+const AHEAD_TICKS: int = 300
 const WP_TICKS: int = 240
 ## Görev 17: work units (fresh walkability tests + sight samples: ~25 µs each on PC in the open, ~150 µs by water)
 ## a segment job may use per sim tick: tick_budget while the golem waits for its segment, ahead_budget while it
@@ -28,6 +34,10 @@ static var tick_budget: int = 150
 static var ahead_budget: int = 40
 ## Görev 20e (stats): job units worked off by system() (GOLEM_SIM_SLOW).
 static var units_done: int = 0
+## Görev 20e (stats): worker searches taken, sim time spent waiting for late ones (usec), their worst wall time.
+static var async_taken: int = 0
+static var async_wait_us: int = 0
+static var async_max_us: int = 0
 
 
 static func active(e: SimEntity) -> bool:
@@ -116,13 +126,18 @@ static func _start_long(w: SimWorld, e: SimEntity, gx: float, gz: float, route_g
 static func _plan(w: SimWorld, e: SimEntity, from: Vector2, k: int, ahead: bool) -> void:
 	var m: int = e.route.size() / 2
 	if k >= m:
-		e.nav_job = null
+		_drop(w, e)
 		return
 	while k + 1 < m and SimMath.hypot(e.route[(k + 1) * 2] - from.x, e.route[(k + 1) * 2 + 1] - from.y) <= SEGMENT:
 		k += 1
-	var job: Pathfind = Pathfind.job(w, from, Vector2(e.route[k * 2], e.route[k * 2 + 1]))
-	if not ahead:
-		job.step(tick_budget)  # Görev 20e: an ahead job starts next tick (system() already worked a slice this tick)
+	_drop(w, e)
+	var job: Pathfind
+	if w.regions != null:
+		job = Pathfind.start_async(w.regions, w.walk_half, from, Vector2(e.route[k * 2], e.route[k * 2 + 1]), w.tick + (AHEAD_TICKS if ahead else WAIT_TICKS))
+	else:
+		job = Pathfind.job(w, from, Vector2(e.route[k * 2], e.route[k * 2 + 1]))
+		if not ahead:
+			job.step(tick_budget)  # Görev 20e: an ahead job starts next tick (system() already worked a slice this tick)
 	e.nav_job = job
 	e.nav_k = k
 	e.nav_ahead = ahead
@@ -165,12 +180,47 @@ static func cancel(w: SimWorld, e: SimEntity, reason: String) -> void:
 		return
 	e.route = PackedFloat64Array()
 	e.route_i = 0
-	e.nav_job = null
+	_drop(w, e)
 	e.path = PackedFloat64Array()
 	e.path_i = 0
 	e.dir_x = 0.0
 	e.dir_z = 0.0
 	w.events.append({"type": "travel", "id": e.id, "what": "stop", "reason": reason})
+
+
+## Görev 20e: the segment job is done with: a worker search still running is left to finish (reaped later).
+static func _drop(w: SimWorld, e: SimEntity) -> void:
+	var job: Pathfind = e.nav_job
+	if job != null and job.task >= 0:
+		w.nav_orphans.append(job.task)
+		job.task = -1
+	e.nav_job = null
+
+
+## Görev 20e: the job's result may be read now. A worker search: only from its due tick on (then waited for if late).
+static func _ready(w: SimWorld, job: Pathfind) -> bool:
+	if job.task < 0:
+		return job.done
+	if w.tick < job.due:
+		return false
+	var t0: int = Time.get_ticks_usec()
+	WorkerThreadPool.wait_for_task_completion(job.task)
+	async_wait_us += Time.get_ticks_usec() - t0
+	async_taken += 1
+	async_max_us = maxi(async_max_us, job.async_us)
+	job.task = -1
+	return true
+
+
+## Görev 20e: worker searches nobody waits for any more, once finished.
+static func _reap(w: SimWorld) -> void:
+	var i: int = 0
+	while i < w.nav_orphans.size():
+		if WorkerThreadPool.is_task_completed(w.nav_orphans[i]):
+			WorkerThreadPool.wait_for_task_completion(w.nav_orphans[i])
+			w.nav_orphans.remove_at(i)
+		else:
+			i += 1
 
 
 ## An enemy that has noticed a golem near it (chasing or winding up), awake and not far.
@@ -189,6 +239,8 @@ static func enemy_alert(w: SimWorld, e: SimEntity) -> bool:
 
 
 static func system(w: SimWorld) -> void:
+	if not w.nav_orphans.is_empty():
+		_reap(w)
 	for e: SimEntity in w.entities.values():
 		if e.kind != "player" or (e.path.is_empty() and e.route.is_empty()):
 			continue
@@ -199,7 +251,7 @@ static func system(w: SimWorld) -> void:
 			cancel(w, e, "enemy")
 			continue
 		# Görev 17: long routes: the segment job works its slice; with no segment to walk, take it when done (wait)
-		if e.nav_job != null and not (e.nav_job as Pathfind).done:
+		if e.nav_job != null and (e.nav_job as Pathfind).task < 0 and (e.nav_job as Pathfind).due < 0 and not (e.nav_job as Pathfind).done:
 			var u0: int = (e.nav_job as Pathfind).units
 			(e.nav_job as Pathfind).step(tick_budget if e.path.is_empty() else ahead_budget)
 			units_done += (e.nav_job as Pathfind).units - u0
@@ -209,7 +261,7 @@ static func system(w: SimWorld) -> void:
 			if e.nav_job == null:
 				_replan(w, e)
 				continue
-			if not (e.nav_job as Pathfind).done:
+			if not _ready(w, e.nav_job):
 				continue
 			if not _take(w, e):
 				cancel(w, e, "blocked")
@@ -257,7 +309,7 @@ static func system(w: SimWorld) -> void:
 					e.dir_z = 0.0
 					if e.nav_job == null or not e.nav_ahead:
 						_plan(w, e, Vector2(e.x, e.z), e.route_i, false)
-					if (e.nav_job as Pathfind).done and not _take(w, e):
+					if _ready(w, e.nav_job) and not _take(w, e):
 						cancel(w, e, "blocked")
 					continue
 				if e.route_i < m or short:

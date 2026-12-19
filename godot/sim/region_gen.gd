@@ -218,11 +218,18 @@ static func _warm_task(m: Mutex, pool: Array[Terrain], def: Dictionary, keys: Pa
 
 
 func _task(key: int) -> void:
+	var tg: Terrain = take_terrain()
+	var c: Cell = _generate_planned(key, tg)
+	give_terrain(tg)
 	_mutex.lock()
-	var tg: Terrain = _terrains.pop_back() if not _terrains.is_empty() else null
+	if not _cells.has(key):
+		_cells[key] = c
+		made += 1
 	_mutex.unlock()
-	if tg == null:
-		tg = Terrain.new(terrain.def)
+
+
+## A cell's content with its collider plan (cell colliders + the fixed colliders bucketed there). Pure.
+func _generate_planned(key: int, tg: Terrain) -> Cell:
 	var c: Cell = _generate(key, tg)
 	var st: Array = statics.get(key, [])
 	if st.is_empty():
@@ -237,12 +244,57 @@ func _task(key: int) -> void:
 		bs.append_array(st[2])
 		bu.append_array(st[3])
 		c.plan = StaticGrid.plan(cs, cu, bs, bu)
+	return c
+
+
+## Görev 20e: a Terrain instance for a worker thread (pooled; Terrain caches are per instance).
+func take_terrain() -> Terrain:
+	_mutex.lock()
+	var tg: Terrain = _terrains.pop_back() if not _terrains.is_empty() else null
+	_mutex.unlock()
+	return tg if tg != null else Terrain.new(terrain.def)
+
+
+func give_terrain(tg: Terrain) -> void:
 	_mutex.lock()
 	_terrains.append(tg)
-	if not _cells.has(key):
-		_cells[key] = c
-		made += 1
 	_mutex.unlock()
+
+
+## Görev 20e (worker threads): a collider grid of the world's colliders around the rect [x0, x1] x [z0, z1]: every
+## plan block (32 m) of every region cell that comes within WINDOW_PAD of it, cached cell or generated here (then
+## cached for the sim). Pure: the same rect gives the same grid whatever is resident or cached.
+const WINDOW_PAD: float = 24.0
+
+
+func window_grid(x0: float, z0: float, x1: float, z1: float, tg: Terrain) -> StaticGrid:
+	var grid: StaticGrid = StaticGrid.new(Colliders.new())
+	var lo: int = space.cell_min()
+	var hi: int = space.cell_max()
+	var reach: float = WINDOW_PAD + StaticGrid.BLOCK * 0.5
+	for cz: int in range(maxi(lo, space.region_cell(z0 - WINDOW_PAD)), mini(hi, space.region_cell(z1 + WINDOW_PAD)) + 1):
+		for cx: int in range(maxi(lo, space.region_cell(x0 - WINDOW_PAD)), mini(hi, space.region_cell(x1 + WINDOW_PAD)) + 1):
+			var key: int = WorldSpace.cell_key(cx, cz)
+			_mutex.lock()
+			var c: Cell = _cells.get(key)
+			_mutex.unlock()
+			if c == null:
+				c = _generate_planned(key, tg)
+				_mutex.lock()
+				if not _cells.has(key):
+					_cells[key] = c
+					made += 1
+				_mutex.unlock()
+			var p: Dictionary = c.plan
+			var bx: PackedFloat64Array = p["bx"]
+			var bz: PackedFloat64Array = p["bz"]
+			var blocks: Array = p["blocks"]
+			for b: int in blocks.size():
+				if bx[b] + reach < x0 or bx[b] - reach > x1 or bz[b] + reach < z0 or bz[b] - reach > z1:
+					continue
+				var blk: Array = blocks[b]
+				grid.add_set(blk[0], blk[1], blk[2], blk[3])
+	return grid
 
 
 ## Free the finished tasks nobody waits for.

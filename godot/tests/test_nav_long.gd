@@ -216,14 +216,13 @@ func test_unreachable_goal_cancel_and_replan() -> void:
 	assert_eq(Vector2(p3.x, p3.z), Vector2(p4.x, p4.z), "deterministic walk")
 
 
-## Görev 17: segment searches in slices. The worst sim tick of a 1 km walk (coarse route handed over by the map, as in
-## the game) with one whole search per tick (the Görev 16 behaviour) vs. sliced jobs; region-load ticks (content
-## generation) are reported apart. The walk arrives either way.
-func test_sliced_segments_cut_tick_spikes() -> void:
+## Görev 17 / 20e: long-route segments are searched on worker threads (Pathfind.start_async) and taken at a fixed
+## tick. A 1 km walk (coarse route handed over by the map, as in the game) arrives, twice the same, and no sim tick
+## does search work: the worst tick apart from region loads and from waiting for a late worker (this test runs ticks
+## back to back, not at 30 Hz, so a worker is often "late") stays far under the 30 Hz budget.
+func test_async_segments_keep_search_off_the_sim_tick() -> void:
 	var out: Array = []
-	for sliced: bool in [false, true]:
-		TravelSys.tick_budget = 150 if sliced else 0x3FFFFFFF
-		TravelSys.ahead_budget = 40 if sliced else 0x3FFFFFFF
+	for run: int in 2:
 		var w: SimWorld = _world(Vector2(-200, 300))
 		var p: SimEntity = w.get_entity(w.region_focus)
 		var mr: Dictionary = _nav().route(Vector2(-200, 300), Vector2(750, 650))
@@ -231,29 +230,27 @@ func test_sliced_segments_cut_tick_spikes() -> void:
 		for q: Vector2 in mr["points"]:
 			flat.append(q.x)
 			flat.append(q.y)
+		TravelSys.async_taken = 0
+		TravelSys.async_wait_us = 0
+		TravelSys.async_max_us = 0
 		w.step([{"type": "Travel", "entity": p.id, "x": 750.0, "z": 650.0, "route": flat}] as Array[Dictionary])
-		var times: Array[int] = []
-		var region_ticks: Dictionary = {}
+		var worst: int = 0
 		var done: bool = false
 		for t: int in 14000:
+			var w0: int = TravelSys.async_wait_us
 			var t0: int = Time.get_ticks_usec()
 			w.step([] as Array[Dictionary])
-			times.append(Time.get_ticks_usec() - t0)
-			if not (w.region_diff.get("load", PackedInt64Array()) as PackedInt64Array).is_empty():
-				region_ticks[times.size() - 1] = true
+			var us: int = Time.get_ticks_usec() - t0 - (TravelSys.async_wait_us - w0)
+			if (w.region_diff.get("load", PackedInt64Array()) as PackedInt64Array).is_empty():
+				worst = maxi(worst, us)
 			for e: Dictionary in w.events:
 				if str(e["type"]) == "travel" and str(e["what"]) != "start":
 					done = str(e["what"]) == "done"
 			if not TravelSys.active(p):
 				break
-		assert_true(done, "arrived (sliced %s)" % sliced)
-		var nav_max: int = 0
-		for i: int in times.size():
-			if not region_ticks.has(i):
-				nav_max = maxi(nav_max, times[i])
-		times.sort()
-		out.append([nav_max, times[int(times.size() * 0.99)], times[-1], times.size()])
-	TravelSys.tick_budget = 150
-	TravelSys.ahead_budget = 40
-	gut.p("T17 TICK 1 km walk, worst tick (no region load) / p99 / worst incl. region loads: one search per tick %.1f / %.2f / %.1f ms (%d ticks) | sliced %.1f / %.2f / %.1f ms (%d ticks)" % [out[0][0] / 1000.0, out[0][1] / 1000.0, out[0][2] / 1000.0, out[0][3], out[1][0] / 1000.0, out[1][1] / 1000.0, out[1][2] / 1000.0, out[1][3]])
-	assert_lt(int(out[1][0]), int(out[0][0]), "worst tick lower with slices")
+		assert_true(done, "arrived (run %d)" % run)
+		assert_gt(TravelSys.async_taken, 3, "segments searched on worker threads")
+		out.append([w.tick, p.x, p.z, worst, TravelSys.async_taken, TravelSys.async_wait_us, TravelSys.async_max_us])
+	assert_eq([out[0][0], out[0][1], out[0][2]], [out[1][0], out[1][1], out[1][2]], "same walk twice (fixed take tick)")
+	gut.p("T20e ASYNC 1 km walk: %d ticks, worst tick without region loads / late waits %.1f ms; %d segments, worst search %.0f ms, waited %.0f ms in all" % [out[0][0], out[0][3] / 1000.0, out[0][4], out[0][6] / 1000.0, out[0][5] / 1000.0])
+	assert_lt(int(out[0][3]), 33000)

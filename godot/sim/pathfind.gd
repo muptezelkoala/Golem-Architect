@@ -19,7 +19,9 @@ const FULL_SPAN: float = 512.0
 const WINDOW_MARGIN: float = 64.0
 const WINDOW_MAX: float = 768.0
 
-var _w: SimWorld
+## Görev 20e: what the search reads (the sim's terrain and grid, or a worker's own Terrain and window grid).
+var _terrain: Terrain
+var _grid: StaticGrid
 var _n: int = 0
 var _half: float = 0.0
 ## Grid min corner (world x, z): _n x _n cells of CELL u from there.
@@ -37,6 +39,31 @@ static func find(w: SimWorld, from: Vector2, to: Vector2) -> Dictionary:
 	return pf.result
 
 
+## Görev 20e: a long-route segment searched whole on a worker thread. Pure in its inputs: the world's colliders
+## of every region cell the window covers (RegionGen content + fixed colliders, resident or not: never the sim's
+## streamed grid) and a Terrain instance of its own, so the result does not depend on when the thread runs. The
+## caller takes it at a fixed sim tick (TravelSys: job.due), waiting for the thread only if it is late.
+static func start_async(gen: RegionGen, walk_half: float, from: Vector2, to: Vector2, due_tick: int) -> Pathfind:
+	var pf: Pathfind = Pathfind.new()
+	pf.due = due_tick
+	pf.task = WorkerThreadPool.add_task(Pathfind._async.bind(pf, gen, walk_half, from, to), false, "nav segment")
+	return pf
+
+
+static func _async(pf: Pathfind, gen: RegionGen, walk_half: float, from: Vector2, to: Vector2) -> void:
+	var t0: int = Time.get_ticks_usec()
+	var tg: Terrain = gen.take_terrain()
+	pf._half = walk_half - 1.0
+	pf._window(from, to)
+	var grid: StaticGrid = gen.window_grid(pf._ox, pf._oz, pf._ox + float(pf._n) * CELL, pf._oz + float(pf._n) * CELL, tg)
+	pf._begin_on(tg, grid, walk_half, from, to)
+	pf.step(0x7FFFFFFF)
+	pf._terrain = null
+	pf._grid = null
+	gen.give_terrain(tg)
+	pf.async_us = Time.get_ticks_usec() - t0
+
+
 ## Görev 17: the same search as a job worked off in slices (step(budget) per sim tick). A work unit is one terrain /
 ## collider probe set: a cell walkability test not cached yet, or one sight sample of the smoothing (the costly
 ## part; A* bookkeeping is cheap). The slices do exactly the work find() does, in the same order: same result
@@ -49,6 +76,12 @@ static func job(w: SimWorld, from: Vector2, to: Vector2) -> Pathfind:
 
 var result: Dictionary = {}
 var done: bool = false
+## Görev 20e: a worker-thread search (TravelSys long segments): WorkerThreadPool task id (-1: none) and the sim
+## tick its result is taken at (never read before: `done` is written by the worker).
+var task: int = -1
+var due: int = -1
+## Görev 20e (stats): the worker search's wall time (grid build + search), usec.
+var async_us: int = 0
 var units: int = 0
 var _from: Vector2
 var _to: Vector2
@@ -86,10 +119,15 @@ func _finish(res: Dictionary) -> void:
 
 
 func _begin(w: SimWorld, from: Vector2, to: Vector2) -> void:
-	_w = w
+	_begin_on(w.terrain, w.statics, w.walk_half, from, to)
+
+
+func _begin_on(t: Terrain, grid: StaticGrid, walk_half: float, from: Vector2, to: Vector2) -> void:
+	_terrain = t
+	_grid = grid
 	_from = from
 	_to = to
-	_half = w.walk_half - 1.0
+	_half = walk_half - 1.0
 	_window(from, to)
 	_ok.resize(_n * _n)
 	_ok.fill(0) # 0 unknown, 1 walkable, 2 blocked
@@ -269,7 +307,7 @@ func _center(c: int) -> Vector2:
 
 
 func _dry_at(x: float, z: float) -> bool:
-	return not _w.terrain.is_solid(x, z)
+	return not _terrain.is_solid(x, z)
 
 
 func _walkable(c: int) -> bool:
@@ -278,7 +316,7 @@ func _walkable(c: int) -> bool:
 	_work += 1
 	var p: Vector2 = _center(c)
 	var good: bool = _dry_at(p.x, p.y) and _dry_at(p.x + 0.5, p.y) and _dry_at(p.x - 0.5, p.y) and _dry_at(p.x, p.y + 0.5) and _dry_at(p.x, p.y - 0.5)
-	if good and _w.statics != null and _w.statics.hits(p.x, p.y, CLEAR):
+	if good and _grid != null and _grid.hits(p.x, p.y, CLEAR):
 		good = false
 	_ok[c] = 1 if good else 2
 	return good
@@ -370,6 +408,6 @@ func _los(a: Vector2, b: Vector2) -> bool:
 		var p: Vector2 = a.lerp(b, float(i) / float(steps))
 		if not _dry_at(p.x, p.y) or not _dry_at(p.x + 0.4, p.y) or not _dry_at(p.x - 0.4, p.y) or not _dry_at(p.x, p.y + 0.4) or not _dry_at(p.x, p.y - 0.4):
 			return false
-		if _w.statics != null and _w.statics.hits(p.x, p.y, LOS_CLEAR):
+		if _grid != null and _grid.hits(p.x, p.y, LOS_CLEAR):
 			return false
 	return true
