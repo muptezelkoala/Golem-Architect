@@ -29,6 +29,7 @@ godot/debug/cover_import/
 .agent/tmp/
 .agent/TASK.md
 .agent/STOP
+.agent/LOCK
 
 # Görev 20c: Godot Android gradle build template (installed by tools/android-aab, ~200 MB, never committed)
 godot/android/
