@@ -37,6 +37,17 @@ if [ $rc -ne 0 ] || grep -q "SCRIPT ERROR\|Parse Error" "$ROOT/logs/godot-test.l
 fi
 echo "OK godot tests: $summary($(( $(date +%s) - t0 )) s)"
 grep -o "GOLDEN [a-z]*.*" "$ROOT/logs/godot-test.log" | head -12
+# Görev 20h: visual check on the PC GPU (tools/pc-godot, windowed, not headless): frontier + meadow fixed spots x 3
+# tiers (ground, empty frames, camp enemies drawn = sim, map, Low != High). FAIL = build FAIL. Without a PC GPU window
+# (tablet / Termux: no GODOT_GUI) it is skipped here: run tools/visual-check --device on the tablet.
+if [ -n "${GODOT_GUI:-}" ] && [ -z "${NO_VISUAL:-}" ]; then
+  "$ROOT/tools/visual-check" "$ROOT/logs/visual-check" > "$ROOT/logs/visual-check.log" 2>&1
+  vrc=$?
+  grep -a "^OK\|^FAIL\|^  " "$ROOT/logs/visual-check.log" | tail -12
+  [ $vrc -eq 0 ] || fail "visual check (logs/visual-check.log)"
+else
+  echo "skip visual check here (no PC GPU window): tools/visual-check --device"
+fi
 [ -z "$MODE" ] && exit 0
 if [ "$MODE" != "--bench-only" ]; then
 

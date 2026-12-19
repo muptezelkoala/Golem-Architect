@@ -19,7 +19,8 @@ TypeScript sürümü Aşama 26'da kapandı: `legacy-ts/` altında donduruldu (et
 
 ## Komutlar
 - Ortam: `bash tools/setup-env.sh` (bir kez), her oturumda `source ~/.local/golem-env.sh` (godot, adb, node, jq).
-- `tools/godot-check [--export|--install|--bench SEC N]`: import + GUT (goldenlar dahil) + isteğe bağlı APK / cihaza kurulum / dövüş bench'i.
+- `tools/godot-check [--export|--install|--bench SEC N]`: import + GUT (goldenlar dahil) + PC görüntülü test + isteğe bağlı APK / cihaza kurulum / dövüş bench'i.
+- `tools/visual-check [--device [SERIAL]] [OUTDIR]`: görüntülü test (Görev 20h; PC `tools/pc-godot` ya da tablet), FAIL = çıkış 1.
 - Tek test: `"$GODOT" --headless --path godot -s addons/gut/gut_cmdln.gd -gdir=res://tests -gselect=<ad> -gexit -glog=1`.
 - `tools/device-smoke` (cihazda giriş + pencere + kayıt + köy akışı), `tools/walkthrough [day|night|both]` (gerçek rota FPS),
   `tools/sim-thread-stress [--min M] [SEED]` (tek satır özet + çıkış kodu), `tools/android-aab` (Play AAB + modül boyutları, `docs/ANDROID_SIGNING.md`), `tools/map-audit`, `tools/art/make-all [..]` (varlık üreteçleri),
@@ -67,6 +68,9 @@ TypeScript sürümü Aşama 26'da kapandı: `legacy-ts/` altında donduruldu (et
 ## Çalışma ve raporlama
 
 [AGENTS.md](AGENTS.md) kalıcı çalışma, doğrulama ve en çok 10 satırlık rapor politikasında önceliklidir. İlgili GUT testlerini seç. Kritik regresyonlarda tools/godot-check (import, GUT, goldenlar), sim/thread değiştiğinde sim-thread-stress kullan. Büyük aşama veya gerçek riskte device-smoke ve walkthrough uygula.
+
+- **Görüntülü test kuralı (kalıcı, Görev 20h, 2026-12-19):** görsel, render, dünya, grafik ayarı veya düşman değiştiren her görev `tools/visual-check` (PC; `godot-check` içinde, FAIL = build FAIL) ve tablette `tools/visual-check --device` geçmeden kapanmaz. Sabit noktalar (spawn, Orin, uzak arazi, uzak kamp içi, harita) × 3 kademe, frontier + meadow: zemin parçaları + zemin penceresi + alt yarıda zemin pikseli, boş/tek renk kare yok, kampta çizilen düşman = sim'deki yakın düşman, harita boş değil, Low ≠ High. `walkthrough` yalnız FPS ölçer; görsel doğrulama değildir.
+- **Grafik kademeleri (Görev 20h):** yalnız Low/Medium/High (`data/art/graphics.json`; sabit 3B ölçek %70/%85/%100, FPS sınırı 60, dinamik çözünürlük yok). Kademe yalnız görsel ayrıntıyı değiştirir; oynanışı (düşman sayısı/görünürlüğü, yükleme yarıçapı) asla. Görev 57'ye kadar yeni grafik/perf görevi yok; yalnız görüntülü test FAIL'i düzeltilir.
 
 ## Dosya konumları
 - Durum: `docs/STATE.md` (≤ 60 satır). Aşama geçmişi: `docs/PROGRESS.md` (aşama başına ≤ 5 satır). Tam geçmiş: `docs/archive/`.

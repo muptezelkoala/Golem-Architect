@@ -26,13 +26,13 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 161 | load_file, from_dict, to_dict, graphics, set_tier, set_gfx +7 | Settings autoload (Aşama 24): UI size, quality, camera shake, language, FPS display. |
+|  | 134 | load_file, from_dict, to_dict, set_tier, override_ui_scale, save_file +5 | Settings autoload (Aşama 24): UI size, quality, camera shake, language, FPS display. |
 
 ## godot\autoload\sim.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 315 | has_world, busy, readable, settle, start_new, command_now +11 | Sim autoload: owns the world (WorldGen + SimWorld) and the fixed 30 Hz clock. |
+|  | 329 | has_world, busy, readable, settle, start_new, command_now +11 | Sim autoload: owns the world (WorldGen + SimWorld) and the fixed 30 Hz clock. |
 
 ## godot\bake\terrain_kit.g/
 
@@ -50,13 +50,13 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 400 | – | Görev 12 death bench (repeatable fight scene; bench only, the sim rules are untouched): the real world, the g… |
+|  | 388 | – | Görev 12 death bench (repeatable fight scene; bench only, the sim rules are untouched): the real world, the g… |
 
 ## godot\bench\walkthrough.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 684 | route, decor_family | Walkthrough bench (Aşama 23.8; real gameplay, not the synthetic fight ring): from the NEW-GAME start (normal… |
+|  | 731 | route, decor_family | Walkthrough bench (Aşama 23.8; real gameplay, not the synthetic fight ring): from the NEW-GAME start (normal… |
 
 ## godot\debug\bank_a1\revision.g/
 
@@ -128,7 +128,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 150 | road_point | Screenshot setup (Aşama 23.5 art test; debug builds, `--shot bridge/village/camp` in user://bench_request): p… |
+|  | 157 | road_point | Screenshot setup (Aşama 23.5 art test; debug builds, `--shot bridge/village/camp` in user://bench_request): p… |
 
 ## godot\debug\shrub_a4\study.g/
 
@@ -160,29 +160,35 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 |---|---|---|---|
 |  | 631 | load_materials, load_trees, old_reference, tree, old_tree, lod_group +20 | A3 pine pilot (Session 03F). |
 
+## godot\debug\visual_probe.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 185 | enemy_counts | Görev 20h visual check (debug builds; tools/visual-check on PC through tools/pc-godot, on the tablet through… |
+
+## godot\debug\visual_stats.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 57 | image_stats, frame_diff | Görev 20h visual check pixel measures (no autoload / scene dependencies: also usable from a -s SceneTree scri… |
+
 ## godot\main.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 767 | launch_args, start_quality, start_graphics | Main scene: builds the world (Sim), the views, HUD and touch controls. |
+|  | 771 | launch_args, start_quality | Main scene: builds the world (Sim), the views, HUD and touch controls. |
 
 ## godot\render\art_assets.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 346 | ArtAssets, family_of, path, is_pbr, model_mesh, merged +13 | Decor kind -> generated model (Aşama 23.6; render only, colliders and layout unchanged). |
+|  | 349 | ArtAssets, family_of, path, is_pbr, model_mesh, merged +13 | Decor kind -> generated model (Aşama 23.6; render only, colliders and layout unchanged). |
 
 ## godot\render\art_director.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 488 | ArtDirector, ensure_materials, pbr_mat, register, setup, apply_render +9 | Art theme (Aşama 23.5, render only): owns the shared materials (terrain, models, water, golem, enemies), the… |
-
-## godot\render\auto_scale.g/
-
-| dosya | satır | sınıf / fonksiyonlar | açıklama |
-|---|---|---|---|
-|  | 91 | AutoScale, severe_load, next_scale, warming | Görev 07 dynamic 3D resolution (render only): the measured GPU time of the viewport, averaged over WINDOW s,… |
+|  | 457 | ArtDirector, ensure_materials, pbr_mat, register, setup, apply_render +8 | Art theme (Aşama 23.5, render only): owns the shared materials (terrain, models, water, golem, enemies), the… |
 
 ## godot\render\bridge_kit.g/
 
@@ -242,7 +248,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 27 | FrameProf, now, lap, take | Görev 12 (bench only): main-thread cost per item within the current frame, in microseconds. |
+|  | 59 | FrameProf, now, lap, take, sched, add_sched +1 | Görev 12 (bench only): main-thread cost per item within the current frame, in microseconds. |
 
 ## godot\render\fx_timer.g/
 
@@ -256,11 +262,17 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 |---|---|---|---|
 |  | 160 | GolemView, on_events, sync, pose | Golem: part model (stone body, head, arms, legs), one MeshInstance per part (swing animation). |
 
+## godot\render\gpu_caps.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 63 | GpuCaps, describe, check | Görev 20h (D): device-independent rendering. |
+
 ## godot\render\graphics.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 149 | Graphics, cfg, keys, key_def, preset, effective +6 | Görev 09 graphics settings (render only): five presets (data/art/graphics.json tiers: minimum, low, medium, h… |
+|  | 45 | Graphics, cfg, clamp_tier, default_tier, from_old_tier, from_old_quality +1 | Görev 20h graphics tiers (render only; user decision 2026-12-19): exactly three, Low = 0, Medium = 1, High =… |
 
 ## godot\render\ground_clutter.g/
 
@@ -284,7 +296,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 100 | MeshKit, box, cyl, ball, roof, is_empty +6 | Builds one ArrayMesh (single surface, vertex colors) from transformed primitives: one draw call per mesh. |
+|  | 105 | MeshKit, box, cyl, ball, roof, is_empty +6 | Builds one ArrayMesh (single surface, vertex colors) from transformed primitives: one draw call per mesh. |
 
 ## godot\render\prewarm.g/
 
@@ -302,7 +314,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 315 | SceneLights, setup, refresh, on_events, sync | Fire light (Aşama 23.7; Aşama 27: camp fires, burning village fires, braziers, torches (camps, village gates,… |
+|  | 332 | SceneLights, setup, refresh, on_events, sync | Fire light (Aşama 23.7; Aşama 27: camp fires, burning village fires, braziers, torches (camps, village gates,… |
 
 ## godot\render\skeleton_kit.g/
 
@@ -320,13 +332,13 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 256 | SplatWindow, create, cell_of, slot_of, keys, update +4 | Görev 14: sliding GPU window of the baked ground (splat planes 0-4 + Low colour) for big worlds. |
+|  | 284 | SplatWindow, create, cell_of, slot_of, keys, update +6 | Görev 14: sliding GPU window of the baked ground (splat planes 0-4 + Low colour) for big worlds. |
 
 ## godot\render\stream_queue.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 118 | StreamQueue, budget_from_data, push, run_async, size, is_empty +4 | Görev 17 (devam): frame-budgeted render streaming queue (render only, main thread). |
+|  | 140 | StreamQueue, budget_from_data, push, run_async, size, is_empty +4 | Görev 17 (devam): frame-budgeted render streaming queue (render only, main thread). |
 
 ## godot\render\terrain_bake.g/
 
@@ -374,7 +386,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 1392 | WorldView, setup, set_village_stages, rebuild_art, update_focus, inst_transform +5 | Renders the static world from WorldGen (read only): streamed terrain chunks (built on a worker thread, upload… |
+|  | 1474 | WorldView, setup, set_village_stages, rebuild_art, ground_state, update_focus +6 | Renders the static world from WorldGen (read only): streamed terrain chunks (built on a worker thread, upload… |
 
 ## godot\sim\colliders.g/
 
@@ -464,7 +476,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 376 | Pathfind, find, job, step | Deterministic A* over the walkable world (Aşama 25, map "Go"). |
+|  | 414 | Pathfind, find, start_async, job, step | Deterministic A* over the walkable world (Aşama 25, map "Go"). |
 
 ## godot\sim\polity.g/
 
@@ -494,7 +506,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 374 | RegionGen, create, set_statics, prefetch, acquire, release +2 | Görev 14: regional world content for big worlds: decor (trees, bushes, rocks, ground plants), gathering nodes… |
+|  | 496 | RegionGen, create, set_statics, prefetch, prefetch_tiles, take_terrain +6 | Görev 14: regional world content for big worlds: decor (trees, bushes, rocks, ground plants), gathering nodes… |
 
 ## godot\sim\region_residency.g/
 
@@ -548,13 +560,13 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 1338 | SimWorld, set_data, seconds_to_ticks, setup, alloc_id, apply_golem_stats +33 | Authoritative game state (port of src/sim/World.ts). |
+|  | 1395 | SimWorld, set_data, seconds_to_ticks, setup, alloc_id, apply_golem_stats +33 | Authoritative game state (port of src/sim/World.ts). |
 
 ## godot\sim\static_grid.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 275 | StaticGrid, count, add_set, remove_set, hits, contact +1 | Static collision for the simulation, port of src/sim/collision.ts StaticGrid (uniform grid over circles/boxes… |
+|  | 511 | StaticGrid, count, add_set, remove_set, hits, contact +7 | Static collision for the simulation, port of src/sim/collision.ts StaticGrid (uniform grid over circles/boxes… |
 
 ## godot\sim\status_sys.g/
 
@@ -566,7 +578,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 875 | Terrain, ground_known, has_heightmap, cliff_f, write_cliff_pack, is_cliff +15 | Pure terrain model, port of src/world/terrain.ts (same numbers: polylines in float32 like the TS Float32Array… |
+|  | 896 | Terrain, ground_known, has_heightmap, cliff_f, write_cliff_pack, is_cliff +16 | Pure terrain model, port of src/world/terrain.ts (same numbers: polylines in float32 like the TS Float32Array… |
 
 ## godot\sim\tile_pack.g/
 
@@ -578,13 +590,13 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 150 | TileStore, named, all, set_resident_all, reset_all, get_tile +4 | Görev 13: shared, thread-safe cache of per-region-cell terrain tiles (height, splat planes, cliff bits). |
+|  | 158 | TileStore, named, all, set_resident_all, reset_all, get_tile +4 | Görev 13: shared, thread-safe cache of per-region-cell terrain tiles (height, splat planes, cliff bits). |
 
 ## godot\sim\travel_sys.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 292 | TravelSys, active, big_world, nav_of, start, cancel +2 | Walk to a map point (Aşama 25): the Travel command asks Pathfind for a route (deterministic, in the sim) and… |
+|  | 349 | TravelSys, active, big_world, nav_of, start, cancel +2 | Walk to a map point (Aşama 25): the Travel command asks Pathfind for a route (deterministic, in the sim) and… |
 
 ## godot\sim\value_noise.g/
 
@@ -704,7 +716,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 120 | before_each, after_each, test_presets_complete_and_ordered, test_legacy_quality_maps_to_tiers, test_store_and_load_custom, test_live_and_reload_split +3 | Görev 09: graphics tiers + Custom (render/graphics.gd, data/art/graphics.json, Settings): stored / loaded val… |
+|  | 92 | before_each, after_each, test_three_tiers_same_keys, test_fixed_scale_and_cap, test_low_medium_high_order, test_gameplay_keys_common +3 | Görev 20h: three fixed graphics tiers (render/graphics.gd, data/art/graphics.json, Settings; user decision 20… |
 
 ## godot\tests\test_hold_repeat.g/
 
@@ -728,7 +740,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 81 | before_all, test_single_theme_and_ground_set, test_every_decor_kind_mapped, test_no_variant_files, test_world_vegetation_surfaces | One world look (Aşama 23.8): every decor kind and gathering node maps to a generated model of an allowed fami… |
+|  | 99 | before_all, test_single_theme_and_ground_set, test_every_decor_kind_mapped, test_no_variant_files, test_world_vegetation_surfaces, test_corruption_step_regrades_without_art_rebuild | One world look (Aşama 23.8): every decor kind and gathering node maps to a generated model of an allowed fami… |
 
 ## godot\tests\test_map_tiles.g/
 
@@ -740,7 +752,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 260 | test_cliff_route_with_baked_bits, test_routes_1km_2km_corner_and_detour, test_deterministic_whatever_the_cache, test_walk_1km_over_the_bridge_across_region_borders, test_unreachable_goal_cancel_and_replan, test_sliced_segments_cut_tick_spikes | Görev 16 long-distance navigation (sim/nav_graph.gd + TravelSys segments) on a synthetic 4 x 4 km world with… |
+|  | 257 | test_cliff_route_with_baked_bits, test_routes_1km_2km_corner_and_detour, test_deterministic_whatever_the_cache, test_walk_1km_over_the_bridge_across_region_borders, test_unreachable_goal_cancel_and_replan, test_async_segments_keep_search_off_the_sim_tick | Görev 16 long-distance navigation (sim/nav_graph.gd + TravelSys segments) on a synthetic 4 x 4 km world with… |
 
 ## godot\tests\test_npc_windows.g/
 
@@ -770,7 +782,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 36 | test_plain_start_uses_stored_tier, test_flow_and_bench_args, test_settings_window_reports_failure | Görev 08 / 09: the graphics tier a world starts at (main.gd start_quality). |
+|  | 37 | test_plain_start_uses_stored_tier, test_flow_and_bench_args, test_settings_window_reports_failure | Görev 08 / 20h: the graphics tier a world starts at (main.gd start_quality). |
 
 ## godot\tests\test_region_sleep.g/
 
@@ -782,13 +794,13 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 284 | test_cells_are_deterministic_and_order_independent, test_no_doubles_or_gaps_at_cell_borders, test_grid_results_do_not_depend_on_load_order, test_streaming_walk_return_memory_and_collision_continuity, test_same_cell_same_result_whatever_the_path, test_region_load_ticks_stay_under_budget | Görev 14 regional worldgen (sim/region_gen.gd) and streaming (SimWorld region diff -> StaticGrid add/remove,… |
+|  | 323 | test_cells_are_deterministic_and_order_independent, test_no_doubles_or_gaps_at_cell_borders, test_grid_results_do_not_depend_on_load_order, test_streaming_walk_return_memory_and_collision_continuity, test_same_cell_same_result_whatever_the_path, test_region_load_ticks_stay_under_budget +1 | Görev 14 regional worldgen (sim/region_gen.gd) and streaming (SimWorld region diff -> StaticGrid add/remove,… |
 
 ## godot\tests\test_render_stream_budget.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 336 | before_all, test_pump_budget_order_and_async, test_region_art_budgeted_equals_unbudgeted, test_item_after_warm_at_most_4ms, test_region_exit_enter_race_no_double_no_gap, test_splat_window_streamed_equals_unbudgeted_with_reversal | Görev 17 (devam) frame-budgeted render streaming (render/stream_queue.gd): a pump lasts at most the budget pl… |
+|  | 364 | before_all, test_pump_budget_order_and_async, test_region_art_budgeted_equals_unbudgeted, test_item_after_warm_at_most_4ms, test_region_exit_enter_race_no_double_no_gap, test_splat_window_streamed_equals_unbudgeted_with_reversal +1 | Görev 17 (devam) frame-budgeted render streaming (render/stream_queue.gd): a pump lasts at most the budget pl… |
 
 ## godot\tests\test_rng.g/
 
@@ -856,6 +868,12 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 |---|---|---|---|
 |  | 194 | test_raiders_spawn_and_zone_off, test_cleared_when_every_raider_dies_then_repair_stages, test_npcs_unlock_by_state_and_stage, test_workshop_closed_while_invaded, test_zone_blocks_enemy_damage_and_combat_after_cleared, test_respawn_rule_follows_state +3 | Aşama 25 item 1: village state machine, raiders, zones, NPC unlocks, spawn rule, save round trip. |
 
+## godot\tests\test_visibility_invariants.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 142 | test_far_camp_enemies_drawn_any_tier, test_woken_camp_drawn_at_once, test_ground_window_covers_view_when_starved, test_chunk_jobs_nearest_ground_first, test_map_tiles_cover_view | Görev 20h visibility invariants (any tier, any device): every live enemy in the camera view has a drawn insta… |
+
 ## godot\tests\test_world_golden.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
@@ -884,7 +902,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 519 | GameUi, bar, pause_button, is_open, hit_test, open +10 | Windows (Aşama 24, TS-approved UI): bottom tab bar between the joystick and the skill buttons (Map, Bag, Ques… |
+|  | 521 | GameUi, bar, pause_button, is_open, hit_test, open +10 | Windows (Aşama 24, TS-approved UI): bottom tab bar between the joystick and the skill buttons (Map, Bag, Ques… |
 
 ## godot\ui\golem_preview.g/
 
@@ -1016,7 +1034,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 388 | MapWindow, build, map_tiles, view_rect, to_map, to_world +3 | Map (Aşama 24, TS-approved): drawn from world data (terrain heights, river / pond, roads; render-side image m… |
+|  | 390 | MapWindow, build, map_tiles, view_rect, to_map, to_world +3 | Map (Aşama 24, TS-approved): drawn from world data (terrain heights, river / pond, roads; render-side image m… |
 
 ## godot\ui\win_master.g/
 
@@ -1046,7 +1064,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 234 | SettingsWindow, build, reload_world, switch_quality | Settings (Aşama 24): UI size 80–120 %, quality Low / Medium / High (a change in game reloads the world throug… |
+|  | 151 | SettingsWindow, build, reload_world, switch_quality | Settings (Aşama 24): UI size 80–120 %, quality Low / Medium / High (a change in game reloads the world throug… |
 
 ## godot\ui\win_skills.g/
 
@@ -1077,6 +1095,12 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 | dosya | satır | açıklama |
 |---|---|---|
 |  | 445 | ---------------------------------------------------------------- yardımcılar |
+
+## tools\android-aa/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 64 | Görev 20c: Google Play AAB (Godot gradle build, preset "Android Play"). |
 
 ## tools\art\artkit.g/
 
@@ -1316,7 +1340,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 38 | Tablet screenshot of the Godot debug APK, full screen (Aşama 23.5 art test). |
+|  | 41 | Tablet screenshot of the Godot debug APK, full screen (Aşama 23.5 art test). |
 
 ## tools\art\ground-tria/
 
@@ -1514,7 +1538,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 85 | Godot checks (Aşama 22). Short summary on screen, full output in logs/godot-*.log. |
+|  | 96 | Godot checks (Aşama 22). Short summary on screen, full output in logs/godot-*.log. |
 
 ## tools\map-audi/
 
@@ -6814,8 +6838,20 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 |---|---|---|
 |  | 56 | Görev 13 terrain bake, last step (headless): cut data/terrain/height.bin and splat.bin into region tiles |
 
+## tools\visual-chec/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 71 | Görev 20h visual check (permanent; AGENTS.md / CLAUDE.md: every task that changes visuals / render / world /… |
+
+## tools\visual_compare.g/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 33 | Görev 20h visual check, tier comparison (tools/visual-check): for every <world>_low_<spot>.png in DIR with a |
+
 ## tools\walkthroug/
 
 | dosya | satır | açıklama |
 |---|---|---|
-|  | 58 | Walkthrough bench (Aşama 23.8; every visual stage, docs/STAGE_TEMPLATE.md): real gameplay route from the new-… |
+|  | 59 | Walkthrough bench (Aşama 23.8; every visual stage, docs/STAGE_TEMPLATE.md): real gameplay route from the new-… |

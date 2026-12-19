@@ -73,7 +73,15 @@ var _sem: Semaphore = Semaphore.new()
 var _thread: Thread
 var _quit: bool = false
 var _worker_terrain: Terrain
-var _jobs: Array[Vector3i] = []
+## Görev 20h: chunk jobs (x, z, res, full); full 0 = mesh without ground cover (a missing chunk: the ground first),
+## 1 = with cover (follows a 0, LOD changes). The worker takes the nearest wanted job, mesh-only first, and drops
+## jobs whose chunk / resolution is no longer wanted (_want, copied from _chunk_res under _mutex). Before: one FIFO
+## of full builds (~110 ms each with cover on the tablet) fell behind a moving golem and the ground stayed missing.
+var _jobs: Array[Vector4i] = []
+var _want: Dictionary = {}
+var _focus_c: Vector2i = Vector2i.ZERO
+## Stats (tests, logs): stale jobs dropped by the worker.
+var jobs_dropped: int = 0
 ## Aşama 32: baked ground (TerrainBake: splat, fields, relief normal) and the mesh resolution per chunk (cells per
 ## side; LOD by ring around the focus: near = 0.5 m, far = 1 m). _chunk_res holds the wanted resolution; a chunk
 ## keeps its old mesh until the rebuild arrives.
@@ -110,7 +118,9 @@ func setup(gen: WorldGen, theme: Dictionary, p_quality: int) -> void:
 	GroundClutter._extra = bool(ArtDirector.quality_settings().get("clutterExtra", false))
 	_layers = GroundLayers.new(gen)
 	TerrainBake.force_window = "splatwin" in ArtDirector.diag
-	_bake = TerrainBake.load_for(gen.world_def) if not "nosplat" in ArtDirector.diag else null
+	# Görev 20h (D): a GPU without the array layers of the ground window draws the vertex-colour ground (GpuCaps warns once)
+	GpuCaps.check()
+	_bake = TerrainBake.load_for(gen.world_def) if not "nosplat" in ArtDirector.diag and GpuCaps.splat_window_ok else null
 	# Aşama 32.3b-2 LB: Low colour map choice (view.json quality.*.lowMap; diag lb forces data/terrain/low_lb.bin, nolb low.bin)
 	TerrainBake.low_map = str(ArtDirector.quality_settings().get("lowMap", ""))
 	if "lb" in ArtDirector.diag:
@@ -277,6 +287,32 @@ func _update_lod(p: Vector2) -> void:
 		(pair[1] as MultiMeshInstance3D).visible = not near
 
 
+## Görev 20h (visual check, tests): ground render state around (x, z): ring chunks wanted / with a mesh node, the
+## GPU ground window's margin around the point (m; -1 = no window), whether all streaming work is done.
+func ground_state(x: float, z: float) -> Dictionary:
+	var cx: int = floori(x / CHUNK)
+	var cz: int = floori(z / CHUNK)
+	var want: int = 0
+	var built: int = 0
+	for dz: int in range(-load_radius, load_radius + 1):
+		for dx: int in range(-load_radius, load_radius + 1):
+			var k: Vector2i = Vector2i(cx + dx, cz + dz)
+			if absf(float(k.x) * CHUNK) > _gen.half_size + 24.0 or absf(float(k.y) * CHUNK) > _gen.half_size + 24.0:
+				continue
+			want += 1
+			if _chunks.get(k) != null:
+				built += 1
+	var margin: float = -1.0
+	var busy: bool = false
+	if _bake != null and _bake.window != null:
+		margin = _bake.window.shown_margin(x, z)
+		busy = _bake.window.busy()
+	_mutex.lock()
+	var queued: int = _jobs.size() + _ready_q.size()
+	_mutex.unlock()
+	return {"want": want, "built": built, "splat_margin": margin, "settled": built == want and not busy and queued == 0 and stream_q.is_empty()}
+
+
 ## Keep the chunks around (x, z) built; call every frame.
 func update_focus(x: float, z: float, build_now: bool = false) -> void:
 	var cx: int = floori(x / CHUNK)
@@ -322,7 +358,7 @@ func update_focus(x: float, z: float, build_now: bool = false) -> void:
 				elif int(_chunk_res[k]) != res:
 					# LOD change: rebuild on the worker, the old mesh stays until the new one is uploaded
 					_chunk_res[k] = res
-					_queue_chunk(k, res)
+					_queue_chunk(k, res, true)
 		# One ring of slack before freeing terrain.
 		for k: Vector2i in _chunks.keys():
 			if absi(k.x - cx) > load_radius + 1 or absi(k.y - cz) > load_radius + 1:
@@ -331,6 +367,11 @@ func update_focus(x: float, z: float, build_now: bool = false) -> void:
 					n.queue_free()
 				_chunks.erase(k)
 				_chunk_res.erase(k)
+		# Görev 20h: the worker's view of the wanted chunks (stale jobs dropped, nearest first)
+		_mutex.lock()
+		_want = _chunk_res.duplicate()
+		_focus_c = Vector2i(cx, cz)
+		_mutex.unlock()
 	var limit: float = _clutter_r + CHUNK * 0.71
 	for k: Vector2i in _chunks:
 		var cn: Node3D = _chunks[k]
@@ -363,11 +404,41 @@ func _upload_chunk(item: Array) -> void:
 		if old != null:
 			old.queue_free()
 		_chunks[k] = _make_chunk_node(k, item[1])
+		# Görev 20h: a mesh-only chunk (ground first) gets its ground cover from a second, lower-priority job
+		if item.size() > 3 and int(item[3]) == 0 and _cover != null:
+			_queue_chunk(k, int(item[2]), true)
 
 
-func _queue_chunk(k: Vector2i, res: int) -> void:
+## Görev 20h (worker thread, under _mutex): the next job = among the still-wanted ones (chunk wanted at that
+## resolution) the mesh-only jobs first, then the nearest to the focus chunk; stale jobs are dropped. z = 0: none.
+func _take_job() -> Vector4i:
+	var best: int = -1
+	var best_score: int = 0x7FFFFFFF
+	var i: int = 0
+	while i < _jobs.size():
+		var j: Vector4i = _jobs[i]
+		if int(_want.get(Vector2i(j.x, j.y), -1)) != j.z:
+			_jobs.remove_at(i)
+			jobs_dropped += 1
+			if best > i:
+				best -= 1
+			continue
+		var score: int = maxi(absi(j.x - _focus_c.x), absi(j.y - _focus_c.y)) + j.w * 1000
+		if score < best_score:
+			best_score = score
+			best = i
+		i += 1
+	if best < 0:
+		return Vector4i.ZERO
+	var out: Vector4i = _jobs[best]
+	_jobs.remove_at(best)
+	return out
+
+
+func _queue_chunk(k: Vector2i, res: int, full: bool = false) -> void:
 	_mutex.lock()
-	_jobs.append(Vector3i(k.x, k.y, res))
+	_jobs.append(Vector4i(k.x, k.y, res, 1 if full or _cover == null else 0))
+	_want[k] = res
 	_mutex.unlock()
 	_sem.post()
 
@@ -471,24 +542,25 @@ func _worker() -> void:
 		if _quit:
 			_mutex.unlock()
 			return
-		var job: Vector3i = Vector3i.ZERO
+		var job: Vector4i = Vector4i.ZERO
 		var has: bool = not _jobs.is_empty()
 		if has:
-			job = _jobs.pop_front()
+			job = _take_job()
+			has = job.z > 0
 		_mutex.unlock()
 		if not has:
 			continue
 		var k: Vector2i = Vector2i(job.x, job.y)
-		var data: Array = _chunk_arrays(k, _worker_terrain, job.z)
+		var data: Array = _chunk_arrays(k, _worker_terrain, job.z, job.w == 1)
 		_mutex.lock()
-		_ready_q.append([k, data, job.z])
+		_ready_q.append([k, data, job.z, job.w])
 		_mutex.unlock()
 
 
 ## Terrain chunk mesh arrays (pure, thread-safe with its own Terrain instance).
-func _chunk_arrays(k: Vector2i, terrain: Terrain, res: int) -> Array:
+func _chunk_arrays(k: Vector2i, terrain: Terrain, res: int, with_cover: bool = true) -> Array:
 	if _bake != null:
-		return _chunk_arrays_baked(k, terrain, res)
+		return _chunk_arrays_baked(k, terrain, res, with_cover)
 	var n: int = res + 1
 	var step: float = CHUNK / float(res)
 	var verts: PackedVector3Array = PackedVector3Array()
@@ -600,7 +672,7 @@ func _chunk_arrays(k: Vector2i, terrain: Terrain, res: int) -> Array:
 ## Aşama 32 chunk on the baked ground: heights from the baked grid (Terrain), layer weights / fields / relief normal
 ## from the splat (shader), per vertex only road distance + cliff factor (UV), contact AO + moisture (UV2); skirts
 ## under the borders; ground cover on the 1 m sub-grid with the baked weights; mist from the baked fields.
-func _chunk_arrays_baked(k: Vector2i, terrain: Terrain, res: int) -> Array:
+func _chunk_arrays_baked(k: Vector2i, terrain: Terrain, res: int, with_cover: bool = true) -> Array:
 	var n: int = res + 1
 	var step: float = CHUNK / float(res)
 	var x0: float = float(k.x) * CHUNK
@@ -697,7 +769,7 @@ func _chunk_arrays_baked(k: Vector2i, terrain: Terrain, res: int) -> Array:
 		clutter = GroundClutter.build(k, CHUNK, cn, cv, cnr, _layers, lws, cuv, _clutter_density)
 	var rocks: Array = GroundClutter.build_rocks(k, CHUNK, n, verts, norms, uvs, _rock_amount)
 	var cover: Dictionary = {}
-	if _cover != null:
+	if _cover != null and with_cover:
 		var ct0: int = Time.get_ticks_usec()
 		cover = _cover.build(k, CHUNK, terrain, _cover_q)
 		var cms: float = float(Time.get_ticks_usec() - ct0) / 1000.0

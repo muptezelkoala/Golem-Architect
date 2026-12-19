@@ -286,6 +286,16 @@ func _ready() -> void:
 		if cpi + 2 < args.size() and args[cpi + 2].is_valid_float():
 			cp.set("wait_s", float(args[cpi + 2]))
 		add_child(cp)
+	# Görev 20h (debug): --visual-check SPOTS OUTDIR = fixed-spot frames + visibility checks (debug/visual_probe.gd,
+	# tools/visual-check on PC and tablet).
+	var vci: int = args.find("--visual-check")
+	if vci >= 0 and vci + 1 < args.size() and OS.is_debug_build():
+		var vp: Node = (load("res://debug/visual_probe.gd") as GDScript).new()
+		vp.set("main", self)
+		vp.set("spots", args[vci + 1].split(","))
+		if vci + 2 < args.size() and not args[vci + 2].begins_with("--"):
+			vp.set("out_dir", args[vci + 2])
+		add_child(vp)
 	# Aşama 30.5+31 (debug): material library page / biome test area (debug/material_sheet.gd).
 	var msh: int = args.find("--material-sheet")
 	if msh >= 0 and OS.is_debug_build():

@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Görev 20h visual check (permanent; AGENTS.md / CLAUDE.md: every task that changes visuals / render / world / settings /
+# enemies closes only after it passes). Fixed spots (spawn, Orin, far terrain, inside the farthest camp, map) x the
+# three tiers, in frontier and meadow: real GPU frames (PC: tools/pc-godot, windowed, not headless; tablet: the debug
+# APK through bench_request), each checked by debug/visual_probe.gd (ground chunks + GPU ground window + ground
+# pixels in the lower half, no empty / one-colour frame, camp: enemies drawn = sim near enemies on screen, map not
+# empty), then Low != High per spot (tools/visual_compare.gd). FAIL = exit 1 (tools/godot-check fails the build).
+#   tools/visual-check [--device [SERIAL]] [OUTDIR]     (default OUTDIR logs/visual-check; PC unless --device)
+#   env WORLDS="frontier meadow", TIERS="low medium high", SPOTS="spawn,orin,far,camp,map", VC_TIMEOUT=240 (s per run)
+set -uo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+[ -f "$HOME/.local/golem-env.sh" ] && source "$HOME/.local/golem-env.sh"
+mp() { command -v cygpath >/dev/null && cygpath -m "$1" || echo "$1"; }
+DEV=0
+if [ "${1:-}" = "--device" ]; then
+  DEV=1; shift
+  if [ -n "${1:-}" ] && [ "${1#-}" = "$1" ] && adb -s "$1" get-state > /dev/null 2>&1; then export ANDROID_SERIAL="$1"; shift; fi
+fi
+[ -n "${DEVICE:-}" ] && export ANDROID_SERIAL="$DEVICE"
+OUT="${1:-$ROOT/logs/visual-check}"
+mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"
+rm -f "$OUT"/*.png "$OUT"/visual.txt
+SPOTS="${SPOTS:-spawn,orin,far,camp,map}"
+PKG=com.golemarchitect.godot
+fails=0
+for w in ${WORLDS:-frontier meadow}; do
+  for t in ${TIERS:-low medium high}; do
+    args="--no-menu --no-prewarm --world $w --tier $t --time 12 --time-scale 0 --invulnerable"
+    if [ $DEV = 0 ]; then
+      timeout "${VC_TIMEOUT:-240}" "$ROOT/tools/pc-godot" --path "$(mp "$ROOT/godot")" -- --capture-size 1680x1050 $args \
+        --visual-check "$SPOTS" "$(mp "$OUT")" > "$OUT/run_${w}_$t.log" 2>&1
+      rc=$?
+      grep -a "GOLEM_VISUAL" "$OUT/run_${w}_$t.log" >> "$OUT/visual.txt"
+    else
+      adb shell am force-stop $PKG
+      adb shell "run-as $PKG sh -c 'mkdir -p files && echo $args --visual-check $SPOTS user://visual > files/bench_request && rm -rf files/visual'" \
+        || { echo "FAIL visual-check: run-as (debug APK installed?)"; exit 1; }
+      adb logcat -c
+      adb shell am start -W --windowingMode 1 -n "$PKG/com.godot.game.GodotAppLauncher" > /dev/null
+      tid=$(adb shell am stack list 2>/dev/null | grep "$PKG" | grep -o "taskId=[0-9]*" | head -1 | cut -d= -f2)
+      [ -n "$tid" ] && adb shell am task resize "$tid" 0 0 $(adb shell wm size | grep -o "[0-9]*x[0-9]*" | tail -1 | awk -Fx '{print ($1>$2?$1:$2), ($1>$2?$2:$1)}') > /dev/null 2>&1
+      rc=1
+      for _ in $(seq 1 "${VC_TIMEOUT:-240}"); do
+        sleep 1
+        line=$(adb logcat -d -s godot:I | grep -a -o "GOLEM_VISUAL_DONE.*" | head -1)
+        [ -n "$line" ] && { [ "${line#GOLEM_VISUAL_DONE ok}" != "$line" ] && rc=0; break; }
+      done
+      adb logcat -d -s godot:I | grep -a -o "GOLEM_VISUAL.*\|GOLEM_GFX.*\|GOLEM_GPU_WARN.*" >> "$OUT/visual.txt"
+      for s in ${SPOTS//,/ }; do
+        adb exec-out run-as $PKG cat "files/visual/${w}_${t}_$s.png" > "$OUT/${w}_${t}_$s.png" 2>/dev/null
+        [ -s "$OUT/${w}_${t}_$s.png" ] || rm -f "$OUT/${w}_${t}_$s.png"
+      done
+      adb shell am force-stop $PKG
+    fi
+    n_ok=$(grep -a "GOLEM_VISUAL {" "$OUT/visual.txt" | grep -a "\"world\":\"$w\"" | grep -a "\"tier\":\"$t\"" | grep -ac '"ok":true')
+    n_all=$(grep -a "GOLEM_VISUAL {" "$OUT/visual.txt" | grep -a "\"world\":\"$w\"" | grep -ac "\"tier\":\"$t\"")
+    if [ "$rc" != 0 ] || [ "$n_all" = 0 ] || [ "$n_ok" != "$n_all" ]; then
+      fails=$((fails + 1)); echo "FAIL visual $w $t: $n_ok/$n_all spots ok (rc $rc)"
+      grep -a "GOLEM_VISUAL {" "$OUT/visual.txt" | grep -a "\"world\":\"$w\"" | grep -a "\"tier\":\"$t\"" | grep -a '"ok":false' | grep -a -o '"spot":"[a-z]*"\|"why":"[^"]*"' | paste -sd' ' | sed 's/^/  /'
+    else
+      echo "ok visual $w $t: $n_ok/$n_all spots"
+    fi
+  done
+done
+"$GODOT" --headless --path "$(mp "$ROOT/godot")" -s "$(mp "$ROOT/tools/visual_compare.gd")" -- "$(mp "$OUT")" > "$OUT/compare.log" 2>&1
+cmp=$(grep -a -o "GOLEM_VISUAL_CMP_DONE.*" "$OUT/compare.log" | tail -1)
+grep -a "GOLEM_VISUAL_CMP fail" "$OUT/compare.log" | sed 's/^/  /'
+[ "${cmp#GOLEM_VISUAL_CMP_DONE ok}" != "$cmp" ] || { fails=$((fails + 1)); echo "FAIL visual Low == High (${cmp:-no compare result})"; }
+if [ $fails = 0 ]; then echo "OK visual-check $([ $DEV = 1 ] && echo device || echo pc): $(grep -ac '"ok":true' "$OUT/visual.txt") frames, ${cmp#GOLEM_VISUAL_CMP_DONE } -> ${OUT#$ROOT/}"; exit 0; fi
+echo "FAIL visual-check: $fails (frames in ${OUT#$ROOT/})"; exit 1

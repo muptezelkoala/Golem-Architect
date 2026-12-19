@@ -128,7 +128,18 @@ func route() -> Array:
 		for d: Dictionary in Sim.world.space.dungeons:
 			if (d.get("entrance", {}) as Dictionary).has("x"):
 				meet = Vector2(float(d["entrance"]["x"]), float(d["entrance"]["z"]))
-		return [["to_orin", [Vector2(float(v0["x"]), float(v0["z"]))], "T"], ["to_meeting", [meet], "T"]]
+		# Görev 20h: a far camp fight on the way (the farthest camp toward the meeting point; tablet tier runs)
+		var far: SimWorld.CampState = null
+		for c: SimWorld.CampState in Sim.world.camps:
+			if far == null or Vector2(c.x, c.z).distance_to(meet) < Vector2(far.x, far.z).distance_to(meet):
+				far = c
+		var legs: Array = [["to_orin", [Vector2(float(v0["x"]), float(v0["z"]))], "T"]]
+		if far != null:
+			var fc: Vector2 = Vector2(far.x, far.z)
+			legs.append_array([["to_camp_" + far.id, [fc + (Vector2(float(v0["x"]), float(v0["z"])) - fc).normalized() * 18.0], "T"],
+				["camp_" + far.id, [fc], far.id]])
+		legs.append(["to_meeting", [meet], "T"])
+		return legs
 	var roads: Dictionary = {}
 	for r: Dictionary in g.world_def["terrain"]["roads"]:
 		var pts: Array[Vector2] = []
