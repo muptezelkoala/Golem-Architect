@@ -26,6 +26,8 @@ const WP_TICKS: int = 240
 ## walks and the next segment is planned meanwhile (a walked segment gives it ~1000 ticks). Tests vary them.
 static var tick_budget: int = 150
 static var ahead_budget: int = 40
+## Görev 20e (stats): job units worked off by system() (GOLEM_SIM_SLOW).
+static var units_done: int = 0
 
 
 static func active(e: SimEntity) -> bool:
@@ -119,7 +121,8 @@ static func _plan(w: SimWorld, e: SimEntity, from: Vector2, k: int, ahead: bool)
 	while k + 1 < m and SimMath.hypot(e.route[(k + 1) * 2] - from.x, e.route[(k + 1) * 2 + 1] - from.y) <= SEGMENT:
 		k += 1
 	var job: Pathfind = Pathfind.job(w, from, Vector2(e.route[k * 2], e.route[k * 2 + 1]))
-	job.step(tick_budget)
+	if not ahead:
+		job.step(tick_budget)  # Görev 20e: an ahead job starts next tick (system() already worked a slice this tick)
 	e.nav_job = job
 	e.nav_k = k
 	e.nav_ahead = ahead
@@ -197,7 +200,9 @@ static func system(w: SimWorld) -> void:
 			continue
 		# Görev 17: long routes: the segment job works its slice; with no segment to walk, take it when done (wait)
 		if e.nav_job != null and not (e.nav_job as Pathfind).done:
+			var u0: int = (e.nav_job as Pathfind).units
 			(e.nav_job as Pathfind).step(tick_budget if e.path.is_empty() else ahead_budget)
+			units_done += (e.nav_job as Pathfind).units - u0
 		if e.route.size() > 0 and e.path.is_empty():
 			e.dir_x = 0.0
 			e.dir_z = 0.0

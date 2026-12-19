@@ -41,6 +41,7 @@ var _sets: Dictionary = {}
 var _active: Array[Pending] = []
 ## Görev 20e (stats): blocks a query brought in / out on demand.
 var touched: int = 0
+var queries: int = 0
 var px: float = 0.0
 var pz: float = 0.0
 var _nx: float = 0.0
@@ -180,6 +181,7 @@ func _cells_of(id: int, x0: float, z0: float, x1: float, z1: float, add: bool) -
 func _list(x: float, z: float) -> PackedInt32Array:
 	var cx: int = floori(x / CELL)
 	var cz: int = floori(z / CELL)
+	queries += 1
 	if not _active.is_empty():
 		_touch(cx, cz)
 	return _cells.get(_key(cx, cz), PackedInt32Array())

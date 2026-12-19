@@ -86,6 +86,8 @@ var _last_split: String = ""
 ## Görev 20d: FrameProf main-thread items (ms, >= 1 ms) taken at this node per frame; a spike row carries this
 ## frame's ("prof") and the previous take ("prof_prev"), the spike frame's work straddles the two.
 var _last_prof: String = ""
+var _fr_s0: PackedInt64Array = PackedInt64Array()
+var _fr_t0: int = 0
 
 
 func _ready() -> void:
@@ -209,6 +211,10 @@ func _process(delta: float) -> void:
 		Sim.tick_ms,
 	])
 	_rows.append(row)
+	# Görev 20e: main thread's whole frame (this node to this node): run / runqueue / blocked
+	FrameProf.add_sched("fr", _fr_s0, _fr_t0)
+	_fr_s0 = FrameProf.sched()
+	_fr_t0 = Time.get_ticks_usec()
 	var prof: String = _prof_items(FrameProf.take())
 	var prof_prev: String = _last_prof
 	_last_prof = prof

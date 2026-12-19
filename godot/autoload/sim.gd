@@ -46,6 +46,8 @@ var threaded: bool = false
 var sync_steps: int = 0
 var ahead_used: int = 0
 var _task: int = -1
+## Görev 20e (bench): last worker tick [wall us, run us, runqueue us] for FrameProf.
+var _wk_split: PackedInt64Array = PackedInt64Array()
 var _ahead: int = 0
 var _ahead_events: Array[Dictionary] = []
 var _ahead_ms: float = 0.0
@@ -262,8 +264,13 @@ func _pre_draw() -> void:
 
 func _worker_step(cmds: Array[Dictionary]) -> void:
 	var t0: int = Time.get_ticks_usec()
+	var s0: PackedInt64Array = FrameProf.sched()
 	world.step(cmds)
 	_ahead_ms = float(Time.get_ticks_usec() - t0) / 1000.0
+	# Görev 20e (bench): this worker tick's run / runqueue split, added to FrameProf on the main thread
+	var s1: PackedInt64Array = FrameProf.sched()
+	if s0.size() == 2 and s1.size() == 2:
+		_wk_split = PackedInt64Array([Time.get_ticks_usec() - t0, (s1[0] - s0[0]) / 1000, (s1[1] - s0[1]) / 1000])
 
 
 ## frame_post_draw (or the next frame's start): collect the worker tick.
@@ -271,8 +278,13 @@ func _finish_task() -> void:
 	if _task < 0:
 		return
 	var fp: int = FrameProf.now()
+	var s0: PackedInt64Array = FrameProf.sched()
 	WorkerThreadPool.wait_for_task_completion(_task)
+	FrameProf.add_sched("wait", s0, fp)
 	FrameProf.lap("sim_wait", fp)
+	if _wk_split.size() == 3:
+		FrameProf.add_split("wk", _wk_split[0], _wk_split[1], _wk_split[2])
+		_wk_split = PackedInt64Array()
 	_task = -1
 	_ahead = 1
 	_ahead_events = world.events.duplicate()
@@ -287,12 +299,14 @@ func _ready() -> void:
 ## One fixed tick: queued commands -> world.step, death/respawn rule, events out.
 func step_tick() -> void:
 	var t0: int = Time.get_ticks_usec()
+	var s0: PackedInt64Array = FrameProf.sched()
 	var cmds: Array[Dictionary] = _queue.duplicate()
 	_queue.clear()
 	# A new events array per tick (as on the worker path): an array published earlier is never cleared under a holder.
 	world.events = [] as Array[Dictionary]
 	world.step(cmds)
 	tick_ms = float(Time.get_ticks_usec() - t0) / 1000.0
+	FrameProf.add_sched("tk", s0, t0)  # Görev 20e (bench): run / runqueue / blocked of the main-thread tick
 	FrameProf.lap("sim_tick_main", t0)
 	_death_rules()
 	ticked.emit(world.events)

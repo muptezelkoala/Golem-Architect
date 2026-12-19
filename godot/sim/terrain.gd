@@ -140,6 +140,8 @@ var cliffs: Array[Dictionary] = []
 const CLIFF_RES: float = 0.5
 ## Cliff factor above which the ground is rock (not walkable).
 const CLIFF_SOLID: float = 0.32
+## Görev 20e: loose (non-resident) tiles the sim's height / cliff stores keep (TileStore.extra).
+const LOOSE_TILES: int = 24
 ## Görev 13: the bitmap is cut into region tiles (_cs x _cs cells, one byte each), computed on first use by the
 ## asking instance (same cells, same cliff_f as the old whole bitmap) and shared through a TileStore.
 var _cliff_half: float = 150.0
@@ -154,6 +156,8 @@ var _ct_key: int = -1
 var _ct: PackedByteArray = PackedByteArray()
 var _ct_i0: int = 0
 var _ct_j0: int = 0
+## Görev 20e: row stride of the current cliff tile (baked tiles keep their extra column: _cs + 1, computed: _cs).
+var _ct_w: int = 256
 ## Region size of the tile lattice (world.json regionSize, carried by the height tiles when present).
 var region_size: float = 128.0
 ## River falls: [river index, s, drop, x, z] per fall.
@@ -377,21 +381,24 @@ func _bake_cliffs(half: float) -> void:
 			_cpack = pk
 			sig = hash([sig, cp])
 	_cstore = TileStore.named("cliff:%d" % sig, Terrain._cliff_load)
+	# Görev 20e: search windows reach past the resident cells (the next segment): keep more loose tiles (a height
+	# tile ~260 KB, a cliff tile ~66 KB) so a window straddling cells does not reload them over and over
+	_cstore.extra = maxi(_cstore.extra, LOOSE_TILES)
+	if _cpack != null:
+		_cpack.store.extra = maxi(_cpack.store.extra, LOOSE_TILES)
+	if _hp != null:
+		_hp.store.extra = maxi(_hp.store.extra, LOOSE_TILES)
 
 
 static func _cliff_load(key: int, ctx: Object) -> Variant:
 	var t: Terrain = ctx
 	if t._cpack != null:
 		# Görev 17: baked bits (tools/terrain/tile.gd -> world.json terrain cliffTiles): no cliff_f at run time
+		# Görev 20e: kept as baked (rows of _cs + 1, read with that stride): the per-byte repack of a 256 x 256 tile
+		# cost tens of ms per tile on a phone, paid by the sim whenever a search window reached a new cell
 		var raw: PackedByteArray = t._cpack.tile(key)
 		if raw.size() == (t._cs + 1) * (t._cs + 1):
-			var out: PackedByteArray = PackedByteArray()
-			out.resize(t._cs * t._cs)
-			for j: int in t._cs:
-				var row: int = j * (t._cs + 1)
-				for i: int in t._cs:
-					out[j * t._cs + i] = raw[row + i]
-			return out
+			return raw
 	return t._cliff_tile(key)
 
 
@@ -470,7 +477,8 @@ func is_cliff(x: float, z: float) -> bool:
 		_ct_key = key
 		_ct_i0 = WorldSpace.key_x(key) * _cs + _co
 		_ct_j0 = WorldSpace.key_z(key) * _cs + _co
-	return _ct[(j - _ct_j0) * _cs + (i - _ct_i0)] == 1
+		_ct_w = _cs + 1 if _ct.size() == (_cs + 1) * (_cs + 1) else _cs
+	return _ct[(j - _ct_j0) * _ct_w + (i - _ct_i0)] == 1
 
 
 ## Water, rock, or baked ground whose tile could not be read: the sim's not-walkable test (movement, A*, spawns).
@@ -759,7 +767,12 @@ func height_at(x: float, z: float) -> float:
 
 
 ## Pre-32 analytic height (layout reference: water depth test, bake input).
+## Görev 20e (stats): analytic samples taken (GOLEM_SIM_SLOW).
+var analytic_calls: int = 0
+
+
 func analytic_height_at(x: float, z: float) -> float:
+	analytic_calls += 1
 	_analytic = true
 	_sample(x, z)
 	return out_h
@@ -864,8 +877,6 @@ func near_water(x: float, z: float, margin: float) -> bool:
 	return nv.poly >= 0 and nv.d < rivers[nv.poly].half_w * 1.15 + margin
 
 
-## Görev 13: read the height and cliff tiles of these region cells now (the sim when cells become resident), so the
-## first lookups there do not pay for the read. Same values either way.
 ## Görev 20e: keep the sim's height and cliff tiles of `keys` cached under `owner` (the ring warmed ahead).
 func keep_tiles(owner: String, keys: PackedInt64Array) -> void:
 	if _hp != null:
@@ -874,6 +885,8 @@ func keep_tiles(owner: String, keys: PackedInt64Array) -> void:
 		_cstore.set_resident(owner, keys)
 
 
+## Görev 13: read the height and cliff tiles of these region cells now (the sim when cells become resident), so the
+## first lookups there do not pay for the read. Same values either way.
 func warm(keys: PackedInt64Array) -> void:
 	for k: int in keys:
 		var x: float = (float(WorldSpace.key_x(k)) + 0.5) * region_size

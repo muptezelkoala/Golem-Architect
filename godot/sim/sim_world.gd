@@ -509,6 +509,13 @@ func step(commands: Array[Dictionary]) -> void:
 		e.prev_facing = e.facing
 	var dbg0: int = Time.get_ticks_usec() if OS.is_debug_build() else 0
 	var dbg_touch: int = statics.touched if statics != null else 0
+	var dbg_q: int = statics.queries if statics != null else 0
+	var dbg_an: int = terrain.analytic_calls if terrain != null else 0
+	var dbg_u: int = TravelSys.units_done
+	var dbg_wait: bool = false
+	for pe: SimEntity in entities.values():
+		if pe.kind == "player" and pe.path.is_empty() and pe.route.size() > 0:
+			dbg_wait = true
 	var dbg_prof: Dictionary = prof.duplicate() if OS.is_debug_build() else {}
 	for c: Dictionary in commands:
 		_apply(c)
@@ -550,7 +557,7 @@ func step(commands: Array[Dictionary]) -> void:
 	if OS.is_debug_build():
 		var dbg3: int = Time.get_ticks_usec()
 		if dbg3 - dbg0 > 30000:
-			print("GOLEM_SIM_SLOW ms=%.1f travel=%.1f systems=%.1f region=%.1f touched=%d" % [(dbg3 - dbg0) / 1000.0, (dbg1 - dbg0) / 1000.0, (dbg2 - dbg1) / 1000.0, (dbg3 - dbg2) / 1000.0, (statics.touched if statics != null else 0) - dbg_touch])
+			print("GOLEM_SIM_SLOW ms=%.1f travel=%.1f systems=%.1f region=%.1f touched=%d units=%d waiting=%s analytic=%d queries=%d" % [(dbg3 - dbg0) / 1000.0, (dbg1 - dbg0) / 1000.0, (dbg2 - dbg1) / 1000.0, (dbg3 - dbg2) / 1000.0, (statics.touched if statics != null else 0) - dbg_touch, TravelSys.units_done - dbg_u, dbg_wait, (terrain.analytic_calls if terrain != null else 0) - dbg_an, (statics.queries if statics != null else 0) - dbg_q])
 			var parts: PackedStringArray = PackedStringArray()
 			for k: String in prof:
 				var d: int = int(prof[k]) - int(dbg_prof.get(k, 0))
