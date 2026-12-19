@@ -99,12 +99,32 @@ func _graphics(col: VBoxContainer) -> void:
 	for i: int in Graphics.TIERS.size():
 		opts.append([tr("tier." + Graphics.TIERS[i]), _tier.bind(i), Settings.quality == i])
 	col.add_child(_row(tr("settings.quality"), opts, "quality", 150.0))
+	# Görev 20i: Auto-detect = measure on the next world load (in game: now, the world reloads)
+	var ad: Button = UiKit.button(tr("settings.auto_detect"), ui.k, ui.touch, _auto_detect, 320.0 * ui.k)
+	ad.name = "AutoDetect"
+	ad.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	col.add_child(ad)
+	if not Settings.gfx_auto:
+		col.add_child(UiTheme.label(tr("settings.auto_note"), UiTheme.LABEL, ui.k, UiTheme.TEXT_DIM))
 	if _gfx_warn != "":
 		col.add_child(UiTheme.label(_gfx_warn, UiTheme.LABEL, ui.k, UiTheme.ACCENT))
 
 
+func _auto_detect() -> void:
+	var tree: SceneTree = get_tree()
+	_gfx_warn = ""
+	Settings.gfx_auto = false
+	Settings.apply()
+	if not ui.menu_mode and Sim.player() != null and ArtDirector.current != null:
+		_reload_now(tree)
+		return
+	_rebuild()
+
+
 func _tier(t: int) -> void:
+	Settings.gfx_auto = true  # Görev 20i: the player's choice is kept (no automatic measurement)
 	if t == Settings.quality and (ui.menu_mode or Sim.player() == null or t == ArtDirector.tier):
+		Settings.apply()
 		return
 	var tree: SceneTree = get_tree()
 	_gfx_warn = ""

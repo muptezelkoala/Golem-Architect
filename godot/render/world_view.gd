@@ -14,6 +14,10 @@ const WATER_COLOR: Color = Color("#5fa9b0", 0.88)
 ## three.js (r155+) light intensity I gives albedo * I / PI; Godot energy 1 gives full albedo.
 const THREE_TO_GODOT: float = 1.0 / PI
 const UPLOADS_PER_FRAME: int = 2
+## Görev 20i: stream-queue budget per loading-screen frame (load_step).
+const LOAD_PUMP_USEC: int = 40000
+## Görev 20i: chunk-building WorkerThreadPool tasks while the loading screen is up (next to the chunk worker).
+const LOAD_TASKS: int = 3
 ## Görev 20h: ground the camera can show around the focus (m, > the loaded chunk ring); the splat window must cover it.
 const SPLAT_SAFE: float = 64.0
 
@@ -87,6 +91,12 @@ var jobs_dropped: int = 0
 ## keeps its old mesh until the rebuild arrives.
 var _bake: TerrainBake
 var _chunk_res: Dictionary = {}
+## Görev 20i: chunks whose node carries its ground cover (mesh-only first uploads are not in it).
+var _chunk_full: Dictionary = {}
+## Görev 20i: loading-screen mode (load_step): every finished chunk uploads, the stream queue runs a big budget.
+var _loading: bool = false
+var _load_terrains: Array[Terrain] = []
+var _load_tasks: PackedInt64Array = []
 var _res_near: int = 32
 var _res_far: int = 16
 ## Aşama 32 erosion rocks per chunk (quality "rocks": count multiplier) and their material (not thinned).
@@ -264,6 +274,7 @@ func _exit_tree() -> void:
 		_mutex.unlock()
 		_sem.post()
 		_thread.wait_to_finish()
+	_wait_load_tasks()
 
 
 ## Görev 07: near plant blocks (closest block edge within vegLodDist of the golem) draw the quality LOD, the rest
@@ -330,7 +341,7 @@ func update_focus(x: float, z: float, build_now: bool = false) -> void:
 	if _bake != null and _bake.window != null:
 		var win: SplatWindow = _bake.window
 		# Görev 17 (devam): the first fill and the loading screen upload at once, then budgeted through stream_q
-		if build_now or win.uploads == 0:
+		if build_now or _loading or win.uploads == 0:
 			if win.update(x, z, -1):
 				win.apply(_ground_mat as ShaderMaterial)
 		else:
@@ -355,6 +366,7 @@ func update_focus(x: float, z: float, build_now: bool = false) -> void:
 					_chunk_res[k] = res
 					if build_now:
 						_chunks[k] = _make_chunk_node(k, _chunk_arrays(k, _gen.terrain, res))
+						_chunk_full[k] = true
 					else:
 						_queue_chunk(k, res)
 				elif int(_chunk_res[k]) != res:
@@ -369,6 +381,7 @@ func update_focus(x: float, z: float, build_now: bool = false) -> void:
 					n.queue_free()
 				_chunks.erase(k)
 				_chunk_res.erase(k)
+				_chunk_full.erase(k)
 		# Görev 20h: the worker's view of the wanted chunks (stale jobs dropped, nearest first)
 		_mutex.lock()
 		_want = _chunk_res.duplicate()
@@ -384,7 +397,7 @@ func update_focus(x: float, z: float, build_now: bool = false) -> void:
 	# Upload finished chunks: at most UPLOADS_PER_FRAME waiting as urgent stream items (frame budget).
 	_uploads.clear()
 	_mutex.lock()
-	while not _ready_q.is_empty() and _uploads.size() + _chunk_steps < UPLOADS_PER_FRAME:
+	while not _ready_q.is_empty() and (_loading or _uploads.size() + _chunk_steps < UPLOADS_PER_FRAME):
 		_uploads.append(_ready_q.pop_front())
 	_mutex.unlock()
 	for item: Array in _uploads:
@@ -394,8 +407,86 @@ func update_focus(x: float, z: float, build_now: bool = false) -> void:
 	# Görev 17 (devam): main-thread streaming work, <= streamBudgetMs per frame; setup / loading screen: all of it
 	if build_now:
 		stream_q.drain()
+	elif _loading:
+		stream_q.pump(LOAD_PUMP_USEC)
 	else:
 		stream_q.pump()
+
+
+## Görev 20i: loading-screen frame at focus (x, z) instead of update_focus(build_now): the chunks are queued (ground
+## meshes first, nearest first) and built by the chunk worker plus LOAD_TASKS WorkerThreadPool tasks (each with its
+## own Terrain: Terrain is not thread-safe), finished chunks all upload, the stream queue (region decor / props /
+## village) runs LOAD_PUMP_USEC. The main thread only uploads, so the loading screen keeps drawing. Returns
+## load_progress(inner_only); done at >= 0.999.
+func load_step(x: float, z: float, inner_only: bool = false) -> float:
+	_loading = true
+	update_focus(x, z, false)
+	_loading = false
+	_mutex.lock()
+	var pending: bool = not _jobs.is_empty()
+	_mutex.unlock()
+	if pending:
+		for ti: int in LOAD_TASKS:
+			if ti >= _load_terrains.size():
+				_load_terrains.append(Terrain.new(_gen.terrain.def))
+				_load_tasks.append(-1)
+			var id: int = _load_tasks[ti]
+			if id >= 0:
+				if not WorkerThreadPool.is_task_completed(id):
+					continue
+				WorkerThreadPool.wait_for_task_completion(id)
+			_load_tasks[ti] = WorkerThreadPool.add_task(_load_task.bind(ti), true, "chunk load")
+	return load_progress(inner_only)
+
+
+## Görev 20i (WorkerThreadPool): build queued chunk jobs with load terrain ti until none is left.
+func _load_task(ti: int) -> void:
+	var t: Terrain = _load_terrains[ti]
+	while true:
+		_mutex.lock()
+		var job: Vector4i = _take_job() if not _jobs.is_empty() and not _quit else Vector4i.ZERO
+		_mutex.unlock()
+		if job.z <= 0:
+			return
+		var data: Array = _chunk_arrays(Vector2i(job.x, job.y), t, job.z, job.w == 1)
+		_mutex.lock()
+		_ready_q.append([Vector2i(job.x, job.y), data, job.z, job.w])
+		_mutex.unlock()
+
+
+func _wait_load_tasks() -> void:
+	for id: int in _load_tasks:
+		if id >= 0:
+			WorkerThreadPool.wait_for_task_completion(id)
+	_load_tasks.fill(-1)
+
+
+## Görev 20i: share of the loading work done: every ring chunk has its ground mesh, the inner 3 x 3 its cover too
+## (outer cover streams in after the loading screen) and the stream queue is empty. inner_only (pre-warm spots): the
+## inner 3 x 3 meshes + stream queue only (the cover materials are drawn at the start).
+func load_progress(inner_only: bool = false) -> float:
+	var need: int = 0
+	var have: int = 0
+	for k: Vector2i in _chunks:
+		var inner: bool = maxi(absi(k.x - _last_ring.x), absi(k.y - _last_ring.y)) <= 1
+		# inner_only (pre-warm spots, Görev 20i): the view around the spot, the outer ring streams on
+		if inner_only and not inner:
+			continue
+		need += 1
+		if _chunks[k] != null:
+			have += 1
+		if _cover != null and inner and not inner_only:
+			need += 1
+			if _chunk_full.has(k):
+				have += 1
+	need += 1
+	if stream_q.is_empty():
+		have += 1
+	return float(have) / float(maxi(1, need))
+
+
+func load_ready() -> bool:
+	return load_progress() >= 0.999
 
 
 func _upload_chunk(item: Array) -> void:
@@ -406,6 +497,8 @@ func _upload_chunk(item: Array) -> void:
 		if old != null:
 			old.queue_free()
 		_chunks[k] = _make_chunk_node(k, item[1])
+		if item.size() <= 3 or int(item[3]) == 1 or _cover == null:
+			_chunk_full[k] = true
 		# Görev 20h: a mesh-only chunk (ground first) gets its ground cover from a second, lower-priority job
 		if item.size() > 3 and int(item[3]) == 0 and _cover != null:
 			_queue_chunk(k, int(item[2]), true)

@@ -122,6 +122,15 @@ func _mmi(type: String) -> MultiMeshInstance3D:
 
 ## Build every look's draw data up front (Aşama 23.8 walkthrough: a look seen for the first time baked its VAT on the
 ## main thread, ~120 ms). Called once at load behind the loading screen (main.gd); placeholder view: no-op.
+## Görev 20i: looks to bake on the loading screen, one per frame (prewarm_one); none for the plain view.
+func prewarm_keys() -> Array[String]:
+	return []
+
+
+func prewarm_one(_look: String) -> void:
+	pass
+
+
 func prewarm_looks() -> void:
 	pass
 

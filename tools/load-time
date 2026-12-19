@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Görev 20i device load timing (tablet): first install state (app data cleared) -> main menu -> New Game (automatic
+# graphics tier on the loading screen) -> GOLEM_LOAD SUMMARY; then Home (automatic save) -> restart -> Continue ->
+# SUMMARY. A frame right after each tap (the loading screen must already be up) and one after each load.
+# The app's own files are backed up first and restored at the end (the player's saves and settings stay).
+# Usage: tools/load-time [--device SERIAL] [OUTDIR]   (default logs/load-time)
+# Prints: GOLEM_LOADTIME new_ms=... continue_ms=... tier=... shown_new=... shown_cont=... max_frame=...
+set -uo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+if [ "${1:-}" = "--device" ]; then export ANDROID_SERIAL="${2:?--device SERIAL}"; shift 2; fi
+[ -n "${DEVICE:-}" ] && export ANDROID_SERIAL="$DEVICE"
+PKG=com.golemarchitect.godot
+OUT="${1:-$ROOT/logs/load-time}"
+mkdir -p "$OUT"
+fail() { echo "FAIL $*"; restore; exit 1; }
+
+backup() { adb exec-out run-as $PKG tar cf - files > "$OUT/backup.tar" 2>/dev/null || true; }
+restore() {
+  [ -s "$OUT/backup.tar" ] || return 0
+  adb shell am force-stop $PKG
+  adb exec-in run-as $PKG tar xf - < "$OUT/backup.tar" 2>/dev/null || adb shell "run-as $PKG tar xf -" < "$OUT/backup.tar"
+  echo "restored the app's files ($(du -h "$OUT/backup.tar" | cut -f1))"
+}
+launch() { adb logcat -c; adb shell am start -n "$PKG/com.godot.game.GodotAppLauncher" > /dev/null; }
+# wait_log PATTERN SEC -> the last matching line
+wait_log() {
+  local end=$(( $(date +%s) + $2 )) l=""
+  while [ "$(date +%s)" -lt "$end" ]; do
+    l=$(adb logcat -d 2>/dev/null | grep -a "$1" | tail -1)
+    [ -n "$l" ] && { echo "$l"; return 0; }
+    sleep 0.5
+  done
+  return 1
+}
+shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
+# window px (GOLEM_MENU) -> touch px: the system may draw the game surface below the panel size and scale it
+xy() {
+  local p w s
+  p=$(echo "$1" | grep -o "$2=[0-9]*,[0-9]*" | cut -d= -f2); w=$(echo "$1" | grep -o "win=[0-9]*,[0-9]*" | cut -d= -f2)
+  s=$(adb shell wm size | tail -1 | grep -o "[0-9]*x[0-9]*")
+  awk -v p="$p" -v w="$w" -v s="$s" 'BEGIN{split(p,a,",");split(w,b,",");split(s,c,"x");W=(c[1]>c[2]?c[1]:c[2]);H=(c[1]>c[2]?c[2]:c[1]);
+    printf "%d %d", a[1]*W/b[1], a[2]*H/b[2]}'
+}
+
+backup
+adb shell pm clear $PKG > /dev/null || fail "pm clear"
+launch
+m=$(wait_log "GOLEM_MENU" 90) || fail "no main menu"
+read -r nx ny <<< "$(xy "$m" new)"
+sleep 1
+adb shell input tap "$nx" "$ny"
+sleep 0.3; shot new_tap
+s1=$(wait_log "GOLEM_LOAD SUMMARY" 240) || fail "new game did not finish loading"
+at=$(adb logcat -d | grep -a "GOLEM_AUTOTIER" | tail -1)
+adb logcat -d | grep -a "GOLEM_LOAD\|GOLEM_AUTOTIER" > "$OUT/new.log"
+sleep 2; shot new_loaded
+adb shell input keyevent KEYCODE_HOME
+sleep 4
+adb shell am force-stop $PKG
+launch
+m=$(wait_log "GOLEM_MENU" 90) || fail "no main menu (continue)"
+read -r cx cy <<< "$(xy "$m" continue)"
+sleep 1
+adb shell input tap "$cx" "$cy"
+sleep 0.3; shot cont_tap
+s2=$(wait_log "GOLEM_LOAD SUMMARY" 240) || fail "continue did not finish loading"
+adb logcat -d | grep -a "GOLEM_LOAD" > "$OUT/continue.log"
+sleep 2; shot cont_loaded
+g() { echo "$1" | grep -o "$2=[^ ]*" | cut -d= -f2; }
+echo "$at"
+echo "GOLEM_LOADTIME new_ms=$(g "$s1" total_ms) continue_ms=$(g "$s2" total_ms) tier=$(g "$s1" tier) shown_new=$(g "$s1" shown_ms) shown_cont=$(g "$s2" shown_ms) max_frame_new=$(g "$s1" max_frame_ms) max_frame_cont=$(g "$s2" max_frame_ms)"
+echo "top new: $(g "$s1" top)"
+echo "top continue: $(g "$s2" top)"
+restore

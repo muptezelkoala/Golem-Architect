@@ -291,6 +291,34 @@ static func _exists(p: String) -> bool:
 	return ok
 
 
+## Görev 20i: the model files warm_meshes() will load (both plant LODs), for ResourceLoader.load_threaded_request
+## on the loading screen: the files load in parallel on worker threads, warm_meshes() then finds them cached.
+static func warm_paths() -> PackedStringArray:
+	var out: PackedStringArray = []
+	if not enabled or ArtDirector.theme.is_empty():
+		return out
+	var models: Array = []
+	var decor: Dictionary = ArtDirector.theme.get("decor", {})
+	for kind: String in decor:
+		models.append_array(decor[kind][0])
+	models.append_array((ArtDirector.theme.get("nodeModels", {}) as Dictionary).values())
+	models.append_array((ArtDirector.theme.get("villageModels", {}) as Dictionary).values())
+	for h: Variant in ArtDirector.theme.get("villageHouses", []):
+		models.append(str(h))
+		models.append(str(h) + "_ruin")
+	models.append("cart")
+	models.append("fence")
+	var keep: int = lod_override
+	for m: Variant in models:
+		for lod: int in ([1, 2] if _plant(str(m)) else [-1]):
+			lod_override = lod
+			var p: String = path(str(m))
+			if _exists(p) and not p in out:
+				out.append(p)
+	lod_override = keep
+	return out
+
+
 ## Görev 17 artığı: loads (bütçesiz, world setup / loading screen) the meshes and materials of every decor, node and
 ## village kind the theme can resolve to, so the first streamed MultiMesh group of a kind does no load()/merge in the
 ## frame-budgeted queue. Same render-kind strings as kind_for / node_kind / instance_kind (mesh() caches by them).

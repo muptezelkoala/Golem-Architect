@@ -9,6 +9,8 @@ extends Control
 signal window_changed(id: String)
 
 var menu_mode: bool = false
+## Görev 20i: a restart is waiting for the loading screen to be drawn (a second tap does nothing).
+static var _restarting: bool = false
 var controls: TouchControls
 ## HUD nodes hidden while a window is open.
 var hide_nodes: Array[CanvasItem] = []
@@ -509,7 +511,21 @@ static func restart(tree: SceneTree, slot: String, to_menu: bool) -> void:
 	Sim.paused = false
 	Save.pending_slot = slot
 	Save.menu_done = not to_menu
-	tree.reload_current_scene.call_deferred()
+	if to_menu:
+		tree.reload_current_scene.call_deferred()
+		return
+	# Görev 20i: the loading screen is on screen the frame after the tap; the reload (and every heavy step) waits
+	# until it was drawn once (two process frames: added at the end of this frame, drawn, then reload).
+	if _restarting:
+		return
+	_restarting = true
+	LoadScreen.open(tree)
+	Sim.paused = true
+	await tree.process_frame
+	await tree.process_frame
+	Sim.paused = false
+	_restarting = false
+	tree.reload_current_scene()
 
 
 ## Görev 09: FPS read-out plate (dark, rounded, scaled with the UI size).

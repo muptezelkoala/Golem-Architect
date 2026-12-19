@@ -61,6 +61,24 @@ func _build() -> void:
 			b.disabled = latest == ""
 		_col.add_child(b)
 	_box.visible = gui.current == ""
+	if OS.is_debug_build():
+		_log_buttons.call_deferred()
+
+
+## Görev 20i (debug): window-pixel centres of the menu buttons for tools/load-time (adb taps).
+func _log_buttons() -> void:
+	await get_tree().process_frame
+	if _col == null or not is_instance_valid(_col):
+		return
+	var parts: PackedStringArray = []
+	for n: String in ["Continue", "New"]:
+		var b: Control = _col.get_node_or_null(n) as Control
+		if b != null:
+			var c: Vector2 = get_tree().root.get_final_transform() * (b.get_global_transform_with_canvas() * (b.size * 0.5))
+			parts.append("%s=%d,%d" % [n.to_lower(), roundi(c.x), roundi(c.y)])
+	var ws: Vector2i = DisplayServer.window_get_size()
+	parts.append("win=%d,%d" % [ws.x, ws.y])
+	print("GOLEM_MENU " + " ".join(parts))
 
 
 func _continue() -> void:

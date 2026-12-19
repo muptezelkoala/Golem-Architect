@@ -10,6 +10,8 @@ config/description="Isometric open-world hack & slash (Godot port)"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 config/icon="res://guardian.png"
+boot_splash/bg_color=Color(0.043, 0.039, 0.035, 1)
+boot_splash/image="res://assets/splash.png"
 config/project_settings_override="user://renderer.cfg"
 
 [autoload]

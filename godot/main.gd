@@ -35,6 +35,12 @@ var _dlg_t: float = 0.0
 var menu: MainMenu
 ## Normal play (not a bench / smoke / screenshot run): menu, settings quality, automatic saves.
 var plain: bool = false
+## Görev 20i: every view exists (the staged build reached the first sync); _process waits for it.
+var _built: bool = false
+## Görev 20i: a loading step that never completes gives up after this (the game streams the rest).
+const LOAD_STEP_TIMEOUT_MS: int = 60000
+## Görev 20i: model files loaded on threads, kept alive until WorldView.setup used them.
+var _preloaded: Array[Resource] = []
 var _in_village: bool = false
 var _corruption_manual: bool = false
 var _corr_f: float = 1.0
@@ -129,9 +135,28 @@ func _ready() -> void:
 			add_child(mp)
 		return
 	Save.menu_done = true
+	_build_world(args, bench)
+
+
+## Görev 20i: the world build in stages, each followed by one frame (the loading screen redraws and its bar moves;
+## no stage blocks long without a redraw). _process / _notification wait for _built; the sim is paused meanwhile.
+func _build_world(args: PackedStringArray, bench: bool) -> void:
+	var was_paused: bool = Sim.paused
+	Sim.paused = true
+	var shot_run: bool = "--shot" in args or "--material-sheet" in args or "--ground-trial" in args
+	if not shot_run:
+		var fresh: bool = not LoadScreen.active()
+		LoadScreen.open(get_tree()).reset_bar()
+		if fresh:
+			await get_tree().process_frame  # added at this frame's flush: drawn before the first stage
+		# Görev 20i: no 3D behind the screen while the world is built (cheaper frames); the pre-warm turns it on
+		get_viewport().disable_3d = true
+	await _stage("load.world", 0.05)
 	quality = start_quality(plain, Settings.quality, args, quality)
 	Sim.launch_args = args
 	Sim.start_new(1, not bench)
+	Sim.paused = true
+	var new_game: bool = Save.pending_slot == ""
 	if Save.pending_slot != "":
 		var err: Error = Save.apply(Save.pending_slot)
 		if err != OK:
@@ -152,6 +177,7 @@ func _ready() -> void:
 	var adi: int = args.find("--art-diag")
 	if adi >= 0 and adi + 1 < args.size():
 		ArtDirector.diag = args[adi + 1].split(",")
+	await _stage("load.art", 0.15)
 	art = ArtDirector.new()
 	add_child(art)
 	var ci: int = args.find("--corruption")
@@ -169,10 +195,15 @@ func _ready() -> void:
 	var tsi: int = args.find("--time-scale")
 	if tsi >= 0 and tsi + 1 < args.size():
 		DayNight.time_scale = maxf(0.0, args[tsi + 1].to_float())
+	await _stage("load.models", 0.16)
+	await _preload_models(0.16, 0.24)
+	await _stage("load.terrain", 0.24)
 	world_view = WorldView.new()
 	add_child(world_view)
 	world_view.setup(Sim.gen, Data.json("themes")[Sim.gen.world_def["theme"]], ArtDirector.quality)
+	_preloaded.clear()
 	art.theme_changed.connect(func(_id: String) -> void: world_view.rebuild_art())
+	await _stage("load.views", 0.32)
 	village_view = VillageView.new()
 	add_child(village_view)
 	village_view.setup(Sim.gen)
@@ -191,6 +222,7 @@ func _ready() -> void:
 	vfx = VfxView.new()
 	add_child(vfx)
 	vfx.setup(Sim.gen.terrain, ArtDirector.quality)
+	await _stage("load.lights", 0.38)
 	lights = SceneLights.new()
 	add_child(lights)
 	lights.setup(Sim.gen, vfx)
@@ -212,6 +244,7 @@ func _ready() -> void:
 	RenderFx.add_probes(self, Sim.gen, ArtDirector.quality_settings())
 	art.theme_changed.connect(func(_id: String) -> void: day_night.apply_now(true))
 	art.grade_changed.connect(func() -> void: day_night.apply_now(true))
+	await _stage("load.ui", 0.42)
 	var ui: CanvasLayer = CanvasLayer.new()
 	add_child(ui)
 	numbers = DamageNumbers.new()
@@ -263,8 +296,21 @@ func _ready() -> void:
 		_open_at_start = args[oi + 1]
 	var p: SimEntity = Sim.player()
 	_in_village = _inside_village(p)
-	world_view.update_focus(p.x, p.z, true)
+	await _stage("load.ground", 0.46)
+	p = Sim.player()
+	if shot_run:
+		world_view.update_focus(p.x, p.z, true)
+	else:
+		# Görev 20i: ground ring on the worker + main thread, one frame per step (was one 5-10 s frame)
+		var tg: int = Time.get_ticks_msec()
+		while true:
+			var pr: float = world_view.load_step(p.x, p.z)
+			LoadScreen.progress(lerpf(0.46, 0.7, pr))
+			if pr >= 0.999 or Time.get_ticks_msec() - tg > LOAD_STEP_TIMEOUT_MS:
+				break
+			await get_tree().process_frame
 	_sync()
+	_built = true
 	if "--smoke" in args and OS.is_debug_build():
 		var sp: Node = (load("res://debug/smoke_probe.gd") as GDScript).new()
 		sp.set("main", self)
@@ -310,19 +356,31 @@ func _ready() -> void:
 		gt.set("main", self)
 		gt.set("cfg_path", args[gti + 1])
 		add_child(gt)
-	# Loading screen + shader pre-warm (Aşama 23.8): start, village, camps, west forest road; not for screenshots.
+	# Loading screen + shader pre-warm (Aşama 23.8; Görev 20i: start, village and the nearest camp only, the far
+	# frontier camps / the west road drew the same materials and cost ~25 s); not for screenshots.
 	if not "--shot" in args and not "--no-prewarm" in args and msh < 0 and gti < 0:
 		var p0: SimEntity = Sim.player()
-		var spots: Array[Vector3] = [Vector3(p0.x, 0.0, p0.z)]
-		var vd: Dictionary = Sim.gen.world_def["village"]
-		spots.append(Vector3(float(vd["x"]), 0.0, float(vd["z"])))
-		for c: SimWorld.CampState in Sim.world.camps:
-			spots.append(Vector3(c.x, 0.0, c.z))
-		spots.append(Vector3(-40.0, 0.0, 1.0))
-		spots.append(Vector3(p0.x, 0.0, p0.z))
-		enemy_view.prewarm_looks()
-		prewarm = Prewarm.new(spots)
+		var spots: Array[Vector3] = Prewarm.pick_spots(Vector3(p0.x, 0.0, p0.z), Sim.gen.world_def["village"], Sim.world.camps)
+		await _stage("load.enemies", 0.72)
+		var looks: Array[String] = enemy_view.prewarm_keys()
+		var tl: int = Time.get_ticks_msec()
+		for li: int in looks.size():
+			enemy_view.prewarm_one(looks[li])
+			LoadScreen.progress(lerpf(0.72, 0.73, float(li + 1) / float(looks.size())))
+			if Time.get_ticks_msec() - tl > 30 or li == looks.size() - 1:
+				await get_tree().process_frame
+				tl = Time.get_ticks_msec()
+		get_viewport().disable_3d = false
+		LoadScreen.stage("load.warm", 0.75)
+		prewarm = Prewarm.new(spots, was_paused)
+		# Görev 20i: no tier chosen yet (first start / Auto-detect): measure after the pre-warm, behind the same screen
+		if plain and not Settings.gfx_auto:
+			prewarm.after = _auto_tier.bind(new_game)
 		add_child(prewarm)
+	else:
+		get_viewport().disable_3d = false
+		Sim.paused = was_paused
+		LoadScreen.close()
 	if "--walkthrough" in args:
 		# Walkthrough bench (Aşama 23.8): normal new game, fixed route, day / night (bench/walkthrough.gd).
 		var wk: Node = (load("res://bench/walkthrough.gd") as GDScript).new()
@@ -352,6 +410,41 @@ func _ready() -> void:
 		var b: Node = (load("res://bench/death_bench.gd" if "--deathbench" in args else "res://bench/bench.gd") as GDScript).new()
 		b.set("main", self)
 		add_child(b)
+
+
+## Görev 20i: the theme's model files load in parallel (ResourceLoader threads) while the bar moves; held in
+## _preloaded until WorldView.setup (ArtAssets.warm_meshes) found them in the resource cache.
+func _preload_models(p0: float, p1: float) -> void:
+	var waiting: PackedStringArray = []
+	for path: String in ArtAssets.warm_paths():
+		if not ResourceLoader.has_cached(path) and ResourceLoader.load_threaded_request(path, "", true) == OK:
+			waiting.append(path)
+	var total: int = maxi(1, waiting.size())
+	while not waiting.is_empty():
+		for i: int in range(waiting.size() - 1, -1, -1):
+			var st: ResourceLoader.ThreadLoadStatus = ResourceLoader.load_threaded_get_status(waiting[i])
+			if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				continue
+			if st == ResourceLoader.THREAD_LOAD_LOADED:
+				_preloaded.append(ResourceLoader.load_threaded_get(waiting[i]))
+			waiting.remove_at(i)
+		LoadScreen.progress(lerpf(p0, p1, 1.0 - float(waiting.size()) / float(total)))
+		if not waiting.is_empty():
+			await get_tree().process_frame
+
+
+func _auto_tier(new_game: bool, was_paused: bool) -> void:
+	var at: AutoTier = AutoTier.new()
+	at.was_paused = was_paused
+	at.new_game = new_game
+	at.built_tier = quality
+	add_child(at)
+
+
+## Görev 20i: next loading stage (text + bar), then one frame so the screen redraws.
+func _stage(key: String, p: float) -> void:
+	LoadScreen.stage(key, p)
+	await get_tree().process_frame
 
 
 ## Command line + (debug APK) user://bench_request: one line of args, written with
@@ -552,7 +645,7 @@ static func _find_button(n: Node, text: String) -> Button:
 
 
 func _process(delta: float) -> void:
-	if not Sim.has_world() or menu != null:
+	if not Sim.has_world() or menu != null or not _built:
 		return
 	_dlg_t = move_toward(_dlg_t, 1.0 if game_ui.current == "dialog" else 0.0, delta * 2.2)
 	if game_ui.is_open():
@@ -571,7 +664,8 @@ func _process(delta: float) -> void:
 	tu = FrameProf.lap("ui_hud", tu)
 	_auto_save()
 	FrameProf.lap("ui_autosave", tu)
-	if _open_at_start != "" and (prewarm == null or not is_instance_valid(prewarm) or not prewarm.active()):
+	# Görev 20i: only once the loading screen is gone (a window pauses _sync: the pre-warm / AutoTier would stall)
+	if _open_at_start != "" and not LoadScreen.active() and (prewarm == null or not is_instance_valid(prewarm) or not prewarm.active()):
 		# Aşama 30 (debug): --open ui_edit[:element] starts the UI editor (screenshots).
 		if _open_at_start.begins_with("ui_edit"):
 			game_ui.edit_layout()
@@ -610,9 +704,9 @@ func _exit_tree() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
-		if plain and menu == null and Sim.has_world() and Sim.player() != null:
+		if plain and menu == null and _built and Sim.has_world() and Sim.player() != null:
 			Save.write(Save.AUTO)
-	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST and not LoadScreen.active():
 		if menu != null:
 			if menu.gui.is_open():
 				menu.gui.back()
@@ -680,9 +774,14 @@ func _sync() -> void:
 	numbers.sync(Sim.frame_dt)
 	t = FrameProf.lap("v_numbers", t)
 	_follow_camera(focus)
-	world_view.update_focus(focus.x, focus.z, warming)
+	var spot_ready: bool = true
+	if warming:
+		# Görev 20i: pre-warm spots stream like the ground stage (no multi-second build_now frame)
+		spot_ready = world_view.load_step(focus.x, focus.z, not prewarm.at_last()) >= 0.999
+	else:
+		world_view.update_focus(focus.x, focus.z, false)
 	t = FrameProf.lap("v_world", t)
-	if warming and prewarm.step():
+	if warming and prewarm.step(spot_ready):
 		for fx: String in vfx.effect_names():
 			vfx.play(fx, focus.x + 2.0, focus.z + 2.0)
 	t = FrameProf.lap("v_prewarm", t)

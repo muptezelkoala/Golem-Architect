@@ -26,7 +26,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 134 | load_file, from_dict, to_dict, set_tier, override_ui_scale, save_file +5 | Settings autoload (Aşama 24): UI size, quality, camera shake, language, FPS display. |
+|  | 138 | load_file, from_dict, to_dict, set_tier, override_ui_scale, save_file +5 | Settings autoload (Aşama 24): UI size, quality, camera shake, language, FPS display. |
 
 ## godot\autoload\sim.g/
 
@@ -176,19 +176,25 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 771 | launch_args, start_quality | Main scene: builds the world (Sim), the views, HUD and touch controls. |
+|  | 870 | launch_args, start_quality | Main scene: builds the world (Sim), the views, HUD and touch controls. |
 
 ## godot\render\art_assets.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 349 | ArtAssets, family_of, path, is_pbr, model_mesh, merged +13 | Decor kind -> generated model (Aşama 23.6; render only, colliders and layout unchanged). |
+|  | 377 | ArtAssets, family_of, path, is_pbr, model_mesh, merged +14 | Decor kind -> generated model (Aşama 23.6; render only, colliders and layout unchanged). |
 
 ## godot\render\art_director.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
 |  | 457 | ArtDirector, ensure_materials, pbr_mat, register, setup, apply_render +8 | Art theme (Aşama 23.5, render only): owns the shared materials (terrain, models, water, golem, enemies), the… |
+
+## godot\render\auto_tier.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 85 | AutoTier, cfg, choose, median | Görev 20i automatic graphics tier (the tier VALUES are untouched, user decision; only which tier is picked). |
 
 ## godot\render\bridge_kit.g/
 
@@ -242,7 +248,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 341 | EnemyView, create, default_kind, set_camera, prewarm_looks, on_events +2 | Enemy render interface (Aşama 23; swap point for Aşama 23.5 skeletal / VAT animation). |
+|  | 350 | EnemyView, create, default_kind, set_camera, prewarm_keys, prewarm_one +4 | Enemy render interface (Aşama 23; swap point for Aşama 23.5 skeletal / VAT animation). |
 
 ## godot\render\frame_prof.g/
 
@@ -302,7 +308,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 85 | Prewarm, active, focus, step | Loading screen + shader / pipeline pre-warm (Aşama 23.8; walkthrough root cause: the first frames and the fir… |
+|  | 104 | Prewarm, active, focus, pick_spots, step, at_last | Shader / pipeline pre-warm (Aşama 23.8; walkthrough root cause: the first frames and the first view of the vi… |
 
 ## godot\render\render_fx.g/
 
@@ -356,7 +362,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 102 | VatEnemyView, prewarm_looks | Enemies as baked-animation MultiMeshes (Aşama 23.5): one MultiMeshInstance3D per look ("enemies_<type>_v<N>",… |
+|  | 115 | VatEnemyView, prewarm_keys, prewarm_one, prewarm_looks | Enemies as baked-animation MultiMeshes (Aşama 23.5): one MultiMeshInstance3D per look ("enemies_<type>_v<N>",… |
 
 ## godot\render\vfx.g/
 
@@ -386,7 +392,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 1478 | WorldView, setup, set_village_stages, rebuild_art, ground_state, update_focus +6 | Renders the static world from WorldGen (read only): streamed terrain chunks (built on a worker thread, upload… |
+|  | 1571 | WorldView, setup, set_village_stages, rebuild_art, ground_state, update_focus +9 | Renders the static world from WorldGen (read only): streamed terrain chunks (built on a worker thread, upload… |
 
 ## godot\sim\colliders.g/
 
@@ -639,6 +645,12 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
 |  | 130 | before_all, test_radii_from_data, test_enter_and_exit_with_hysteresis, test_max_active_cap, test_dormant_timer_runs, test_water_is_not_walkable | Camp activation (R1, activation.json): enter at viewDistance + margin (36 u), exit beyond + hysteresis (44 u)… |
+
+## godot\tests\test_auto_tier.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 65 | before_each, after_each, test_choice_from_gpu_time, test_failed_measurement_is_low, test_tier_values_untouched, test_flag_stored_and_old_files_measured_once +1 | Görev 20i: automatic graphics tier (render/auto_tier.gd), its stored flag (Settings.gfx_auto) and the shorten… |
 
 ## godot\tests\test_bag_model.g/
 
@@ -902,7 +914,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 521 | GameUi, bar, pause_button, is_open, hit_test, open +10 | Windows (Aşama 24, TS-approved UI): bottom tab bar between the joystick and the skill buttons (Map, Bag, Ques… |
+|  | 537 | GameUi, bar, pause_button, is_open, hit_test, open +10 | Windows (Aşama 24, TS-approved UI): bottom tab bar between the joystick and the skill buttons (Map, Bag, Ques… |
 
 ## godot\ui\golem_preview.g/
 
@@ -928,6 +940,12 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 |---|---|---|---|
 |  | 148 | Hud, set_state, top_inset, is_windowed, hp_rect, xp_rect +1 | Top-left HUD: level badge, HP bar with the XP bar directly under it (same size, orange fill, white text), pen… |
 
+## godot\ui\load_screen.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 159 | LoadScreen, open, active, stage, progress, close +5 | Görev 20i loading screen: one opaque panel (title, stage text, progress bar) that lives under the root window… |
+
 ## godot\ui\loot_toast.g/
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
@@ -938,7 +956,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 77 | MainMenu | Main menu (Aşama 24): the golem on a dark stage in the background (drag to turn), Continue (newest slot), New… |
+|  | 95 | MainMenu | Main menu (Aşama 24): the golem on a dark stage in the background (drag to turn), Continue (newest slot), New… |
 
 ## godot\ui\map_markers.g/
 
@@ -1064,7 +1082,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 151 | SettingsWindow, build, reload_world, switch_quality | Settings (Aşama 24): UI size 80–120 %, quality Low / Medium / High (a change in game reloads the world throug… |
+|  | 171 | SettingsWindow, build, reload_world, switch_quality | Settings (Aşama 24): UI size 80–120 %, quality Low / Medium / High (a change in game reloads the world throug… |
 
 ## godot\ui\win_skills.g/
 
@@ -1390,6 +1408,12 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 |---|---|---|
 |  | 976 | Modular procedural skeleton warriors (Aşama 23.5 base, 23.6 variants, Aşama 23.7 modular), reproducible (no |
 
+## tools\art\make_splash.g/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 40 | Görev 20i boot splash (replaces the Godot logo): the game's own key art (godot/guardian.png, the app icon) ce… |
+
 ## tools\art\make_textures.g/
 
 | dosya | satır | açıklama |
@@ -1539,6 +1563,12 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 | dosya | satır | açıklama |
 |---|---|---|
 |  | 96 | Godot checks (Aşama 22). Short summary on screen, full output in logs/godot-*.log. |
+
+## tools\load-tim/
+
+| dosya | satır | açıklama |
+|---|---|---|
+|  | 75 | Görev 20i device load timing (tablet): first install state (app data cleared) -> main menu -> New Game (autom… |
 
 ## tools\map-audi/
 

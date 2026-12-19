@@ -44,6 +44,19 @@ func _mmi(look: String) -> MultiMeshInstance3D:
 	return mmi
 
 
+## Görev 20i: one look per loading-screen frame (main.gd) instead of all in one frame.
+func prewarm_keys() -> Array[String]:
+	var out: Array[String] = []
+	for type: String in (Data.json("art/enemies")["types"] as Dictionary):
+		for look: String in SkeletonKit.looks(type):
+			out.append(look)
+	return out
+
+
+func prewarm_one(look: String) -> void:
+	_mmi(look)
+
+
 func prewarm_looks() -> void:
 	for type: String in (Data.json("art/enemies")["types"] as Dictionary):
 		for look: String in SkeletonKit.looks(type):

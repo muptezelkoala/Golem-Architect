@@ -17,6 +17,9 @@ var _saved_ui_scale: float = -1.0
 ## Görev 20h: graphics tier 0 Low, 1 Medium, 2 High (Graphics.TIERS). Stored as "gfxTier"; older files ("tier" 0..4
 ## Minimum..Ultra + gfxCustom, or "quality" 0..2) map through Graphics.from_old_*; no file = Medium.
 var quality: int = 1
+## Görev 20i: the tier was chosen (by the player or by AutoTier); false = measure on the next normal world load.
+## Stored as "gfxAuto"; files without it (first start, before Görev 20i) are measured once.
+var gfx_auto: bool = false
 var shake: bool = true
 var lang: String = "en"
 var show_fps: bool = false
@@ -60,11 +63,12 @@ func from_dict(s: Dictionary) -> void:
 	lang = str(s.get("lang", lang))
 	show_fps = bool(s.get("showFps", show_fps))
 	intro_seen = bool(s.get("introSeen", intro_seen))
+	gfx_auto = bool(s.get("gfxAuto", false))
 
 
 func to_dict() -> Dictionary:
 	return {"uiScale": _saved_ui_scale if _saved_ui_scale > 0.0 else ui_scale, "gfxTier": quality, "shake": shake, "lang": lang,
-		"showFps": show_fps, "introSeen": intro_seen}
+		"showFps": show_fps, "introSeen": intro_seen, "gfxAuto": gfx_auto}
 
 
 func set_tier(t: int) -> void:
