@@ -1,7 +1,7 @@
 # ▶ Play'e yüklenecek imzalı AAB — tek komut (Git Bash, repo kökünde)
 
 ```bash
-read -rsp "Upload key şifresi: " GOLEM_UPLOAD_KEYSTORE_PASSWORD; echo; export GOLEM_UPLOAD_KEYSTORE_PASSWORD GOLEM_UPLOAD_KEYSTORE="$HOME/golem-keys/golem-upload.jks" GOLEM_UPLOAD_KEY_ALIAS=upload; bash tools/android-aab; unset GOLEM_UPLOAD_KEYSTORE_PASSWORD
+read -rsp "Upload key şifresi: " GOLEM_UPLOAD_KEYSTORE_PASSWORD; echo; export GOLEM_UPLOAD_KEYSTORE_PASSWORD GOLEM_UPLOAD_KEYSTORE="C:/Users/kemik/golem-keys/golem-upload.jks" GOLEM_UPLOAD_KEY_ALIAS=upload; bash tools/android-aab; unset GOLEM_UPLOAD_KEYSTORE_PASSWORD
 ```
 
 - Şifre yalnız o kabukta, ekrana yazılmadan okunur; hiçbir dosyaya yazılmaz. Anahtar yoksa önce aşağıdaki §1.

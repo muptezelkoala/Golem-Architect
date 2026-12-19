@@ -128,11 +128,28 @@ class Loop:
         self.P = cfg["paths"]
         self.claude = find_claude(cfg)
         self.waits = 0
+        self.fix_rounds: dict[str, int] = {}
         rp(self.P["tmp"]).mkdir(parents=True, exist_ok=True)
 
     # ---- durum
     def stopped(self) -> bool:
         return rp(self.P["stop"]).exists()
+
+    def lock_path(self) -> Path:
+        return rp(self.P.get("lock", ".agent/LOCK"))
+
+    def locked(self) -> bool:
+        return self.lock_path().exists()
+
+    def take_lock(self) -> bool:
+        if self.locked():
+            say("LOCK var (başka döngü çalışıyor): " + self.lock_path().read_text(encoding="utf-8", errors="replace").strip())
+            return False
+        write(self.P.get("lock", ".agent/LOCK"), f"pid {os.getpid()} · {now()}\n")
+        return True
+
+    def drop_lock(self) -> None:
+        self.lock_path().unlink(missing_ok=True)
 
     def log(self, task: str, tag: str, model: str, attempts: str, esc: str, result: str) -> None:
         clean = lambda s: str(s).replace("|", "/").replace("\n", " ").strip()
@@ -344,6 +361,7 @@ class Loop:
             git("commit", "-m", f"{self.cfg['git']['commit_prefix']}teşhis: {task['title']}")
 
     def mark_queue(self, task: dict) -> None:
+
         item = task.get("queue_item", "")
         q = read(self.P["queue"])
         if item and ("- [ ] " + item) in q:
@@ -359,6 +377,49 @@ class Loop:
         if self.cfg["git"].get("push"):
             git("push")
         return sha.strip()
+
+    # ---- denetçi
+    def review(self, task: dict, sha: str, dry_note: str = "") -> str:
+        """Commit sonrası DENETÇİ rolü: yalnız .agent/QUEUE.md'ye düzeltme maddesi yazabilir."""
+        tpl = read(f"{self.P['prompts_dir']}/review.md")
+        key = task.get("title") or "-"
+        rounds = self.fix_rounds.get(key, 0)
+        max_rounds = int(self.cfg["claude"].get("review_max_fix_rounds", 2))
+        if rounds >= max_rounds:
+            append(self.P["review"], f"- [!] {now()[:10]} | kullanıcı kararı | {key} | "
+                                      f"{rounds} düzeltme turu sonrası hâlâ sorun bildirdi, denetim durduruldu\n")
+            self.log(key, task.get("tag") or "-", self.cfg["models"][self.cfg["routing"]["review"]], "-", "-",
+                     f"denetim: {rounds} tur sonrası kullanıcı kararı (REVIEW.md)")
+            return "kullanıcı kararı"
+        extra = dry_note or (f"Denetlenen commit: {sha} (`git show {sha}`). Bu commit az önce yapıldı.")
+        q_before = read(self.P["queue"])
+        before = self.snapshot()
+        ok, text = self.call("review", self.cfg["routing"]["review"],
+                             self.subst(tpl, extra, review_round=str(rounds + 1)))
+        writable = set(self.cfg["claude"].get("review_writable", [self.P["queue"]]))
+        stray = [p for p in self.changed_since(before)
+                 if p not in writable and not p.startswith(self.P["tmp"])]
+        if stray:
+            say("UYARI denetçi izin dışı dosyalara dokundu, geri alınıyor: " + ", ".join(stray))
+            self.revert()
+        q_after = read(self.P["queue"])
+        added = len([ln for ln in q_after.splitlines()
+                     if ln.startswith("- [ ] düzeltme:") and ln not in q_before.splitlines()])
+        say("denetim: " + text.replace("\n", " ")[-300:])
+        self.log(key, task.get("tag") or "-", self.cfg["models"][self.cfg["routing"]["review"]], "-", "-",
+                 "denetim: OK" if added == 0 else f"denetim: {added} düzeltme maddesi")
+        if added:
+            self.fix_rounds[key] = rounds + 1
+            if self.dry:
+                write(self.P["queue"], q_before)
+                say("dry-run: denetçi yolu çalıştı, QUEUE geri alındı (commit yok)")
+                return f"{added} madde (dry-run)"
+            git("add", self.P["queue"])
+            git("commit", "-m", f"{self.cfg['git']['commit_prefix']}denetim: {key} ({added} düzeltme)")
+            if self.cfg["git"].get("push"):
+                git("push")
+            return f"{added} madde"
+        return "OK"
 
     # ---- ana akış
     def dry_run(self) -> int:
@@ -377,6 +438,11 @@ class Loop:
         say(f"build tek başına: {'GEÇTİ' if ok else 'KALDI'} ({summary})")
         self.log(task["title"] or "-", task["tag"], dm, "0", "yok",
                  f"dry-run: TASK yazıldı, geliştirici çalışmadı, build {'geçti' if ok else 'kaldı'}")
+        _, head = git("rev-parse", "--short", "HEAD")
+        rev = self.review(task, head.strip(), dry_note=(
+            f"Denetlenen commit: {head.strip()} (`git show {head.strip()} --stat`). DRY-RUN: yalnız çağrı yolunu doğrula; "
+            "yeni düzeltme maddesi açma, `REVIEW: OK` yaz."))
+        say(f"denetçi yolu: {rev}")
         return 0
 
     def loop(self, max_tasks: int) -> int:
@@ -408,6 +474,9 @@ class Loop:
                 self.log(task["title"], task["tag"], model, attempts, "var" if esc else "yok", "başarılı")
                 sha = self.commit(task)
                 say(f"commit {sha}")
+                if sha:
+                    rev = self.review(task, sha)
+                    say(f"denetim sonucu: {rev}")
             else:
                 self.log(task["title"], task["tag"], model, attempts, "var" if esc else "yok",
                          "başarısız, geri alındı" + (" (STOP)" if self.stopped() else ", teşhis"))
@@ -437,7 +506,12 @@ def main() -> int:
     if lp.stopped():
         say(".agent/STOP var; döngü başlamadı (dosyayı silin)")
         return 0
-    return lp.dry_run() if a.dry_run else lp.loop(a.max_tasks)
+    if not lp.take_lock():
+        return 4
+    try:
+        return lp.dry_run() if a.dry_run else lp.loop(a.max_tasks)
+    finally:
+        lp.drop_lock()
 
 
 if __name__ == "__main__":
