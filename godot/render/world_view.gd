@@ -14,6 +14,8 @@ const WATER_COLOR: Color = Color("#5fa9b0", 0.88)
 ## three.js (r155+) light intensity I gives albedo * I / PI; Godot energy 1 gives full albedo.
 const THREE_TO_GODOT: float = 1.0 / PI
 const UPLOADS_PER_FRAME: int = 2
+## Görev 20h: ground the camera can show around the focus (m, > the loaded chunk ring); the splat window must cover it.
+const SPLAT_SAFE: float = 64.0
 
 ## 0 low, 1 medium, 2 high
 var quality: int = 1
@@ -96,7 +98,7 @@ func setup(gen: WorldGen, theme: Dictionary, p_quality: int) -> void:
 	ArtAssets.is_pbr("")  # static model list cached on the main thread (decor groups are prepared on workers)
 	ArtAssets.warm_kinds()  # model paths cached on the main thread too (workers only read them)
 	_ground = theme["ground"]
-	load_radius = int(ArtDirector.quality_settings().get("loadRadius", 1 if quality == 0 else 2))
+	load_radius = int(ArtDirector.quality_settings().get("loadRadius", 2))
 	if _gen != null and _gen.space != null and _gen.space.chunk_size != CHUNK:
 		push_error("world.json chunkSize %s != WorldView.CHUNK" % _gen.space.chunk_size)
 	decor_range = float(ArtDirector.quality_settings().get("decorRange", [60.0, 80.0, 100.0][quality]))  # Görev 07: per quality (view.json)
@@ -295,6 +297,9 @@ func update_focus(x: float, z: float, build_now: bool = false) -> void:
 				win.apply(_ground_mat as ShaderMaterial)
 		else:
 			win.stream(x, z, stream_q)
+			# Görev 20h: the visible ground reaches ~SPLAT_SAFE m from the focus; a lagging stream completes at once
+			if win.busy() and win.shown_margin(x, z) < SPLAT_SAFE:
+				win.finish_now()
 	tp = FrameProf.lap("w_splat", tp)
 	# Ring membership and requested mesh resolution change only at chunk boundaries.
 	var ring := Vector3i(cx, cz, load_radius)
@@ -893,12 +898,12 @@ const BridgeKit = preload("res://render/bridge_kit.gd")
 func _build_bridges() -> void:
 	if _gen.terrain.bridges.is_empty():
 		return
-	var lod := 2 if quality == 0 else 1
+	var lod := int(ArtDirector.quality_settings().get("bridgeLod", 1))
 	if not ResourceLoader.exists(BridgeKit.DIR + "kit%d.glb" % lod):
 		_build_bridges_procedural()
 		return
 	var kit := BridgeKit.new(lod)
-	var mats := BridgeKit.materials(quality > 0)
+	var mats := BridgeKit.materials(bool(ArtDirector.quality_settings().get("bridgeDetail", true)))
 	var meshes := {}
 	for b: Terrain.Bridge in _gen.terrain.bridges:
 		var size := Vector2(b.half_len * 2.0, b.half_wid * 2.0)

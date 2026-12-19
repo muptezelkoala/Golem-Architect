@@ -3,6 +3,11 @@ extends RefCounted
 ## Builds one ArrayMesh (single surface, vertex colors) from transformed primitives: one draw call per mesh.
 ## Flat pastel colors (CLAUDE.md rule 4); shading by light only.
 
+## Görev 20h: culling box of the MultiMeshes whose instances move anywhere in the world (enemies, corpses, HP bars,
+## projectiles, effects, fire glow). The old fixed +-200 m / +-400 m boxes held only the 300 m meadow: in the 2 km
+## frontier the far camps (600-710 m out) fell outside, the whole MultiMesh was culled and live enemies attacked unseen.
+const WORLD_AABB: AABB = AABB(Vector3(-4096, -512, -4096), Vector3(8192, 2048, 8192))
+
 var _st: SurfaceTool = SurfaceTool.new()
 var _empty: bool = true
 

@@ -107,7 +107,7 @@ func _multi(n: String, mesh: Mesh, mat: Material, cap: int) -> MultiMeshInstance
 	mmi.multimesh = mm
 	mmi.material_override = mat
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mmi.custom_aabb = AABB(Vector3(-200, -10, -200), Vector3(400, 40, 400))
+	mmi.custom_aabb = MeshKit.WORLD_AABB
 	add_child(mmi)
 	return mmi
 

@@ -15,6 +15,9 @@ var _urgent: Array[Callable] = []
 var _items: Array[Callable] = []
 ## [task id, result box [Variant], then Callable] in submission order
 var _tasks: Array[Array] = []
+## Görev 20h: urgent tasks (splat window cells): high-priority pool tasks, collected as soon as each one finishes
+## (no head-of-line wait behind decor / cover work); their "then" runs as an urgent item.
+var _utasks: Array[Array] = []
 ## Stats (tests, logs): last pump duration, time elapsed when its last item started, worst item, totals.
 var last_usec: int = 0
 var last_start_usec: int = 0
@@ -41,15 +44,19 @@ func push(c: Callable, urgent: bool = false) -> void:
 		_items.append(c)
 
 
-## work() runs on the WorkerThreadPool (no scene tree / RenderingServer); then(result) runs later as a queue item.
-func run_async(work: Callable, then: Callable) -> void:
+## work() runs on the WorkerThreadPool (no scene tree / RenderingServer); then(result) runs later as a queue item
+## (urgent: a high-priority task whose then() runs before the normal items).
+func run_async(work: Callable, then: Callable, urgent: bool = false) -> void:
 	var box: Array = [null]
-	var id: int = WorkerThreadPool.add_task(func() -> void: box[0] = work.call(), false, "render stream")
-	_tasks.append([id, box, then])
+	var id: int = WorkerThreadPool.add_task(func() -> void: box[0] = work.call(), urgent, "render stream")
+	if urgent:
+		_utasks.append([id, box, then])
+	else:
+		_tasks.append([id, box, then])
 
 
 func size() -> int:
-	return _urgent.size() + _items.size() + _tasks.size()
+	return _urgent.size() + _items.size() + _tasks.size() + _utasks.size()
 
 
 func is_empty() -> bool:
@@ -99,15 +106,27 @@ func drain() -> void:
 
 ## Wait for the worker tasks and drop every pending item (exit).
 func clear() -> void:
-	for t: Array in _tasks:
+	for t: Array in _tasks + _utasks:
 		WorkerThreadPool.wait_for_task_completion(int(t[0]))
 	_tasks.clear()
+	_utasks.clear()
 	_urgent.clear()
 	_items.clear()
 
 
 ## Finished tasks (in order; with wait every task) -> their "then" items.
 func _collect(wait: bool) -> void:
+	var i: int = 0
+	while i < _utasks.size():
+		var u: Array = _utasks[i]
+		if not wait and not WorkerThreadPool.is_task_completed(int(u[0])):
+			i += 1
+			continue
+		WorkerThreadPool.wait_for_task_completion(int(u[0]))
+		_utasks.remove_at(i)
+		var ub: Array = u[1]
+		var ut: Callable = u[2]
+		_urgent.append(func() -> void: ut.call(ub[0]))
 	while not _tasks.is_empty():
 		var t: Array = _tasks[0]
 		var id: int = t[0]

@@ -216,7 +216,7 @@ func apply_now(sky_too: bool) -> void:
 		for pk: String in pt:
 			_vfx.ambient_scale[pk] = float(pt[pk]) * pq
 	RenderingServer.global_shader_parameter_set("cloud_offset", _cloud)
-	RenderingServer.global_shader_parameter_set("cloud_shadow", float(v["cloudShadow"]) if ArtDirector.quality > 0 else 0.0)
+	RenderingServer.global_shader_parameter_set("cloud_shadow", float(v["cloudShadow"]) if bool(ArtDirector.quality_settings().get("cloudShadow", true)) else 0.0)
 	if sky_too:
 		_sky_t = 0.0
 		var sk: Array = v["sky"]

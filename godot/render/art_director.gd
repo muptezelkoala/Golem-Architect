@@ -10,8 +10,6 @@ signal theme_changed(id: String)
 ## block); the models, decor and lights stay. theme_changed rebuilt the whole world art at each 5 % step (Realme 8:
 ## ~5 s freeze per step, ~20 steps after the village raid).
 signal grade_changed
-## Görev 09: graphics values changed in game (apply_live): views that read them per world re-read the live ones.
-signal live_changed
 
 const THEME: String = "world"
 const TERRAIN_SHADER: Shader = preload("res://render/shaders/terrain.gdshader")
@@ -46,15 +44,14 @@ static var corruption: float = 1.0
 ## nocover / nocover2 (cover off), lb / nolb (Low colour map: baked cover LB or plain L0). Debug only; the defaults come from quality.
 static var diag: PackedStringArray = PackedStringArray()
 
-## Legacy quality class (Graphics.tier_class: 0 Minimum / Low, 1 Medium, 2 High / Ultra) for the older branches.
+## Görev 20h: graphics tier 0 Low, 1 Medium, 2 High (= tier; kept for the views that take it as an argument).
 static var quality: int = 1
-## Görev 09: graphics tier (Graphics.TIERS index) and the resolved render settings of this world (Graphics.resolve);
-## quality_settings() returns them. `applied` = the player-facing values in effect (checked against Settings).
+## Graphics tier (Graphics.TIERS index) and the resolved render settings of this world (Graphics.resolve(tier));
+## quality_settings() returns them.
 static var tier: int = 2
 ## The ArtDirector of the running world (Görev 09: Settings window live changes).
 static var current: ArtDirector
 static var gfx: Dictionary = {}
-static var applied: Dictionary = {}
 var env: Environment
 var sun: DirectionalLight3D
 
@@ -135,8 +132,8 @@ static func pbr_mat(family: String, occlude: bool = false) -> ShaderMaterial:
 
 
 static func _pbr_quality(m: ShaderMaterial) -> void:
-	# Low quality: no normal maps (albedo + ORM only).
-	m.set_shader_parameter("use_normal", quality > 0)
+	# Tier without model normal maps (graphics.json modelNormals): albedo + ORM only.
+	m.set_shader_parameter("use_normal", bool(quality_settings().get("modelNormals", true)))
 
 
 static func _json(path: String) -> Dictionary:
@@ -168,14 +165,12 @@ static func _apply_grade(m: ShaderMaterial, g: Dictionary, base0: Dictionary = {
 	m.set_shader_parameter("art_dust_amount", float(g.get("dustAmount", base["dustAmount"])))
 
 
-## Görev 09: p_tier = graphics tier (Graphics.TIERS); e = its player-facing values (Settings.graphics() for the stored
-## tier, else the preset). quality = the legacy class of the tier.
-func setup(p_tier: int, e: Dictionary = {}) -> void:
+## Görev 20h: p_tier = graphics tier (0 Low, 1 Medium, 2 High); the render keys are Graphics.resolve(tier).
+func setup(p_tier: int) -> void:
 	current = self
 	tier = clampi(p_tier, 0, Graphics.TIERS.size() - 1)
-	quality = Graphics.tier_class(tier)
-	applied = e.duplicate() if not e.is_empty() else Graphics.preset(tier)
-	gfx = Graphics.resolve(applied, tier)
+	quality = tier
+	gfx = Graphics.resolve(tier)
 	ensure_materials()
 	# Materials outlive a scene reload (quality change): refresh the quality-dependent PBR switches.
 	for fam: String in _pbr:
@@ -217,13 +212,15 @@ func setup(p_tier: int, e: Dictionary = {}) -> void:
 	env.ssao_light_affect = float(ss.get("lightAffect", 0.1))
 	add_child(sun)
 	apply_render()
+	# Görev 20h (D): tier + device on every start (release too): one logcat line to tell device-specific reports apart.
+	print("GOLEM_GFX tier=%s scale=%.2f %s" % [Graphics.TIERS[tier], float(q["scale"]), GpuCaps.describe()])
 	if OS.is_debug_build() and get_viewport() != null:
 		_print_view.call_deferred(get_viewport())
 	apply()
 
 
-## Görev 09: the live part of the graphics settings (also at setup): 3D scale + upscaler + dynamic resolution, frame
-## cap, anti-aliasing, texture mip bias + anisotropy, sun shadows, fog, terrain shader path. Debug diag flags win.
+## Graphics settings at setup: fixed 3D scale (Görev 20h: no dynamic resolution, nothing changes it at run time),
+## frame cap, anti-aliasing, texture mip bias + anisotropy, sun shadows, fog, terrain shader path. Debug diag flags win.
 func apply_render() -> void:
 	var q: Dictionary = quality_settings()
 	var splits: int = 1 if "split1" in diag else int(q["shadowSplits"])
@@ -243,33 +240,12 @@ func apply_render() -> void:
 	# 3D scale is relative to the window (= screen on Android; canvas_items stretch: the 1920x1200 base is only the
 	# logical 2D size, UI draws at full window resolution). Mobile only supports bilinear below native resolution.
 	var sc: float = float(q["scale"])
-	var fixed: bool = "noautoscale" in diag
-	for d: String in ["scale85", "scale75", "scale67"]:
-		if d in diag:
-			sc = float(d.substr(5)) / 100.0
-			fixed = true
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	if OS.is_debug_build() and "fsrtest" in diag:
 		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
 	elif OS.is_debug_build() and "fsr2test" in diag and RenderingServer.get_current_rendering_method() == "forward_plus":
 		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2
-	var auto: AutoScale = get_node_or_null("AutoScale") as AutoScale
-	var smin: float = float(q.get("scaleMin", 0.0))
-	if not fixed and smin > 0.0 and smin < sc:
-		if auto == null:
-			vp.scaling_3d_scale = sc
-			auto = AutoScale.new()
-			auto.name = "AutoScale"
-			add_child(auto)
-		else:
-			vp.scaling_3d_scale = clampf(vp.scaling_3d_scale, smin, sc)
-		auto.scale_max = sc
-		auto.scale_min = smin
-		auto.budget = float(q.get("gpuBudget", 14.0))
-	else:
-		if auto != null:
-			auto.free()
-		vp.scaling_3d_scale = sc
+	vp.scaling_3d_scale = sc
 	if env != null:
 		env.fog_enabled = bool(q.get("fog", quality > 0)) and not "nofog" in diag
 		env.glow_enabled = bool(q.get("glow", quality > 0)) and not "noglow" in diag
@@ -283,20 +259,6 @@ func apply_render() -> void:
 	_terrain_quality()
 
 
-## Görev 09: graphics values in game. Live keys apply now; returns the keys that need a world rebuild (empty = done).
-## The applied values are checked against the requested ones (a mismatch is an error, never silent).
-func apply_live(e: Dictionary, p_tier: int) -> PackedStringArray:
-	var re: PackedStringArray = Graphics.needs_reload(applied, e, tier, p_tier)
-	if not re.is_empty():
-		return re
-	tier = p_tier
-	applied = e.duplicate()
-	gfx = Graphics.resolve(e, p_tier)
-	apply_render()
-	live_changed.emit()
-	return re
-
-
 ## Debug: render sizes for resolution checks (Aşama 32.0). "logical" is the stretch base (UI layout units), not a
 ## render size; 2D/UI renders at win, 3D at win x scale3d.
 func _print_view(vp: Viewport) -> void:
@@ -305,7 +267,6 @@ func _print_view(vp: Viewport) -> void:
 	print("GOLEM_VIEW logical=%dx%d win=%dx%d screen=%dx%d scale3d=%.2f render3d=%dx%d" % [vp.get_visible_rect().size.x,
 		vp.get_visible_rect().size.y, w.x, w.y, DisplayServer.screen_get_size().x, DisplayServer.screen_get_size().y,
 		vp.scaling_3d_scale, roundi(w.x * vp.scaling_3d_scale), roundi(w.y * vp.scaling_3d_scale)])
-	print("GOLEM_GFX tier=%s custom=%s auto=%s gpu=\"%s\" refresh=%.0f caps=%s" % [Graphics.TIERS[tier], str(Settings.gfx_custom), Graphics.TIERS[Graphics.auto_tier()], RenderingServer.get_video_adapter_name(), DisplayServer.screen_get_refresh_rate(), str(Graphics.fps_caps())])
 
 
 ## Fire lights, glow, readability, ambient effects, particle tint (theme keys points / glow / readability / ambientFx /
@@ -460,7 +421,7 @@ func _apply_environment() -> void:
 static func quality_settings() -> Dictionary:
 	# Görev 09: the resolved graphics settings of this world (before any setup: the preset of the tier)
 	if gfx.is_empty():
-		gfx = Graphics.resolve(Graphics.preset(tier), tier)
+		gfx = Graphics.resolve(tier)
 	return gfx
 
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Görev 12 death bench on the device (bench/death_bench.gd): repeatable fight scene, scenarios a (one by one),
-# b (mass kill: Ground Slam / Quake), c (Stone Dust), ab (GPU A/B on b). AutoScale stopped, 3D scale fixed (scaleMin).
+# b (mass kill: Ground Slam / Quake), c (Stone Dust), ab (GPU A/B on b). 3D scale = the tier's fixed scale.
 #   tools/death-bench [--device SERIAL] [--no-install] [--tier NAME] [--scen a,b,c,ab] [--waves N] [--tag x]
 # Result json -> docs/perf/data/godot-death-<date>[-tag].json + short summary lines.
 set -uo pipefail

@@ -52,10 +52,10 @@ func test_world_vegetation_surfaces() -> void:
 	var prev_tier := ArtDirector.tier
 	var prev_gfx := ArtDirector.gfx
 	for quality: int in [0, 1]:
-		# Görev 09: Low (class 0) and Medium (class 1) tiers
+		# Görev 20h: Low (0) and Medium (1) tiers
 		ArtDirector.quality = quality
-		ArtDirector.tier = quality + 1
-		ArtDirector.gfx = Graphics.resolve(Graphics.preset(quality + 1), quality + 1)
+		ArtDirector.tier = quality
+		ArtDirector.gfx = Graphics.resolve(quality)
 		for kind: String in ["tree", "bush"]:
 			var models: Array = ArtDirector.theme["decor"][kind][0]
 			var seen := {}

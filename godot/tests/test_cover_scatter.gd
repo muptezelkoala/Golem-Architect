@@ -171,10 +171,10 @@ func test_production_assets_and_mapping() -> void:
 	var errs: PackedStringArray = CoverScatter.check_cells(cfg, CoverScatter.atlas_cells(meta), CoverScatter.stone_set(smeta))
 	assert_eq(errs.size(), 0, str(errs))
 	assert_true(load("res://assets/terrain/cover_r1.png") is CompressedTexture2D, "atlas is an imported (VRAM) texture")
-	# Görev 09: the graphics tiers pick the cover quality (graphics.json grass): Minimum / Low none, Medium up a cover
-	assert_eq(str(Graphics.resolve(Graphics.preset(1), 1)["cover"]), "")
-	for t: int in [2, 3, 4]:
-		var q: Dictionary = cfg["quality"][str(Graphics.resolve(Graphics.preset(t), t)["cover"])]
+	# Görev 20h: the graphics tiers pick the cover quality (graphics.json cover): Low none, Medium / High a cover
+	assert_eq(str(Graphics.resolve(0)["cover"]), "")
+	for t: int in [1, 2]:
+		var q: Dictionary = cfg["quality"][str(Graphics.resolve(t)["cover"])]
 		assert_true(bool(q["tuft_fade"]), Graphics.TIERS[t])
 	# Görev 07 budget: Medium 10-17 m, High 13-21 m (were 12-20 / 15-24)
 	assert_eq(cfg["quality"]["medium"]["fade"], [10.0, 17.0])
@@ -209,4 +209,4 @@ func test_lb_low_map() -> void:
 			if maxf(absf(ca.r - cb.r), maxf(absf(ca.g - cb.g), absf(ca.b - cb.b))) > 0.2:
 				big += 1
 	assert_lt(float(big) / float(n), 0.01, "LB changes few texels strongly")
-	assert_true(Graphics.resolve(Graphics.preset(1), 1).has("lowMap"))
+	assert_true(Graphics.resolve(0).has("lowMap"))

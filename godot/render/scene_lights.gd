@@ -205,7 +205,7 @@ func _build_glow() -> void:
 	_glow.multimesh = mm
 	_glow.material_override = _glow_mat
 	_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_glow.custom_aabb = AABB(Vector3(-400, -50, -400), Vector3(800, 150, 800))
+	_glow.custom_aabb = MeshKit.WORLD_AABB
 	_props.add_child(_glow)
 
 

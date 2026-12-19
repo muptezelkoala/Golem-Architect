@@ -38,7 +38,7 @@ func _mmi(look: String) -> MultiMeshInstance3D:
 	mmi.multimesh = mm
 	mmi.material_override = mat
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mmi.custom_aabb = AABB(Vector3(-200, -10, -200), Vector3(400, 40, 400))
+	mmi.custom_aabb = MeshKit.WORLD_AABB
 	add_child(mmi)
 	_mmis[look] = mmi
 	return mmi

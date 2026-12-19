@@ -6,7 +6,7 @@ extends Node
 ##   b  mass kill: enemies (HP 1) stand inside the slam radius, Ground Slam (even waves) or Quake (odd waves);
 ##   c  Stone Dust: the dust field kept up around the golem while it fights normal enemies.
 ##   ab GPU A/B: scenario c waves (where the GPU spikes show), one diagnosis toggle per wave (--ab base,novfx,...).
-## AutoScale is stopped and the 3D scale fixed at the tier's scaleMin (the route's settled value; --scale S).
+## The 3D scale is the tier's fixed scale (Görev 20h: no dynamic resolution).
 ## Per frame: frame ms, GPU ms, main-thread ms (views + sim process), deaths published; FrameProf items (main.gd /
 ## sim.gd: event consumers, view syncs, HUD, worker wait) and the sim systems' cost of the published tick (world.prof).
 ## Start: echo "--deathbench [--scen a,b,c,ab] [--waves 3] [--n 18]" > files/bench_request (tools/death-bench).
@@ -28,7 +28,6 @@ var scenarios: PackedStringArray = ["a", "b", "c"]
 var waves: int = 3
 var count: int = 18
 var ab_list: PackedStringArray = AB
-var fixed_scale: float = -1.0
 
 var _si: int = 0
 var _wave: int = 0
@@ -64,9 +63,6 @@ func _ready() -> void:
 	i = args.find("--ab")
 	if i >= 0 and i + 1 < args.size():
 		ab_list = args[i + 1].split(",")
-	i = args.find("--scale")
-	if i >= 0 and i + 1 < args.size():
-		fixed_scale = args[i + 1].to_float()
 	get_tree().root.set_meta("bench_drive", true)
 	Sim.ticked.connect(_on_ticked)
 	var w: SimWorld = Sim.world
@@ -129,14 +125,6 @@ func _process(delta: float) -> void:
 
 func _start_bench() -> void:
 	_rng = Rng.new(1212)
-	var auto: Node = ArtDirector.current.get_node_or_null("AutoScale") if ArtDirector.current != null else null
-	var s: float = fixed_scale
-	if auto != null:
-		auto.set_process(false)
-		if s <= 0.0:
-			s = float(auto.get("scale_min"))
-	if s > 0.0:
-		get_viewport().scaling_3d_scale = s
 	_result["scale3d"] = snappedf(get_viewport().scaling_3d_scale, 0.01)
 	_result["tier"] = Graphics.TIERS[ArtDirector.tier]
 	_result["device"] = OS.get_model_name()

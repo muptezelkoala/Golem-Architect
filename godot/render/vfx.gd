@@ -106,7 +106,7 @@ func _make(n: String, mat: Material, cap: int) -> MultiMeshInstance3D:
 	mmi.multimesh = mm
 	mmi.material_override = mat
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mmi.custom_aabb = AABB(Vector3(-400, -50, -400), Vector3(800, 150, 800))
+	mmi.custom_aabb = MeshKit.WORLD_AABB
 	add_child(mmi)
 	return mmi
 

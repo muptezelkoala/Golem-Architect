@@ -109,7 +109,7 @@ func _multi(n: String, mesh: Mesh, mat: Material, colors: bool) -> MultiMeshInst
 	mmi.material_override = mat
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Instances move: a world-size AABB keeps the MultiMesh from being culled by a stale box.
-	mmi.custom_aabb = AABB(Vector3(-200, -10, -200), Vector3(400, 40, 400))
+	mmi.custom_aabb = MeshKit.WORLD_AABB
 	add_child(mmi)
 	return mmi
 

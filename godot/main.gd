@@ -40,8 +40,8 @@ var _corruption_manual: bool = false
 var _corr_f: float = 1.0
 ## Debug: window to open once the loading pre-warm is done (--open bag|map|...).
 var _open_at_start: String = ""
-## Görev 09: graphics tier of this world (Graphics.TIERS index: 0 Minimum .. 4 Ultra).
-var quality: int = 2
+## Görev 20h: graphics tier of this world (Graphics.TIERS index: 0 Low, 1 Medium, 2 High).
+var quality: int = 1
 var bench_args: PackedStringArray = PackedStringArray()
 ## Wall time of main._process (input + view sync), ms.
 var frame_ms: float = 0.0
@@ -114,7 +114,7 @@ func _ready() -> void:
 		Save.dir = "user://smoke_saves/"
 		Save.menu_done = true
 		if not Engine.has_meta("qflow"):
-			Engine.set_meta("qflow", {"target": start_quality(false, 2, PackedStringArray(["--tier", args[qfi + 1]]), 2), "orig": Settings.quality, "orig_custom": Settings.gfx_custom, "orig_gfx": Settings.gfx.duplicate(), "stage": 0, "keep": "--quality-flow-keep" in args})
+			Engine.set_meta("qflow", {"target": start_quality(false, 1, PackedStringArray(["--tier", args[qfi + 1]]), 1), "orig": Settings.quality, "stage": 0, "keep": "--quality-flow-keep" in args})
 		_quality_flow.call_deferred()
 	if not Save.menu_done and (plain or "--menu" in args):
 		Sim.clear()
@@ -161,7 +161,7 @@ func _ready() -> void:
 	if not _corruption_manual and Sim.world.village_state != "invaded":
 		ArtDirector.corruption = 0.0
 	_corr_f = ArtDirector.corruption
-	art.setup(quality, start_graphics(quality, args))
+	art.setup(quality)
 	CombatFeel.setup()
 	var tdi: int = args.find("--time")
 	if tdi >= 0 and tdi + 1 < args.size():
@@ -464,26 +464,20 @@ func _on_ticked(events: Array[Dictionary]) -> void:
 	FrameProf.lap("ev_notices", t)
 
 
-## Görev 08 / 09: graphics tier the world starts at: the stored setting on a plain start (also after an in-game change,
-## which reloads the scene) and in the quality flow test; bench / walkthrough / shot runs: --tier NAME|N (Graphics.TIERS)
-## or the old --quality 0|1|2 (Low / Medium / High -> low / medium / high).
+## Görev 08 / 20h: graphics tier the world starts at: the stored setting on a plain start (also after an in-game change,
+## which reloads the scene) and in the quality flow test; bench / walkthrough / shot runs: --tier low|medium|high|0..2
+## (default Medium; old names map: minimum -> low, ultra -> high) or --quality 0|1|2.
 static func start_quality(p_plain: bool, settings_q: int, args: PackedStringArray, fallback: int) -> int:
 	var q: int = settings_q if p_plain or "--quality-flow" in args else fallback
 	var qi: int = args.find("--quality")
 	if qi >= 0 and qi + 1 < args.size():
-		q = Graphics.from_legacy(int(args[qi + 1]))
+		q = Graphics.from_old_quality(int(args[qi + 1]))
 	var ti: int = args.find("--tier")
 	if ti >= 0 and ti + 1 < args.size():
-		var n: int = Graphics.TIERS.find(args[ti + 1])
+		var tn: String = {"minimum": "low", "ultra": "high"}.get(args[ti + 1], args[ti + 1])
+		var n: int = Graphics.TIERS.find(tn)
 		q = n if n >= 0 else int(args[ti + 1])
 	return clampi(q, 0, Graphics.TIERS.size() - 1)
-
-
-## Görev 09: the player's own values (Custom included) when the world runs at the stored tier without a forced tier.
-static func start_graphics(tier: int, args: PackedStringArray) -> Dictionary:
-	if tier == Settings.quality and not "--quality" in args and not "--tier" in args:
-		return Settings.graphics()
-	return Graphics.preset(tier)
 
 
 ## Görev 08 (H1) quality flow (debug): stage 0 records the world, switches quality like the Settings button; stage 1
@@ -523,25 +517,15 @@ func _quality_flow() -> void:
 		return
 	var b: Dictionary = st["before"]
 	var t: int = int(st["target"])
-	# Görev 09: the applied values must equal the stored ones (preset or Custom)
-	var ok: bool = int(info["saved"]) == t and int(info["applied"]) == t and int(info["art"]) == t and ArtDirector.applied == Settings.graphics() \
+	# the applied tier and its fixed 3D scale must equal the stored tier's
+	var ok: bool = int(info["saved"]) == t and int(info["applied"]) == t and int(info["art"]) == t \
+		and absf(float(info["scale3d"]) - float(Graphics.resolve(t)["scale"])) < 0.01 \
 		and absf(float(info["x"]) - float(b["x"])) < 1.5 and absf(float(info["z"]) - float(b["z"])) < 1.5 and int(info["xp"]) == int(b["xp"]) \
 		and not FileAccess.file_exists(Save.slot_path(SettingsWindow.RELOAD_SLOT))
-	# Görev 09 live path: a Custom 3D scale applies without a reload (viewport / dynamic-resolution ceiling + applied values)
-	var ls: float = maxf(0.33, snappedf(float(Settings.graphics()["scale"]) - 0.1, 0.05))
-	Settings.set_gfx("scale", ls)
-	var lre: PackedStringArray = ArtDirector.current.apply_live(Settings.graphics(), Settings.quality)
-	var auto: AutoScale = ArtDirector.current.get_node_or_null("AutoScale") as AutoScale
-	var live_ok: bool = lre.is_empty() and ArtDirector.applied == Settings.graphics() and Settings.gfx_custom \
-		and absf((auto.scale_max if auto != null else get_viewport().scaling_3d_scale) - ls) < 0.01
-	ok = ok and live_ok
-	print("GOLEM_QFLOW_LIVE %s scale -> %.2f reload %s" % ["ok" if live_ok else "fail", ls, str(lre)])
 	print("GOLEM_QFLOW_RESULT %s target %d before q%d after saved q%d applied q%d art q%d scale %.2f -> %.2f" % ["ok" if ok else "fail", t,
 		int(b["applied"]), int(info["saved"]), int(info["applied"]), int(info["art"]), float(b["scale3d"]), float(info["scale3d"])])
 	if not bool(st["keep"]):  # --quality-flow-keep leaves the new quality stored (next run starts fresh at it)
 		Settings.quality = int(st["orig"])
-		Settings.gfx_custom = bool(st["orig_custom"])
-		Settings.gfx = st["orig_gfx"]
 	Settings.apply()
 	Engine.remove_meta("qflow")
 	get_tree().quit(0 if ok else 1)

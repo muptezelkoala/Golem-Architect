@@ -30,6 +30,8 @@ var pending: PackedInt64Array = PackedInt64Array()
 ## Stats (tests, logs): cells uploaded, recentres.
 var uploads: int = 0
 var moves: int = 0
+## Görev 20h: recentres completed synchronously (finish_now) because the golem reached the shown edge.
+var forced: int = 0
 ## Tests: keep the layer images on the CPU (sample() mirrors the shader).
 var keep_cpu: bool = false
 var cpu_layers: Array[Image] = []
@@ -125,12 +127,38 @@ func stream(x: float, z: float, q: StreamQueue) -> void:
 		_show()
 		return
 	for k: int in cells:
-		q.run_async(_prepare.bind(k), _queue_layers.bind(k, g, q))
+		q.run_async(_prepare.bind(k), _queue_layers.bind(k, g, q), true)
 
 
 ## True while a streamed recentre is not complete (shader still on the previous centre).
 func busy() -> bool:
 	return _inflight > 0
+
+
+## Görev 20h: distance (m) from (x, z) to the nearest edge of the area the shader shows now (the `shown` window;
+## 0 outside it). Beyond that edge win_read() clamps to the edge texels: grey streaked ground (tablet walkthrough).
+func shown_margin(x: float, z: float) -> float:
+	if shown.x == 0x7FFFFFFF:
+		return 0.0
+	var lo_x: float = org0 + float(shown.x - 1) * region
+	var lo_z: float = org0 + float(shown.y - 1) * region
+	var span: float = region * float(K)
+	return maxf(0.0, minf(minf(x - lo_x, lo_x + span - x), minf(z - lo_z, lo_z + span - z)))
+
+
+## Görev 20h: complete the current recentre now on the main thread (stale async work is dropped): used when the
+## golem gets within the camera's ground reach of the shown window's edge, so the ground is never drawn from
+## clamped texels however busy the streaming queue is. A one-off hitch instead of broken ground.
+func finish_now() -> void:
+	if not busy():
+		return
+	_gen_id += 1
+	_inflight = 0
+	for k: int in keys():
+		if slot_key[slot_of(k)] != k:
+			_upload(k)
+	forced += 1
+	_show()
 
 
 func _recentre(x: float, z: float) -> bool:
@@ -182,9 +210,9 @@ func _queue_layers(imgs: Array, key: int, g: int, q: StreamQueue) -> void:
 		return
 	var p: int = 0
 	while p < PLANES:
-		q.push(_put_layers.bind(imgs, key, g, p, mini(p + LAYERS_PER_STEP, PLANES)))
+		q.push(_put_layers.bind(imgs, key, g, p, mini(p + LAYERS_PER_STEP, PLANES)), true)
 		p += LAYERS_PER_STEP
-	q.push(_cell_done.bind(key, g))
+	q.push(_cell_done.bind(key, g), true)
 
 
 func _put_layers(imgs: Array, key: int, g: int, p0: int, p1: int) -> void:

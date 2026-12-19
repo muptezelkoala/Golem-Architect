@@ -190,7 +190,6 @@ func _process(delta: float) -> void:
 		Sim.set_move_dir(0.0, 0.0)
 		if _t > DIAG_SETTLE:
 			_result = {"legs": {}, "heaviest_leg": "", "diag_only": [diag_at.x, diag_at.y], "quality": Graphics.TIERS[ArtDirector.tier]}
-			_freeze_autoscale()
 			_diag_i = 0
 			_diag_t = 0.0
 			_apply_diag(diag_list[0], true)
@@ -506,12 +505,10 @@ static func _count_over(a: PackedFloat32Array, lim: float) -> int:
 
 ## A/B diagnosis at the heaviest leg's worst spot (golem parked there, no fighting).
 func _start_diag() -> void:
-	# Record before isolated effects can influence dynamic resolution.
-	_result["route_scale3d"] = {"end": snappedf(get_viewport().scaling_3d_scale, 0.01), "min": snappedf(AutoScale.min_used, 0.01), "changes": AutoScale.changes}
+	_result["route_scale3d"] = {"end": snappedf(get_viewport().scaling_3d_scale, 0.01)}
 	_result["route_pipelines"] = _pipe_route
 	# Görev 20f: village states at the end (the village route must leave its village cleared)
 	_result["villages"] = Sim.world.villages.map(func(v: SimWorld.VillageSim) -> String: return "%s:%s" % [v.id, v.state])
-	_freeze_autoscale()
 	var l: Dictionary = _result["legs"].get(_result["heaviest_leg"], {})
 	var p: SimEntity = Sim.player()
 	if l.has("at"):
@@ -672,8 +669,8 @@ func _finish() -> void:
 	_done = true
 	_result["diag_at"] = _result["legs"].get(_result["heaviest_leg"], {}).get("at", _result.get("diag_only", []))
 	_result["diag"] = _diag
-	# Görev 07: dynamic 3D resolution (AutoScale): scale at the end, lowest used, number of changes
-	_result["scale3d"] = {"end": snappedf(get_viewport().scaling_3d_scale, 0.01), "min": snappedf(AutoScale.min_used, 0.01), "changes": AutoScale.changes}
+	# Görev 20h: fixed 3D scale of the tier (no dynamic resolution)
+	_result["scale3d"] = {"end": snappedf(get_viewport().scaling_3d_scale, 0.01)}
 	var json: String = JSON.stringify(_result)
 	var f: FileAccess = FileAccess.open("user://walkthrough.json", FileAccess.WRITE)
 	if f != null:
@@ -700,13 +697,6 @@ class Stamp:
 static func _pipelines() -> int:
 	return int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_MESH) + Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE)
 		+ Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW) + Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SPECIALIZATION))
-
-
-## Görev 11: the A/B steps compare GPU ms at one 3D scale: dynamic resolution stops for the diagnosis.
-func _freeze_autoscale() -> void:
-	var auto: Node = ArtDirector.current.get_node_or_null("AutoScale") if ArtDirector.current != null else null
-	if auto != null:
-		auto.set_process(false)
 
 
 ## Görev 20d: the 24 worst spikes of the route (was: the first 24), so late region entries are kept.
