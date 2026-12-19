@@ -370,6 +370,10 @@ func _build_world(args: PackedStringArray, bench: bool) -> void:
 			if Time.get_ticks_msec() - tl > 30 or li == looks.size() - 1:
 				await get_tree().process_frame
 				tl = Time.get_ticks_msec()
+		# Görev 58a: the first 3D frame compiles the pipelines (~5 s on a cold cache): draw the notice one frame first.
+		# Only while no tier is stored yet (first install; later starts hit the warm cache).
+		if plain and not Settings.gfx_auto:
+			await _stage("load.first", 0.74)
 		get_viewport().disable_3d = false
 		LoadScreen.stage("load.warm", 0.75)
 		prewarm = Prewarm.new(spots, was_paused)
