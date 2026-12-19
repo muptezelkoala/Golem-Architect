@@ -65,6 +65,7 @@ func pump(budget: int = -1) -> int:
 	var b: int = budget_usec if budget < 0 else budget
 	var t0: int = Time.get_ticks_usec()
 	_collect(false)
+	FrameProf.lap("sq_collect", t0)
 	var n: int = 0
 	last_start_usec = 0
 	while not _urgent.is_empty() or not _items.is_empty():
@@ -76,6 +77,8 @@ func pump(budget: int = -1) -> int:
 		var s0: int = Time.get_ticks_usec()
 		c.call()
 		max_item_usec = maxi(max_item_usec, Time.get_ticks_usec() - s0)
+		if FrameProf.on:
+			FrameProf.lap("sq_" + str(c.get_method()), s0)
 		n += 1
 	steps += n
 	pumps += 1

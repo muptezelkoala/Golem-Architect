@@ -1271,19 +1271,30 @@ func _region_system() -> void:
 		# Görev 13: terrain tiles follow the resident cells (eviction of the rest; new cells read now, on this
 		# thread). Values never depend on it: a tile not resident is read on demand with the same numbers.
 		if not (region_diff["load"] as PackedInt64Array).is_empty() or not (region_diff["unload"] as PackedInt64Array).is_empty():
+			var t0: int = Time.get_ticks_usec()
 			TileStore.set_resident_all("sim", residency.keys())
+			var t1: int = Time.get_ticks_usec()
 			terrain.warm(region_diff["load"])
+			var t2: int = Time.get_ticks_usec()
 			for k: int in region_diff["unload"]:
 				_sleep_region(k, false)
 			for k: int in region_diff["load"]:
 				_sleep_region(k, true)
+			var t3: int = Time.get_ticks_usec()
+			var t4: int = t3
+			var t5: int = t3
 			if regions != null:
 				# Görev 17: the ring the golem may enter next is generated on worker threads meanwhile
 				regions.prefetch(space.cells_around(e.x, e.z, space.resident_radius + 1))
 				for k: int in region_diff["unload"]:
 					_unload_region(k)
+				t4 = Time.get_ticks_usec()
 				for k: int in region_diff["load"]:
 					_load_region(k)
+				t5 = Time.get_ticks_usec()
+			# Görev 20d (debug): timing of a region change tick (stats only, never sim state); "unload" includes regions.prefetch
+			if OS.is_debug_build() and t5 - t0 > 10000:
+				print("GOLEM_REGION_TICK ms=%.1f resident=%.1f warm=%.1f sleep=%.1f unload=%.1f load=%.1f n=%d/%d" % [(t5 - t0) / 1000.0, (t1 - t0) / 1000.0, (t2 - t1) / 1000.0, (t3 - t2) / 1000.0, (t4 - t3) / 1000.0, (t5 - t4) / 1000.0, (region_diff["load"] as PackedInt64Array).size(), (region_diff["unload"] as PackedInt64Array).size()])
 
 
 ## Görev 14: a cell's colliders and nodes enter the sim (node slots: lowest free first; depleted state restored).

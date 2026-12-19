@@ -279,11 +279,14 @@ func _update_lod(p: Vector2) -> void:
 func update_focus(x: float, z: float, build_now: bool = false) -> void:
 	var cx: int = floori(x / CHUNK)
 	var cz: int = floori(z / CHUNK)
+	var tp: int = FrameProf.now()
 	_gen.terrain.sample(x, z)
 	RenderingServer.global_shader_parameter_set("focus_pos", Vector3(x, _gen.terrain.out_h, z))
 	if _gen.regions != null:
 		_stream_regions(x, z)
+	tp = FrameProf.lap("w_regions", tp)
 	_update_lod(Vector2(x, z))
+	tp = FrameProf.lap("w_lod", tp)
 	if _bake != null and _bake.window != null:
 		var win: SplatWindow = _bake.window
 		# Görev 17 (devam): the first fill and the loading screen upload at once, then budgeted through stream_q
@@ -292,6 +295,7 @@ func update_focus(x: float, z: float, build_now: bool = false) -> void:
 				win.apply(_ground_mat as ShaderMaterial)
 		else:
 			win.stream(x, z, stream_q)
+	tp = FrameProf.lap("w_splat", tp)
 	# Ring membership and requested mesh resolution change only at chunk boundaries.
 	var ring := Vector3i(cx, cz, load_radius)
 	var moved: bool = ring != _last_ring or build_now
@@ -338,6 +342,7 @@ func update_focus(x: float, z: float, build_now: bool = false) -> void:
 	for item: Array in _uploads:
 		_chunk_steps += 1
 		stream_q.push(_upload_chunk.bind(item), true)
+	FrameProf.lap("w_ring", tp)
 	# Görev 17 (devam): main-thread streaming work, <= streamBudgetMs per frame; setup / loading screen: all of it
 	if build_now:
 		stream_q.drain()

@@ -80,6 +80,9 @@ var _ev_types: PackedStringArray = PackedStringArray()
 ## usec stamps: [prev frame end (tail node), this frame start (head node)] filled by Stamp nodes.
 var _ts: Array = [0, 0, 0]
 var _last_split: String = ""
+## Görev 20d: FrameProf main-thread items (ms, >= 1 ms) taken at this node per frame; a spike row carries this
+## frame's ("prof") and the previous take ("prof_prev"), the spike frame's work straddles the two.
+var _last_prof: String = ""
 
 
 func _ready() -> void:
@@ -88,6 +91,8 @@ func _ready() -> void:
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
 	_legs = route()
+	FrameProf.on = true
+	FrameProf.take()
 	# Frame split for spikes: a head node (runs first) and a tail node (runs last) stamp the time.
 	var head: Stamp = Stamp.new(_ts, 1)
 	head.process_priority = -100000
@@ -194,6 +199,9 @@ func _process(delta: float) -> void:
 		Sim.tick_ms,
 	])
 	_rows.append(row)
+	var prof: String = _prof_items(FrameProf.take())
+	var prof_prev: String = _last_prof
+	_last_prof = prof
 	var us: int = Time.get_ticks_usec()
 	# between = previous frame's tail -> this frame's head (render, physics, deferred frees / calls);
 	# before_wk = head -> this node (Sim, main, views); the rest of the previous frame = after this node -> tail.
@@ -206,8 +214,8 @@ func _process(delta: float) -> void:
 	var dpipe: int = 0 if _pipe_prev < 0 else pipe - _pipe_prev
 	_pipe_prev = pipe
 	_pipe_route += dpipe
-	if delta > 0.05 and _spikes.size() < 24:
-		_spikes.append({"ms": snappedf(delta * 1000.0, 0.1), "t": snappedf(_t, 0.01), "leg": _legs[mini(_leg, _legs.size() - 1)][0], "lights": "%d->%d" % [_prev[0], now[0]], "particles": "%d->%d" % [_prev[1], now[1]], "enemies": "%d->%d" % [_prev[2], now[2]], "chunks": "%d->%d" % [_prev[3], now[3]], "main_ms": snappedf(row[9], 0.1), "gpu_ms": snappedf(row[5], 0.1), "tick_ms": snappedf(row[11], 0.1), "x": snappedf(row[3], 0.1), "z": snappedf(row[4], 0.1), "events": ",".join(_ev_types), "split": split, "prev": prev_split, "sim_frame_ms": snappedf(Sim.process_ms, 0.1), "pipe": dpipe, "scale": snappedf(get_viewport().scaling_3d_scale, 0.01)})
+	if delta > 0.05:
+		_keep_spike({"ms": snappedf(delta * 1000.0, 0.1), "t": snappedf(_t, 0.01), "leg": _legs[mini(_leg, _legs.size() - 1)][0], "lights": "%d->%d" % [_prev[0], now[0]], "particles": "%d->%d" % [_prev[1], now[1]], "enemies": "%d->%d" % [_prev[2], now[2]], "chunks": "%d->%d" % [_prev[3], now[3]], "main_ms": snappedf(row[9], 0.1), "gpu_ms": snappedf(row[5], 0.1), "tick_ms": snappedf(row[11], 0.1), "x": snappedf(row[3], 0.1), "z": snappedf(row[4], 0.1), "events": ",".join(_ev_types), "split": split, "prev": prev_split, "sim_frame_ms": snappedf(Sim.process_ms, 0.1), "pipe": dpipe, "scale": snappedf(get_viewport().scaling_3d_scale, 0.01), "prof": prof, "prof_prev": prof_prev})
 	_prev = now
 	_ev_types.clear()
 	var mi: int = int(_t / 60.0)
@@ -681,3 +689,23 @@ func _freeze_autoscale() -> void:
 	var auto: Node = ArtDirector.current.get_node_or_null("AutoScale") if ArtDirector.current != null else null
 	if auto != null:
 		auto.set_process(false)
+
+
+## Görev 20d: the 24 worst spikes of the route (was: the first 24), so late region entries are kept.
+func _keep_spike(s: Dictionary) -> void:
+	if _spikes.size() < 24:
+		_spikes.append(s)
+		return
+	var lo: int = 0
+	for i: int in _spikes.size():
+		if float(_spikes[i]["ms"]) < float(_spikes[lo]["ms"]):
+			lo = i
+	if float(s["ms"]) > float(_spikes[lo]["ms"]):
+		_spikes[lo] = s
+
+
+## Görev 20d: FrameProf items >= 1 ms, heaviest first ("key 12.3, ...").
+static func _prof_items(items: Dictionary) -> String:
+	var ks: Array = items.keys().filter(func(k: Variant) -> bool: return int(items[k]) >= 1000)
+	ks.sort_custom(func(a: Variant, b: Variant) -> bool: return int(items[a]) > int(items[b]))
+	return ", ".join(ks.map(func(k: Variant) -> String: return "%s %.1f" % [k, float(items[k]) / 1000.0]))
