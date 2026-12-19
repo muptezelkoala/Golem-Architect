@@ -34,10 +34,10 @@ TypeScript sürümü Aşama 26'da kapandı: `legacy-ts/` altında donduruldu (et
 - Çalışan: `tools/godot-check [--export]`, `tools/sim-thread-stress`, `tools/map-audit`, `tools/art/make-pbr` (Blender 5.3), `tools/assets/fetch.sh`.
   Cihaz araçları (`device-smoke`, `walkthrough`, `device-shot`, `godot-check --install/--bench`) ilk argüman `--device SERIAL` ya da `DEVICE=SERIAL`
   (yoksa tek adb cihazı). Realme 8 (USB, `9LU84XCMTO7XEA4X`, zayıf ikinci cihaz; hedefleri ayrı, `docs/perf/realme8-*.md`): `SMOKE_SLOW=2.5`. `tools/terrain/bake` Windows'ta w64devkit gcc ile (x86'da `-mfma`: tablet çıktısıyla 1 ulp içinde).
-- **PC test penceresi (kalıcı, 2026-12-14):** PC'de otomatik test/render/bench/ekran görüntüsü için açılan her Godot penceresi
-  ortak başlatıcı `tools/pc-godot` ile açılır: pencereli, sol üstte X=10 Y=30, 640x400, tam ekran yok, ortalanmaz, her zaman üstte değil,
-  odak istemez (`--pc-test-window` → NO_FOCUS; Windows yeni pencereyi yine de bir kez öne alabilir). Çıktı çözünürlüğü pencereden bağımsız:
-  `--capture-size` (varsayılan 1680x1050) kök viewport'u tam o boyutta çizer; kamera, FOV, HUD, oran ve GPU ölçümü değişmez.
+- **PC test penceresi (kalıcı, 2026-12-14; güncel 2026-12-20):** PC'de otomatik test/render/bench/ekran görüntüsü için açılan her Godot penceresi
+  ortak başlatıcı `tools/pc-godot` ile açılır: pencereli, sol üstte X=10 Y=30, 960x600, tam ekran yok, ortalanmaz, her zaman üstte,
+  odak istemez (`--pc-test-window` → NO_FOCUS + ALWAYS_ON_TOP; Windows yeni pencereyi yine de bir kez öne alabilir). Çıktı çözünürlüğü pencereden bağımsız:
+  `--capture-size` (varsayılan 1680x1050) kök viewport'u tam o boyutta çizer, pencereye oran korunarak sığar (kesilmez); kamera, FOV, HUD, oran ve GPU ölçümü değişmez.
   Yeni PC aracı da Godot'yu yalnız bu başlatıcıyla açar (`pc-shot`, `ground-trial` → `cover-n4`, `n4-compare`, `cover-lineup`). Android ve normal oyun etkilenmez.
 - PC görüntüsü: `tools/art/pc-shot OUTDIR [day dusk night]` (gerçek GPU, debug `--capture`; PC FPS cihaz FPS'inin yerine geçmez).
 - Blender örneği: `blender -b --factory-startup --python tools/blender/export_glb_example.py -- OUT.glb` (zemin örtüsü Blender'da üretilmez).

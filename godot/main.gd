@@ -92,10 +92,10 @@ func _ready() -> void:
 		# the viewport renders at content_scale_size / factor: pre-multiply so the frame is exactly WxH
 		root.content_scale_size = Vector2i(roundi(float(cs[0]) * f), roundi(float(cs[1]) * f))
 		root.content_scale_factor = f
-	# PC test tools (tools/pc-godot, debug builds): the small test window does not take the focus, never on top
+	# PC test tools (tools/pc-godot, debug builds): the small test window does not take the focus and stays always on top
 	if "--pc-test-window" in args and OS.is_debug_build():
 		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
-		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_ALWAYS_ON_TOP, false)
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_ALWAYS_ON_TOP, true)
 	# Görev 09 (debug, screenshots): FPS read-out on for this run without writing the settings file
 	if "--show-fps" in args and OS.is_debug_build():
 		Settings.show_fps = true

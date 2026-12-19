@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Common launcher of every windowed Godot run of the PC test tools (pc-shot, ground-trial -> cover-n4 / n4-compare /
-# cover-lineup, ...; user rule 2026-12-14): the window opens windowed at the desktop's top-left (X=10, Y=30), 640x400,
-# never fullscreen, not centred, not always on top, and asks for no focus (--pc-test-window: debug builds set
-# WINDOW_FLAG_NO_FOCUS at start; Windows may still activate a brand-new window once). The window size does NOT change
-# the frame: tools pass --capture-size WxH (default 1680x1050), which renders the root viewport at exactly WxH
-# (main.gd, stretch mode viewport), so camera, FOV, HUD, aspect ratio and the GPU measurements are those of WxH.
+# cover-lineup, ...; user rule 2026-12-14, updated 2026-12-20): the window opens windowed at the desktop's top-left
+# (X=10, Y=30), 960x600, never fullscreen, not centred, always on top, and asks for no focus (--pc-test-window: debug
+# builds set WINDOW_FLAG_NO_FOCUS + WINDOW_FLAG_ALWAYS_ON_TOP at start; Windows may still activate a brand-new window
+# once). The window size does NOT change the frame: tools pass --capture-size WxH (default 1680x1050), which renders the
+# root viewport at exactly WxH (main.gd, stretch mode viewport, aspect keep: fitted to the window, never cropped), so
+# camera, FOV, HUD, aspect ratio and the GPU measurements are those of WxH.
 # Android and the normal game start are untouched (no project setting changes; the flags only act on this command).
-# Usage: tools/pc-godot GODOT_ARGS... [-- USER_ARGS...]   env PC_WIN=640x400, PC_POS=10,30, GODOT_GUI.
+# Usage: tools/pc-godot GODOT_ARGS... [-- USER_ARGS...]   env PC_WIN=960x600, PC_POS=10,30, GODOT_GUI.
 set -euo pipefail
 G="${GODOT_GUI:-${GODOT:-godot}}"
 args=(); user=0
@@ -15,4 +16,4 @@ for a in "$@"; do
   [ "$a" = "--" ] && user=1
 done
 [ "$user" = 0 ] && args+=("--")
-exec "$G" --windowed --position "${PC_POS:-10,30}" --resolution "${PC_WIN:-640x400}" "${args[@]}" --pc-test-window
+exec "$G" --windowed --position "${PC_POS:-10,30}" --resolution "${PC_WIN:-960x600}" "${args[@]}" --pc-test-window

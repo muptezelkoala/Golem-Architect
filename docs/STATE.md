@@ -60,3 +60,4 @@ Godot 30: sekme çubuğu boyu ve etiketler, Ayarlar'da tek sayı ve %80–üst s
 [Sefer](design/CAMPAIGN.md), [dünya tarihi](design/WORLD_HISTORY.md) ve [RPG sistemleri](design/RPG_SYSTEMS.md) güncellendi. Tasarım hedefi. Oyun kodu, teknik görev sırası ve ölçümler değişmedi.
 - Kural (2026-12-19): kullanıcı aksini söyleyene kadar yalnız PC ve Galaxy Tab S10 FE; Realme 8 kullanılmaz. frontier / region-bake arazi paketleri kullanıcı onayı olmadan yeniden üretilmez ve commit'lenmez (her bake git geçmişine ~243 MB ekler).
 - agent · 2026-12-20 · Betikli sahne sistemi (32a): ScenePlayer + data/scenes JSON (kamera yolu, satır, iç konuşma, bekleme), Skip/dokun-geç, --scene bayrağı, GUT sim karması eşit; godot-check --export geçti.
+- agent · 2026-12-20 · PC test penceresi 960x600, her zaman üstte: pc-godot varsayılanı, main.gd ALWAYS_ON_TOP, CLAUDE.md ve pc-shot yorumu güncellendi; godot-check bekliyor.

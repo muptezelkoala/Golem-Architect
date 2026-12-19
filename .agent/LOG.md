@@ -14,3 +14,5 @@ zaman | görev | etiket | model | deneme | yükseltme | sonuç
 2026-12-20 00:26 | Betikli sahne sistemi (veri odaklı kamera yolu + satırlar) | [AUTO] | claude-opus-5-5 | - | - | denetim: OK
 2026-12-20 00:27 | - | - | - | - | - | döngü başladı (--max-tasks 20)
 2026-12-20 00:52 | Betikli sahne sistemi (veri odaklı kamera yolu + satırlar) | [AUTO] | claude-opus-5-5 | 1 | yok | başarılı
+2026-12-20 00:53 | Betikli sahne sistemi (veri odaklı kamera yolu + satırlar) | [AUTO] | claude-opus-5-5 | - | - | denetim: OK
+2026-12-20 01:01 | PC test penceresi 960x600, her zaman üstte, kare pencereye sığar | [AUTO] | claude-sonnet-5-5 | 1 | yok | başarılı
