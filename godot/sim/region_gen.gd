@@ -181,8 +181,40 @@ func prefetch(keys: PackedInt64Array) -> void:
 	_reap()
 
 
+## Görev 20e: a dropped generator waits for its worker tasks (no task outlives the world it reads).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for id: int in _bury:
+			WorkerThreadPool.wait_for_task_completion(id)
+		_bury.clear()
+		for k: int in _tasks:
+			if not _waiting.has(k):
+				WorkerThreadPool.wait_for_task_completion(int(_tasks[k]))
+		_tasks.clear()
+
+
 static func _free_cells(dead: Array) -> void:
 	dead.clear()
+
+
+## Görev 20e: read the height / cliff tiles of `keys` (the next ring) on a worker thread, so the sim's
+## terrain.warm on entering a cell finds them cached. Cache only: values are the same read now or later.
+func prefetch_tiles(keys: PackedInt64Array) -> void:
+	terrain.keep_tiles("ring", keys)
+	# static task, its state bound by reference: safe if the world is dropped while it runs
+	_bury.append(WorkerThreadPool.add_task(RegionGen._warm_task.bind(_mutex, _terrains, terrain.def, keys), false, "region tiles"))
+
+
+static func _warm_task(m: Mutex, pool: Array[Terrain], def: Dictionary, keys: PackedInt64Array) -> void:
+	m.lock()
+	var tg: Terrain = pool.pop_back() if not pool.is_empty() else null
+	m.unlock()
+	if tg == null:
+		tg = Terrain.new(def)
+	tg.warm(keys)
+	m.lock()
+	pool.append(tg)
+	m.unlock()
 
 
 func _task(key: int) -> void:

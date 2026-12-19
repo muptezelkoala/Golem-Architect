@@ -866,6 +866,14 @@ func near_water(x: float, z: float, margin: float) -> bool:
 
 ## Görev 13: read the height and cliff tiles of these region cells now (the sim when cells become resident), so the
 ## first lookups there do not pay for the read. Same values either way.
+## Görev 20e: keep the sim's height and cliff tiles of `keys` cached under `owner` (the ring warmed ahead).
+func keep_tiles(owner: String, keys: PackedInt64Array) -> void:
+	if _hp != null:
+		_hp.store.set_resident(owner, keys)
+	if _cstore != null:
+		_cstore.set_resident(owner, keys)
+
+
 func warm(keys: PackedInt64Array) -> void:
 	for k: int in keys:
 		var x: float = (float(WorldSpace.key_x(k)) + 0.5) * region_size

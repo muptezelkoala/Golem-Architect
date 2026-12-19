@@ -66,14 +66,22 @@ func get_tile(key: int, ctx: Object = null) -> Variant:
 	_clock += 1
 	var t: Variant = _tiles.get(key)
 	if t == null:
-		t = loader.call(key, ctx)
-		_tiles[key] = t
-		var b: int = _size_of(t)
-		_bytes[key] = b
-		loads += 1
-		peak_bytes = maxi(peak_bytes, _total())
-		_used[key] = _clock
-		_trim()
+		# Görev 20e: read outside the lock (a worker warming the next ring must not stall the sim's lookups);
+		# two threads loading the same tile get the same values, the first one stored is kept.
+		_mutex.unlock()
+		var got: Variant = loader.call(key, ctx)
+		_mutex.lock()
+		_clock += 1
+		t = _tiles.get(key)
+		if t == null:
+			t = got
+			_tiles[key] = t
+			var b: int = _size_of(t)
+			_bytes[key] = b
+			loads += 1
+			peak_bytes = maxi(peak_bytes, _total())
+			_used[key] = _clock
+			_trim()
 	_used[key] = _clock
 	_mutex.unlock()
 	return t

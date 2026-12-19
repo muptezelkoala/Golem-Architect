@@ -39,6 +39,8 @@ var _live: int = 0
 ## Görev 20e: region sets by tag, and the ones with blocks still waiting (in queue order).
 var _sets: Dictionary = {}
 var _active: Array[Pending] = []
+## Görev 20e (stats): blocks a query brought in / out on demand.
+var touched: int = 0
 var px: float = 0.0
 var pz: float = 0.0
 var _nx: float = 0.0
@@ -482,6 +484,7 @@ func _touch(cx: int, cz: int) -> void:
 			var l: PackedInt32Array = (s.plan["touch"] as Dictionary).get(k, PackedInt32Array())
 			for b: int in l:
 				if s.state[b] == 0 or s.state[b] == 2:
+					touched += 1
 					_step(s, b)
 			if i >= _active.size() or _active[i] != s:
 				continue  # s is done and left the list

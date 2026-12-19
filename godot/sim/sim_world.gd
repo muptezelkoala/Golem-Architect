@@ -161,7 +161,7 @@ var npc_blockers: PackedFloat64Array = PackedFloat64Array()
 var shops: Dictionary = {}
 var escort: Dictionary = {}
 ## Per-system wall time (usec, summed) when profile is on (bench).
-var profile: bool = false
+var profile: bool = OS.is_debug_build()  # Görev 20e: debug builds time the systems (GOLEM_SIM_SLOW)
 ## Debug only (main.gd --invulnerable, screenshots): player HP never drops below 1. False everywhere else, so goldens
 ## and RNG use are unchanged (the damage roll still happens).
 var debug_invulnerable: bool = false
@@ -507,9 +507,13 @@ func step(commands: Array[Dictionary]) -> void:
 		e.prev_z = e.z
 		e.prev_y = e.y
 		e.prev_facing = e.facing
+	var dbg0: int = Time.get_ticks_usec() if OS.is_debug_build() else 0
+	var dbg_touch: int = statics.touched if statics != null else 0
+	var dbg_prof: Dictionary = prof.duplicate() if OS.is_debug_build() else {}
 	for c: Dictionary in commands:
 		_apply(c)
 	TravelSys.system(self)
+	var dbg1: int = Time.get_ticks_usec() if OS.is_debug_build() else 0
 	var t: int = _t()
 	camp_system()
 	t = _p("camps", t)
@@ -538,9 +542,21 @@ func step(commands: Array[Dictionary]) -> void:
 		VillageSys.escort_system(self)
 	QuestSys.quest_system(self)
 	_cleanup()
+	var dbg2: int = Time.get_ticks_usec() if OS.is_debug_build() else 0
 	_region_system()
 	_p("other", t)
 	tick += 1
+	# Görev 20e (debug, stats only): where a slow tick went (travel/commands, systems, region), on-demand blocks
+	if OS.is_debug_build():
+		var dbg3: int = Time.get_ticks_usec()
+		if dbg3 - dbg0 > 30000:
+			print("GOLEM_SIM_SLOW ms=%.1f travel=%.1f systems=%.1f region=%.1f touched=%d" % [(dbg3 - dbg0) / 1000.0, (dbg1 - dbg0) / 1000.0, (dbg2 - dbg1) / 1000.0, (dbg3 - dbg2) / 1000.0, (statics.touched if statics != null else 0) - dbg_touch])
+			var parts: PackedStringArray = PackedStringArray()
+			for k: String in prof:
+				var d: int = int(prof[k]) - int(dbg_prof.get(k, 0))
+				if d > 2000:
+					parts.append("%s=%.1f" % [k, d / 1000.0])
+			print("GOLEM_SIM_SLOW parts " + " ".join(parts))
 
 
 func _apply(c: Dictionary) -> void:
@@ -1287,7 +1303,9 @@ func _region_system() -> void:
 			var t5: int = t3
 			if regions != null:
 				# Görev 17: the ring the golem may enter next is generated on worker threads meanwhile
-				regions.prefetch(space.cells_around(e.x, e.z, space.resident_radius + 1))
+				var ring: PackedInt64Array = space.cells_around(e.x, e.z, space.resident_radius + 1)
+				regions.prefetch(ring)
+				regions.prefetch_tiles(ring)  # Görev 20e: the next cells' height / cliff tiles, ahead
 				for k: int in region_diff["unload"]:
 					_unload_region(k)
 				t4 = Time.get_ticks_usec()
