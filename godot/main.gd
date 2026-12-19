@@ -209,6 +209,7 @@ func _ready() -> void:
 	day_night.setup(art, lights, vfx, camera, self)
 	RenderFx.add_probes(self, Sim.gen, ArtDirector.quality_settings())
 	art.theme_changed.connect(func(_id: String) -> void: day_night.apply_now(true))
+	art.grade_changed.connect(func() -> void: day_night.apply_now(true))
 	var ui: CanvasLayer = CanvasLayer.new()
 	add_child(ui)
 	numbers = DamageNumbers.new()
@@ -318,7 +319,9 @@ func _ready() -> void:
 		# Aşama 32.3b-2: --move-mix = walk / run / dodge / quick turns on the open legs (movement test of the cover map).
 		wk.set("move_mix", "--move-mix" in args)
 		if "--walk-route" in args:
-			wk.set("travel_route", true)
+			var wri: int = args.find("--walk-route")
+			# Görev 20f: --walk-route village = the village raid fight then a walk in the village; else the frontier legs
+			wk.set("village_route" if wri + 1 < args.size() and args[wri + 1] == "village" else "travel_route", true)
 			wk.set("diag_list", PackedStringArray(["base"]))
 		var ski: int = args.find("--soak")
 		if ski >= 0 and ski + 1 < args.size():
@@ -686,8 +689,11 @@ func _sync() -> void:
 	if warming and prewarm.step():
 		for fx: String in vfx.effect_names():
 			vfx.play(fx, focus.x + 2.0, focus.z + 2.0)
+	t = FrameProf.lap("v_prewarm", t)
 	village_view.sync(Sim.world, Sim.frame_dt, focus, p)
+	t = FrameProf.lap("v_village", t)
 	bubbles.sync(Sim.world, Sim.frame_dt, village_view, p, game_ui.is_open())
+	t = FrameProf.lap("v_bubbles", t)
 	travel_marker.sync(p, Sim.gen.terrain, Sim.frame_dt)
 	var vsim: SimWorld.VillageSim = Sim.world.villages[0] if not Sim.world.villages.is_empty() else null
 	if vsim != null:
@@ -698,7 +704,9 @@ func _sync() -> void:
 			_corr_f = move_toward(_corr_f, want, Sim.frame_dt / 45.0)
 			# Applied in 5 % steps (each step re-applies the theme).
 			if absf(_corr_f - ArtDirector.corruption) >= 0.05 or (_corr_f == want and ArtDirector.corruption != want):
+				var tc: int = FrameProf.now()
 				art.set_corruption(_corr_f)
+				FrameProf.lap("v_corruption", tc)
 	FrameProf.lap("v_rest", t)
 
 

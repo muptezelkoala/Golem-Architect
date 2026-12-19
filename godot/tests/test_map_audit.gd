@@ -78,3 +78,21 @@ func test_world_vegetation_surfaces() -> void:
 	ArtDirector.tier = prev_tier
 	ArtDirector.gfx = prev_gfx
 	ArtAssets.clear_cache()
+
+
+## Görev 20f: a corruption step (village freed, 5 % steps over 45 s) re-grades only: grade_changed, never
+## theme_changed (that rebuilt the whole world art: ~5 s freeze per step on the Realme 8).
+func test_corruption_step_regrades_without_art_rebuild() -> void:
+	ArtDirector.ensure_materials()
+	var art: ArtDirector = ArtDirector.new()
+	var seen: Array[String] = []
+	art.theme_changed.connect(func(_id: String) -> void: seen.append("theme"))
+	art.grade_changed.connect(func() -> void: seen.append("grade"))
+	var before: float = ArtDirector.corruption
+	art.set_corruption(0.5)
+	assert_eq(seen, ["grade"] as Array[String])
+	assert_eq(str(ArtDirector.theme["grade"]), str(ArtDirector.mix(Data.json("themes/world"), Data.json("themes/world")["freed"], 0.5)["grade"]), "freed grade mixed in")
+	art.apply()
+	assert_eq(seen, ["grade", "theme"] as Array[String])
+	art.set_corruption(before)
+	art.free()

@@ -6,6 +6,10 @@ extends Node3D
 ## theme's "freed" block; the day-night cycle (render/day_night.gd) drives sun / sky / fog / exposure on top.
 
 signal theme_changed(id: String)
+## Görev 20f: only the corruption grade moved (set_corruption: ambient / background / fog / grade / sun of the "freed"
+## block); the models, decor and lights stay. theme_changed rebuilt the whole world art at each 5 % step (Realme 8:
+## ~5 s freeze per step, ~20 steps after the village raid).
+signal grade_changed
 ## Görev 09: graphics values changed in game (apply_live): views that read them per world re-read the live ones.
 signal live_changed
 
@@ -370,10 +374,11 @@ static func apply_biome(m: ShaderMaterial, biome: String) -> Dictionary:
 
 func set_corruption(c: float) -> void:
 	corruption = clampf(c, 0.0, 1.0)
-	apply()
+	apply(false)
 
 
-func apply() -> void:
+## rebuild: emit theme_changed (world art rebuilt); false = grade_changed only (Görev 20f, set_corruption).
+func apply(rebuild: bool = true) -> void:
 	theme_id = THEME
 	var raw: Dictionary = Data.json("themes/" + THEME)
 	theme = mix(raw, raw.get("freed", {}), 1.0 - corruption)
@@ -418,7 +423,10 @@ func apply() -> void:
 		m.set_shader_parameter("eye_boost", float(rd.get("eyeBoost", 1.0)))
 	if env != null:
 		_apply_environment()
-	theme_changed.emit(theme_id)
+	if rebuild:
+		theme_changed.emit(theme_id)
+	else:
+		grade_changed.emit()
 
 
 func _apply_environment() -> void:

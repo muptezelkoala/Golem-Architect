@@ -35,6 +35,9 @@ var move_mix: bool = false
 ## Görev 17 (--walk-route frontier): long legs walked by Travel (NavGraph route computed on a worker thread like the
 ## map, then the sim's sliced segments): frontier home -> Orin's village -> the meeting point. Legs [name, [target], "T"].
 var travel_route: bool = false
+## Görev 20f (--walk-route village): fight the village raiders (invaded start) until none is left, then walk the village
+## ~60 s (the Minimum freeze after the raid; spawn next to the village with --spawn).
+var village_route: bool = false
 var _task: int = -1
 var _task_res: Dictionary = {}
 var _travel_wait: float = 0.0
@@ -110,6 +113,13 @@ func _ready() -> void:
 ## Route legs: [name, waypoints (Vector2), camp id or ""]. Waypoints follow the road polylines of data/world.json.
 func route() -> Array:
 	var g: WorldGen = Sim.gen
+	if village_route:
+		var vd: Dictionary = g.world_def["village"]
+		var vcen: Vector2 = Vector2(float(vd["x"]), float(vd["z"]))
+		var loop: Array = []
+		for i: int in 6:
+			loop.append_array([vcen + Vector2(6, 4), vcen + Vector2(-6, 5), vcen + Vector2(-5, -6), vcen + Vector2(5, -5)])
+		return [["village_fight", [vcen], "V"], ["village_after", loop, ""]]
 	if travel_route:
 		var v0: Dictionary = g.world_def["village"]
 		var meet: Vector2 = Vector2(880, -880)
@@ -250,12 +260,12 @@ func _drive(p: SimEntity, delta: float) -> void:
 	# Fight: nearest living enemy within FIGHT_R (camp legs only, at most FIGHT_MAX s).
 	if camp != "" and _wp >= wps.size() - 1 and here.distance_to(wps[wps.size() - 1]) < 9.0:
 		_fight_t += delta
-		var tgt: SimEntity = _nearest_enemy(here)
+		var tgt: SimEntity = _nearest_enemy(here, 25.0 if camp == "V" else FIGHT_R)
 		if tgt != null:
 			_idle_t = 0.0
 		else:
 			_idle_t += delta
-		if _fight_t < FIGHT_MAX and (tgt != null or _idle_t < 3.0):
+		if _fight_t < (150.0 if camp == "V" else FIGHT_MAX) and (tgt != null or _idle_t < 3.0):
 			if tgt == null:
 				Sim.set_move_dir(0.0, 0.0)
 				return
@@ -358,9 +368,9 @@ func _next_leg() -> void:
 	_leg_t0.append(_t)
 
 
-func _nearest_enemy(at: Vector2) -> SimEntity:
+func _nearest_enemy(at: Vector2, r: float = FIGHT_R) -> SimEntity:
 	var best: SimEntity = null
-	var bd: float = FIGHT_R
+	var bd: float = r
 	for e: SimEntity in Sim.world.entities.values():
 		if e.kind != "enemy" or e.dead_ticks > 0 or e.hp <= 0.0:
 			continue
@@ -493,6 +503,8 @@ func _start_diag() -> void:
 	# Record before isolated effects can influence dynamic resolution.
 	_result["route_scale3d"] = {"end": snappedf(get_viewport().scaling_3d_scale, 0.01), "min": snappedf(AutoScale.min_used, 0.01), "changes": AutoScale.changes}
 	_result["route_pipelines"] = _pipe_route
+	# Görev 20f: village states at the end (the village route must leave its village cleared)
+	_result["villages"] = Sim.world.villages.map(func(v: SimWorld.VillageSim) -> String: return "%s:%s" % [v.id, v.state])
 	_freeze_autoscale()
 	var l: Dictionary = _result["legs"].get(_result["heaviest_leg"], {})
 	var p: SimEntity = Sim.player()
