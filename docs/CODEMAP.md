@@ -296,7 +296,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 71 | IsoCamera, follow | Game camera locked onto a target. |
+|  | 101 | IsoCamera, set_scene, scene_weight, scene_target, follow | Game camera locked onto a target. |
 
 ## godot\render\mesh_kit.g/
 
@@ -914,7 +914,7 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
-|  | 537 | GameUi, bar, pause_button, is_open, hit_test, open +10 | Windows (Aşama 24, TS-approved UI): bottom tab bar between the joystick and the skill buttons (Map, Bag, Ques… |
+|  | 612 | GameUi, bar, pause_button, is_open, hit_test, open +15 | Windows (Aşama 24, TS-approved UI): bottom tab bar between the joystick and the skill buttons (Map, Bag, Ques… |
 
 ## godot\ui\golem_preview.g/
 
@@ -975,6 +975,12 @@ TypeScript sürümü `legacy-ts/` altında donduruldu (etiket `ts-final`); burad
 | dosya | satır | sınıf / fonksiyonlar | açıklama |
 |---|---|---|---|
 |  | 124 | Notice, place, tracker_font, notice_font, push, tick +1 | Village / quest announcements (Aşama 25): one centered line at a time (queued, 3 s each), plus the small ques… |
+
+## godot\ui\scene_player.g/
+
+| dosya | satır | sınıf / fonksiyonlar | açıklama |
+|---|---|---|---|
+|  | 343 | ScenePlayer, load_steps, validate, resolve_target, text_keys, start, advance, skip +8 | Görev 32a scripted scene (data/scenes/<id>.json): line / thought / camera / wait steps, typewriter, camera path (render only, no sim write); View = bottom talk panel + Skip. |
 
 ## godot\ui\stick_math.g/
 

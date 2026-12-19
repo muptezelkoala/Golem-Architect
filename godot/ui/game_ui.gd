@@ -106,7 +106,9 @@ func is_open() -> bool:
 
 
 func _process(delta: float) -> void:
-	if menu_mode or current != "":
+	if scene != null:
+		scene.update(delta)
+	if menu_mode or current != "" or scene != null:
 		return
 	if Settings.show_fps:
 		_fps_t -= delta
@@ -117,7 +119,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	if menu_mode or current != "":
+	if menu_mode or current != "" or scene != null:
 		return
 	var fs: int = maxi(8, int(roundf(UiLayout._f("tab.label", 1.35) * _tab_unit)))
 	var ring: Texture2D = UiTheme.tex("ring")
@@ -160,7 +162,7 @@ func _draw() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if menu_mode or current != "" or editor != null or not is_visible_in_tree():
+	if menu_mode or current != "" or editor != null or scene != null or not is_visible_in_tree():
 		return
 	if event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
 		var p: Vector2 = (event as InputEventScreenTouch).position
@@ -232,6 +234,13 @@ func close() -> void:
 	current = ""
 	if not menu_mode:
 		Sim.paused = false
+		if scene != null:
+			# Görev 32a: a scene under the window keeps the HUD / controls hidden (the world comes back).
+			for n3s: Node3D in world_nodes:
+				n3s.visible = true
+			queue_redraw()
+			window_changed.emit("")
+			return
 		if controls != null:
 			controls.visible = true
 		for n: CanvasItem in hide_nodes:
@@ -240,6 +249,51 @@ func close() -> void:
 			n3.visible = true
 	queue_redraw()
 	window_changed.emit("")
+
+
+## Görev 32a scripted scene (ScenePlayer): a layer over the game, not a window. The sim keeps running (not paused,
+## no command from the scene); HUD, tab bar and controls are hidden, so the stick sends nothing (main.gd also holds
+## the move direction at zero). Skip / the last step / Android back end it.
+var scene: ScenePlayer = null
+var _scene_view: ScenePlayer.View = null
+
+
+func play_scene(scene_id: String) -> bool:
+	if menu_mode or scene != null:
+		return false
+	var sp: ScenePlayer = ScenePlayer.new()
+	if not sp.start(scene_id):
+		return false
+	scene = sp
+	sp.finished.connect(_end_scene)
+	visible = true
+	if controls != null:
+		controls.release_all()
+		controls.visible = false
+	for n: CanvasItem in hide_nodes:
+		n.visible = false
+	_scene_view = ScenePlayer.View.new(self, sp)
+	add_child(_scene_view)
+	_scene_view.build()
+	queue_redraw()
+	return true
+
+
+func scene_playing() -> bool:
+	return scene != null and scene.is_playing()
+
+
+func _end_scene() -> void:
+	if _scene_view != null:
+		_scene_view.queue_free()
+		_scene_view = null
+	scene = null
+	if current == "" and editor == null and not menu_mode:
+		if controls != null:
+			controls.visible = true
+		for n: CanvasItem in hide_nodes:
+			n.visible = true
+	queue_redraw()
 
 
 ## Aşama 30: UI editor (Settings -> Edit layout). The window closes, the sim stays paused, HUD and controls are
@@ -276,6 +330,9 @@ func _end_edit() -> void:
 
 ## Android back: close a confirm box, step back to Pause, close, or open Pause.
 func back() -> void:
+	if scene_playing():
+		scene.skip()
+		return
 	if editor != null:
 		editor.done()
 		return
@@ -363,43 +420,12 @@ func _build() -> void:
 ## Dialogue (Aşama 27): no full-screen window; a translucent framed talk panel along the bottom (the world, eased
 ## closer by the camera, stays visible above it). The whole screen still takes the touches (sim paused).
 func _build_dialog() -> void:
-	var pad: float = 18.0 * k
-	var h: float = clampf(size.y * 0.31, 200.0 * k, size.y * 0.45)
-	# Soft dark gradient behind the panel so the text never sits on a bright scene.
-	var shade: TextureRect = TextureRect.new()
-	var gt: GradientTexture2D = GradientTexture2D.new()
-	var gr: Gradient = Gradient.new()
-	gr.set_color(0, Color(0, 0, 0, 0))
-	gr.set_color(1, Color(0, 0, 0, 0.55))
-	gt.gradient = gr
-	gt.fill_from = Vector2(0, 0)
-	gt.fill_to = Vector2(0, 1)
-	shade.texture = gt
-	shade.stretch_mode = TextureRect.STRETCH_SCALE
-	shade.position = Vector2(0, size.y - h * 1.6)
-	shade.size = Vector2(size.x, h * 1.6)
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_frame.add_child(shade)
-	var panel: PanelContainer = PanelContainer.new()
-	panel.name = "TalkPanel"
-	panel.add_theme_stylebox_override("panel", UiTheme.frame("panel_glass", k, 14.0))
-	var side: float = maxf(pad, size.x * 0.08)
-	panel.position = Vector2(side, size.y - h - pad)
-	panel.size = Vector2(size.x - side * 2.0, h)
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_frame.add_child(panel)
+	var panel: PanelContainer = talk_panel(_frame)
 	_window = DialogWindow.new(self)
 	_window.name = "Content"
 	panel.add_child(_window)
 	_window.call("build")
-	# Aşama 28: the panel grows to its content (big UI size / short screens), at most half the screen.
-	var need: float = panel.get_combined_minimum_size().y
-	if need > h:
-		h = minf(need, size.y * 0.5)
-		panel.position.y = size.y - h - pad
-		panel.size.y = h
-		shade.position.y = size.y - h * 1.6
-		shade.size.y = h * 1.6
+	fit_talk(panel)
 	var close_b: Button = UiKit.button("×", k, touch, close, touch)
 	close_b.name = "Close"
 	close_b.custom_minimum_size = Vector2(touch, touch)
@@ -412,6 +438,56 @@ func _build_dialog() -> void:
 		if (ev is InputEventScreenTouch and (ev as InputEventScreenTouch).pressed) or (ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed):
 			if _window != null and _window.has_method("finish"):
 				_window.call("finish"))
+
+
+## Bottom talk panel (dialogue, Görev 32a scenes): a soft dark gradient ("TalkShade") and the translucent framed
+## "TalkPanel" along the bottom of `parent`; content goes into the returned panel, then fit_talk.
+func talk_panel(parent: Control) -> PanelContainer:
+	var pad: float = 18.0 * k
+	var h: float = clampf(size.y * 0.31, 200.0 * k, size.y * 0.45)
+	# Soft dark gradient behind the panel so the text never sits on a bright scene.
+	var shade: TextureRect = TextureRect.new()
+	shade.name = "TalkShade"
+	var gt: GradientTexture2D = GradientTexture2D.new()
+	var gr: Gradient = Gradient.new()
+	gr.set_color(0, Color(0, 0, 0, 0))
+	gr.set_color(1, Color(0, 0, 0, 0.55))
+	gt.gradient = gr
+	gt.fill_from = Vector2(0, 0)
+	gt.fill_to = Vector2(0, 1)
+	shade.texture = gt
+	shade.stretch_mode = TextureRect.STRETCH_SCALE
+	shade.position = Vector2(0, size.y - h * 1.6)
+	shade.size = Vector2(size.x, h * 1.6)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(shade)
+	var panel: PanelContainer = PanelContainer.new()
+	panel.name = "TalkPanel"
+	panel.add_theme_stylebox_override("panel", UiTheme.frame("panel_glass", k, 14.0))
+	var side: float = maxf(pad, size.x * 0.08)
+	panel.position = Vector2(side, size.y - h - pad)
+	panel.size = Vector2(size.x - side * 2.0, h)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.set_meta("talk_h", h)
+	panel.set_meta("shade", shade)
+	parent.add_child(panel)
+	return panel
+
+
+## Aşama 28: the talk panel grows to its content (big UI size / short screens), at most half the screen.
+func fit_talk(panel: PanelContainer) -> void:
+	var pad: float = 18.0 * k
+	var h: float = float(panel.get_meta("talk_h", panel.size.y))
+	var need: float = panel.get_combined_minimum_size().y
+	if need > h:
+		h = minf(need, size.y * 0.5)
+	# (a scene refits per line: the panel also shrinks back to its base height)
+	panel.position.y = size.y - h - pad
+	panel.size.y = h
+	var shade: TextureRect = panel.get_meta("shade") as TextureRect
+	if shade != null:
+		shade.position.y = size.y - h * 1.6
+		shade.size.y = h * 1.6
 
 
 func _title() -> String:

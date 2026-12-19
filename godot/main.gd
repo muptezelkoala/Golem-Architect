@@ -46,6 +46,8 @@ var _corruption_manual: bool = false
 var _corr_f: float = 1.0
 ## Debug: window to open once the loading pre-warm is done (--open bag|map|...).
 var _open_at_start: String = ""
+## Debug (Görev 32a): scripted scene to play once the loading pre-warm is done (--scene <id>, data/scenes/<id>.json).
+var _scene_at_start: String = ""
 ## Görev 20h: graphics tier of this world (Graphics.TIERS index: 0 Low, 1 Medium, 2 High).
 var quality: int = 1
 var bench_args: PackedStringArray = PackedStringArray()
@@ -294,6 +296,9 @@ func _build_world(args: PackedStringArray, bench: bool) -> void:
 	var oi: int = args.find("--open")
 	if oi >= 0 and oi + 1 < args.size() and OS.is_debug_build():
 		_open_at_start = args[oi + 1]
+	var si: int = args.find("--scene")
+	if si >= 0 and si + 1 < args.size() and OS.is_debug_build():
+		_scene_at_start = args[si + 1]
 	var p: SimEntity = Sim.player()
 	_in_village = _inside_village(p)
 	await _stage("load.ground", 0.46)
@@ -526,7 +531,21 @@ func _follow_camera(focus: Vector3) -> void:
 			npc = focus
 		target = target.lerp((focus + npc) * 0.5 + Vector3(0, 0.9, 0), e)
 	camera.zoom = lerpf(1.0, 0.6, e)
-	camera.follow(target, 0.16 * e)
+	# Görev 32a: a scripted scene's camera path overrides the framing (render only).
+	var sc: ScenePlayer = game_ui.scene if game_ui != null else null
+	var scene_cam: bool = sc != null and sc.is_playing() and sc.cam_active
+	if scene_cam:
+		camera.set_scene(_scene_focus(sc.cam_point, focus) + Vector3(0, 0.6, 0), sc.cam_zoom)
+	target = camera.scene_target(target, get_process_delta_time(), scene_cam)
+	camera.follow(target, maxf(0.16 * e, 0.12 * camera.scene_weight()))
+
+
+## World x / z of a scene camera point -> 3D (terrain height; the golem's height while a tick is in flight).
+func _scene_focus(xz: Vector2, focus: Vector3) -> Vector3:
+	var y: float = focus.y
+	if Sim.readable() and Sim.gen != null and Sim.gen.terrain != null:
+		y = Sim.gen.terrain.height_at(xz.x, xz.y)
+	return Vector3(xz.x, y, xz.y)
 
 
 func _on_interact() -> void:
@@ -658,7 +677,10 @@ func _process(delta: float) -> void:
 			_follow_camera(golem_view.position)
 		return
 	var t0: int = Time.get_ticks_usec()
-	if not get_tree().root.has_meta("bench_drive"):
+	if game_ui.scene_playing():
+		# Görev 32a: no player input during a scripted scene (the golem stands; the sim keeps ticking).
+		Sim.set_move_dir(0.0, 0.0)
+	elif not get_tree().root.has_meta("bench_drive"):
 		var w: PackedFloat64Array = StickMath.to_world(controls.stick.x, controls.stick.y)
 		Sim.set_move_dir(w[0], w[1])
 		_hold_repeat()
@@ -679,6 +701,9 @@ func _process(delta: float) -> void:
 		else:
 			game_ui.open(_open_at_start)
 		_open_at_start = ""
+	if _scene_at_start != "" and not LoadScreen.active() and (prewarm == null or not is_instance_valid(prewarm) or not prewarm.active()):
+		game_ui.play_scene(_scene_at_start)
+		_scene_at_start = ""
 	frame_ms = float(Time.get_ticks_usec() - t0) / 1000.0
 	if debug_label != null and Engine.get_frames_drawn() % 15 == 0:
 		debug_label.text = tr("debug.stats") % [Engine.get_frames_per_second(), enemy_view.visible_count, world_view.chunk_count(), Sim.tick_ms]

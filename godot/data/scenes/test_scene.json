@@ -1,0 +1,11 @@
+{
+  "id": "test_scene",
+  "steps": [
+    { "type": "camera", "target": "npc:elder", "zoom": 0.7, "duration": 1.6 },
+    { "type": "line", "speaker": "npc.elder", "text": "scene.test_scene.l1" },
+    { "type": "thought", "text": "scene.test_scene.t1" },
+    { "type": "wait", "duration": 0.6 },
+    { "type": "camera", "target": "golem", "zoom": 0.85, "duration": 1.2 },
+    { "type": "line", "speaker": "scene.test_scene.voice", "text": "scene.test_scene.l2" }
+  ]
+}

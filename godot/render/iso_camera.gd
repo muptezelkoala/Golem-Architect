@@ -61,6 +61,37 @@ func _update_offset() -> void:
 		ArtDirector.terrain_mat.set_shader_parameter("macro_dist", md)
 
 
+## Görev 32a scripted scene override (render only): while a scene drives the camera, it frames the scene point at
+## the scene zoom (ScenePlayer eases the path between camera steps); after the scene it eases back to the follow
+## target over SCENE_RETURN_S.
+const SCENE_RETURN_S: float = 0.8
+var _scene_pt: Vector3 = Vector3.ZERO
+var _scene_zoom: float = 1.0
+var _scene_w: float = 0.0
+
+
+func set_scene(point: Vector3, z: float) -> void:
+	_scene_pt = point
+	_scene_zoom = z
+	_scene_w = 1.0
+
+
+## 0..1 (eased) share of the scene framing.
+func scene_weight() -> float:
+	return _scene_w * _scene_w * (3.0 - 2.0 * _scene_w)
+
+
+## The follow target blended toward the scene point (sets zoom); `active` = a scene camera step is in control.
+func scene_target(target: Vector3, dt: float, active: bool) -> Vector3:
+	if not active:
+		_scene_w = move_toward(_scene_w, 0.0, dt / SCENE_RETURN_S)
+	if _scene_w <= 0.0:
+		return target
+	var e: float = scene_weight()
+	zoom = lerpf(zoom, _scene_zoom, e)
+	return target.lerp(_scene_pt, e)
+
+
 func follow(target: Vector3, lift: float = 0.0) -> void:
 	_update_offset()
 	global_position = target + offset
