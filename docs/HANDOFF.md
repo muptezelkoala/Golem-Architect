@@ -15,6 +15,8 @@ Araç sınırı: `docs/perf/data/`, `docs/balance/data/`, `docs/golden/`, `docs/
 ## Kalıcı kurallar
 
 - **Cihaz:** yalnız PC ve Galaxy Tab S10 FE. Realme 8 kullanılmaz (ölçüm, kurulum, test).
+  Tablet seri numarası `R52YA00FEZA` (model `SM_X520`, `gts10fewifi`); cihaz araçlarında `DEVICE=R52YA00FEZA` ya da `--device R52YA00FEZA`.
+
 - **Görüntülü test zorunlu:** görsel, render, dünya, grafik ayarı veya düşman değiştiren her görev `tools/visual-check` (PC) ve tablette `tools/visual-check --device` geçmeden kapanmaz. `walkthrough` yalnız FPS ölçer.
 - **Arazi paketleri:** frontier / region-bake paketleri kullanıcı onayı olmadan yeniden üretilmez, commit'lenmez (her bake ~243 MB).
 - **Grafik kademeleri:** yalnız 3 sabit kademe Low/Medium/High (`data/art/graphics.json`, %70/%85/%100, sınır 60 FPS). **AutoScale yok**, dinamik çözünürlük yok. Kademe oynanışı değiştirmez.
@@ -46,3 +48,6 @@ komutan + mektup (35a) → zindan (36a) → dalga savaşı (37a) → general bos
 - Git etiketi: `backup/pre-trial-2026-12-20` (origin'e push edildi).
 - Bundle (repo dışı): `C:/Users/kemik/golem-backup-2026-12-20.bundle`, `--all`, ~688 MB (721.393.359 bayt).
 - Upload anahtarı: `C:/Users/kemik/golem-keys/golem-upload.jks` (repo dışı; şifre ayrı yerde).
+
+Deneme hesabı 2026-12-20 01:59'da bitti. Döngü kesilmişse .agent/LOCK kalmış olabilir: döngü çalışmıyorsa sil. Commit'lenmemiş değişiklik varsa silme; önce git diff ile incele.
+
