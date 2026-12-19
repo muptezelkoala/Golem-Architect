@@ -10,3 +10,5 @@ zaman | görev | etiket | model | deneme | yükseltme | sonuç
 2026-12-18 20:16 | - | - | claude-opus-5-5 | - | - | kullanım limiti: bekleme #2 (30 dk)
 2026-12-18 20:46 | - | - | claude-opus-5-5 | - | - | kullanım limiti: bekleme #3 (30 dk)
 2026-12-18 21:16 | - | - | claude-opus-5-5 | - | - | kullanım limiti: bekleme #4 (30 dk)
+2026-12-20 00:26 | Betikli sahne sistemi (veri odaklı kamera yolu + satırlar) | [AUTO] | claude-opus-5-5 | 0 | yok | dry-run: TASK yazıldı, geliştirici çalışmadı, build geçti
+2026-12-20 00:26 | Betikli sahne sistemi (veri odaklı kamera yolu + satırlar) | [AUTO] | claude-opus-5-5 | - | - | denetim: OK
