@@ -12,6 +12,8 @@ const POOL: int = 8
 const FLASH_POOL: int = 2
 
 var sources: Array[Dictionary] = []
+## Görev 20g: static sources (camp fires, prop lights, falls); the village sources are appended per refresh.
+var _base: Array[Dictionary] = []
 ## Visible OmniLights in the last frame (bench).
 var light_count: int = 0
 var _lights: Array[OmniLight3D] = []
@@ -64,35 +66,47 @@ func setup(gen: WorldGen, vfx: VfxView) -> void:
 	refresh()
 
 
-## Rebuild fires, camp props and glow decals (theme_changed).
-func refresh() -> void:
+## Rebuild fires, camp props and glow decals (theme_changed). Görev 20g: `full = false` (village state change) keeps the
+## static camp / prop-light sources and the campfire models (they never depend on the village) and rebuilds only the
+## village sources and the glow decals (the full rebuild re-queried terrain height for every source, 139 ms on the Realme 8).
+func refresh(full: bool = true) -> void:
+	var t: int = FrameProf.now()
 	_cfg = ArtDirector.lighting()
-	if _props != null:
-		_props.free()
-	_props = Node3D.new()
-	_props.name = "light_props"
-	add_child(_props)
-	sources.clear()
-	var fire_xf: Array[Transform3D] = []
-	for c: Dictionary in _gen.camps:
-		var x: float = float(c["x"])
-		var z: float = float(c["z"])
-		var y: float = _gen.terrain.height_at(x, z)
-		sources.append({"id": "c" + str(c["id"]), "kind": "campfire", "x": x, "y": y, "z": z})
-		fire_xf.append(Transform3D(Basis(), Vector3(x, y, z)))
-	# Prop lights (braziers, torches): flame point = prop transform * model offset.
-	if _gen.props != null:
-		var pi: int = 0
-		for l: Dictionary in _gen.props.lights:
-			var off: Vector3 = FLAME.get(str(l["kind"]), Vector3(0, 1.0, 0))
-			var b: Basis = Basis(Vector3.UP, float(l["yaw"])).scaled(Vector3.ONE * float(l["scale"]))
-			var p: Vector3 = Vector3(float(l["x"]), _gen.terrain.height_at(float(l["x"]), float(l["z"])), float(l["z"])) + b * off
-			sources.append({"id": "p%d" % pi, "kind": str(l["kind"]), "x": p.x, "y": p.y - 0.3, "z": p.z, "gy": p.y - b.y.y * off.y})
-			pi += 1
-	if props_view != null:
-		for fi: int in props_view.falls_at.size():
-			var fp: Vector3 = props_view.falls_at[fi]
-			sources.append({"id": "f%d" % fi, "kind": "falls", "x": fp.x, "y": fp.y, "z": fp.z})
+	full = full or _props == null
+	if full:
+		if _props != null:
+			_props.free()
+		_props = Node3D.new()
+		_props.name = "light_props"
+		add_child(_props)
+		_glow = null
+		_base.clear()
+		var fire_xf: Array[Transform3D] = []
+		for c: Dictionary in _gen.camps:
+			var x: float = float(c["x"])
+			var z: float = float(c["z"])
+			var y: float = _gen.terrain.height_at(x, z)
+			_base.append({"id": "c" + str(c["id"]), "kind": "campfire", "x": x, "y": y, "z": z})
+			fire_xf.append(Transform3D(Basis(), Vector3(x, y, z)))
+		# Prop lights (braziers, torches): flame point = prop transform * model offset.
+		if _gen.props != null:
+			var pi: int = 0
+			for l: Dictionary in _gen.props.lights:
+				var off: Vector3 = FLAME.get(str(l["kind"]), Vector3(0, 1.0, 0))
+				var b: Basis = Basis(Vector3.UP, float(l["yaw"])).scaled(Vector3.ONE * float(l["scale"]))
+				var p: Vector3 = Vector3(float(l["x"]), _gen.terrain.height_at(float(l["x"]), float(l["z"])), float(l["z"])) + b * off
+				_base.append({"id": "p%d" % pi, "kind": str(l["kind"]), "x": p.x, "y": p.y - 0.3, "z": p.z, "gy": p.y - b.y.y * off.y})
+				pi += 1
+		if props_view != null:
+			for fi: int in props_view.falls_at.size():
+				var fp: Vector3 = props_view.falls_at[fi]
+				_base.append({"id": "f%d" % fi, "kind": "falls", "x": fp.x, "y": fp.y, "z": fp.z})
+		_multi("campfires", ArtAssets.model_mesh("campfire"), fire_xf)
+	elif _glow != null:
+		_glow.free()
+		_glow = null
+	t = FrameProf.lap("lt_base", t)
+	sources = _base.duplicate()
 	_village_key = ""
 	if Sim.world != null and not Sim.world.villages.is_empty():
 		var def: Dictionary = Sim.data.village
@@ -129,8 +143,9 @@ func refresh() -> void:
 						var fo: Array = fires[fi]
 						sources.append({"id": "v%d_%d" % [n, fi], "kind": "villageFire", "x": it.x + float(fo[0]) * 0.5, "y": it.y + float(fo[1]) * 0.55, "z": it.z + float(fo[2]) * 0.5, "k": lvl})
 					n += 1
-	_multi("campfires", ArtAssets.model_mesh("campfire"), fire_xf)
+	t = FrameProf.lap("lt_village", t)
 	_build_glow()
+	t = FrameProf.lap("lt_glow", t)
 	if _vfx != null:
 		_vfx.set_sources(sources)
 		_vfx.set_ambient(_cfg)
@@ -175,7 +190,9 @@ func _build_glow() -> void:
 	for i: int in list.size():
 		var s: Dictionary = list[i]
 		var g: Dictionary = glow[s["kind"]]
-		var y: float = float(s["gy"]) if s.has("gy") else _gen.terrain.height_at(float(s["x"]), float(s["z"]))
+		if not s.has("gy"):
+			s["gy"] = _gen.terrain.height_at(float(s["x"]), float(s["z"]))  # cached on the (shared) source
+		var y: float = float(s["gy"])
 		var size: float = float(g["size"])
 		var fl: float = float(_cfg.get("points", {}).get("flicker", 0.2))
 		mm.set_instance_transform(i, Transform3D(Basis(Vector3.ZERO, Vector3(fl, 0.0, 1.0), Vector3(size, size, float(VfxView.MODE_DECAL))), Vector3(float(s["x"]), y + 0.02, float(s["z"]))))
@@ -202,7 +219,7 @@ func _village_sync() -> void:
 	var lvl: float = VillageSys.fire_level(def, vs.state, vs.t)
 	var key: String = "%s%d%d" % [vs.state, VillageSys.stages_done(def, vs.state, vs.t), 1 if lvl > 0.0 else 0]
 	if key != _village_key:
-		refresh()
+		refresh(false)
 		return
 	if lvl > 0.0 and lvl < 1.0:
 		for s: Dictionary in sources:

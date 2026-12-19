@@ -53,7 +53,7 @@
     {"key": "maxCorpses", "group": "crowd", "type": "choice", "values": [2, 4, 8, 12], "live": true}
   ],
   "tiers": {
-    "minimum": {"scale": 0.4, "dynRes": true, "targetFps": 50, "fpsCap": 60, "aa": "off", "texQuality": "low", "aniso": 0,
+    "minimum": {"scale": 0.4, "dynRes": true, "targetFps": 30, "fpsCap": 60, "aa": "off", "texQuality": "low", "aniso": 0,
       "terrain": "baked", "terrainNormals": "off", "shadows": "off", "shadowLights": 0, "viewDistance": 60, "decorDensity": 0.5, "grass": "off",
       "lodBias": "far", "localLights": 2, "probes": false, "particles": 0.15, "glow": false, "fog": false, "colorGrade": false, "water": "simple",
       "maxEnemies": 10, "maxCorpses": 2},
